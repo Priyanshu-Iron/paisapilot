@@ -1,0 +1,39 @@
+{
+  "about": "Shared by the Dart client tests and the Python gateway tests. All content is fictional.",
+  "categories": ["food", "travel", "groceries", "shopping", "utilities", "health", "education", "entertainment", "other", "uncategorised"],
+  "reasons": ["clear_purpose", "likely_purpose", "ambiguous", "not_enough_information"],
+  "valid_requests": [
+    {"name": "one word", "body": {"hints": ["print"]}},
+    {"name": "several words", "body": {"hints": ["mobile", "repair", "shop"]}}
+  ],
+  "invalid_requests": [
+    {"name": "no hints", "body": {"hints": []}},
+    {"name": "too many hints", "body": {"hints": ["auto", "bus", "cab", "metro", "petrol", "taxi"]}},
+    {"name": "repeated hint", "body": {"hints": ["print", "print"]}},
+    {"name": "unlisted word", "body": {"hints": ["asha"]}},
+    {"name": "phrase", "body": {"hints": ["print shop"]}},
+    {"name": "amount", "body": {"hints": ["120"]}},
+    {"name": "payment address", "body": {"hints": ["shop@examplebank"]}},
+    {"name": "private word stays local", "body": {"hints": ["clinic"]}},
+    {"name": "wrong case", "body": {"hints": ["Print"]}},
+    {"name": "extra amount field", "body": {"hints": ["print"], "amount_paise": 12000}},
+    {"name": "extra merchant field", "body": {"hints": ["print"], "merchant": "Example Point"}},
+    {"name": "hints not a list", "body": {"hints": "print"}},
+    {"name": "missing hints", "body": {}}
+  ],
+  "valid_results": [
+    {"name": "clear", "body": {"category": "education", "reason": "likely_purpose", "needs_review": false}},
+    {"name": "uncertain", "body": {"category": "uncategorised", "reason": "ambiguous", "needs_review": true}},
+    {"name": "guess that still needs review", "body": {"category": "shopping", "reason": "ambiguous", "needs_review": true}}
+  ],
+  "invalid_results": [
+    {"name": "unknown category", "body": {"category": "stationery", "reason": "clear_purpose", "needs_review": false}},
+    {"name": "free text reason", "body": {"category": "education", "reason": "You spent 120 rupees", "needs_review": false}},
+    {"name": "extra money field", "body": {"category": "education", "reason": "clear_purpose", "needs_review": false, "amount": 120}},
+    {"name": "review flag as text", "body": {"category": "education", "reason": "clear_purpose", "needs_review": "false"}},
+    {"name": "missing review flag", "body": {"category": "education", "reason": "clear_purpose"}},
+    {"name": "uncategorised but certain", "body": {"category": "uncategorised", "reason": "clear_purpose", "needs_review": false}},
+    {"name": "ambiguous but certain", "body": {"category": "food", "reason": "ambiguous", "needs_review": false}},
+    {"name": "not an object", "body": ["education"]}
+  ]
+}

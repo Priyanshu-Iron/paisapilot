@@ -28,3 +28,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
+
+# Project-local SDKs
+.toolchain/
