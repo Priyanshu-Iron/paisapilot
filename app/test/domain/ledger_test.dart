@@ -1,0 +1,273 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:paisapilot/domain/calendar.dart';
+import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/ledger.dart';
+
+import '../shared.dart';
+
+final now = DateTime.parse(canonicalWeek['now'] as String);
+
+Entry fixture(String key) => Entry.fromJson(canonicalWeek[key] as Map<String, dynamic>);
+
+Entry entry(
+  String id, {
+  String at = '2026-11-22T10:00:00+05:30',
+  String merchant = 'Neem Café',
+  int paise = 10000,
+  EntryKind kind = EntryKind.expense,
+  EntryStatus status = EntryStatus.settled,
+  String? reference,
+}) => Entry(
+  id: id,
+  source: EntrySource.alert,
+  at: DateTime.parse(at),
+  merchant: merchant,
+  amountPaise: paise,
+  kind: kind,
+  status: status,
+  reference: reference,
+);
+
+Ledger resolve(List<Entry> entries, {Map<String, Category> rules = const {}}) =>
+    Ledger.resolve(entries, rules: rules, hints: hints);
+
+Summary week(Ledger ledger) => ledger.summary(Period.week(now));
+
+void main() {
+  group('golden scenarios', () {
+    for (final scenario in maps(canonicalWeek['scenarios'])) {
+      test(scenario['name'] as String, () {
+        var entries = maps(canonicalWeek['entries']).map(Entry.fromJson).toList();
+        var before = entries;
+        for (final step in maps(scenario['steps'])) {
+          final previous = entries;
+          List<Entry> change(Entry Function(Entry) edit) => [
+            for (final e in entries) e.id == step['id'] ? edit(e) : e,
+          ];
+          entries = switch (step['do']) {
+            'add' => [...entries, fixture(step['entry'] as String)],
+            'remove' => entries.where((e) => e.id != step['id']).toList(),
+            'duplicate' => change((e) => e.withDecision(duplicate: DuplicateDecision.duplicate)),
+            'separate' => change((e) => e.withDecision(duplicate: DuplicateDecision.separate)),
+            'category' => change(
+              (e) => e.withDecision(category: Category.values.byName(step['category'] as String)),
+            ),
+            'kind' => change(
+              (e) => e.withDecision(kind: EntryKind.values.byName(step['kind'] as String)),
+            ),
+            'undo' => before,
+            _ => throw StateError('unknown step ${step['do']}'),
+          };
+          before = previous;
+        }
+
+        final expected = scenario['expect'] as Map<String, dynamic>;
+        for (final period in [Period.week(now), Period.month(now)]) {
+          final summary = resolve(entries).summary(period);
+          expect(summary.grossPaise, expected['gross']);
+          expect(summary.refundPaise, expected['refunds']);
+          expect(summary.netPaise, expected['net']);
+          expect({
+            for (final e in summary.byCategory.entries) e.key.name: e.value,
+          }, expected['categories']);
+          if (expected['days'] case final Map<String, dynamic> days) {
+            expect({
+              for (final e in summary.byDay.entries)
+                if (e.value != 0) '${e.key}': e.value,
+            }, days);
+          }
+        }
+        expect(
+          resolve(entries).needsReview.map((r) => r.entry.id).toSet(),
+          (expected['review'] as List<dynamic>).toSet(),
+        );
+      });
+    }
+  });
+
+  group('payment references', () {
+    test('two alerts for one payment count once', () {
+      final ledger = resolve([
+        entry('a', reference: '111'),
+        entry('b', reference: '111', at: '2026-11-22T10:01:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 10000);
+      expect(ledger.needsReview, isEmpty);
+      expect(ledger['b']!.state, EntryState.merged);
+    });
+
+    test('a pending payment that later succeeds counts once', () {
+      final ledger = resolve([
+        entry('a', reference: '111', status: EntryStatus.pending),
+        entry('b', reference: '111', at: '2026-11-22T10:05:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 10000);
+    });
+
+    test('a late replay of the pending alert does not undo the success', () {
+      final ledger = resolve([
+        entry('a', reference: '111'),
+        entry('b', reference: '111', status: EntryStatus.pending, at: '2026-11-22T10:05:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 10000);
+    });
+
+    test('equal purchases with different references both count', () {
+      final ledger = resolve([
+        entry('a', reference: '111'),
+        entry('b', reference: '222', at: '2026-11-22T10:01:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 20000);
+      expect(ledger.needsReview, isEmpty);
+    });
+
+    test('conflicting details for one payment wait for the person', () {
+      final byAmount = resolve([
+        entry('a', reference: '111'),
+        entry('b', reference: '111', paise: 20000),
+      ]);
+      final byStatus = resolve([
+        entry('a', reference: '111'),
+        entry('b', reference: '111', status: EntryStatus.failed, at: '2026-11-22T10:05:00+05:30'),
+      ]);
+      for (final ledger in [byAmount, byStatus]) {
+        expect(week(ledger).netPaise, 0);
+        expect(ledger['a']!.review, ReviewReason.conflictingDetails);
+      }
+    });
+
+    test('a decision about a payment still holds when a later update becomes the first', () {
+      final ledger = resolve([
+        entry('a', reference: '111').withDecision(category: Category.other),
+        entry('b', reference: '111', at: '2026-11-22T09:59:00+05:30'),
+      ]);
+      expect(week(ledger).byCategory, {Category.other: 10000});
+    });
+  });
+
+  group('possible duplicates', () {
+    test('need the same merchant, amount and nearly the same time', () {
+      final ledger = resolve([
+        entry('a'),
+        entry('later', at: '2026-11-22T10:11:00+05:30'),
+        entry('amount', paise: 10100, at: '2026-11-22T10:01:00+05:30'),
+        entry('merchant', merchant: 'Kadam Canteen', at: '2026-11-22T10:01:00+05:30'),
+      ]);
+      expect(ledger.needsReview, isEmpty);
+      expect(week(ledger).netPaise, 40100);
+    });
+
+    test('point at the entry they match', () {
+      final ledger = resolve([entry('a'), entry('b', at: '2026-11-22T10:10:00+05:30')]);
+      expect(ledger['b']!.review, ReviewReason.possibleDuplicate);
+      expect(ledger['b']!.relatedId, 'a');
+      expect(ledger['b']!.contributionPaise, 0);
+    });
+
+    test('are counted again if the entry they matched stops counting', () {
+      final ledger = resolve([
+        entry('a').withDecision(kind: EntryKind.transfer),
+        entry(
+          'b',
+          at: '2026-11-22T10:01:00+05:30',
+        ).withDecision(duplicate: DuplicateDecision.duplicate),
+      ]);
+      expect(week(ledger).netPaise, 10000);
+    });
+  });
+
+  group('refunds', () {
+    Entry refund(String id, int paise, {String at = '2026-11-22T12:00:00+05:30'}) =>
+        entry(id, paise: paise, kind: EntryKind.refund, at: at);
+
+    test('never exceed the purchase they belong to', () {
+      final ledger = resolve([
+        entry('buy'),
+        refund('r1', 6000),
+        refund('r2', 6000, at: '2026-11-22T13:00:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 4000);
+      expect(ledger['r2']!.review, ReviewReason.unmatchedRefund);
+    });
+
+    test('follow the purchase when its category is corrected', () {
+      final ledger = resolve([
+        entry('buy').withDecision(category: Category.entertainment),
+        refund('r1', 4000),
+      ]);
+      expect(week(ledger).byCategory, {Category.entertainment: 6000});
+    });
+
+    test('cannot match a purchase that failed or came later', () {
+      final ledger = resolve([
+        entry('failed', status: EntryStatus.failed),
+        entry('later', at: '2026-11-22T14:00:00+05:30'),
+        refund('r1', 4000),
+      ]);
+      expect(ledger['r1']!.review, ReviewReason.unmatchedRefund);
+      expect(week(ledger).netPaise, 10000);
+    });
+
+    test('can leave a period with a net credit', () {
+      final ledger = resolve([entry('buy', at: '2026-11-10T10:00:00+05:30'), refund('r1', 10000)]);
+      expect(week(ledger).netPaise, -10000);
+    });
+  });
+
+  group('categories', () {
+    test('the person beats a remembered rule, which beats the word list', () {
+      final e = entry('a', merchant: 'Gulmohar Metro');
+      final rules = {'gulmohar metro': Category.other};
+      expect(resolve([e])['a']!.category, Category.travel);
+      expect(resolve([e], rules: rules)['a']!.category, Category.other);
+      expect(
+        resolve([e.withDecision(category: Category.food)], rules: rules)['a']!.category,
+        Category.food,
+      );
+    });
+
+    test('a remembered rule settles other unknown entries from that merchant', () {
+      final ledger = resolve(
+        [entry('a', merchant: 'Sri Print Point')],
+        rules: {'sri print point': Category.education},
+      );
+      expect(ledger['a']!.categoryFrom, CategorySource.rememberedRule);
+      expect(ledger.needsReview, isEmpty);
+    });
+  });
+
+  test('an unknown status waits for the person and does not count', () {
+    final ledger = resolve([entry('a', status: EntryStatus.unknown)]);
+    expect(ledger['a']!.review, ReviewReason.unclearStatus);
+    expect(week(ledger).netPaise, 0);
+    final confirmed = resolve([
+      entry('a', status: EntryStatus.unknown).withDecision(status: EntryStatus.settled),
+    ]);
+    expect(week(confirmed).netPaise, 10000);
+  });
+
+  test('money in, transfers and top-ups are not spending', () {
+    final ledger = resolve([
+      entry('a', kind: EntryKind.income),
+      entry('b', kind: EntryKind.transfer),
+      entry('c', kind: EntryKind.topUp),
+    ]);
+    expect(week(ledger).netPaise, 0);
+    expect(ledger.needsReview, isEmpty);
+  });
+
+  test('entry order does not change the result', () {
+    final entries = maps(canonicalWeek['entries']).map(Entry.fromJson).toList();
+    expect(week(resolve(entries.reversed.toList())).netPaise, 178800);
+  });
+
+  test('entries survive a round trip through storage', () {
+    final e = entry('a', reference: '111').withDecision(
+      category: Category.food,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      duplicate: DuplicateDecision.separate,
+    );
+    expect(Entry.fromJson(e.toJson()).toJson(), e.toJson());
+  });
+}

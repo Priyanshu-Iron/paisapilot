@@ -1,0 +1,42 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:paisapilot/domain/money.dart';
+
+void main() {
+  group('parseRupees', () {
+    const accepted = {
+      '250': 25000,
+      '250.5': 25050,
+      '250.05': 25005,
+      '1,808': 180800,
+      '1,00,000.00': 10000000,
+      ' ₹ 20 ': 2000,
+      '0.01': 1,
+    };
+    accepted.forEach((text, paise) {
+      test('reads "$text"', () => expect(parseRupees(text), paise));
+    });
+
+    for (final text in [
+      '', '0', '0.00', '-5', '1.234', '12.', '.5', '1e5', 'abc', '5 6', //
+      '1,,0', '1,23', ',100', '100,', r'$5', '10000000.01', '99999999999999999999',
+    ]) {
+      test('refuses "$text"', () => expect(parseRupees(text), isNull));
+    }
+  });
+
+  group('formatPaise', () {
+    const shown = {
+      0: '₹0',
+      5: '₹0.05',
+      25000: '₹250',
+      25050: '₹250.50',
+      178800: '₹1,788',
+      10000000: '₹1,00,000',
+      1234567800: '₹1,23,45,678',
+      -2000: '−₹20',
+    };
+    shown.forEach((paise, text) {
+      test('shows $paise as $text', () => expect(formatPaise(paise), text));
+    });
+  });
+}

@@ -1,0 +1,110 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:paisapilot/assistant/classify_client.dart';
+import 'package:paisapilot/domain/entry.dart';
+
+import '../shared.dart';
+
+final gateway = Uri.parse('https://gateway.example');
+
+Future<AiOutcome> ask(Future<http.Response> Function(http.Request) reply) => ClassifyClient(
+  gateway,
+  MockClient(reply),
+  timeout: const Duration(milliseconds: 50),
+).classify(const ['print']);
+
+http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status);
+
+void main() {
+  test('sends exactly the text that was previewed', () async {
+    late http.Request sent;
+    await ClassifyClient(
+      gateway,
+      MockClient((request) async {
+        sent = request;
+        return json({'category': 'education', 'reason': 'likely_purpose', 'needs_review': false});
+      }),
+    ).classify(const ['print', 'shop']);
+    expect(sent.method, 'POST');
+    expect(sent.url.toString(), 'https://gateway.example/v1/classify');
+    expect(sent.body, requestBody(const ['print', 'shop']));
+    expect(sent.body, '{"hints":["print","shop"]}');
+    expect(sent.followRedirects, isFalse);
+    expect(sent.headers.keys.toSet(), {'content-type'});
+  });
+
+  for (final c in maps(classificationContract['valid_results'])) {
+    test('accepts a ${c['name']} result', () async {
+      final body = c['body'] as Map<String, dynamic>;
+      final outcome = await ask((_) async => json(body));
+      if (body['needs_review'] == true) {
+        expect(outcome, isA<AiUnsure>());
+      } else {
+        expect((outcome as AiSuggestion).category.name, body['category']);
+        expect(outcome.reason.code, body['reason']);
+      }
+    });
+  }
+
+  for (final c
+      in (classificationContract['invalid_results'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()) {
+    test('refuses a result with ${c['name']}', () async {
+      final outcome = await ask((_) async => json(c['body'] as Object));
+      expect((outcome as AiFailed).problem, AiProblem.invalidAnswer);
+    });
+  }
+
+  const errors = {
+    'ai_disabled': AiProblem.notConnected,
+    'ai_unavailable': AiProblem.notConnected,
+    'credits_exhausted': AiProblem.limitReached,
+    'rate_limited': AiProblem.limitReached,
+    'timeout': AiProblem.noAnswer,
+    'upstream_failed': AiProblem.noAnswer,
+    'invalid_model_output': AiProblem.invalidAnswer,
+    'invalid_request': AiProblem.notConnected,
+    'something_new': AiProblem.noAnswer,
+  };
+  errors.forEach((code, problem) {
+    test('turns $code into $problem', () async {
+      final outcome = await ask((_) async => json({'error': code}, 503));
+      expect((outcome as AiFailed).problem, problem);
+    });
+  });
+
+  test('reports being offline', () async {
+    final outcome = await ask((_) async => throw http.ClientException('offline'));
+    expect((outcome as AiFailed).problem, AiProblem.offline);
+  });
+
+  test('stops waiting, and says the request may have arrived', () async {
+    final outcome = await ask((_) => Completer<http.Response>().future);
+    expect((outcome as AiFailed).problem, AiProblem.noAnswer);
+  });
+
+  test('does not follow redirects or accept web pages', () async {
+    for (final response in [
+      http.Response('', 302, headers: {'location': 'https://elsewhere.example'}),
+      http.Response('<html>', 200),
+    ]) {
+      expect(await ask((_) async => response), isA<AiFailed>());
+    }
+  });
+
+  test('refuses an unencrypted gateway except on this computer', () {
+    final client = MockClient((_) async => json({}));
+    expect(() => ClassifyClient(Uri.parse('http://gateway.example'), client), throwsArgumentError);
+    ClassifyClient(Uri.parse('http://localhost:8000'), client);
+    ClassifyClient(Uri.parse('http://127.0.0.1:8000'), client);
+  });
+
+  test('reasons match the shared contract', () {
+    expect(AiReason.values.map((r) => r.code), classificationContract['reasons']);
+    expect(Category.values.map((c) => c.name), classificationContract['categories']);
+  });
+}

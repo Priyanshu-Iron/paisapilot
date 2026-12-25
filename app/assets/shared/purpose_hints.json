@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "about": "Generic purpose words. Only words in 'sendable' may ever leave the phone. Words in 'local_only' can suggest health, faith or similar private matters, so they are used on the device and never sent.",
+  "max_hints": 5,
+  "sendable": [
+    "auto", "bakery", "bazaar", "bike", "biryani", "book", "books", "bus", "cab", "cafe",
+    "canteen", "centre", "chai", "cinema", "class", "classes", "coaching", "coffee", "college",
+    "cyber", "dairy", "dhaba", "diesel", "electricity", "electronics", "fruit", "fuel", "games",
+    "garage", "garments", "gas", "general", "grocery", "hardware", "hotel", "internet", "juice",
+    "kirana", "laundry", "mall", "market", "mart", "meals", "metro", "mobile", "movie", "parking",
+    "petrol", "photo", "print", "printing", "provision", "railway", "recharge", "rent", "repair",
+    "restaurant", "salon", "school", "services", "shop", "snacks", "sports", "stationery", "store",
+    "supermarket", "sweets", "tailor", "taxi", "tea", "tiffin", "tours", "travels", "tuition",
+    "vegetables", "water", "xerox"
+  ],
+  "local_only": [
+    "chemist", "church", "clinic", "dental", "diagnostics", "donation", "hospital", "lab",
+    "liquor", "mandir", "masjid", "medical", "medicals", "pharmacy", "temple", "wine"
+  ],
+  "local_rules": {
+    "food": ["bakery", "biryani", "cafe", "canteen", "chai", "coffee", "dhaba", "juice", "meals", "restaurant", "snacks", "sweets", "tea", "tiffin"],
+    "travel": ["auto", "bus", "cab", "diesel", "fuel", "metro", "parking", "petrol", "railway", "taxi", "travels"],
+    "groceries": ["dairy", "fruit", "grocery", "kirana", "provision", "supermarket", "vegetables"],
+    "shopping": ["electronics", "garments", "mall"],
+    "utilities": ["electricity", "internet", "recharge"],
+    "health": ["chemist", "clinic", "dental", "diagnostics", "hospital", "medical", "medicals", "pharmacy"],
+    "education": ["book", "books", "coaching", "college", "school", "tuition"],
+    "entertainment": ["cinema", "games", "movie"]
+  }
+}

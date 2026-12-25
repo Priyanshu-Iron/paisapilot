@@ -1,0 +1,255 @@
+import 'calendar.dart';
+import 'entry.dart';
+import 'purpose_hints.dart';
+
+/// Two records of the same amount at the same place within this time may be one payment.
+const duplicateWindow = Duration(minutes: 10);
+
+enum EntryState {
+  counted,
+
+  /// Money back that has been matched to its purchase.
+  refunded,
+
+  /// Waiting for the person. See [ResolvedEntry.review].
+  held,
+
+  /// Another record of a payment that is already in the ledger.
+  merged,
+  duplicate,
+  pending,
+  failed,
+
+  /// Transfers, top-ups and money in.
+  notSpending,
+}
+
+enum ReviewReason {
+  uncategorised,
+  possibleDuplicate,
+  unclearType,
+  unclearStatus,
+  unmatchedRefund,
+  conflictingDetails,
+}
+
+enum CategorySource { person, rememberedRule, wordList, purchase }
+
+/// An [Entry] with everything the ledger worked out about it.
+class ResolvedEntry {
+  const ResolvedEntry(
+    this.entry,
+    this.state, {
+    this.review,
+    this.category,
+    this.categoryFrom,
+    this.contributionPaise = 0,
+    this.relatedId,
+  });
+
+  final Entry entry;
+  final EntryState state;
+  final ReviewReason? review;
+  final Category? category;
+  final CategorySource? categoryFrom;
+
+  /// What this entry adds to spending. Negative for a refund, zero if it does not count.
+  final int contributionPaise;
+
+  /// The purchase, payment or earlier record this entry was matched to.
+  final String? relatedId;
+}
+
+class Summary {
+  const Summary({
+    required this.grossPaise,
+    required this.refundPaise,
+    required this.byCategory,
+    required this.byDay,
+  });
+
+  final int grossPaise;
+  final int refundPaise;
+  final Map<Category, int> byCategory;
+  final Map<IstDay, int> byDay;
+
+  int get netPaise => grossPaise - refundPaise;
+}
+
+/// The whole ledger, worked out from its entries in one pass. Holds no state of its own.
+class Ledger {
+  Ledger._(this._byId);
+
+  factory Ledger.resolve(
+    List<Entry> entries, {
+    required Map<String, Category> rules,
+    required PurposeHints hints,
+  }) => _Resolver(rules, hints).run(entries);
+
+  final Map<String, ResolvedEntry> _byId;
+
+  /// Oldest first.
+  Iterable<ResolvedEntry> get all => _byId.values;
+
+  /// Newest first.
+  List<ResolvedEntry> get needsReview =>
+      all.where((r) => r.review != null).toList().reversed.toList();
+
+  ResolvedEntry? operator [](String id) => _byId[id];
+
+  Summary summary(Period period) {
+    var gross = 0;
+    var refunds = 0;
+    final categories = <Category, int>{};
+    final days = <IstDay, int>{};
+    for (final r in all) {
+      final paise = r.contributionPaise;
+      if (paise == 0 || !period.contains(r.entry.at)) continue;
+      paise > 0 ? gross += paise : refunds -= paise;
+      categories.update(r.category!, (v) => v + paise, ifAbsent: () => paise);
+      days.update(IstDay.of(r.entry.at), (v) => v + paise, ifAbsent: () => paise);
+    }
+    categories.removeWhere((_, paise) => paise == 0);
+    return Summary(grossPaise: gross, refundPaise: refunds, byCategory: categories, byDay: days);
+  }
+}
+
+/// One payment after its records have been combined.
+typedef _Payment = ({Entry entry, EntryKind kind, EntryStatus status, bool conflict});
+
+class _Resolver {
+  _Resolver(this._rules, this._hints);
+
+  final Map<String, Category> _rules;
+  final PurposeHints _hints;
+  final _done = <String, ResolvedEntry>{};
+
+  /// How much of each counted purchase has not been refunded yet.
+  final _refundable = <String, int>{};
+
+  Ledger run(List<Entry> entries) {
+    final ordered = [...entries]
+      ..sort((a, b) {
+        final byTime = a.at.compareTo(b.at);
+        return byTime != 0 ? byTime : a.id.compareTo(b.id);
+      });
+    for (final payment in _combineRecords(ordered)) {
+      _done[payment.entry.id] = _resolve(payment);
+    }
+    return Ledger._({for (final e in ordered) e.id: _done[e.id]!});
+  }
+
+  Iterable<_Payment> _combineRecords(List<Entry> ordered) sync* {
+    final groups = <Object, List<Entry>>{};
+    for (final e in ordered) {
+      final key = e.reference == null ? e.id : (e.reference, e.kind == EntryKind.refund);
+      groups.putIfAbsent(key, () => []).add(e);
+    }
+    for (final records in groups.values) {
+      final first = records.first;
+      for (final extra in records.skip(1)) {
+        _done[extra.id] = ResolvedEntry(extra, EntryState.merged, relatedId: first.id);
+      }
+      // A decision belongs to the payment, whichever record it was made on.
+      final entry = first.withDecision(
+        category: _firstSet(records, (e) => e.userCategory),
+        kind: _firstSet(records, (e) => e.userKind),
+        status: _firstSet(records, (e) => e.userStatus),
+        duplicate: _firstSet(records, (e) => e.duplicateDecision),
+      );
+      final outcomes = {
+        for (final e in records)
+          if (e.status == EntryStatus.settled || e.status == EntryStatus.failed) e.status,
+      };
+      final sameDetails = records.every((e) => e.amountPaise == first.amountPaise);
+      yield (
+        entry: entry,
+        kind: entry.userKind ?? entry.kind,
+        status: entry.userStatus ?? outcomes.firstOrNull ?? records.last.status,
+        conflict: entry.userStatus == null && (!sameDetails || outcomes.length > 1),
+      );
+    }
+  }
+
+  ResolvedEntry _resolve(_Payment payment) {
+    final (:entry, :kind, :status, :conflict) = payment;
+    ResolvedEntry hold(ReviewReason reason, {String? relatedId}) =>
+        ResolvedEntry(entry, EntryState.held, review: reason, relatedId: relatedId);
+
+    if (conflict) return hold(ReviewReason.conflictingDetails);
+    switch (status) {
+      case EntryStatus.failed:
+        return ResolvedEntry(entry, EntryState.failed);
+      case EntryStatus.pending:
+        return ResolvedEntry(entry, EntryState.pending);
+      case EntryStatus.unknown when kind == EntryKind.expense || kind == EntryKind.refund:
+        return hold(ReviewReason.unclearStatus);
+      case EntryStatus.unknown || EntryStatus.settled:
+    }
+    switch (kind) {
+      case EntryKind.unknown:
+        return hold(ReviewReason.unclearType);
+      case EntryKind.transfer || EntryKind.topUp || EntryKind.income:
+        return ResolvedEntry(entry, EntryState.notSpending);
+      case EntryKind.refund:
+        final purchase = _purchaseFor(entry);
+        if (purchase == null) return hold(ReviewReason.unmatchedRefund);
+        _refundable.update(purchase.entry.id, (left) => left - entry.amountPaise);
+        return ResolvedEntry(
+          entry,
+          EntryState.refunded,
+          category: purchase.category,
+          categoryFrom: CategorySource.purchase,
+          contributionPaise: -entry.amountPaise,
+          relatedId: purchase.entry.id,
+        );
+      case EntryKind.expense:
+        final match = _earlierRecordOf(entry);
+        if (match != null && entry.duplicateDecision != DuplicateDecision.separate) {
+          return entry.duplicateDecision == DuplicateDecision.duplicate
+              ? ResolvedEntry(entry, EntryState.duplicate, relatedId: match.id)
+              : hold(ReviewReason.possibleDuplicate, relatedId: match.id);
+        }
+        _refundable[entry.id] = entry.amountPaise;
+        final (category, from) = _categoryOf(entry);
+        return ResolvedEntry(
+          entry,
+          EntryState.counted,
+          review: category == null ? ReviewReason.uncategorised : null,
+          category: category ?? Category.uncategorised,
+          categoryFrom: from,
+          contributionPaise: entry.amountPaise,
+        );
+    }
+  }
+
+  (Category?, CategorySource?) _categoryOf(Entry entry) {
+    if (entry.userCategory case final chosen?) return (chosen, CategorySource.person);
+    if (_rules[entry.merchantKey] case final rule?) return (rule, CategorySource.rememberedRule);
+    if (_hints.localCategory(entry.merchant) case final word?) {
+      return (word, CategorySource.wordList);
+    }
+    return (null, null);
+  }
+
+  Iterable<Entry> get _countedPurchases => _refundable.keys.map((id) => _done[id]!.entry);
+
+  Entry? _earlierRecordOf(Entry entry) => _countedPurchases
+      .where(
+        (other) =>
+            other.merchantKey == entry.merchantKey &&
+            other.amountPaise == entry.amountPaise &&
+            // Two different references are two different payments.
+            (other.reference == null || entry.reference == null) &&
+            entry.at.difference(other.at) <= duplicateWindow,
+      )
+      .firstOrNull;
+
+  ResolvedEntry? _purchaseFor(Entry refund) => _countedPurchases
+      .where((e) => e.merchantKey == refund.merchantKey && _refundable[e.id]! >= refund.amountPaise)
+      .map((e) => _done[e.id]!)
+      .lastOrNull;
+}
+
+T? _firstSet<T extends Object>(List<Entry> records, T? Function(Entry) read) =>
+    records.map(read).nonNulls.firstOrNull;

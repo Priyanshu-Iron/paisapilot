@@ -1,0 +1,51 @@
+{
+  "about": "Fictional ledger. Times are IST. The 31 October purchase sits outside the week so the 21 November refund has something to match.",
+  "now": "2026-11-22T19:00:00+05:30",
+  "entries": [
+    {"id": "H1", "source": "manual", "at": "2026-10-31T18:00:00+05:30", "merchant": "Banyan Basket", "amount_paise": 10000, "kind": "expense", "status": "settled", "category": "groceries"},
+    {"id": "F2", "source": "alert", "at": "2026-11-20T08:35:00+05:30", "merchant": "Kadam Canteen", "amount_paise": 30000, "kind": "expense", "status": "settled"},
+    {"id": "E1", "source": "alert", "at": "2026-11-20T09:18:00+05:30", "merchant": "Banyan Basket", "amount_paise": 30800, "kind": "expense", "status": "failed", "category": "groceries"},
+    {"id": "P1", "source": "alert", "at": "2026-11-20T10:42:00+05:30", "merchant": "Gulmohar Metro", "amount_paise": 8000, "kind": "expense", "status": "pending"},
+    {"id": "X1", "source": "manual", "at": "2026-11-20T16:20:00+05:30", "merchant": "Own-account transfer", "amount_paise": 50000, "kind": "transfer", "status": "settled"},
+    {"id": "F1", "source": "manual", "at": "2026-11-21T13:05:00+05:30", "merchant": "Amaltas Kitchen", "amount_paise": 35000, "kind": "expense", "status": "settled", "category": "food"},
+    {"id": "R1", "source": "alert", "at": "2026-11-21T19:22:00+05:30", "merchant": "Banyan Basket", "amount_paise": 2000, "kind": "refund", "status": "settled"},
+    {"id": "G1", "source": "manual", "at": "2026-11-21T19:30:00+05:30", "merchant": "Banyan Basket", "amount_paise": 30800, "kind": "expense", "status": "settled", "category": "groceries"},
+    {"id": "T1", "source": "alert", "at": "2026-11-22T09:10:00+05:30", "merchant": "Gulmohar Metro", "amount_paise": 60000, "kind": "expense", "status": "settled"},
+    {"id": "M1", "source": "manual", "at": "2026-11-22T18:42:00+05:30", "merchant": "Neem Café", "amount_paise": 25000, "kind": "expense", "status": "settled"},
+    {"id": "N1", "source": "alert", "at": "2026-11-22T18:43:00+05:30", "merchant": "Neem Café", "amount_paise": 25000, "kind": "expense", "status": "settled"}
+  ],
+  "unknown_purchase": {"id": "U1", "source": "alert", "at": "2026-11-22T11:05:00+05:30", "merchant": "Sri Print Point", "amount_paise": 12000, "kind": "expense", "status": "settled"},
+  "unclear_payment": {"id": "Q1", "source": "alert", "at": "2026-11-22T12:15:00+05:30", "merchant": "Asha", "amount_paise": 40000, "kind": "unknown", "status": "settled"},
+  "scenarios": [
+    {"name": "canonical week", "steps": [],
+      "expect": {"gross": 180800, "refunds": 2000, "net": 178800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800}, "days": {"2026-11-22": 85000, "2026-11-21": 63800, "2026-11-20": 30000}, "review": ["N1"]}},
+    {"name": "mark as duplicate", "steps": [{"do": "duplicate", "id": "N1"}],
+      "expect": {"gross": 180800, "refunds": 2000, "net": 178800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800}, "review": []}},
+    {"name": "keep both expenses", "steps": [{"do": "separate", "id": "N1"}],
+      "expect": {"gross": 205800, "refunds": 2000, "net": 203800, "categories": {"food": 115000, "travel": 60000, "groceries": 28800}, "days": {"2026-11-22": 110000, "2026-11-21": 63800, "2026-11-20": 30000}, "review": []}},
+    {"name": "keep both then undo", "steps": [{"do": "separate", "id": "N1"}, {"do": "undo"}],
+      "expect": {"gross": 180800, "refunds": 2000, "net": 178800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800}, "review": ["N1"]}},
+    {"name": "refund without its purchase", "steps": [{"do": "remove", "id": "H1"}],
+      "expect": {"gross": 180800, "refunds": 0, "net": 180800, "categories": {"food": 90000, "travel": 60000, "groceries": 30800}, "review": ["N1", "R1"]}},
+    {"name": "unknown purchase counts once as uncategorised", "steps": [{"do": "add", "entry": "unknown_purchase"}],
+      "expect": {"gross": 192800, "refunds": 2000, "net": 190800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800, "uncategorised": 12000}, "review": ["N1", "U1"]}},
+    {"name": "unknown purchase confirmed", "steps": [{"do": "add", "entry": "unknown_purchase"}, {"do": "category", "id": "U1", "category": "education"}],
+      "expect": {"gross": 192800, "refunds": 2000, "net": 190800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800, "education": 12000}, "review": ["N1"]}},
+    {"name": "unknown purchase confirmed then undone", "steps": [{"do": "add", "entry": "unknown_purchase"}, {"do": "category", "id": "U1", "category": "education"}, {"do": "undo"}],
+      "expect": {"gross": 192800, "refunds": 2000, "net": 190800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800, "uncategorised": 12000}, "review": ["N1", "U1"]}},
+    {"name": "unclear payment stays out of the total", "steps": [{"do": "add", "entry": "unclear_payment"}],
+      "expect": {"gross": 180800, "refunds": 2000, "net": 178800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800}, "review": ["N1", "Q1"]}},
+    {"name": "unclear payment confirmed as spending", "steps": [{"do": "add", "entry": "unclear_payment"}, {"do": "kind", "id": "Q1", "kind": "expense"}],
+      "expect": {"gross": 220800, "refunds": 2000, "net": 218800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800, "uncategorised": 40000}, "review": ["N1", "Q1"]}},
+    {"name": "unclear payment marked as not spending", "steps": [{"do": "add", "entry": "unclear_payment"}, {"do": "kind", "id": "Q1", "kind": "transfer"}],
+      "expect": {"gross": 180800, "refunds": 2000, "net": 178800, "categories": {"food": 90000, "travel": 60000, "groceries": 28800}, "review": ["N1"]}}
+  ],
+  "savings": [
+    {"cost": 25000, "cap": 20000, "visits": 4, "projected": 20000},
+    {"cost": 25000, "cap": 20000, "visits": 2, "projected": 10000},
+    {"cost": 25000, "cap": 22500, "visits": 4, "projected": 10000},
+    {"cost": 25000, "cap": 25000, "visits": 4, "projected": 0},
+    {"cost": 25000, "cap": 30000, "visits": 4, "projected": 0},
+    {"cost": 25000, "cap": 20000, "visits": 0, "projected": 0}
+  ]
+}

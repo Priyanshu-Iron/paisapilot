@@ -1,0 +1,33 @@
+name: paisapilot
+description: "Private spending ledger that turns captured payments into savings plans."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  material_ui: ^1.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  sqlite3: ^3.9.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/shared/
+
+# SQLite3 Multiple Ciphers, so the ledger file is encrypted.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
