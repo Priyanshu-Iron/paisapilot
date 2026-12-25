@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
+import 'goal.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -32,6 +33,7 @@ class _SaveScreenState extends State<SaveScreen> {
         children: [
           Text('Save', style: text.headlineMedium),
           const SizedBox(height: 14),
+          GoalPanel(controller: controller),
           const Panel(
             child: Text(
               'Record a few meals, outings or shopping trips and we’ll show what a small '
@@ -49,6 +51,7 @@ class _SaveScreenState extends State<SaveScreen> {
       children: [
         Text('Save', style: text.headlineMedium),
         const SizedBox(height: 14),
+        GoalPanel(controller: controller),
         Panel(
           color: Quiet.forest,
           child: DefaultTextStyle.merge(

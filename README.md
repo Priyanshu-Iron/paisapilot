@@ -2,6 +2,8 @@
 
 **Know where your money went. Decide what to save next.**
 
+[Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Website source and deployment](site/README.md)
+
 PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
 
 It's being built with Flutter for Android and iOS, for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
@@ -30,11 +32,13 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, choose PhonePe, Google Pay, Paytm or BHIM and explicitly allow notification access in Settings. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from four of them: PhonePe, Google Pay, Paytm and BHIM. Turn on the ones you want and explicitly allow notification access in Settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
 **Save.** Pick a habit and a cap. Spending ₹50 less on four café visits could save ₹200 next month. It's simple arithmetic on your phone, and it's always shown as an estimate.
+
+**The first time you open it,** three short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
 
 ## Ask Sarvam, on your terms
 
@@ -65,13 +69,20 @@ Working now:
 - [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
 - [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build (326 Flutter and 31 Kotlin tests pass)
 
+Implemented and locally verified (469 Flutter tests, 45 Kotlin tests; native iOS build and device verification pending):
+
+- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
+- [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
+
+- [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
+
 Not yet:
 
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
-- [ ] Local file import on iOS, first-use onboarding and release builds
-- [ ] Hindi, savings goals, Saaras and Bulbul
+- [ ] Local file import on iOS and release builds
+- [ ] Hindi on the other screens, goal progress, Saaras and Bulbul
 
 ### Android capture: privacy and coverage
 
@@ -129,4 +140,4 @@ AI coding tools assisted with the code, tests and documentation. Priyanshu direc
 
 ## License
 
-[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt).
+[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt). It has no Devanagari, so Hindi uses the phone's own font.

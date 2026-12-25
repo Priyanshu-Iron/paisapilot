@@ -3,15 +3,23 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../demo/demo.dart';
+import '../discovery/upi_discovery.dart';
 import '../domain/money.dart';
 import 'save_screen.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'today_screen.dart';
 import 'transactions_screen.dart';
 import 'widgets.dart';
 
 class PaisaPilotApp extends StatelessWidget {
-  const PaisaPilotApp({required this.controller, this.demo, this.capture, super.key});
+  const PaisaPilotApp({
+    required this.controller,
+    this.demo,
+    this.capture,
+    this.discovery,
+    super.key,
+  });
 
   final LedgerController controller;
 
@@ -21,20 +29,29 @@ class PaisaPilotApp extends StatelessWidget {
   /// Set only on Android.
   final DeviceCapture? capture;
 
+  /// The one list of UPI apps that Settings and Add expense share. Null in the browser demo.
+  final UpiDiscovery? discovery;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
     debugShowCheckedModeBanner: false,
     theme: quietTheme(),
-    home: _Home(controller: controller, demo: demo, capture: capture),
+    home: _Home(controller: controller, demo: demo, capture: capture, discovery: discovery),
   );
 }
 
 class _Home extends StatefulWidget {
-  const _Home({required this.controller, required this.demo, required this.capture});
+  const _Home({
+    required this.controller,
+    required this.demo,
+    required this.capture,
+    required this.discovery,
+  });
   final LedgerController controller;
   final Demo? demo;
   final DeviceCapture? capture;
+  final UpiDiscovery? discovery;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -48,35 +65,59 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
-    builder: (context, _) => Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (widget.demo case final demo?) _DemoBar(controller: widget.controller, demo: demo),
-            Expanded(
-              child: switch (_tab) {
-                0 => TodayScreen(
-                  controller: widget.controller,
-                  openTab: _open,
-                  capture: widget.capture,
+    builder: (context, _) {
+      final s = Strings.of(widget.controller.data.language);
+      return PopScope<Object?>(
+        // Back goes to Today first, and leaves the app from there.
+        canPop: _tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _open(0);
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                if (widget.demo case final demo?)
+                  _DemoBar(controller: widget.controller, demo: demo),
+                Expanded(
+                  child: switch (_tab) {
+                    0 => TodayScreen(
+                      controller: widget.controller,
+                      openTab: _open,
+                      capture: widget.capture,
+                      discovery: widget.discovery,
+                    ),
+                    1 => TransactionsScreen(controller: widget.controller),
+                    _ => SaveScreen(controller: widget.controller),
+                  },
                 ),
-                1 => TransactionsScreen(controller: widget.controller),
-                _ => SaveScreen(controller: widget.controller),
-              },
+              ],
             ),
-          ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: _open,
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.today_outlined),
+                selectedIcon: const Icon(Icons.today),
+                label: s.today,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.receipt_long_outlined),
+                selectedIcon: const Icon(Icons.receipt_long),
+                label: s.transactions,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.savings_outlined),
+                selectedIcon: const Icon(Icons.savings),
+                label: s.save,
+              ),
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _open,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Transactions'),
-          NavigationDestination(icon: Icon(Icons.savings_outlined), label: 'Save'),
-        ],
-      ),
-    ),
+      );
+    },
   );
 }
 

@@ -5,21 +5,45 @@ import 'package:material_ui/material_ui.dart';
 import '../capture/alert_parser.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/payment_app.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Looks for UPI apps when a widget appears and each time the person comes back to PaisaPilot,
+/// because apps can be installed or removed while it is in the background.
+mixin LooksForUpiApps<T extends StatefulWidget> on State<T> {
+  /// Null where there is no phone to ask, as in the browser demo.
+  UpiDiscovery? get discovery;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: look);
+    look();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void look() => unawaited(discovery?.refresh());
+}
 
 typedef _Row = ({PaymentApp app, bool readsAlerts, bool on, bool missing});
 
 /// Lets a person say which of the UPI apps on their phone they use.
 ///
 /// Turning on an app that `AlertParser` can read calls [onSource]. Any other app, such as a bank's,
-/// calls [onManual], which should only add its name to Paid via. An app that was picked stays
+/// calls [onManual], which should only keep its name in Paid via. An app that was picked stays
 /// listed after it is uninstalled, so it can still be turned off.
 ///
-/// It looks for apps when it appears and each time the person comes back to PaisaPilot. It never
-/// asks for notification access, opens another app or starts a payment.
+/// It never asks for notification access, opens another app or starts a payment.
 class UpiAppPicker extends StatefulWidget {
   const UpiAppPicker({
+    required this.strings,
     required this.discovery,
     required this.sources,
     required this.saved,
@@ -28,7 +52,9 @@ class UpiAppPicker extends StatefulWidget {
     super.key,
   });
 
-  /// The owner keeps one of these and disposes it.
+  final Strings strings;
+
+  /// Shared by the whole app. Whoever made it disposes it.
   final UpiDiscovery discovery;
 
   /// Packages whose alerts are on. Null if capture can't say, which locks their switches.
@@ -43,24 +69,9 @@ class UpiAppPicker extends StatefulWidget {
   State<UpiAppPicker> createState() => _UpiAppPickerState();
 }
 
-class _UpiAppPickerState extends State<UpiAppPicker> {
-  late final AppLifecycleListener _lifecycle;
-
+class _UpiAppPickerState extends State<UpiAppPicker> with LooksForUpiApps<UpiAppPicker> {
   @override
-  void initState() {
-    super.initState();
-    // Apps can be installed or removed while PaisaPilot is in the background.
-    _lifecycle = AppLifecycleListener(onResume: _look);
-    _look();
-  }
-
-  @override
-  void dispose() {
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  void _look() => unawaited(widget.discovery.refresh());
+  UpiDiscovery get discovery => widget.discovery;
 
   /// Everything that is installed or picked, apps with a reader first.
   List<_Row> _rows() {
@@ -98,10 +109,12 @@ class _UpiAppPickerState extends State<UpiAppPicker> {
     });
   }
 
-  static String _about(_Row row) {
-    if (row.missing) return 'Not found on this phone. Turn it off to remove it.';
-    if (row.readsAlerts) return 'PaisaPilot can read its payment alerts, if you allow it.';
-    return 'Manual only. You add these payments yourself.';
+  String _about(_Row row) {
+    final s = widget.strings;
+    if (row.missing) return s.appMissing;
+    if (!row.readsAlerts) return s.appManualOnly;
+    // A locked switch looks off, but its alerts may still be read.
+    return widget.sources == null ? s.appAlertsUnknown : s.appReadsAlerts;
   }
 
   void _change(_Row row, bool on) =>
@@ -111,27 +124,27 @@ class _UpiAppPickerState extends State<UpiAppPicker> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.discovery,
     builder: (context, _) {
+      final s = widget.strings;
       final state = widget.discovery.state;
       final note = switch (state) {
-        UpiDiscoveryState.checking => 'Looking for UPI apps…',
-        UpiDiscoveryState.ready when widget.discovery.apps.isEmpty =>
-          'No UPI apps found. You can still add payments yourself.',
+        UpiDiscoveryState.checking => s.upiAppsChecking,
+        UpiDiscoveryState.ready when widget.discovery.apps.isEmpty => s.upiAppsNone,
         UpiDiscoveryState.ready => null,
-        UpiDiscoveryState.unavailable =>
-          'We couldn’t check which UPI apps are installed. Anything you picked is still here.',
-        UpiDiscoveryState.unsupported =>
-          'PaisaPilot can’t see which payment apps are on this phone. Choose Paid via when you '
-              'add an expense.',
+        UpiDiscoveryState.unavailable => s.upiAppsUnavailable,
+        UpiDiscoveryState.unsupported => s.upiAppsUnsupported,
       };
       return Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Your UPI apps', style: Theme.of(context).textTheme.titleMedium),
+            Semantics(
+              header: true,
+              child: Text(s.upiAppsTitle, style: Theme.of(context).textTheme.titleMedium),
+            ),
             const SizedBox(height: 4),
             if (note != null) Semantics(liveRegion: true, child: Text(note)),
             if (state == UpiDiscoveryState.unavailable)
-              TextButton(onPressed: _look, child: const Text('Try again')),
+              TextButton(onPressed: look, child: Text(s.retry)),
             for (final row in _rows())
               SwitchListTile(
                 key: ValueKey(row.app.package),
@@ -145,11 +158,7 @@ class _UpiAppPickerState extends State<UpiAppPicker> {
               ),
             if (state != UpiDiscoveryState.unsupported) ...[
               const SizedBox(height: 8),
-              const Text(
-                'We only ask Android which apps can open a UPI payment link. PaisaPilot never '
-                'opens them or pays for you, and the list stays on this phone.',
-                style: TextStyle(color: Quiet.muted),
-              ),
+              Text(s.upiAppsPrivacy, style: const TextStyle(color: Quiet.muted)),
             ],
           ],
         ),

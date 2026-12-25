@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -135,6 +136,23 @@ void main() {
       await controller.eraseAll();
       expect(controller.data.paymentApps, isEmpty);
       expect((await store.load()).paymentApps, isEmpty);
+    });
+
+    test('a pick that races with an erase never reaches the new ledger', () async {
+      // Asked for just before the erase, and still waiting its turn when that starts.
+      final before = expectLater(controller.usePaymentApp(kotak, on: true), throwsStateError);
+      final androidAnswers = Completer<void>();
+      final erased = controller.eraseAll(clearCapture: () => androidAnswers.future);
+      final during = expectLater(controller.usePaymentApp(hdfc, on: true), throwsStateError);
+      androidAnswers.complete();
+      await erased;
+      await before;
+      await during;
+      expect(controller.data.paymentApps, isEmpty);
+      expect((await store.load()).paymentApps, isEmpty);
+
+      await controller.usePaymentApp(hdfc, on: true);
+      expect(saved(), ['HDFC Bank'], reason: 'the new ledger takes picks of its own');
     });
 
     test('picking one leaves an earlier decision undoable', () async {

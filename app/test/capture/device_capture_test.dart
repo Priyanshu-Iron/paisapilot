@@ -7,6 +7,7 @@ import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/ledger.dart';
 
 import '../fake_android.dart';
@@ -174,9 +175,74 @@ void main() {
     expect(capture.status, isNull);
   });
 
+  test('writes queued before an erase, or made during it, are refused', () async {
+    store.gate = Completer<void>();
+    final running = controller.addExpense(merchant: 'Tea Stall', amountPaise: 4000, at: at);
+    await store.saving.future;
+    final typed = expectLater(
+      controller.addExpense(merchant: 'Fruit Cart', amountPaise: 6000, at: at),
+      throwsStateError,
+    );
+    final read = expectLater(
+      android.deliver(paid, at: at),
+      throwsA(isA<PlatformException>().having((e) => e.code, 'code', 'not_saved')),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    final erase = capture.forget(eraseLedger: true);
+    await expectLater(controller.setAiEnabled(true), throwsStateError);
+    store.gate!.complete();
+    await Future.wait([running, typed, read, erase]);
+    expect((await store.load()).toJson(), const LedgerData().toJson());
+  });
+
+  test('an undo offered before an erase can’t bring the goal back', () async {
+    await controller.setGoal(const SavingsGoal(name: 'Goa trip', targetPaise: 1200000));
+    await controller.setGoal(null);
+    final undo = controller.undo;
+    final forgotten = Completer<void>();
+    android.forgetGate = forgotten.future;
+    final erase = capture.forget(eraseLedger: true);
+    await expectLater(undo(), throwsStateError, reason: 'the erase has already begun');
+    forgotten.complete();
+    await erase;
+    await undo();
+    expect(controller.data.goal, isNull);
+    expect((await store.load()).toJson(), const LedgerData().toJson());
+  });
+
+  test('a status from before forgetting is ignored when it arrives late', () async {
+    final status = Completer<void>();
+    final forgotten = Completer<void>();
+    android
+      ..statusGate = status.future
+      ..forgetGate = forgotten.future;
+    final slow = capture.refresh();
+    final forget = capture.forget();
+    status.complete();
+    await slow;
+    expect(capture.status, isNull, reason: 'the reply still lists the old apps');
+    forgotten.complete();
+    await forget;
+    expect(capture.status!.chosen, isEmpty);
+  });
+
+  test('a choice from before forgetting is ignored when its reply arrives late', () async {
+    final reply = Completer<void>();
+    android.sourceGate = reply.future;
+    final slow = capture.choose(phonePe, on: true);
+    await capture.forget();
+    // The fake builds its reply now, so like a stale one it lists PhonePe.
+    reply.complete();
+    await slow;
+    expect(capture.status!.chosen, isEmpty);
+  });
+
   test('choosing, pausing and forgetting update the status', () async {
-    var changes = 0;
-    capture.addListener(() => changes++);
+    final changes = <CaptureStatus>[];
+    capture.addListener(() {
+      if (!capture.busy && capture.status != null) changes.add(capture.status!);
+    });
     await capture.choose(phonePe, on: true);
     await capture.choose(paytm, on: true);
     await capture.choose(phonePe, on: false);
@@ -186,7 +252,7 @@ void main() {
     await capture.forget();
     expect(capture.status!.chosen, isEmpty);
     expect(capture.status!.paused, isFalse);
-    expect(changes, 5);
+    expect(changes, hasLength(5));
   });
 
   test('asks again when Android says something changed', () async {

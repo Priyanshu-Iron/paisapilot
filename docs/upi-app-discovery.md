@@ -4,7 +4,7 @@
 
 [Product rules](PRODUCT_SPEC.md) · [Build plan](README.md)
 
-> Not verified yet. This was written without Flutter, Gradle or a phone available. Run the [checks](#checks-to-run) before relying on it.
+> Locally analysed, tested and built. Actual installed bank-app detection and capture on a phone remain to be independently verified.
 
 ## How it works
 
@@ -23,7 +23,7 @@ The channel is `paisapilot/upi_apps`. Its only method is `installed`, which retu
 
 - **Finding an app doesn't make it readable.** `supportedSources` in Kotlin and `AlertParser.platforms` in Dart still name the same four apps. Every other app is manual only, including every bank app.
 - **Nothing is opened or paid.** The link that is looked up has no payee or amount, and the channel has no method for opening an app.
-- **Nothing is sent.** The list stays in memory. Only apps the person picks are saved, in the encrypted ledger. A Sarvam request has no field for them.
+- **Nothing is sent.** The list stays in memory. The encrypted ledger keeps only the apps the person turns on, and the name of an app they choose for an expense. A Sarvam request has no field for either.
 - **A refresh never changes a choice.** An app that was picked and then uninstalled stays on, marked "Not found on this phone", until the person turns it off. If the look fails, no app is called missing.
 - **Names are not trusted.** Kotlin cuts them to 100 characters. Dart removes hidden characters and keeps 40. The four readable apps always show our own name for them, matched by exact package.
 - **No icons.** Android decodes another app's icon before its size can be limited, so the list uses names only.
@@ -41,29 +41,22 @@ The database version stays at 1. An older app version drops both fields the next
 
 An entry keeps the name it was saved with, even if the app is renamed or removed from the list.
 
-## Connecting it to onboarding and Settings
+## Where it is used
 
-Nothing shows `UpiAppPicker` yet, so no app can be picked and Paid via looks the same as before. `MainActivity` already opens the native channel.
+`launch_device.dart` makes one `UpiDiscovery` and passes it through `DeviceApp` to setup and to `PaisaPilotApp`. Every screen shares it. It describes the phone and not the ledger, so erasing the ledger leaves it alone.
 
-1. In `launch_device.dart`, make one `UpiDiscovery(supported: Platform.isAndroid)` and pass it down next to `DeviceCapture`. Don't make it inside `build`.
-2. Show the picker where it rebuilds when the ledger or capture changes:
+| Screen | What it shows |
+|---|---|
+| Setup, after **Set up payment alerts** | `CaptureSettings`, which starts with `UpiAppPicker` |
+| Settings | The same `CaptureSettings` |
+| Add expense | Under **Paid via**, just before **Other UPI**: only confirmed installed UPI apps on Android, including supported apps by their canonical names. Generic payment choices remain available when discovery fails |
 
-   ```dart
-   UpiAppPicker(
-     discovery: discovery,
-     sources: capture?.status?.chosen,
-     saved: controller.data.paymentApps,
-     onSource: (package, on) => capture?.choose(package, on: on),
-     onManual: (app, on) => controller.usePaymentApp(app, on: on),
-   )
-   ```
-
-3. Use it in place of the four switches in `CaptureSettings`, not beside them, or PhonePe and the others appear twice. The switches also list readable apps that aren't installed, and the picker doesn't. `capture_settings_test.dart` expects the current switches, so its app list tests need updating.
-4. Keep the notification access step separate. Picking only manual apps must not lead to it.
-
-The picker refreshes itself when it appears and when the person comes back to PaisaPilot. `DeviceApp` needs no change for that.
-
-**Likely merge overlaps:** `MainActivity.kt`, `launch_device.dart`, `ledger_store.dart` and `ledger_controller.dart`. If onboarding adds its own `LedgerData` setting, keep both, and give both a value in the "every setting survives a restart" test.
+- **Turning on one of the four readable apps** goes to `DeviceCapture.choose`. If Android can't say which alerts are on, those switches are locked and say so.
+- **Turning on any other app** goes to `LedgerController.usePaymentApp`. That keeps it in Paid via even after it is uninstalled, and nothing else. The notification access button stays off until a readable app is on.
+- **Continue with manual entry** in setup turns every alert off and keeps the manual apps.
+- **Each look at the phone** happens when the picker or Add expense opens, and when the person comes back to PaisaPilot with one of them open.
+- **During an erase** the controller refuses new picks, and drops any that were still waiting, so none can reach the new ledger.
+- **On iPhone** there is no picker and Add expense offers the built-in choices. The browser demo has no `UpiDiscovery` at all.
 
 **Adding a fifth readable app** means changing `supportedSources`, the manifest's `<package>` list, `AlertParser.platforms` and `PaymentPlatform` together, after its parser is tested on made-up alerts. People who had picked it as a manual app must still turn its alerts on themselves.
 
@@ -86,5 +79,8 @@ Then, on a phone:
 - [ ] Bank apps that handle UPI links are listed, and apps that don't are not
 - [ ] Installing and uninstalling an app shows up after switching back to PaisaPilot
 - [ ] A picked app that was uninstalled can be turned off
+- [ ] Setup with only a bank app turned on never opens notification access
+- [ ] Add expense offers a bank app that was never turned on
+- [ ] TalkBack reads each switch with its name and what it does
 - [ ] Choices survive an app update
 - [ ] The list opens without a visible stutter

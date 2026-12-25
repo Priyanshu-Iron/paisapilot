@@ -23,6 +23,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `shared/` | Purpose word list, sample week and request contract, used by both languages | Working |
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
+| `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in. The recorded live check covers the gateway only |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
@@ -77,16 +78,17 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [ ] Install the Android SDK and Xcode, then build and run on a device
 - [ ] Prove encrypted write → restart → read on Android and iOS, and keep the iOS ledger file out of backups
 - [ ] Kotlin notification listener with app selection, pause and revoke
+- [ ] Pick from the UPI apps on the phone, then run the [discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Edit an entry's amount, shop, date and type
 - [ ] First passing CI run on GitHub
 - [ ] Device tests in CI, once the app has integration tests to run
 
 ### 27 Dec · Understand and save
 
-- [ ] Welcome and capture choice screens
-- [ ] Hindi, and larger text checked in both languages
+- [ ] Welcome, capture choice and savings goal screens. Written with tests on 25 December, still to be checked on a phone
+- [ ] Hindi, and larger text checked in both languages. Setup, goals, payment alerts, the menu and Today's main labels are written and need a Hindi reader's review
 - [ ] Local coach: how a total was worked out, using figures already on the phone
-- [ ] Savings goals, and plan against recorded visits
+- [ ] Progress toward a savings goal, and plan against recorded visits
 - [ ] Import a file on iOS and Android
 
 ### 28 Dec · More of Sarvam, with sample content only

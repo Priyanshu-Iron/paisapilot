@@ -6,6 +6,8 @@ import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/discovery/upi_discovery.dart';
 import 'package:paisapilot/domain/payment_app.dart';
+import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/ui/strings.dart';
 import 'package:paisapilot/ui/theme.dart';
 import 'package:paisapilot/ui/upi_app_picker.dart';
 import 'package:paisapilot/ui/widgets.dart';
@@ -30,6 +32,7 @@ void main() {
     bool fails = false,
     bool supported = true,
     bool captureAnswers = true,
+    AppLanguage language = AppLanguage.english,
     Size size = const Size(392, 1200),
   }) async {
     tester.view
@@ -41,7 +44,7 @@ void main() {
       ..statusAvailable = captureAnswers;
     upi = FakeUpiApps(installed)..fails = fails;
     controller = LedgerController(
-      store: MemoryLedgerStore(LedgerData(paymentApps: saved)),
+      store: MemoryLedgerStore(LedgerData(paymentApps: saved, language: language)),
       hints: hints,
       clock: () => DateTime.utc(2026, 11, 22),
       newId: () => 'typed',
@@ -66,6 +69,7 @@ void main() {
                 builder: (context, _) => ListenableBuilder(
                   listenable: capture,
                   builder: (context, _) => UpiAppPicker(
+                    strings: Strings.of(controller.data.language),
                     discovery: discovery,
                     sources: capture.status?.chosen,
                     saved: controller.data.paymentApps,
@@ -202,6 +206,39 @@ void main() {
     await start(tester, captureAnswers: false);
     expect(tester.widget<SwitchListTile>(row('PhonePe')).onChanged, isNull);
     expect(tester.widget<SwitchListTile>(row('Kotak Bank')).onChanged, isNotNull);
+    // A locked switch looks off, so the words must not leave it at that.
+    expect(find.text(Strings.english.appAlertsUnknown), findsOneWidget);
+    expect(find.text(Strings.english.appReadsAlerts), findsNothing);
+  });
+
+  testWidgets('everything it says is in Hindi for a Hindi reader', (tester) async {
+    const english = Strings.english;
+    const hindi = Strings.hindi;
+    await start(
+      tester,
+      installed: const [phonePeApp, hdfc],
+      saved: [savedKotak],
+      language: AppLanguage.hindi,
+    );
+    for (final (theirs, ours) in [
+      (hindi.upiAppsTitle, english.upiAppsTitle),
+      (hindi.appReadsAlerts, english.appReadsAlerts),
+      (hindi.appManualOnly, english.appManualOnly),
+      (hindi.appMissing, english.appMissing),
+      (hindi.upiAppsPrivacy, english.upiAppsPrivacy),
+    ]) {
+      expect(find.text(theirs), findsOneWidget);
+      expect(find.text(ours), findsNothing);
+    }
+
+    upi.fails = true;
+    await comeBack(tester);
+    expect(find.text(hindi.upiAppsUnavailable), findsOneWidget);
+    upi
+      ..fails = false
+      ..reply = const <Object?>[];
+    await tap(tester, find.text(hindi.retry));
+    expect(find.text(hindi.upiAppsNone), findsOneWidget);
   });
 
   testWidgets('iPhone explains that apps can’t be listed and asks for nothing', (tester) async {

@@ -1,15 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart' show LedgerLocked;
 import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/discovery/upi_discovery.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/ui/brand.dart';
 import 'package:paisapilot/ui/device_app.dart';
+import 'package:paisapilot/ui/strings.dart';
 
 import '../fake_android.dart';
+import '../fake_upi_apps.dart';
 import '../shared.dart';
+
+/// Can run out of space.
+class FullStore extends MemoryLedgerStore {
+  FullStore() : super(const LedgerData(setup: SetupStage.done));
+  var full = false;
+
+  @override
+  Future<void> save(LedgerData data) async {
+    if (full) throw Exception('disk full');
+    await super.save(data);
+  }
+}
 
 /// Notes whether capture had been turned off by the time the ledger was erased.
 class ErasingStore extends MemoryLedgerStore {
@@ -38,32 +60,43 @@ void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
   final now = DateTime.parse('2026-11-22T19:00:00+05:30');
   const paid = '₹120.00 paid to SRI PRINT POINT via UPI. UPI Ref 512345678901.';
+  const english = Strings.english;
   late LedgerController controller;
+  late FakeUpiApps upi;
 
-  /// Starts the phone app. Leaves out [android] for an iPhone.
+  /// Starts the phone app. Leaves out [android] for an iPhone. [installed] is what Android says
+  /// can open a UPI link.
   Future<void> start(
     WidgetTester tester, {
     FakeAndroid? android,
+    Object? installed = const [phonePeApp, kotak],
     LedgerStore? store,
+    ClassifyClient? ai,
     Size? size,
   }) async {
     tester.view
-      ..physicalSize = size ?? const Size(392, 2400)
+      ..physicalSize = size ?? const Size(392, 3000)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    upi = FakeUpiApps(installed);
+    final discovery = UpiDiscovery(supported: android != null);
+    addTearDown(discovery.dispose);
     controller = LedgerController(
-      store: store ?? MemoryLedgerStore(),
+      // Setup has its own tests, so these start after it.
+      store: store ?? MemoryLedgerStore(const LedgerData(setup: SetupStage.done)),
       hints: hints,
       clock: () => now,
       newId: () => 'typed',
       parser: android == null
           ? null
           : AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: () => 'unused'),
+      ai: ai,
     );
     await tester.pumpWidget(
       DeviceApp(
         controller: controller,
         capture: android == null ? null : DeviceCapture(controller),
+        discovery: discovery,
       ),
     );
     await tester.pumpAndSettle();
@@ -77,6 +110,31 @@ void main() {
   Future<void> openSettings(WidgetTester tester) => tap(tester, find.byTooltip('Settings'));
 
   Finder appSwitch(String name) => find.widgetWithText(SwitchListTile, name);
+  SwitchListTile tile(WidgetTester tester, String name) =>
+      tester.widget<SwitchListTile>(appSwitch(name));
+
+  /// The topmost one that can be tapped, for text that a sheet or menu repeats.
+  Future<void> tapText(WidgetTester tester, String text) =>
+      tap(tester, find.text(text).hitTestable().last);
+
+  Future<void> comeBack(WidgetTester tester, FakeAndroid android) async {
+    await android.sendLifecycle(AppLifecycleState.inactive);
+    await android.sendLifecycle(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> addExpense(
+    WidgetTester tester, {
+    required String at,
+    required String paidVia,
+  }) async {
+    await tapText(tester, 'Add expense');
+    await tester.enterText(find.byType(TextFormField).at(0), '40');
+    await tester.enterText(find.byType(TextFormField).at(1), at);
+    await tapText(tester, 'Unknown');
+    await tapText(tester, paidVia);
+    await tapText(tester, 'Save expense');
+  }
 
   FakeAndroid reading() => FakeAndroid()
     ..access = true
@@ -88,6 +146,8 @@ void main() {
     await openSettings(tester);
     expect(find.text('Payment alerts'), findsNothing);
     expect(find.textContaining('notification'), findsNothing);
+    expect(find.text(english.upiAppsTitle), findsNothing);
+    expect(upi.calls, isEmpty);
   });
 
   testWidgets('starts in manual mode and asks Android for nothing', (tester) async {
@@ -163,19 +223,166 @@ void main() {
     expect(find.textContaining('On for'), findsNothing);
   });
 
-  testWidgets('offers only the four apps, and only those installed', (tester) async {
-    await start(tester, android: FakeAndroid()..installed = {paytm});
-    await openSettings(tester);
-    for (final (name, installed) in [
-      ('PhonePe', false),
-      ('Google Pay', false),
-      ('Paytm', true),
-      ('BHIM', false),
-    ]) {
-      final tile = tester.widget<SwitchListTile>(appSwitch(name));
-      expect(tile.onChanged != null, installed, reason: name);
-    }
-    expect(find.text('Not installed on this phone'), findsNWidgets(3));
+  group('the list of UPI apps', () {
+    testWidgets('is what Android found, not a fixed four', (tester) async {
+      await start(tester, android: FakeAndroid(), installed: const [paytmApp, kotak, hdfc]);
+      await openSettings(tester);
+      for (final name in ['Paytm', 'Kotak Bank', 'HDFC Bank']) {
+        expect(tile(tester, name).onChanged, isNotNull, reason: name);
+        expect(tile(tester, name).value, isFalse, reason: name);
+      }
+      for (final name in ['PhonePe', 'Google Pay', 'BHIM']) {
+        expect(appSwitch(name), findsNothing, reason: name);
+      }
+      expect(find.text(english.appReadsAlerts), findsOneWidget);
+      expect(find.text(english.appManualOnly), findsNWidgets(2));
+    });
+
+    testWidgets('puts a bank app in Paid via without asking for alert access', (tester) async {
+      final android = FakeAndroid();
+      await start(tester, android: android);
+      await openSettings(tester);
+      await tap(tester, appSwitch('Kotak Bank'));
+      expect(tile(tester, 'Kotak Bank').value, isTrue);
+      expect(controller.data.paymentApps.single.name, 'Kotak Bank');
+      expect(find.text('Off. You add expenses yourself.'), findsOneWidget);
+      final openAccess = find.widgetWithText(FilledButton, english.openAccess);
+      expect(
+        tester.widget<FilledButton>(openAccess).onPressed,
+        isNull,
+        reason: 'its alerts can’t be read, so there is nothing to allow',
+      );
+
+      await tap(tester, find.byTooltip('Back'));
+      await addExpense(tester, at: 'Tea Stall', paidVia: 'Kotak Bank');
+      final entry = controller.data.entries.single;
+      expect((entry.source, entry.paidVia), (EntrySource.manual, 'Kotak Bank'));
+      expect(android.chosen, isEmpty);
+      expect(android.calls, isNot(contains('setSource')));
+      expect(android.calls, isNot(contains('openAccessSettings')));
+    });
+
+    testWidgets('follows installs and uninstalls, and keeps what was picked', (tester) async {
+      final android = reading();
+      await start(tester, android: android);
+      await openSettings(tester);
+      await tap(tester, appSwitch('Kotak Bank'));
+
+      upi.reply = const [hdfc];
+      await comeBack(tester, android);
+      expect(appSwitch('HDFC Bank'), findsOneWidget);
+      expect(find.text(english.appMissing), findsNWidgets(2));
+      expect(tile(tester, 'PhonePe').value, isTrue);
+      expect(tile(tester, 'Kotak Bank').value, isTrue);
+      expect(find.text('On for PhonePe.'), findsOneWidget);
+
+      await tap(tester, appSwitch('Kotak Bank'));
+      expect(controller.data.paymentApps, isEmpty);
+      expect(appSwitch('Kotak Bank'), findsNothing);
+      await tap(tester, appSwitch('PhonePe'));
+      expect(android.chosen, isEmpty);
+      expect(appSwitch('PhonePe'), findsNothing);
+    });
+
+    testWidgets('is shared with Add expense, which offers apps nobody picked', (tester) async {
+      await start(tester, android: FakeAndroid(), installed: const [phonePeApp, kotak, hdfc]);
+      await openSettings(tester);
+      expect(tile(tester, 'HDFC Bank').value, isFalse);
+      await tap(tester, find.byTooltip('Back'));
+
+      // Android never answers this look, so the names can only come from the one in Settings.
+      final never = Completer<void>();
+      upi.gate = never;
+      await addExpense(tester, at: 'Tea Stall', paidVia: 'HDFC Bank');
+      expect(controller.data.entries.single.paidVia, 'HDFC Bank');
+      expect(controller.data.paymentApps, isEmpty);
+      never.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('that fails says so, leaves alerts alone and can be retried', (tester) async {
+      await start(tester, android: reading());
+      upi.fails = true;
+      await openSettings(tester);
+      expect(find.text(english.upiAppsUnavailable), findsOneWidget);
+      expect(find.text(english.appMissing), findsNothing);
+      expect(tile(tester, 'PhonePe').value, isTrue);
+      expect(find.text('On for PhonePe.'), findsOneWidget);
+
+      upi.fails = false;
+      await tap(tester, find.text(english.retry));
+      expect(find.text(english.upiAppsUnavailable), findsNothing);
+      expect(appSwitch('Kotak Bank'), findsOneWidget);
+    });
+
+    testWidgets('still takes a bank app while the alert status is unknown', (tester) async {
+      final android = reading()..statusAvailable = false;
+      await start(tester, android: android);
+      await openSettings(tester);
+      expect(find.text(english.alertsUnavailable), findsOneWidget);
+      expect(find.text(english.appAlertsUnknown), findsOneWidget);
+      expect(tile(tester, 'PhonePe').onChanged, isNull);
+      await tap(tester, appSwitch('Kotak Bank'));
+      expect(controller.data.paymentApps.single.name, 'Kotak Bank');
+
+      android.statusAvailable = true;
+      await tap(tester, find.text(english.retryAlerts));
+      expect(tile(tester, 'PhonePe').value, isTrue);
+      expect(tile(tester, 'Kotak Bank').value, isTrue);
+    });
+
+    testWidgets('says when a pick could not be saved', (tester) async {
+      final store = FullStore();
+      await start(tester, android: FakeAndroid(), store: store);
+      await openSettings(tester);
+      store.full = true;
+      await tap(tester, appSwitch('Kotak Bank'));
+      expect(find.text(english.saveFailed), findsOneWidget);
+      expect(tile(tester, 'Kotak Bank').value, isFalse);
+    });
+
+    testWidgets('never reaches Sarvam, whether picked or only found', (tester) async {
+      final requests = <http.Request>[];
+      final ai = ClassifyClient(
+        Uri.parse('https://gateway.example'),
+        catalog: hints,
+        MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            '{"category":"other","reason":"likely_purpose","needs_review":false}',
+            200,
+          );
+        }),
+      );
+      await start(
+        tester,
+        android: FakeAndroid(),
+        installed: const [phonePeApp, kotak, hdfc],
+        ai: ai,
+      );
+      await openSettings(tester);
+      await tap(tester, appSwitch('Kotak Bank'));
+      await tap(tester, appSwitch('PhonePe'));
+      await tap(tester, appSwitch(english.assistant));
+      await tap(tester, find.byTooltip('Back'));
+      await addExpense(tester, at: 'Mobile Repair Shop', paidVia: 'Kotak Bank');
+      await tapText(tester, 'Transactions');
+      await tapText(tester, 'Mobile Repair Shop');
+      expect(find.text('Paid via Kotak Bank'), findsOneWidget);
+
+      await tapText(tester, 'Ask Sarvam');
+      await tapText(tester, 'books');
+      await tapText(tester, 'Preview message (1)');
+      expect(find.text('{"hints":["books"]}'), findsOneWidget);
+      expect(requests, isEmpty, reason: 'nothing is sent before Send once');
+      await tapText(tester, 'Send once');
+      final sent = requests.single;
+      expect(sent.body, '{"hints":["books"]}');
+      final everything = '${sent.url} ${sent.headers} ${sent.body}'.toLowerCase();
+      for (final private in ['kotak', 'hdfc', 'phonepe', 'com.', 'payment_app']) {
+        expect(everything, isNot(contains(private)));
+      }
+    });
   });
 
   testWidgets('pausing shows the last alert time', (tester) async {
@@ -260,10 +467,55 @@ void main() {
     expect(android.chosen, isEmpty);
     expect(store.locked, isTrue);
     expect(find.textContaining('Ledger erase failed'), findsOneWidget);
+    expect(android.calls, isNot(contains('ready')), reason: 'no ledger is open to take alerts');
     store.failErase = false;
     await erase();
-    expect(find.text('No expenses recorded yet'), findsOneWidget);
-    expect(find.text('Add expense'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget, reason: 'an erased ledger is a new one');
+    expect(find.textContaining('Everything was erased'), findsOneWidget);
+  });
+
+  testWidgets('erasing a locked ledger lets Android deliver alerts again', (tester) async {
+    final android = reading();
+    final store = ErasingStore(android)..locked = true;
+    await start(tester, android: android, store: store);
+    expect(android.calls, isEmpty, reason: 'a locked ledger can’t take alerts');
+
+    await tap(tester, find.text('Erase and start again'));
+    await tap(tester, find.widgetWithText(TextButton, 'Erase everything'));
+    expect(android.calls, ['forget', 'ready', 'status']);
+
+    await tap(tester, find.text('Get started'));
+    await tap(tester, find.text('Set up payment alerts'));
+    await tap(tester, appSwitch('PhonePe'));
+    await android.deliver(paid, at: now);
+    await tester.pumpAndSettle();
+    expect(controller.data.entries.single.source, EntrySource.alert);
+  });
+
+  testWidgets('hides the old ledger while an erase waits for Android', (tester) async {
+    final android = reading();
+    await start(tester, android: android);
+    await android.deliver(paid, at: now);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₹120'), findsWidgets);
+
+    final answer = Completer<void>();
+    android.forgetGate = answer.future;
+    await openSettings(tester);
+    await tap(tester, find.widgetWithText(TextButton, 'Erase everything'));
+    await tester.tap(find.widgetWithText(TextButton, 'Erase everything').last);
+    // The opening screen's spinner never settles.
+    await tester.pump();
+    await tester.pump();
+    expect(controller.erasing, isTrue);
+    expect(find.byType(OpeningScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.textContaining('₹'), findsNothing);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Get started'), findsOneWidget);
+    expect(controller.data.entries, isEmpty);
   });
 
   testWidgets('erasing everything also turns capture off', (tester) async {
@@ -275,7 +527,8 @@ void main() {
     await tap(tester, find.widgetWithText(TextButton, 'Erase everything').last);
     expect(android.chosen, isEmpty);
     expect(store.captureWasOff, isTrue, reason: 'so no alert can land in the new ledger');
-    expect(find.text('Off. You add expenses yourself.'), findsOneWidget);
+    expect(find.textContaining('Payment alerts are off'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
   });
 
   testWidgets('fits a small phone at double text size', (tester) async {

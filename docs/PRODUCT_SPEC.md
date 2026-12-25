@@ -28,19 +28,23 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 ### Local records
 
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
-- **Payment apps** — package and name of each [UPI app the person picked](upi-app-discovery.md) from their phone. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
-- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a picked app in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
+- **Payment apps** — package and name of each manual-only [UPI app the person picked](upi-app-discovery.md) from their phone, such as a bank's. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
 - **Decisions** — stored on the entry they belong to: category, type, status, and duplicate or separate.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits and month.
+- **Goal** — an optional name and a target in integer paise. Nothing measures progress toward it yet.
+- **Language and setup** — English or Hindi, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
+
+Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification.
 
 Totals, categories and review reasons are never stored. They are worked out from the entries after every change, so a correction or undo reaches every screen at once.
 
 ### Persistence and reset
 
-SQLite3 Multiple Ciphers encrypts the ledger file with a random 256-bit key. The key is kept in Android Keystore-backed storage or the iOS Keychain, on this device only. Android backup and device transfer exclude the app's data. The iOS file still has to be excluded from backups, and both platforms need testing on a phone before personal use.
+SQLite3 Multiple Ciphers encrypts the ledger file with a random 256-bit key. The key is kept in Android Keystore-backed storage or the iOS Keychain, on this device only. Android backup and device transfer exclude the app's data. On iOS, the app marks the ledger folder and its files as excluded from backups and reads the setting back before it opens or saves the ledger. If that fails, the ledger isn't opened or changed. The iOS code and its native test are written but unverified, and no iPhone backup has been checked. Both platforms need testing on a phone before personal use.
 
-If the key is missing or wrong, show no amounts, keep the file and explain. Erase only when asked, after a confirmation. Erasing removes the ledger, journal and key. It cannot recall words already sent.
+If the key is missing or wrong, show no amounts, keep the file and explain. Erase only when asked, after a confirmation. Erasing removes the ledger, journal and key, and the app starts again from the welcome. It cannot recall words already sent.
 
 ## Accounting rules
 

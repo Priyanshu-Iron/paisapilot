@@ -7,13 +7,14 @@
 
 Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board sets the visual direction. Where it differs from the text here, follow the text.
 
-**Built so far:** Today, Transactions, Review, Save, Add expense and Settings, in English. **Not built yet:** Welcome, Capture choice, Local coach, entry editing and Hindi.
+**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Save, Add expense and Settings. **Hindi so far:** Welcome, Capture choice, Savings goal, payment alert controls, the bottom menu and Today's main labels. **Not built yet:** Local coach, entry editing and Hindi on every other screen. The setup screens haven't been checked on a phone or with a screen reader.
 
 ## Navigation
 
 | Starting point | Action | Destination and return |
 |---|---|---|
-| First launch | Get started → choose capture | Today. Returning users skip completed setup. |
+| First launch, on a ledger nobody has used | Get started → choose capture → set or skip a goal | Today. Back returns to the page before. A finished setup, or a ledger already in use, goes straight to Today. |
+| Transactions or Save | Back | Today, then out of the app. |
 | Today or Transactions | Add expense | Manual editor. Save or discard returns to the caller. |
 | Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
@@ -27,23 +28,53 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 
 - Use the 392 × 904 phone frames as a layout reference. Allow content to grow. Follow system insets, use 20dp side margins at reference width, 16dp on narrow screens, 16–20dp card corners, 1dp outlines and 12–18dp internal padding.
 - Use warm canvas `#FAFAF6`, white cards, ink `#142F2B`, muted text `#4D655F`, dark summary cards `#103E36`, teal actions `#086052`, pale mint `#DCF1E7`, soft gray-green `#EAF0EA` and borders `#D8E2DB`. Use lime for emphasis on dark surfaces, amber for review and red for errors. Pair each state with words and an icon.
-- Reserve serif display type and italic emphasis for setup. Use Noto Sans and Noto Sans Devanagari or tested equivalents for controls, labels and Hindi. Start at 48sp for hero amounts, 26sp for screen titles, 16sp for body and 13–14sp for metadata. Use tabular numerals, Indian grouping and enough room for paise.
+- The board sets setup headings in a serif. No serif is bundled, so the app uses Noto Sans Bold and keeps the lime second line. Use Noto Sans for controls and labels. The bundled files have no Devanagari, so Hindi falls back to the phone's own font. Bundle Noto Sans Devanagari only if a device check shows a problem. Start at 48sp for hero amounts, 26sp for screen titles, 16sp for body and 13–14sp for metadata. Use tabular numerals, Indian grouping and enough room for paise.
 - Reuse a period switch, summary card, labeled category bar, transaction row, review banner, source comparison, numeric stepper, expandable question and approval sheet. Use stable value regions without count-up animation. Keep touch targets at least 48dp, including each stepper button.
 - Check text contrast at 4.5:1 for normal text. Allow wrapping, stacked controls and vertical scrolling at large font sizes. Keep amount, state and source readable together. Announce selection, expanded state and changed results to TalkBack. Respect reduced motion.
 
+## Who sees setup
+
+The board shows two setup pages. The app has three, because the savings goal has its own page.
+
+| Ledger when the app opens | What happens |
+|---|---|
+| Never saved to, and no payment apps chosen | Setup, from Welcome |
+| Language picked, but Get started not tapped | Welcome again, in that language |
+| Get started tapped, setup not finished | Setup, from Capture choice. Android can close the app while its own settings are open |
+| Any entry, remembered shop, plan or other saved setting, including from an older version | Today. Nothing is reset |
+| Empty, but payment apps are already chosen on Android | Today. The choices stay as they are |
+| Locked, or can't be opened | The explanation and Try again. Never setup |
+| Erased, from Settings or from the locked screen | Welcome, with a note that everything was erased |
+
+While the ledger opens, show the mark and name on the canvas color for only as long as opening takes. The Android launch screen uses the same color and the app icon. The iOS one uses the color alone. With reduced motion on, show “Opening your ledger” instead of a spinner. This screen and the locked screen are always in English, because the language choice is inside the encrypted ledger.
+
+The language, the goal and how far setup got are saved to the encrypted ledger before anything changes on screen. If saving fails, stay on the page, keep what was typed, say that nothing changed and let the person try again. The browser demo never shows setup.
+
 ## 01 Welcome
 
-Show **1 of 2**, “Your spending stays yours.” and the dark sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger.
+Show **1 of 3**, “Your spending stays yours.” and the dark sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger. Say so on the card.
 
-Offer English / हिन्दी and update copy immediately. Keep **Get started** visible. Clarify the offline message with “Your ledger works offline. The optional assistant asks before sending.” No account, permissions or cloud call on launch.
+Offer English / हिन्दी and update copy immediately. Say beneath the choice, whichever language is selected, which parts are in Hindi so far. Then explain privacy in three points: the ledger stays on this phone and can't be recovered if it's lost, it works offline, and nothing is sent without approval. Keep **Get started** visible. No account, permissions or cloud call on launch.
 
 ## 02 Capture choice
 
-Show **2 of 2** and “How will you add expenses?” Lead with **Use manual entry**. The secondary Notifications card reads **Optional** and offers **Set up notifications**.
+Show **2 of 3** and “How will you add expenses?” Lead with **Use manual entry**. The secondary Payment alerts card reads **Optional** and offers **Set up payment alerts**.
 
-**On iPhone,** offer manual entry and Import a file instead. iOS doesn't let apps read other apps' notifications, so don't show that card.
+**On iPhone,** offer manual entry only and explain why. iOS doesn't let apps read other apps' notifications, so don't show that card. Add Import a file here once it is built.
 
-**On Android,** explain the scope of notification access, supported sources and local filtering before opening system settings. Allow app selection, Back and skipping. On return, show enabled, denied or unavailable with a manual path in every case. Granting access never enables microphone use or cloud processing.
+**On Android,** say on the manual card that Paid via lists the UPI apps on the phone. Set up payment alerts opens the same controls as Settings, on the same page: the UPI apps on this phone, the scope of notification access, and a button to Android's settings that works only after an app whose alerts can be read is turned on.
+
+List what Android finds, not a fixed four. Under each name say whether PaisaPilot can read its alerts or it is **Manual only**, as every bank app is. Turning on only manual apps leads to **Continue with manual entry** and never to notification access. Keep a chosen app that has been uninstalled, marked “Not found on this phone”, until the person turns it off. If the look fails, say so and offer Try again.
+
+On return, show on, denied or unavailable. The main button reads **Continue** only when access is on, and **Continue with manual entry** otherwise. Granting access never enables microphone use or cloud processing.
+
+The apps whose alerts are on, and pause, stay in Android's private app storage, not in the ledger, because the listener has to check them before it reads anything. Manual apps are kept in the encrypted ledger, because only Paid via uses them.
+
+## Savings goal
+
+Show **3 of 3** and “Set a savings goal”. Ask for a name and a target in rupees, with **Save goal** and **Skip for now**. Say that it's optional, that PaisaPilot doesn't move money and that it can't track progress yet.
+
+Afterwards, show the goal on Today and at the top of Save, with the words “Progress isn’t tracked yet.” Tapping it lets the person change or remove it. Removing offers Undo. A goal never affects a total.
 
 ## 03 Today
 
@@ -53,7 +84,7 @@ Show **2 of 2** and “How will you add expenses?” Lead with **Use manual entr
 4. **Recent transactions** with View all. Show the recorded ₹250 and ₹600 rows. Keep the unresolved alert in its own banner.
 5. Mint **₹200 potential savings** with “₹50 less on 4 café visits next month.” Open the editable scenario. End with **How was my spend calculated?**
 
-On a fresh ledger show “No expenses recorded yet” and Add expense. Offer **Set a spending target** when assumptions are missing. When capture pauses, show the last active time and incomplete coverage. The paused state never blocks manual entry.
+On an empty ledger show one card with “No expenses recorded yet” and **Add expense**, then the savings goal or an offer to set one. When capture pauses, show the last active time and incomplete coverage. The paused state never blocks manual entry.
 
 ## 04 Transactions
 
@@ -128,7 +159,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 
 ## Supporting screens
 
-- **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
+- **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
 - **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.

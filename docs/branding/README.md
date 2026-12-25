@@ -13,4 +13,6 @@ Render each PNG directly from the SVG. Scale the paths around (48, 48), keeping 
 | iOS AppIcon catalog and regular web icons | 91% | Opaque square |
 | Maskable web icons | 80% | Opaque square |
 
+Inside the app, [brand.dart](../../app/lib/ui/brand.dart) draws the same paths in code, at 100% with the 20-unit radius. Update it when the SVG changes.
+
 Use the sizes in the iOS asset catalog and web manifest. Keep the teal field behind the artwork on both light and dark pages.

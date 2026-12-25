@@ -8,6 +8,7 @@ import 'package:paisapilot/discovery/upi_discovery.dart';
 const kotak = {'package': 'com.example.kotak', 'label': 'Kotak Bank'};
 const hdfc = {'package': 'com.example.hdfc', 'label': 'HDFC Bank'};
 const phonePeApp = {'package': 'com.phonepe.app', 'label': 'PhonePe'};
+const paytmApp = {'package': 'net.one97.paytm', 'label': 'Paytm'};
 
 /// Stands in for the Kotlin side of the UPI app channel, which only exists on a phone.
 class FakeUpiApps {

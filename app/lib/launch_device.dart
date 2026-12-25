@@ -9,7 +9,9 @@ import 'app/ledger_controller.dart';
 import 'capture/alert_parser.dart';
 import 'capture/device_capture.dart';
 import 'data/device_key_vault.dart';
+import 'data/ios_backup.dart';
 import 'data/encrypted_ledger_store.dart';
+import 'discovery/upi_discovery.dart';
 import 'launch.dart';
 import 'ui/device_app.dart';
 
@@ -26,6 +28,7 @@ Future<void> launch() async {
     store: EncryptedLedgerStore(
       file: File(p.join(support.path, 'ledger', 'ledger.db')),
       vault: const DeviceKeyVault(),
+      protectDirectory: Platform.isIOS ? excludeLedgerFromBackup : null,
     ),
     hints: hints,
     clock: DateTime.now,
@@ -37,6 +40,11 @@ Future<void> launch() async {
     ai: connectedAssistant(hints),
   );
   runApp(
-    DeviceApp(controller: controller, capture: readsAlerts ? DeviceCapture(controller) : null),
+    DeviceApp(
+      controller: controller,
+      capture: readsAlerts ? DeviceCapture(controller) : null,
+      // Made once and never disposed, because every screen shares it for as long as the app runs.
+      discovery: UpiDiscovery(supported: Platform.isAndroid),
+    ),
   );
 }

@@ -1,15 +1,29 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/data/ios_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/payment_app.dart';
 import 'package:paisapilot/domain/savings.dart';
+import 'package:paisapilot/domain/setup.dart';
 
 import '../shared.dart';
+
+class FailingVault extends FakeKeyVault {
+  bool fail = true;
+  @override
+  Future<void> delete() async {
+    if (fail) throw Exception('key deletion failed');
+    await super.delete();
+  }
+}
 
 void main() {
   late Directory dir;
@@ -82,8 +96,11 @@ void main() {
         visits: 4,
         month: Period.month(DateTime.parse('2026-12-01T00:00:00+05:30')),
       ),
+      goal: () => const SavingsGoal(name: 'Goa trip', targetPaise: 1200000),
       unreadDeliveries: {'delivery-1', 'delivery-2'},
       paymentApps: [PaymentApp.of('com.example.kotak', 'Kotak Bank')!],
+      language: AppLanguage.hindi,
+      setup: SetupStage.done,
     );
     // Every setting is away from its default, so one that is dropped can't go unnoticed.
     final defaults = const LedgerData().toJson();
@@ -102,6 +119,65 @@ void main() {
     final opened = LedgerData.fromJson(jsonDecode(jsonEncode(older)) as Map<String, dynamic>);
     expect(opened.unreadAlerts, 0);
     expect(opened.entries, hasLength(data.entries.length));
+  });
+
+  test('backup exclusion gates first open and cached writes, including channel failure', () async {
+    const channel = MethodChannel('paisapilot/backup');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final store = EncryptedLedgerStore(
+      file: file,
+      vault: vault,
+      protectDirectory: excludeLedgerFromBackup,
+    );
+    final unavailable = throwsA(isA<BackupProtectionUnavailable>());
+    await expectLater(store.load(), unavailable);
+    expect(file.existsSync(), isFalse);
+    expect(vault.key, isNull);
+    var allowed = false;
+    final paths = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      paths.add(call.arguments);
+      return allowed;
+    });
+    await expectLater(store.save(data), unavailable);
+    expect(file.existsSync(), isFalse);
+    allowed = true;
+    await store.save(data);
+    allowed = false;
+    await expectLater(store.save(const LedgerData()), unavailable);
+    await store.close();
+    expect(paths, List.filled(3, file.parent.path));
+    expect((await open().load()).entries.length, data.entries.length);
+  });
+
+  test('partial key deletion hides old state and cold restart cleans orphan files', () async {
+    final failing = FailingVault();
+    vault = failing;
+    await saveAndClose();
+    final oldKey = vault.key;
+    final controller = LedgerController(
+      store: open(),
+      hints: hints,
+      clock: DateTime.now,
+      newId: () => 'x',
+    );
+    await controller.load();
+    expect(controller.data.entries, isNotEmpty);
+    await expectLater(controller.eraseAll(), throwsException);
+    expect(controller.data.entries, isEmpty);
+    expect(controller.timesErased, 0);
+    await expectLater(controller.setAiEnabled(true), throwsException);
+    expect(file.existsSync(), isFalse);
+    for (final suffix in ['-wal', '-shm', '-journal']) {
+      File('${file.path}$suffix').writeAsStringSync('synthetic');
+    }
+    failing.fail = false;
+    final cold = open();
+    expect((await cold.load()).toJson(), const LedgerData().toJson());
+    expect(vault.key, isNot(oldKey));
+    await cold.close();
+    expect(file.parent.listSync().map((f) => f.path), [file.path]);
   });
 
   test('uses a random 256-bit key', () async {

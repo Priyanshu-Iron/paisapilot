@@ -3,57 +3,78 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/alert_parser.dart';
 import '../capture/device_capture.dart';
+import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
+import '../domain/payment_app.dart';
+import 'strings.dart';
 import 'theme.dart';
+import 'upi_app_picker.dart';
 import 'widgets.dart';
 
-/// Where a person chooses the payment apps, gives or removes access, and pauses. Android only.
+/// Where a person picks their UPI apps, gives or removes access, and pauses. Android only.
+/// Setup and Settings both show this, so the explanation is always the same.
 ///
-/// Nothing is on until they choose an app here and turn on access in Android's own settings.
+/// No alert is read until they turn on an app that has a reader here and give access in Android's
+/// own settings. Picking only other apps, such as a bank's, never leads to that access.
 class CaptureSettings extends StatelessWidget {
-  const CaptureSettings({required this.capture, required this.controller, super.key});
+  const CaptureSettings({
+    required this.capture,
+    required this.controller,
+    required this.discovery,
+    super.key,
+  });
   final DeviceCapture capture;
   final LedgerController controller;
+  final UpiDiscovery discovery;
 
-  Future<void> _openAccess(BuildContext context) async {
-    final opened = await capture.openAccessSettings();
-    if (opened || !context.mounted) return;
-    showMessage(context, 'We couldn’t open it. Look for “notification access” in Settings.');
+  Future<void> _keepInPaidVia(BuildContext context, PaymentApp app, bool on) async {
+    final session = controller.generation;
+    try {
+      await controller.usePaymentApp(app, on: on);
+    } on Object {
+      // Erasing also refuses the change, and then there is nothing to try again.
+      if (!context.mounted || controller.erasing || session != controller.generation) return;
+      showMessage(context, Strings.of(controller.data.language).saveFailed);
+    }
   }
 
-  static String _state(CaptureStatus status) {
-    if (status.saveWarning case final warning?) return warning;
-    if (status.chosen.isEmpty) return 'Off. You add expenses yourself.';
-    if (!status.access) return 'Off. PaisaPilot doesn’t have notification access.';
-    if (status.paused) {
-      return 'Paused. Alerts that arrive now won’t be recorded, even after you resume.';
-    }
-    if (!status.connected) {
-      return 'Waiting for Android to connect. If this doesn’t change, turn access off and on '
-          'again.';
-    }
+  Future<void> _openAccess(BuildContext context, Strings s) async {
+    final opened = await capture.openAccessSettings();
+    if (opened || !context.mounted) return;
+    showMessage(context, s.accessHint);
+  }
+
+  static String? saveWarning(Strings s, CaptureStatus status) {
+    if (status.stalled) return s.alertStalled;
+    if (status.unsaved) return s.alertsUnsaved;
+    return null;
+  }
+
+  static String _state(Strings s, CaptureStatus status) {
+    if (saveWarning(s, status) case final warning?) return warning;
+    if (status.chosen.isEmpty) return s.alertsOff;
+    if (!status.access) return s.alertsDenied;
+    if (status.paused) return s.alertsPaused;
+    if (!status.connected) return s.alertsConnecting;
     final names = [
       for (final MapEntry(key: source, value: app) in AlertParser.platforms.entries)
         if (status.chosen.contains(source)) app.label,
     ];
-    return 'On for ${names.join(', ')}.';
+    return s.alertsOn(names.join(', '));
   }
 
   /// What was recorded and what wasn't, so a gap is never hidden.
   static List<String> coverage(LedgerController controller, CaptureStatus? status) {
+    final s = Strings.of(controller.data.language);
     final alerts = controller.data.entries.where((e) => e.source == EntrySource.alert);
     final unread = controller.data.unreadAlerts;
     return [
-      if (status == null) 'Payment alerts unavailable. Add expenses by hand.',
+      if (status == null) s.alertsUnavailable,
       if (alerts.isNotEmpty)
-        'Last payment alert recorded: ${_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later))}.',
-      if (unread > 0)
-        unread == 1
-            ? '1 payment alert couldn’t be read. Add it by hand.'
-            : '$unread payment alerts couldn’t be read. Add them by hand.',
-      if (status != null && status.missed > 0)
-        '${status.missed == 1 ? '1 alert was' : '${status.missed} alerts were'} dropped. Check for missing payments.',
+        s.lastAlert(_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later))),
+      if (unread > 0) s.unreadAlerts(unread),
+      if (status != null && status.missed > 0) s.droppedAlerts(status.missed),
     ];
   }
 
@@ -64,99 +85,68 @@ class CaptureSettings extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: capture,
     builder: (context, _) {
+      final s = Strings.of(controller.data.language);
       final status = capture.status;
-      if (status == null) {
-        return Panel(
-          child: Column(
-            children: [
-              for (final line in coverage(controller, null)) Text(line),
-              TextButton(onPressed: capture.start, child: const Text('Retry payment alerts')),
-            ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // First whatever the status is, so it isn't rebuilt from scratch when that changes.
+          UpiAppPicker(
+            strings: s,
+            discovery: discovery,
+            sources: status?.chosen,
+            saved: controller.data.paymentApps,
+            onSource: (package, on) => capture.choose(package, on: on),
+            onManual: (app, on) => _keepInPaidVia(context, app, on),
           ),
-        );
-      }
-      return Panel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Payment alerts', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Semantics(
-              liveRegion: true,
-              child: Text(_state(status), style: const TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            for (final line in coverage(controller, status)) Text(line),
-            const SizedBox(height: 12),
-            const Text(
-              'Choose the apps to read. We’ve only tested made-up alerts so far, so check what '
-              'gets recorded.',
-            ),
-            for (final MapEntry(key: source, value: app) in AlertParser.platforms.entries)
-              _AppSwitch(
-                name: app.label,
-                on: status.chosen.contains(source),
-                installed: status.installed.contains(source),
-                onChanged: (on) => capture.choose(source, on: on),
-              ),
-            if (status.chosen.isNotEmpty)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Pause'),
-                value: status.paused,
-                onChanged: capture.setPaused,
-              ),
-            const SizedBox(height: 12),
-            const Text(
-              'Android’s notification access is broad. It lets PaisaPilot see notifications from '
-              'every app on this phone. We check which app sent each one, and only read those from '
-              'the apps you choose. We keep the shop, amount, time and reference on this phone, '
-              'and never save the notification text to storage.',
-            ),
-            const SizedBox(height: 12),
-            if (status.access)
-              TextButton(
-                onPressed: () => _openAccess(context),
-                child: const Text('Change or remove access'),
-              )
-            else
-              FilledButton(
-                onPressed: status.chosen.isEmpty ? null : () => _openAccess(context),
-                child: const Text('Open notification access settings'),
-              ),
-            const SizedBox(height: 12),
-            const Text(
-              'Up to 50 alerts, including their text, can wait in memory for up to 30 seconds '
-              'for an open ledger. Pausing or losing access clears the queue. After a restart '
-              'or disconnect we only read new alerts. Add missed payments by hand.',
-              style: TextStyle(color: Quiet.muted),
-            ),
-          ],
-        ),
+          if (status == null) _unknown(s) else _alerts(context, s, status),
+        ],
       );
     },
   );
-}
 
-class _AppSwitch extends StatelessWidget {
-  const _AppSwitch({
-    required this.name,
-    required this.on,
-    required this.installed,
-    required this.onChanged,
-  });
+  Widget _unknown(Strings s) => Panel(
+    child: Column(
+      children: [
+        for (final line in coverage(controller, null)) Text(line),
+        TextButton(onPressed: capture.start, child: Text(s.retryAlerts)),
+      ],
+    ),
+  );
 
-  final String name;
-  final bool on;
-  final bool installed;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(name),
-    subtitle: installed ? null : const Text('Not installed on this phone'),
-    value: on,
-    // An app that was removed can still be switched off.
-    onChanged: installed || on ? onChanged : null,
+  Widget _alerts(BuildContext context, Strings s, CaptureStatus status) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s.alertsTitle, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Semantics(
+          liveRegion: true,
+          child: Text(_state(s, status), style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+        for (final line in coverage(controller, status)) Text(line),
+        const SizedBox(height: 12),
+        Text(s.chooseApps),
+        if (status.chosen.isNotEmpty)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.pause),
+            value: status.paused,
+            onChanged: capture.setPaused,
+          ),
+        const SizedBox(height: 12),
+        Text(s.broadAccess),
+        const SizedBox(height: 12),
+        if (status.access)
+          TextButton(onPressed: () => _openAccess(context, s), child: Text(s.changeAccess))
+        else
+          FilledButton(
+            onPressed: status.chosen.isEmpty ? null : () => _openAccess(context, s),
+            child: Text(s.openAccess, textAlign: TextAlign.center),
+          ),
+        const SizedBox(height: 12),
+        Text(s.queueNote, style: const TextStyle(color: Quiet.muted)),
+      ],
+    ),
   );
 }
