@@ -47,7 +47,7 @@ The person selects one to five distinct purpose words from a [fixed list](../sha
 
 | Never sent | Why it can't be |
 |---|---|
-| Alert text, amounts, dates, identifiers, payment platform, history | The request has no field for them and extra fields are refused |
+| Alert text, amounts, dates, identifiers, payment platform, installed or picked apps, history | The request has no field for them and extra fields are refused |
 | Shop names, people, payment addresses | No merchant field supplies words to the picker or the request |
 | Words about health, faith or alcohol | Local-only words are excluded from the picker and rejected by both client and gateway |
 | Real recordings, receipts or spending summaries | No such request exists |

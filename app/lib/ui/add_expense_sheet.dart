@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import '../domain/payment_app.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -18,6 +19,9 @@ Future<void> showAddExpense(BuildContext context, LedgerController controller) a
   }
 }
 
+/// A built-in platform, or Other UPI with the name of an app the person picked.
+typedef _PaidVia = ({PaymentPlatform platform, String? app});
+
 class _AddExpense extends StatefulWidget {
   const _AddExpense(this.controller);
   final LedgerController controller;
@@ -31,8 +35,19 @@ class _AddExpenseState extends State<_AddExpense> {
   final _amount = TextEditingController();
   final _merchant = TextEditingController();
   Category? _category;
-  var _platform = PaymentPlatform.unknown;
+  static const _PaidVia _unknown = (platform: PaymentPlatform.unknown, app: null);
+  _PaidVia _paidVia = _unknown;
   var _saving = false;
+
+  /// The built-in choices, with the person's own apps just before Other UPI.
+  List<_PaidVia> get _paidViaChoices => [
+    for (final platform in PaymentPlatform.values) ...[
+      if (platform == PaymentPlatform.otherUpi)
+        for (final name in paidViaNames(widget.controller.data.paymentApps))
+          (platform: platform, app: name),
+      (platform: platform, app: null),
+    ],
+  ];
 
   @override
   void dispose() {
@@ -50,7 +65,8 @@ class _AddExpenseState extends State<_AddExpense> {
       amountPaise: paise,
       at: widget.controller.clock(),
       category: _category,
-      paymentPlatform: _platform,
+      paymentPlatform: _paidVia.platform,
+      paymentApp: _paidVia.app,
     );
     if (mounted) Navigator.of(context).pop(paise);
   }
@@ -83,15 +99,22 @@ class _AddExpenseState extends State<_AddExpense> {
               validator: (text) => (text ?? '').trim().isEmpty ? 'Enter a shop or a note' : null,
             ),
             const SizedBox(height: 6),
-            DropdownButtonFormField<PaymentPlatform>(
-              initialValue: _platform,
+            DropdownButtonFormField<_PaidVia>(
+              initialValue: _paidVia,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Paid via (optional)'),
               items: [
-                for (final platform in PaymentPlatform.values)
-                  DropdownMenuItem(value: platform, child: Text(platform.label)),
+                for (final choice in _paidViaChoices)
+                  DropdownMenuItem(
+                    value: choice,
+                    child: Text(
+                      choice.app ?? choice.platform.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
               ],
-              onChanged: (value) => _platform = value ?? PaymentPlatform.unknown,
+              onChanged: (value) => _paidVia = value ?? _unknown,
             ),
             const SizedBox(height: 14),
             const Text('Category (optional)'),

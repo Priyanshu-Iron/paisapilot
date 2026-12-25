@@ -67,10 +67,13 @@ Entry reconcile(Entry known, Entry update) {
   bool differ<T>(T a, T b, T missing) => a != missing && b != missing && a != b;
 
   final isOver = known.status.isFinal;
+  // The app's name goes with its platform, so both come from the same alert.
+  final paid = known.paymentPlatform == PaymentPlatform.unknown ? update : known;
   return Entry(
     id: known.id,
     source: known.source,
-    paymentPlatform: filled(known.paymentPlatform, update.paymentPlatform, PaymentPlatform.unknown),
+    paymentPlatform: paid.paymentPlatform,
+    paymentApp: paid.paymentApp,
     at: known.at,
     merchant: filled(known.merchant, update.merchant, unknownPayee),
     amountPaise: !isOver && update.status.isFinal ? update.amountPaise : known.amountPaise,
@@ -162,6 +165,7 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
     id: nextPaymentId(read.id, earlier),
     source: read.source,
     paymentPlatform: read.paymentPlatform,
+    paymentApp: read.paymentApp,
     at: read.at,
     merchant: read.merchant,
     amountPaise: read.amountPaise,

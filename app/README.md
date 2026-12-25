@@ -21,6 +21,7 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 | --- | --- |
 | `lib/domain` | Money, dates, matching, categories and savings. Plain Dart with no network or storage. |
 | `lib/capture` | Reads a payment alert into an entry, then drops the text. |
+| `lib/discovery` | Lists the UPI apps on an Android phone. It can't read their alerts. |
 | `lib/assistant` | Sends approved words to the gateway and checks the answer. |
 | `lib/data` | Encrypted SQLite and the device key. |
 | `lib/app` | One controller that every screen reads from. |

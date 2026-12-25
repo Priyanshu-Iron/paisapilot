@@ -120,8 +120,7 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(e.merchant, style: Theme.of(context).textTheme.titleMedium),
-          if (e.paymentPlatform != PaymentPlatform.unknown)
-            Text('Paid via ${e.paymentPlatform.label}'),
+          if (e.paymentPlatform != PaymentPlatform.unknown) Text('Paid via ${e.paidVia}'),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
             '${IstDay.of(e.at).label}, ${istTime(e.at)} · $from',

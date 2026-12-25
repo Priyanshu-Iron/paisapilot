@@ -5,6 +5,7 @@ import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
+import '../domain/payment_app.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
 
@@ -71,11 +72,13 @@ class LedgerController extends ChangeNotifier {
     _show(stored);
   }
 
+  /// [paymentApp] is the payment app's own name. It is kept only with [PaymentPlatform.otherUpi].
   Future<void> addExpense({
     required String merchant,
     required int amountPaise,
     required DateTime at,
     PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
+    String? paymentApp,
     Category? category,
   }) {
     final name = merchant.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -83,6 +86,7 @@ class LedgerController extends ChangeNotifier {
       id: newId(),
       source: EntrySource.manual,
       paymentPlatform: paymentPlatform,
+      paymentApp: paymentPlatform == PaymentPlatform.otherUpi ? cleanAppName(paymentApp) : null,
       at: at,
       merchant: name.isEmpty ? unknownPayee : name,
       amountPaise: amountPaise,
@@ -202,6 +206,18 @@ class LedgerController extends ChangeNotifier {
   Future<void> setPlan(SavingsPlan plan) => _change((d) => d.copyWith(plan: () => plan));
   Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
+
+  /// Adds or removes an app that Paid via offers. Entries keep the name they were saved with, and
+  /// no alert is read because of this.
+  Future<void> usePaymentApp(PaymentApp app, {required bool on}) => _change(
+    (d) => d.copyWith(
+      paymentApps: [
+        for (final other in d.paymentApps)
+          if (other.package != app.package) other,
+        if (on) app,
+      ],
+    ),
+  );
 
   /// Works on a locked ledger too, since erasing is the only way out of one.
   Future<void> eraseAll() => _inOrder(() async {

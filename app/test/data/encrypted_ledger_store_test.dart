@@ -6,6 +6,7 @@ import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/payment_app.dart';
 import 'package:paisapilot/domain/savings.dart';
 
 import '../shared.dart';
@@ -82,6 +83,7 @@ void main() {
         month: Period.month(DateTime.parse('2026-12-01T00:00:00+05:30')),
       ),
       unreadDeliveries: {'delivery-1', 'delivery-2'},
+      paymentApps: [PaymentApp.of('com.example.kotak', 'Kotak Bank')!],
     );
     // Every setting is away from its default, so one that is dropped can't go unnoticed.
     final defaults = const LedgerData().toJson();

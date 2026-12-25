@@ -66,6 +66,7 @@ class Entry {
     required this.kind,
     required this.status,
     this.paymentPlatform = PaymentPlatform.unknown,
+    this.paymentApp,
     this.reference,
     this.updatedAt,
     this.maybeSameAs,
@@ -82,6 +83,9 @@ class Entry {
     paymentPlatform:
         PaymentPlatform.values.where((p) => p.name == json['payment_platform']).firstOrNull ??
         PaymentPlatform.unknown,
+    paymentApp: json['payment_platform'] == PaymentPlatform.otherUpi.name
+        ? cleanAppName(json['payment_app'])
+        : null,
     at: DateTime.parse(json['at'] as String).toUtc(),
     merchant: json['merchant'] as String,
     amountPaise: json['amount_paise'] as int,
@@ -103,6 +107,10 @@ class Entry {
   final String id;
   final EntrySource source;
   final PaymentPlatform paymentPlatform;
+
+  /// The payment app's own name, such as a bank's, when [paymentPlatform] is Other UPI. The person
+  /// picked it from the apps on their phone. Null for everything else.
+  final String? paymentApp;
   final DateTime at;
   final String merchant;
   final int amountPaise;
@@ -129,14 +137,20 @@ class Entry {
 
   String get merchantKey => merchantKeyOf(merchant);
 
+  /// What to show after "Paid via".
+  String get paidVia => paymentApp ?? paymentPlatform.label;
+
+  /// [paymentApp] belongs to [paymentPlatform], so a new platform replaces both.
   Entry withDecision({
     PaymentPlatform? paymentPlatform,
+    String? paymentApp,
     Category? category,
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
   }) => _decided(
     paymentPlatform ?? this.paymentPlatform,
+    paymentPlatform == null ? this.paymentApp : paymentApp,
     category ?? userCategory,
     kind ?? userKind,
     status ?? userStatus,
@@ -146,6 +160,7 @@ class Entry {
   /// What this entry records, with exactly the decisions made on [other].
   Entry withDecisionsOf(Entry other) => _decided(
     paymentPlatform,
+    paymentApp,
     other.userCategory,
     other.userKind,
     other.userStatus,
@@ -154,6 +169,7 @@ class Entry {
 
   Entry _decided(
     PaymentPlatform platform,
+    String? app,
     Category? category,
     EntryKind? kind,
     EntryStatus? status,
@@ -162,6 +178,7 @@ class Entry {
     id: id,
     source: source,
     paymentPlatform: platform,
+    paymentApp: app,
     at: at,
     merchant: merchant,
     amountPaise: amountPaise,
@@ -181,6 +198,7 @@ class Entry {
     'id': id,
     'source': source.name,
     'payment_platform': paymentPlatform.name,
+    if (paymentApp != null) 'payment_app': paymentApp,
     'at': at.toUtc().toIso8601String(),
     'merchant': merchant,
     'amount_paise': amountPaise,
@@ -203,3 +221,20 @@ T? _named<T extends Enum>(List<T> values, Object? name) =>
 /// The form of a merchant name used for matching: lower case, single spaces.
 String merchantKeyOf(String merchant) =>
     merchant.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Characters that change how text looks without showing up themselves. The two joiners are not
+/// among them, because Indian scripts need them.
+final _hidden = RegExp(r'(?![\u200C\u200D])\p{Cf}', unicode: true);
+final _gap = RegExp(r'[\s\p{Cc}]+', unicode: true);
+final _visible = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// An app's name, made safe to store and show: one line of at most 40 characters with nothing
+/// hidden in it. Null if no letter or digit is left, or if [name] isn't text.
+///
+/// The name comes from another app, so it could say anything.
+String? cleanAppName(Object? name) {
+  if (name is! String) return null;
+  final line = name.replaceAll(_hidden, '').replaceAll(_gap, ' ').trim();
+  final short = String.fromCharCodes(line.runes.take(40)).trimRight();
+  return _visible.hasMatch(short) ? short : null;
+}

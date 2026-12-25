@@ -151,15 +151,14 @@ class _Resolver {
     }
     for (final records in groups.values) {
       final first = records.first;
+      final paid = records.where((e) => e.paymentPlatform != PaymentPlatform.unknown).firstOrNull;
       for (final extra in records.skip(1)) {
         _done[extra.id] = ResolvedEntry(extra, EntryState.merged, relatedId: first.id);
       }
       // A decision belongs to the payment, whichever record it was made on.
       final entry = first.withDecision(
-        paymentPlatform: _firstSet(
-          records,
-          (e) => e.paymentPlatform == PaymentPlatform.unknown ? null : e.paymentPlatform,
-        ),
+        paymentPlatform: paid?.paymentPlatform,
+        paymentApp: paid?.paymentApp,
         category: _firstSet(records, (e) => e.userCategory),
         kind: _firstSet(records, (e) => e.userKind),
         status: _firstSet(records, (e) => e.userStatus),

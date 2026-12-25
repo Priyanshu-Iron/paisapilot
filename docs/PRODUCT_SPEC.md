@@ -28,7 +28,8 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 ### Local records
 
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
-- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
+- **Payment apps** — package and name of each [UPI app the person picked](upi-app-discovery.md) from their phone. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a picked app in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
 - **Decisions** — stored on the entry they belong to: category, type, status, and duplicate or separate.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits and month.

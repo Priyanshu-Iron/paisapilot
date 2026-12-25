@@ -1,4 +1,5 @@
 import '../domain/entry.dart';
+import '../domain/payment_app.dart';
 import '../domain/savings.dart';
 
 /// Everything the app remembers. Totals are not here because they are always worked out.
@@ -9,6 +10,7 @@ class LedgerData {
     this.plan,
     this.aiEnabled = false,
     this.unreadDeliveries = const {},
+    this.paymentApps = const [],
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) => LedgerData(
@@ -28,6 +30,10 @@ class LedgerData {
     unreadDeliveries: {
       for (final id in json['unread_deliveries'] as List<dynamic>? ?? const []) id as String,
     },
+    paymentApps: switch (json['payment_apps']) {
+      final List<dynamic> apps => apps.map(PaymentApp.fromJson).nonNulls.toList(),
+      _ => const [],
+    },
   );
 
   final List<Entry> entries;
@@ -43,18 +49,24 @@ class LedgerData {
 
   int get unreadAlerts => unreadDeliveries.length;
 
+  /// Payment apps the person picked, for Paid via. An app stays here after it is uninstalled,
+  /// until they remove it. Has no effect on which alerts are read.
+  final List<PaymentApp> paymentApps;
+
   LedgerData copyWith({
     List<Entry>? entries,
     Map<String, Category>? rules,
     SavingsPlan? Function()? plan,
     bool? aiEnabled,
     Set<String>? unreadDeliveries,
+    List<PaymentApp>? paymentApps,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
     plan: plan == null ? this.plan : plan(),
     aiEnabled: aiEnabled ?? this.aiEnabled,
     unreadDeliveries: unreadDeliveries ?? this.unreadDeliveries,
+    paymentApps: paymentApps ?? this.paymentApps,
   );
 
   Map<String, dynamic> toJson() => {
@@ -63,6 +75,7 @@ class LedgerData {
     'plan': plan?.toJson(),
     'ai_enabled': aiEnabled,
     'unread_deliveries': unreadDeliveries.toList(),
+    'payment_apps': [for (final app in paymentApps) app.toJson()],
   };
 }
 
