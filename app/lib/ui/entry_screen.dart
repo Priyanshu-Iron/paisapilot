@@ -1,0 +1,374 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app/ledger_controller.dart';
+import '../assistant/classify_client.dart';
+import '../domain/calendar.dart';
+import '../domain/entry.dart';
+import '../domain/ledger.dart';
+import '../domain/money.dart';
+import 'send_sheet.dart';
+import 'theme.dart';
+import 'widgets.dart';
+
+Future<void> openEntry(BuildContext context, LedgerController controller, String id) {
+  // An earlier message would cover the buttons on this screen.
+  ScaffoldMessenger.of(context).clearSnackBars();
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EntryScreen(controller: controller, id: id),
+    ),
+  );
+}
+
+/// One entry, with whatever the ledger still needs to know about it.
+class EntryScreen extends StatelessWidget {
+  const EntryScreen({required this.controller, required this.id, super.key});
+  final LedgerController controller;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Transaction')),
+    body: ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final item = controller.ledger[id];
+        // Gone after an undo or erase.
+        if (item == null) return const Center(child: Text('This entry was removed.'));
+        return ScreenBody(
+          children: [
+            _Header(item),
+            ...switch (item.review) {
+              ReviewReason.possibleDuplicate => [_DuplicateChoice(controller, item)],
+              ReviewReason.unclearType => [
+                _Question(
+                  title: 'Was this spending?',
+                  detail:
+                      'The alert says money was sent, but not whether you bought something. '
+                      'It stays out of your total until you say.',
+                  choices: {
+                    'It was a purchase': () => controller.clarifyKind(id, EntryKind.expense),
+                    'It wasn’t spending': () => controller.clarifyKind(id, EntryKind.transfer),
+                  },
+                  stayFor: 'It was a purchase',
+                  undo: controller.undo,
+                ),
+              ],
+              ReviewReason.unclearStatus || ReviewReason.conflictingDetails => [
+                _Question(
+                  title: 'Did this go through?',
+                  detail: item.review == ReviewReason.conflictingDetails
+                      ? 'Two records of this payment disagree. Check your payment app.'
+                      : 'The alert doesn’t say. Check your payment app.',
+                  choices: {
+                    'Yes, it was paid': () => controller.clarifyStatus(id, EntryStatus.settled),
+                    'No, it failed': () => controller.clarifyStatus(id, EntryStatus.failed),
+                  },
+                  undo: controller.undo,
+                ),
+              ],
+              ReviewReason.unmatchedRefund => [
+                _Question(
+                  title: 'We couldn’t match this refund',
+                  detail:
+                      'No earlier purchase from ${item.entry.merchant} covers it, so your '
+                      'total hasn’t changed. Add the purchase to match it.',
+                  choices: {'Leave it out': () => controller.clarifyKind(id, EntryKind.income)},
+                  undo: controller.undo,
+                ),
+              ],
+              ReviewReason.uncategorised || null when item.state == EntryState.counted => [
+                _CategoryChoice(controller, item, key: ValueKey(item.category)),
+              ],
+              _ => [Text(_explain(item))],
+            },
+          ],
+        );
+      },
+    ),
+  );
+
+  static String _explain(ResolvedEntry item) => switch (item.state) {
+    EntryState.refunded => 'Taken off your spending in ${item.category!.label}.',
+    EntryState.duplicate => 'A second record of a payment that is already counted.',
+    EntryState.merged => 'Another record of the same payment. It is counted once.',
+    EntryState.pending => 'Not counted unless it goes through.',
+    EntryState.failed => 'Not counted, because the payment failed.',
+    EntryState.notSpending => 'Not counted, because this isn’t spending.',
+    EntryState.counted || EntryState.held => '',
+  };
+}
+
+class _Header extends StatelessWidget {
+  const _Header(this.item);
+  final ResolvedEntry item;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = item.entry;
+    final from = switch (e.source) {
+      EntrySource.manual => 'Added by you',
+      EntrySource.alert => 'From a payment alert',
+      EntrySource.import => 'Imported by you',
+    };
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(e.merchant, style: Theme.of(context).textTheme.titleMedium),
+          Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
+          Text(
+            '${IstDay.of(e.at).label}, ${istTime(e.at)} · $from',
+            style: const TextStyle(color: Quiet.muted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Question extends StatelessWidget {
+  const _Question({
+    required this.title,
+    required this.detail,
+    required this.choices,
+    required this.undo,
+    this.stayFor,
+  });
+
+  final String title;
+  final String detail;
+  final Map<String, Future<void> Function()> choices;
+  final Future<void> Function() undo;
+
+  /// The choice that leads to another question about the same entry.
+  final String? stayFor;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(title, style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 6),
+      Text(detail),
+      const SizedBox(height: 18),
+      for (final MapEntry(key: label, value: choose) in choices.entries)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: OutlinedButton(
+            onPressed: () async {
+              await choose();
+              if (!context.mounted) return;
+              showUndo(context, 'Saved. Your total is up to date.', undo);
+              if (label != stayFor) Navigator.of(context).pop();
+            },
+            child: Text(label),
+          ),
+        ),
+      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Decide later')),
+    ],
+  );
+}
+
+class _DuplicateChoice extends StatelessWidget {
+  const _DuplicateChoice(this.controller, this.item);
+  final LedgerController controller;
+  final ResolvedEntry item;
+
+  @override
+  Widget build(BuildContext context) {
+    final match = controller.ledger[item.relatedId!]!.entry;
+    final week = controller.ledger.summary(Period.week(item.entry.at)).netPaise;
+    final minutes = item.entry.at.difference(match.at).inMinutes;
+
+    Widget choice(String label, String detail, int total, DuplicateDecision decision) => Panel(
+      onTap: () async {
+        await controller.decideDuplicate(item.entry.id, decision);
+        if (!context.mounted) return;
+        showUndo(context, 'Saved. Week total ${formatPaise(total)}.', controller.undo);
+        Navigator.of(context).pop();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.titleMedium!.copyWith(color: Quiet.teal)),
+          Text(detail),
+          const SizedBox(height: 6),
+          Text('Week total ${formatPaise(total)}', style: amountStyle),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('One expense or two?', style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 6),
+        Text(
+          'You already have ${formatPaise(match.amountPaise)} at ${match.merchant} from '
+          '${istTime(match.at)}, ${minutes < 1
+              ? 'less than a minute'
+              : minutes == 1
+              ? 'one minute'
+              : '$minutes minutes'} '
+          'earlier. This one isn’t counted until you decide.',
+        ),
+        const SizedBox(height: 16),
+        choice('Mark as duplicate', 'Count one of them.', week, DuplicateDecision.duplicate),
+        choice(
+          'Keep both expenses',
+          'Count each one.',
+          week + item.entry.amountPaise,
+          DuplicateDecision.separate,
+        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Decide later')),
+      ],
+    );
+  }
+}
+
+class _CategoryChoice extends StatefulWidget {
+  const _CategoryChoice(this.controller, this.item, {super.key});
+  final LedgerController controller;
+  final ResolvedEntry item;
+
+  @override
+  State<_CategoryChoice> createState() => _CategoryChoiceState();
+}
+
+class _CategoryChoiceState extends State<_CategoryChoice> {
+  late Category? _choice = widget.item.review == null ? widget.item.category : null;
+  var _remember = false;
+  var _asking = false;
+  AiOutcome? _answer;
+
+  Future<void> _ask(HintPreview preview) async {
+    if (!await confirmSend(context, preview) || !mounted) return;
+    setState(() => _asking = true);
+    AiOutcome answer;
+    try {
+      answer = await widget.controller.send(preview);
+    } on StateError {
+      answer = const AiStale();
+    }
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      _answer = answer;
+      if (answer case AiSuggestion(:final category)) _choice = category;
+    });
+  }
+
+  Future<void> _save() async {
+    final choice = _choice!;
+    final controller = widget.controller;
+    final messenger = context;
+    await controller.chooseCategory(widget.item.entry.id, choice, remember: _remember);
+    if (!messenger.mounted) return;
+    showUndo(messenger, 'Saved in ${choice.label}.', controller.undo);
+    Navigator.of(messenger).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unknown = widget.item.review != null;
+    final preview = widget.controller.previewFor(widget.item.entry.id);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          unknown ? 'What was this for?' : 'Category',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          unknown
+              ? 'It’s already in your total as Uncategorised. Pick what fits.'
+              : switch (widget.item.categoryFrom) {
+                  CategorySource.wordList =>
+                    'Picked on this phone from the name. Change it if it’s wrong.',
+                  CategorySource.rememberedRule => 'Picked because you asked us to remember it.',
+                  _ => 'Chosen by you.',
+                },
+        ),
+        const SizedBox(height: 14),
+        if (_answer case final answer?) _Answer(answer),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final c in Category.choices)
+              ChoiceChip(
+                label: Text(c.label),
+                selected: _choice == c,
+                onSelected: (_) => setState(() => _choice = c),
+              ),
+          ],
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _remember,
+          onChanged: (on) => setState(() => _remember = on ?? false),
+          title: Text('Use this for ${widget.item.entry.merchant} from now on'),
+          subtitle: const Text('Remembered on this phone only.'),
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          onPressed: _choice == null || _asking ? null : _save,
+          child: const Text('Save category'),
+        ),
+        if (preview != null) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _asking ? null : () => _ask(preview),
+            icon: _asking
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.assistant_outlined),
+            label: Text(_asking ? 'Waiting for an answer' : 'Ask Sarvam'),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Optional. You’ll see what is sent first.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Quiet.muted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Answer extends StatelessWidget {
+  const _Answer(this.answer);
+  final AiOutcome answer;
+
+  @override
+  Widget build(BuildContext context) {
+    final (title, detail) = switch (answer) {
+      AiSuggestion(:final category, :final reason) => (
+        'Sarvam suggests ${category.label}',
+        '${reason.text} Save it or pick another.',
+      ),
+      AiUnsure(:final reason) => ('Sarvam isn’t sure', '${reason.text} Pick what fits.'),
+      AiFailed(:final problem) => ('No suggestion', '${problem.text} Pick a category yourself.'),
+      AiStale() => ('This entry changed', 'The answer was ignored.'),
+    };
+    return Semantics(
+      liveRegion: true,
+      child: Panel(
+        color: answer is AiSuggestion ? Quiet.mint : Quiet.sage,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+            Text(detail),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,70 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/data/encrypted_ledger_store.dart';
+import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/ui/device_app.dart';
+
+import '../shared.dart';
+
+class LockableStore extends MemoryLedgerStore {
+  LockableStore(this.error)
+    : super(LedgerData(entries: maps(canonicalWeek['entries']).map(Entry.fromJson).toList()));
+  Object? error;
+  var erased = false;
+
+  @override
+  Future<LedgerData> load() async => error == null ? await super.load() : throw error!;
+  @override
+  Future<void> erase() async {
+    erased = true;
+    error = null;
+    await super.erase();
+  }
+}
+
+void main() {
+  Future<LockableStore> start(WidgetTester tester, Object? error) async {
+    final store = LockableStore(error);
+    final controller = LedgerController(
+      store: store,
+      hints: hints,
+      clock: () => DateTime.parse(canonicalWeek['now'] as String),
+      newId: () => 'x',
+    );
+    await tester.pumpWidget(DeviceApp(controller: controller));
+    await tester.pumpAndSettle();
+    return store;
+  }
+
+  testWidgets('opens the ledger saved on the device', (tester) async {
+    await start(tester, null);
+    expect(find.text('₹1,788'), findsOneWidget);
+  });
+
+  testWidgets('a locked ledger hides amounts and is erased only on request', (tester) async {
+    final store = await start(tester, const LedgerLocked());
+    expect(find.text('We can’t open your ledger'), findsOneWidget);
+    expect(find.textContaining('₹'), findsNothing);
+    expect(store.erased, isFalse);
+
+    await tester.tap(find.text('Erase and start again'));
+    await tester.pumpAndSettle();
+    expect(store.erased, isFalse, reason: 'asks first');
+    await tester.tap(find.widgetWithText(TextButton, 'Erase everything'));
+    await tester.pumpAndSettle();
+    expect(store.erased, isTrue);
+    expect(find.text('No expenses recorded yet'), findsOneWidget);
+  });
+
+  testWidgets('another failure can be retried without losing data', (tester) async {
+    final store = await start(tester, Exception('storage busy'));
+    expect(find.text('Erase and start again'), findsNothing);
+    store.error = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,788'), findsOneWidget);
+    expect(store.erased, isFalse);
+  });
+}

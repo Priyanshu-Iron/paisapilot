@@ -25,6 +25,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/shared/
+    - assets/fonts/OFL.txt
+  # Bundled so the app never fetches a font over the network.
+  fonts:
+    - family: Noto Sans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
 
 # SQLite3 Multiple Ciphers, so the ledger file is encrypted.
 hooks:

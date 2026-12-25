@@ -1,0 +1,308 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/assistant/classify_client.dart';
+import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/demo/demo.dart';
+import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/widgets.dart';
+
+import '../shared.dart';
+
+void main() {
+  WidgetController.hitTestWarningShouldBeFatal = true;
+  late List<http.Request> requests;
+  late http.Response Function() reply;
+  late LedgerController controller;
+
+  Future<void> start(
+    WidgetTester tester, {
+    bool demo = true,
+    Size size = const Size(392, 904),
+  }) async {
+    tester.view
+      ..physicalSize = size
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    requests = [];
+    reply = () => http.Response(
+      '{"category":"education","reason":"likely_purpose","needs_review":false}',
+      200,
+    );
+    final ai = ClassifyClient(
+      Uri.parse('https://gateway.example'),
+      MockClient((r) async {
+        requests.add(r);
+        return reply();
+      }),
+    );
+    final scenario = Demo.fromJson(canonicalWeek);
+    controller = demo
+        ? scenario.controller(hints: hints, ai: ai)
+        : LedgerController(
+            store: MemoryLedgerStore(),
+            hints: hints,
+            clock: () => scenario.now,
+            newId: () => 'typed',
+            ai: ai,
+          );
+    await controller.load();
+    await tester.pumpWidget(PaisaPilotApp(controller: controller, demo: demo ? scenario : null));
+    await tester.pumpAndSettle();
+  }
+
+  /// Taps like a person would: scrolls the list first if the target is not on screen.
+  Future<void> tap(WidgetTester tester, Finder target) async {
+    for (final step in [250.0, -250.0]) {
+      for (var i = 0; i < 20 && target.hitTestable().evaluate().isEmpty; i++) {
+        final lists = find.byType(ListView);
+        if (lists.evaluate().isEmpty) break;
+        // Near the top edge, clear of any message at the bottom.
+        await tester.dragFrom(
+          tester.getRect(lists.last).topCenter + const Offset(0, 40),
+          Offset(0, -step),
+        );
+        await tester.pumpAndSettle();
+      }
+    }
+    await tester.tap(target.hitTestable().last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) => tap(tester, find.text(text));
+
+  Future<void> playAlert(WidgetTester tester) async {
+    await tapText(tester, 'Play a sample alert');
+    await tapText(tester, 'Read this alert');
+  }
+
+  Future<void> openPrintShop(WidgetTester tester) async {
+    await playAlert(tester);
+    await tapText(tester, 'Transactions');
+    await tapText(tester, 'Sri Print Point');
+  }
+
+  testWidgets('Today shows the canonical week', (tester) async {
+    await start(tester);
+    expect(find.text('₹1,788'), findsOneWidget);
+    expect(find.text('16–22 Nov 2026 · After ₹20 refund'), findsOneWidget);
+    expect(find.text('₹900'), findsOneWidget);
+    expect(find.text('Check 1 entry'), findsOneWidget);
+    expect(find.text('₹200 potential savings'), findsOneWidget);
+    expect(find.textContaining('Sample data'), findsOneWidget);
+  });
+
+  testWidgets('amounts, totals and the period switch line up on the right', (tester) async {
+    await start(tester);
+    double right(Finder f) => tester.getRect(f.first).right;
+    final card = right(find.byType(Panel));
+    expect(right(find.widgetWithText(TextButton, 'Month')), closeTo(card - 16, 1));
+    expect(
+      right(find.descendant(of: find.byType(EntryRow), matching: find.text('₹250'))),
+      closeTo(card - 14, 1),
+    );
+    expect(tester.getSize(find.textContaining('Sample data')).width, lessThan(392));
+    expect(right(find.widgetWithText(TextButton, 'Play a sample alert')), closeTo(392 - 16, 1));
+    await tapText(tester, 'Transactions');
+    expect(right(find.text('₹850 spent')), closeTo(392 - 22, 1));
+  });
+
+  testWidgets('unknown purchase: capture, confirm, recompute, undo', (tester) async {
+    await start(tester);
+    await playAlert(tester);
+    expect(find.text('₹1,908'), findsOneWidget);
+    expect(find.text('Check 2 entries'), findsOneWidget);
+    expect(find.text('Uncategorised'), findsWidgets);
+
+    await tapText(tester, 'Transactions');
+    await tapText(tester, 'Sri Print Point');
+    expect(find.text('What was this for?'), findsOneWidget);
+    await tapText(tester, 'Education');
+    await tapText(tester, 'Save category');
+    await tapText(tester, 'Today');
+    expect(find.text('₹1,908'), findsOneWidget);
+    expect(find.text('Education'), findsOneWidget);
+    expect(find.text('Uncategorised'), findsNothing);
+    expect(find.text('Check 1 entry'), findsOneWidget);
+
+    await tapText(tester, 'Undo');
+    expect(find.text('Uncategorised'), findsWidgets);
+    expect(find.text('Check 2 entries'), findsOneWidget);
+    expect(requests, isEmpty);
+  });
+
+  testWidgets('a sample alert is shown before it is read, and can be left alone', (tester) async {
+    await start(tester);
+    await tapText(tester, 'Play a sample alert');
+    expect(find.textContaining('SRI PRINT POINT'), findsOneWidget);
+    await tapText(tester, 'Not now');
+    expect(find.text('₹1,788'), findsOneWidget);
+    await tapText(tester, 'Play a sample alert');
+    expect(find.textContaining('SRI PRINT POINT'), findsOneWidget, reason: 'not skipped');
+  });
+
+  testWidgets('duplicate review previews both totals before deciding', (tester) async {
+    await start(tester);
+    await tapText(tester, 'Check 1 entry');
+    await tapText(tester, 'Neem Café');
+    expect(find.text('One expense or two?'), findsOneWidget);
+    expect(find.text('Week total ₹1,788'), findsOneWidget);
+    expect(find.text('Week total ₹2,038'), findsOneWidget);
+    await tapText(tester, 'Keep both expenses');
+    expect(find.text('Nothing to check'), findsOneWidget);
+    await tapText(tester, 'Undo');
+    expect(find.text('Neem Café'), findsOneWidget);
+  });
+
+  testWidgets('unclear payment asks what it was', (tester) async {
+    await start(tester);
+    await playAlert(tester);
+    await playAlert(tester);
+    expect(find.text('₹1,908'), findsOneWidget, reason: 'the unclear payment is not counted');
+    await tapText(tester, 'Check 3 entries');
+    await tapText(tester, 'Asha');
+    await tapText(tester, 'It was a purchase');
+    expect(controller.ledger.all.last.entry.merchant, isNotNull);
+    expect(find.text('What was this for?'), findsOneWidget);
+  });
+
+  group('Ask Sarvam', () {
+    Future<void> turnOn(WidgetTester tester) async {
+      await tap(tester, find.byTooltip('Settings'));
+      await tap(tester, find.byType(Switch));
+      await tap(tester, find.byTooltip('Back'));
+    }
+
+    testWidgets('is not offered while the assistant is off', (tester) async {
+      await start(tester);
+      await openPrintShop(tester);
+      expect(find.text('Ask Sarvam'), findsNothing);
+    });
+
+    testWidgets('shows the exact words and sends nothing when declined', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      await tapText(tester, 'Ask Sarvam');
+      expect(find.text('{"hints":["print"]}'), findsOneWidget);
+      await tapText(tester, 'Don’t send');
+      expect(requests, isEmpty);
+    });
+
+    testWidgets('suggests a category that still needs saving', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      await tapText(tester, 'Ask Sarvam');
+      await tapText(tester, 'Send once');
+      expect(requests.single.body, '{"hints":["print"]}');
+      expect(find.text('Sarvam suggests Education'), findsOneWidget);
+      expect(
+        controller.ledger.needsReview.map((r) => r.entry.merchant),
+        contains('Sri Print Point'),
+      );
+      await tapText(tester, 'Save category');
+      expect(
+        controller.ledger.all.firstWhere((r) => r.entry.merchant == 'Sri Print Point').category,
+        Category.education,
+      );
+    });
+
+    testWidgets('falls back to the person when it fails or is unsure', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      reply = () => http.Response(jsonEncode({'error': 'timeout'}), 504);
+      await tapText(tester, 'Ask Sarvam');
+      await tapText(tester, 'Send once');
+      expect(find.textContaining('No answer came back'), findsOneWidget);
+      reply = () =>
+          http.Response('{"category":"shopping","reason":"ambiguous","needs_review":true}', 200);
+      await tapText(tester, 'Ask Sarvam');
+      await tapText(tester, 'Send once');
+      expect(find.text('Sarvam isn’t sure'), findsOneWidget);
+      expect(find.text('Food'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Save recalculates as assumptions change and keeps the plan', (tester) async {
+    await start(tester);
+    await tapText(tester, 'Save');
+    expect(find.text('₹200'), findsWidgets);
+    expect(find.text('Potential savings in December 2026'), findsOneWidget);
+    await tap(tester, find.byTooltip('Fewer planned visits'));
+    await tap(tester, find.byTooltip('Fewer planned visits'));
+    expect(find.text('₹100'), findsOneWidget);
+    expect(find.textContaining('Nothing has been saved yet'), findsOneWidget);
+    expect(controller.data.plan, isNull);
+    await tapText(tester, 'Set this plan');
+    expect(controller.data.plan!.projectedPaise, 10000);
+    expect(controller.data.plan!.visits, 2);
+  });
+
+  testWidgets('search and filters narrow the list', (tester) async {
+    await start(tester);
+    await tapText(tester, 'Transactions');
+    expect(find.text('₹850 spent'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'banyan');
+    await tester.pumpAndSettle();
+    expect(find.text('Neem Café'), findsNothing);
+    expect(find.text('Banyan Basket'), findsWidgets);
+    expect(find.textContaining(' spent'), findsNothing, reason: 'a filtered total would mislead');
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching transactions'), findsOneWidget);
+  });
+
+  testWidgets('a new ledger starts empty and takes a typed expense', (tester) async {
+    await start(tester, demo: false);
+    expect(find.text('No expenses recorded yet'), findsOneWidget);
+    expect(find.textContaining('Sample data'), findsNothing);
+    await tapText(tester, 'Add expense');
+    await tapText(tester, 'Save expense');
+    expect(find.text('Enter an amount like 250 or 99.50'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).at(0), '120.50');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Tea Stall');
+    await tapText(tester, 'Save expense');
+    expect(find.text('₹120.50'), findsWidgets);
+    expect(controller.data.entries.single.amountPaise, 12050);
+    expect(requests, isEmpty);
+  });
+
+  for (final (name, size, scale) in [
+    ('a small phone at double text size', const Size(320, 640), 2.0),
+    ('a tablet', const Size(900, 1200), 1.0),
+  ]) {
+    testWidgets('every screen fits $name', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(tester, size: size);
+      await playAlert(tester);
+      for (final tab in ['Transactions', 'Save', 'Today']) {
+        await tapText(tester, tab);
+      }
+      await tapText(tester, 'Check 2 entries');
+      await tapText(tester, 'Neem Café');
+      await tap(tester, find.byTooltip('Back'));
+      await tapText(tester, 'Sri Print Point');
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('screens meet tap target, label and contrast guidelines', (tester) async {
+    final handle = tester.ensureSemantics();
+    await start(tester);
+    for (final tab in ['Today', 'Transactions', 'Save']) {
+      await tapText(tester, tab);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    }
+    handle.dispose();
+  });
+}
