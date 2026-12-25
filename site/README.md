@@ -1,0 +1,25 @@
+# PaisaPilot project page
+
+The static landing page is in `public/`. Its logo, favicon and fictional screenshots come from `docs/branding/mark.png`, `app/web/favicon.png` and `docs/design/app/`. The social preview combines those assets with the site illustration. The landing page has no client-side JavaScript. The web demo has its own install manifest.
+
+## Local review
+
+From the repository root with Python 3.10+ and Flutter 3.50.4 on PATH, run
+
+```sh
+python3 site/check.py
+bash site/build.sh
+python3 -m http.server 8274 --bind 127.0.0.1 --directory site/build/preview
+```
+
+Open [the project page](http://127.0.0.1:8274/paisapilot/). For a landing-page-only review, the first check and opening `site/public/index.html` work without Flutter. Demo links require the combined build and HTTP server.
+
+- At 320 px, 390 px and desktop widths, check text wrapping, navigation, keyboard focus and the privacy disclosure.
+- Open the demo from the hero and platform instructions. Confirm the path is `/paisapilot/demo/` and requests stay on the local origin. Play a sample alert, review a fictional entry and reload to reset.
+- Run `python3 site/check.py site/build/preview/paisapilot` to repeat the combined checks.
+
+## Publishing
+
+The workflow checks and builds on feature-branch pushes; only `main` can deploy. The repository's Pages source must be GitHub Actions. The workflow does not enable Pages. Flutter builds from a temporary copy of the web inputs in ignored `site/build/` using the locked dependencies, local CanvasKit and no gateway define. No API key is needed.
+
+Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The staged demo gets a page-level noindex directive and restricts connection and font requests to local resources. There is no host-wide robots file. Keep Android marked coming soon until there is a verified release asset.
