@@ -1,4 +1,4 @@
-# PaisaPilot
+# <img src="docs/branding/mark.png" alt="Compass needle beside two ledger lines" width="44" height="44" align="middle"> PaisaPilot
 
 **Know where your money went. Decide what to save next.**
 

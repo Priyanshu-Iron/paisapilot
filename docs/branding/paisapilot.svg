@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <title>PaisaPilot</title>
+  <rect width="96" height="96" fill="#086052"/>
+  <path fill="#DCF1E7" d="M16 20H53Q60 20 65 23L48 32H16ZM16 40H35L29 52H16Z"/>
+  <path fill="#DCF1E7" d="M24 80L44 42L82 22L62 60Z"/>
+  <path fill="#86D8C6" d="M24 80L44 42L53 51Z"/>
+  <path fill="#086052" d="M44 42L62 60L50 56Z"/>
+</svg>
