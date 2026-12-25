@@ -17,10 +17,13 @@ Open [the project page](http://127.0.0.1:8274/paisapilot/). For a landing-page-o
 - At 320 px, 390 px and desktop widths, check text wrapping, navigation, keyboard focus and the privacy disclosure.
 - Open the demo from the hero and platform instructions. Confirm the path is `/paisapilot/demo/` and requests stay on the local origin. Play a sample alert, review a fictional entry and reload to reset.
 - Open `/paisapilot/demo/` directly in a new tab. Confirm **Back to Home** stays visible above the app, takes keyboard focus and opens `/paisapilot/`. On a phone, check that the form fields stay usable with the on-screen keyboard open.
+- After the release is published, download the APK and checksum from the page and confirm they match.
 - Run `python3 site/check.py site/build/preview/paisapilot` to repeat the combined checks.
 
 ## Publishing
 
 The workflow checks and builds on feature-branch pushes; only `main` can deploy. The repository's Pages source must be GitHub Actions. The workflow does not enable Pages. Flutter builds from a temporary copy of the web inputs in ignored `site/build/` using the locked dependencies, local CanvasKit and no gateway define. No API key is needed.
 
-Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The staged demo gets a page-level noindex directive and restricts connection and font requests to local resources. There is no host-wide robots file. Keep Android marked coming soon until there is a verified release asset.
+Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The staged demo gets a page-level noindex directive and restricts connection and font requests to local resources. There is no host-wide robots file.
+
+The Android button and checksum link point to the v0.1.0 GitHub release. `check.py` requires both exact URLs and rejects any other outside link except the repository. It doesn't go online, so publish the release files before pushing the page to `main`. For a new version, update `RELEASE` and `DOWNLOADS` in `check.py` together with the links, version and file size in `public/index.html` and the main README.

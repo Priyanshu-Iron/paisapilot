@@ -2,7 +2,9 @@
 
 **Know where your money went. Decide what to save next.**
 
-[Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Website source and deployment](site/README.md)
+**[Download the Android beta, v0.1.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/paisapilot-v0.1.0.apk)** (APK, 60.2 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/SHA256SUMS) · [Read this before installing](#android-beta-v010)
+
+[Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
 
 PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
 
@@ -56,6 +58,22 @@ If a purchase is still Uncategorised, you can choose a category yourself. With t
 
 <br clear="right">
 
+## Android beta, v0.1.0
+
+The first APK is a test build. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
+
+| | |
+| --- | --- |
+| Download | [`paisapilot-v0.1.0.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/paisapilot-v0.1.0.apk), 60.2 MB (57 MiB) |
+| Needs | Android 7.0 (API 24) or later, on arm64-v8a, armeabi-v7a or x86_64 |
+| Version | 0.1.0, version code 1 |
+| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/SHA256SUMS) |
+
+To check the download, run `shasum -a 256 paisapilot-v0.1.0.apk` and compare the result with `SHA256SUMS`.
+
+- **Sarvam isn't connected in this APK**, or in the web demo. Both are built without a gateway address, so uncategorised entries are yours to sort by hand.
+- **It can't update a debug build.** The APK is signed with a separate release key, so Android will refuse to install it over a debug build of PaisaPilot. Uninstalling an app risks losing the ledger stored in it.
+
 ## Current progress
 
 Working now:
@@ -67,7 +85,9 @@ Working now:
 - [x] Live Sarvam 105B categorisation: three fictional purpose-hint requests passed on 25 December
 
 - [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
-- [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build (326 Flutter and 31 Kotlin tests pass)
+- [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build
+- [x] First signed Android release APK, v0.1.0, built, checksum-verified, installed fresh and launched on a physical Moto Edge 70 on 25 December
+- [x] CI passes on both feature branches, and the combined website and demo check passes
 
 Implemented and locally verified (469 Flutter tests, 45 Kotlin tests; native iOS build and device verification pending):
 
@@ -81,7 +101,8 @@ Not yet:
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
-- [ ] Local file import on iOS and release builds
+- [ ] Savings analysis based on your own ledger, worked out on the phone
+- [ ] Local file import on iOS
 - [ ] Hindi on the other screens, goal progress, Saaras and Bulbul
 
 ### Android capture: privacy and coverage
@@ -96,11 +117,13 @@ The [live check](gateway/scripts/live_check.py) returned valid category suggesti
 
 | Day | Goal |
 | --- | --- |
-| **25 Dec** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks |
-| **26 Dec** | Running on a phone and Android payment alerts |
-| **27 Dec** | Hindi, savings goals, a local coach that explains your totals, file import |
-| **28 Dec** | Saaras and Bulbul with sample content, hosted demo |
-| **29 Dec** | Final testing, demo video and submission |
+| **25 Dec, done** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks. Also Android payment alerts, setup, savings goals, UPI app discovery and the first signed APK |
+| **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
+| **27 Dec** | Personalised savings analysis that stays on the phone |
+| **28 Dec** | Saaras and Bulbul, with sample content only |
+| **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
+
+The event closes at 12 AM IST on 30 December. The [roadmap](docs/ROADMAP.md) has the details.
 
 ## Try it
 
@@ -130,7 +153,7 @@ Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` i
 | [`app`](app/README.md) | Flutter app for Android, iOS and the browser demo. All the money rules run here |
 | [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It has no database |
 | [`shared`](shared) | The word list, sample week and test cases both sides use |
-| [`docs`](docs/README.md) | [Build plan](docs/README.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
+| [`docs`](docs/README.md) | [Build plan](docs/README.md), [roadmap](docs/ROADMAP.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 
 There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
 

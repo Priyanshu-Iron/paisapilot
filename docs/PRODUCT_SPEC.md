@@ -17,7 +17,7 @@ The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWis
 | Input | Platform | Accepted behavior | When unavailable or uncertain |
 |---|---|---|---|
 | Manual | Android, iOS | Amount and shop, with optional category and **Paid via**. | Validate on the phone. Allow undo. |
-| Payment alert (planned) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
+| Payment alert (experimental; fictional fixtures tested) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
 | Import (planned) | iOS, Android | A file or text the person picks, read on the phone. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
 | Sample week | Browser | A fixed week and made-up alerts, read by the same parser. | Never mixed with real records. |
 

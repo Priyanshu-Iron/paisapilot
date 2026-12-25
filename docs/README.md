@@ -4,7 +4,7 @@
 
 One Flutter app for Android and iOS, a browser demo with a sample week, and a small Python gateway for Sarvam. The app works fully without the gateway.
 
-[Screens](UI_UX_DESIGN.md) · [Product rules and test data](PRODUCT_SPEC.md) · [Research history](research-input.md)
+[Roadmap](ROADMAP.md) · [Screens](UI_UX_DESIGN.md) · [Product rules and test data](PRODUCT_SPEC.md) · [Research history](research-input.md)
 
 ## The idea
 
@@ -27,10 +27,10 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in. The recorded live check covers the gateway only |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener not started. Android debug APK built and launched on Moto Edge 70 |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. Debug APK and [v0.1.0 signed beta](../README.md#android-beta-v010) both launched on Moto Edge 70 |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words |
-| `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Written, not yet run on GitHub |
+| `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
 
@@ -55,7 +55,7 @@ The person selects one to five distinct purpose words from a [fixed list](../sha
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
-**Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the phone checks below.
+**Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
 
 ## Schedule
 
@@ -70,38 +70,30 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [x] Gateway with a strict request and answer schema
 - [x] Encrypted storage tested on a development machine
 - [x] First live Sarvam 105B calls: three fictional word sets through `live_check.py`, with [results recorded](../README.md#live-sarvam-evidence-25-december-2026)
-- [x] Android debug APK built; installed and launched on a physical Moto Edge 70 (25 December). Persistence and notification capture not yet verified.
-- [ ] iOS build and device run
+- [x] Android debug APK and signed beta v0.1.0 installed and launched on a physical Moto Edge 70 (25 December). Persistence and notification capture not yet verified.
+- [x] Kotlin notification listener with app selection, pause and revoke, tested with made-up alerts
+- [x] Welcome, capture choice and savings goal screens, with Hindi for setup, goals, payment alerts, the menu and Today's main labels
+- [x] [UPI app discovery](upi-app-discovery.md) in setup, Settings and Add expense. Extra bank apps are manual only
+- [x] CI passing on both feature branches, with 469 Flutter and 45 Kotlin tests passing locally
 
-### 26 Dec · On a phone
+### 25 Dec · First release, v0.1.0
 
-- [ ] Install the Android SDK and Xcode, then build and run on a device
-- [ ] Prove encrypted write → restart → read on Android and iOS, and keep the iOS ledger file out of backups
-- [ ] Kotlin notification listener with app selection, pause and revoke
-- [ ] Pick from the UPI apps on the phone, then run the [discovery checks](upi-app-discovery.md#checks-to-run)
-- [ ] Edit an entry's amount, shop, date and type
-- [ ] First passing CI run on GitHub
-- [ ] Device tests in CI, once the app has integration tests to run
+- [x] Android beta APK built with a release key, signed and checked. Download, requirements and warnings are in the [main README](../README.md#android-beta-v010)
+- [x] Built without a gateway address, so Sarvam is disconnected in the APK and in the web demo
+- [x] Combined website and demo check passed
 
-### 27 Dec · Understand and save
+The beta is for made-up entries only. Alerts from real payment and bank apps haven't been tested, and there is no iOS build.
 
-- [ ] Welcome, capture choice and savings goal screens. Written with tests on 25 December, still to be checked on a phone
-- [ ] Hindi, and larger text checked in both languages. Setup, goals, payment alerts, the menu and Today's main labels are written and need a Hindi reader's review
-- [ ] Local coach: how a total was worked out, using figures already on the phone
-- [ ] Progress toward a savings goal, and plan against recorded visits
-- [ ] Import a file on iOS and Android
+### 26–29 Dec · What's next
 
-### 28 Dec · More of Sarvam, with sample content only
+| Day | Milestone |
+|---|---|
+| **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
+| **27 Dec** | Personalised savings analysis that stays on the phone |
+| **28 Dec** | Saaras and Bulbul, with sample content only |
+| **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
 
-- [ ] Saaras on a bundled sample recording, shown as an editable draft
-- [ ] Bulbul reading a prepared passage aloud
-- [ ] Document AI on a made-up receipt, if time allows
-- [ ] Host the browser demo and a protected gateway
-
-### 29 Dec · Finish
-
-- [ ] Run the release checks, fix what fails and list what wasn't tested
-- [ ] Record the demo, check setup steps from a clean clone and submit
+The [roadmap](ROADMAP.md) has the checklist for each day.
 
 ## Release checks
 
@@ -115,7 +107,7 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 | Accessibility | TalkBack and VoiceOver, 200% text, 320 dp width, contrast and tap targets |
 | Sarvam | Real responses, failures, response time and credits used, with sample content |
 
-**If time runs short,** drop Document AI, then import, then voice. Keep manual entry, review, savings, consent and honest labels. If Android stays blocked, submit the browser demo and say so.
+**If time runs short,** drop the iOS build and import, then voice. Keep manual entry, review, savings, consent and honest labels.
 
 ## Three-minute walkthrough
 

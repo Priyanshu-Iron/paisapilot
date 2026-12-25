@@ -33,3 +33,7 @@ First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart
 Text that exists in both languages is in `lib/ui/strings.dart`. When you translate more, update the sentence there that tells people what is in Hindi.
 
 `assets/shared` holds copies of the files in `/shared`. After changing those, run `tool/sync_shared.sh`.
+
+## Android beta signing
+
+The public [v0.1.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.1.0) is built without a gateway define. A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.

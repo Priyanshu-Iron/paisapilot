@@ -34,7 +34,7 @@ a svg, li svg {
   stroke-width: 2;
   flex: none;
 }
-header, footer, nav, .actions, .brand, .button, .link, .kicker, .strip li, .platforms h3 {
+header, footer, nav, .actions, .downloads, .brand, .button, .link, .kicker, .strip li, .platforms h3 {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -144,6 +144,9 @@ h3 { font-size: 1.28rem; letter-spacing: -.025em; line-height: 1.28; color: var(
 summary { cursor: pointer; padding-block: .85rem; font-weight: 600; }
 .consent { margin-top: 1.5rem; border-radius: 1.5rem; aspect-ratio: 293 / 311; display: flex; align-items: end; }
 .install .button { margin-top: 1.8rem; }
+.platforms p + p { margin-top: .8rem; }
+.platforms .downloads { gap: .3rem 1.7rem; margin-block: 1.2rem; }
+.platforms .button { margin-top: 0; }
 .platforms h3 { gap: .75rem; }
 .platforms span {
   background: var(--mint);

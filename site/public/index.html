@@ -110,10 +110,10 @@
         </div>
         <div class="choices">
           <h3>Android capture is experimental</h3>
-          <p>Enter expenses manually, or choose PhonePe, Google Pay, Paytm or BHIM and explicitly grant broad notification access in Android Settings. You can pause capture or revoke access.</p>
+          <p>PaisaPilot lists UPI-capable apps installed on your Android phone. Choose PhonePe, Google Pay, Paytm or BHIM if detected, then explicitly grant broad notification access to read supported alerts. Other detected banking apps are manual-only. You can pause capture or revoke access.</p>
           <p>PaisaPilot filters alerts locally and never saves or uploads raw text. It can miss payments. Capture has only been tested with fictional alerts. Use fictional data only.</p>
           <h3>Optional help from Sarvam</h3>
-          <p>Sarvam 105B is the only verified integration, tested with fictional words. The web demo leaves it disconnected. Saaras voice entry and Bulbul read-aloud are planned.</p>
+          <p>Sarvam 105B is the only verified integration, tested with fictional words. The web demo and Android beta leave it disconnected. Saaras voice entry and Bulbul read-aloud are planned.</p>
           <details>
             <summary>What would I send?</summary>
             <p>With the assistant connected and enabled, pick up to five purpose words. Preview the exact message and tap <strong>Send once</strong> to approve it. The shop, amount and alert stay on your phone. Sarvam may retain the words. You decide whether to save the suggestion.</p>
@@ -130,8 +130,14 @@
         <a class="button" href="demo/">Open web demo <svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
       <div class="platforms">
-        <h3>Android <span>APK coming soon</span></h3>
-        <p>There’s no verified release APK yet. Open the <a href="demo/">web demo in Chrome</a>. In the browser menu, choose <strong>Add to Home screen</strong> where supported and follow the prompts.</p>
+        <h3>Android <span>Beta v0.1.0</span></h3>
+        <p>For Android 7.0 or later. This is a test build, so enter fictional expenses only and don’t turn on alerts for real payments. Sarvam isn’t connected.</p>
+        <p class="downloads">
+          <a class="button" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/paisapilot-v0.1.0.apk">Download APK (60.2 MB) <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="link" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/SHA256SUMS">SHA-256 checksum</a>
+        </p>
+        <p>It can’t update a PaisaPilot debug build, because the two are signed with different keys. Uninstalling an app risks losing the ledger stored in it.</p>
+        <p>Prefer the browser? Open the <a href="demo/">web demo in Chrome</a>. In the browser menu, choose <strong>Add to Home screen</strong> where supported and follow the prompts.</p>
         <h3>iPhone <span>Native app unreleased</span></h3>
         <p>Open the <a href="demo/">web demo in Safari</a>. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> where supported. Tap <strong>Add</strong> to finish.</p>
       </div>

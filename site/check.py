@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 HOME = "https://priyanshu-iron.github.io/paisapilot/"
 DEMO = HOME + "demo/"
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
+RELEASE = REPO + "/releases/download/v0.1.0/"
+DOWNLOADS = (RELEASE + "paisapilot-v0.1.0.apk", RELEASE + "SHA256SUMS")
 
 
 def require(ok, message):
@@ -65,8 +67,10 @@ def landing(root):
     require(len(set(ids)) == len(ids), "Duplicate id")
     links = [a["href"] for a in page.all("a")]
     require("demo/" in links, "Demo link missing")
+    for href in DOWNLOADS:
+        require(href in links, f"Release link missing: {href}")
     for href in links + [a["href"] for a in page.all("use")]:
-        require(href == REPO or (href == "demo/" and urljoin(HOME, href) == DEMO)
+        require(href in (REPO, *DOWNLOADS) or (href == "demo/" and urljoin(HOME, href) == DEMO)
                 or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
     for img in page.all("img"):
         require("alt" in img and img.get("width") and img.get("height"), "Check image markup")
