@@ -6,6 +6,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'app/ledger_controller.dart';
+import 'capture/alert_parser.dart';
+import 'capture/device_capture.dart';
 import 'data/device_key_vault.dart';
 import 'data/encrypted_ledger_store.dart';
 import 'launch.dart';
@@ -15,20 +17,26 @@ Future<void> launch() async {
   final hints = await bundledHints();
   final support = await getApplicationSupportDirectory();
   final random = Random.secure();
-  runApp(
-    DeviceApp(
-      controller: LedgerController(
-        store: EncryptedLedgerStore(
-          file: File(p.join(support.path, 'ledger', 'ledger.db')),
-          vault: const DeviceKeyVault(),
-        ),
-        hints: hints,
-        clock: DateTime.now,
-        newId: () =>
-            [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')]
-                .join(),
-        ai: connectedAssistant(hints),
-      ),
+  String newId() =>
+      [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();
+
+  // iOS doesn't let an app read other apps' notifications, so it stays manual.
+  final readsAlerts = Platform.isAndroid;
+  final controller = LedgerController(
+    store: EncryptedLedgerStore(
+      file: File(p.join(support.path, 'ledger', 'ledger.db')),
+      vault: const DeviceKeyVault(),
     ),
+    hints: hints,
+    clock: DateTime.now,
+    newId: newId,
+    // Kotlin passes on only the apps the person chose. This is the most they can choose from.
+    parser: readsAlerts
+        ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
+        : null,
+    ai: connectedAssistant(hints),
+  );
+  runApp(
+    DeviceApp(controller: controller, capture: readsAlerts ? DeviceCapture(controller) : null),
   );
 }

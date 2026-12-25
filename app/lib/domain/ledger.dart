@@ -123,11 +123,15 @@ class _Resolver {
   final Map<String, Category> _rules;
   final PurposeHints _hints;
   final _done = <String, ResolvedEntry>{};
+  final _entries = <String, Entry>{};
 
   /// How much of each counted purchase has not been refunded yet.
   final _refundable = <String, int>{};
 
   Ledger run(List<Entry> entries) {
+    for (final entry in entries) {
+      _entries[entry.id] = entry;
+    }
     final ordered = [...entries]
       ..sort((a, b) {
         final byTime = a.at.compareTo(b.at);
@@ -165,9 +169,13 @@ class _Resolver {
         for (final e in records)
           if (e.status.isFinal) e.status,
       };
-      final sameDetails = records.every(
-        (e) => !e.conflicting && e.amountPaise == first.amountPaise,
-      );
+      final merchants = records.map((e) => e.merchantKey).toSet()
+        ..remove(merchantKeyOf(unknownPayee));
+      final kinds = records.map((e) => e.kind).toSet()..remove(EntryKind.unknown);
+      final sameDetails =
+          merchants.length <= 1 &&
+          kinds.length <= 1 &&
+          records.every((e) => !e.conflicting && e.amountPaise == first.amountPaise);
       yield (
         entry: entry,
         kind: entry.userKind ?? entry.kind,
@@ -192,6 +200,15 @@ class _Resolver {
         return hold(ReviewReason.unclearStatus);
       case EntryStatus.unknown || EntryStatus.settled:
     }
+    if ((kind == EntryKind.expense || kind == EntryKind.refund) &&
+        entry.duplicateDecision != DuplicateDecision.separate) {
+      final match = _earlierRecordOf(entry, kind);
+      if (match != null) {
+        return entry.duplicateDecision == DuplicateDecision.duplicate
+            ? ResolvedEntry(entry, EntryState.duplicate, relatedId: match.id)
+            : hold(ReviewReason.possibleDuplicate, relatedId: match.id);
+      }
+    }
     switch (kind) {
       case EntryKind.unknown:
         return hold(ReviewReason.unclearType);
@@ -210,12 +227,6 @@ class _Resolver {
           relatedId: purchase.entry.id,
         );
       case EntryKind.expense:
-        final match = _earlierRecordOf(entry);
-        if (match != null && entry.duplicateDecision != DuplicateDecision.separate) {
-          return entry.duplicateDecision == DuplicateDecision.duplicate
-              ? ResolvedEntry(entry, EntryState.duplicate, relatedId: match.id)
-              : hold(ReviewReason.possibleDuplicate, relatedId: match.id);
-        }
         _refundable[entry.id] = entry.amountPaise;
         final (category, from) = _categoryOf(entry);
         return ResolvedEntry(
@@ -240,16 +251,30 @@ class _Resolver {
 
   Iterable<Entry> get _countedPurchases => _refundable.keys.map((id) => _done[id]!.entry);
 
-  Entry? _earlierRecordOf(Entry entry) => _countedPurchases
-      .where(
-        (other) =>
-            other.merchantKey == entry.merchantKey &&
-            other.amountPaise == entry.amountPaise &&
-            // Two different references are two different payments.
-            (other.reference == null || entry.reference == null) &&
-            entry.at.difference(other.at) <= duplicateWindow,
-      )
-      .firstOrNull;
+  Entry? _earlierRecordOf(Entry entry, EntryKind kind) {
+    // A reused slot can also point to a still-pending or out-of-order payment.
+    final named = _entries[entry.maybeSameAs];
+    if (named != null &&
+        (named.userKind ?? named.kind) == kind &&
+        (named.userStatus ?? named.status) != EntryStatus.failed &&
+        (named.reference == null ||
+            entry.reference == null ||
+            named.reference == entry.reference)) {
+      return named;
+    }
+    final state = kind == EntryKind.refund ? EntryState.refunded : EntryState.counted;
+    return _done.values
+        .where((r) => r.state == state)
+        .map((r) => r.entry)
+        .where(
+          (other) =>
+              other.merchantKey == entry.merchantKey &&
+              other.amountPaise == entry.amountPaise &&
+              (other.reference == null || entry.reference == null) &&
+              entry.at.difference(other.at) <= duplicateWindow,
+        )
+        .firstOrNull;
+  }
 
   ResolvedEntry? _purchaseFor(Entry refund) => _countedPurchases
       .where((e) => e.merchantKey == refund.merchantKey && _refundable[e.id]! >= refund.amountPaise)

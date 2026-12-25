@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/device_capture.dart';
+import 'capture_settings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-Future<bool> confirmErase(BuildContext context) async =>
+Future<bool> confirmErase(BuildContext context, {required bool android}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Erase everything?'),
-        content: const Text(
-          'This deletes your ledger, plan and remembered shops from this phone. It can’t be '
-          'undone, and it can’t recall anything you already sent to Sarvam.',
+        content: Text(
+          'This deletes your ledger, plan, remembered shops and settings from this phone. It '
+          'can’t be undone, and it can’t recall anything you already sent to Sarvam.'
+          '${android ? ' Local capture will be disabled. Remove notification access separately in Android Settings.' : ''}',
         ),
         actions: [
           TextButton(
@@ -28,14 +31,57 @@ Future<bool> confirmErase(BuildContext context) async =>
     ) ??
     false;
 
+Future<bool> eraseWithCapture(
+  BuildContext context,
+  LedgerController controller,
+  DeviceCapture? capture,
+) async {
+  if (!await confirmErase(context, android: capture != null)) return false;
+  try {
+    if (capture == null) {
+      await controller.eraseAll();
+    } else {
+      await capture.forget(eraseLedger: true);
+    }
+    return true;
+  } on CaptureEraseFailed {
+    if (context.mounted) {
+      showMessage(
+        context,
+        'Couldn’t confirm capture was cleared. Your ledger was kept. Retry erase.',
+      );
+    }
+  } on Object {
+    await capture?.refresh();
+    if (context.mounted) {
+      showMessage(
+        context,
+        capture == null
+            ? 'Ledger erase failed. Retry erase.'
+            : 'Capture is off. Ledger erase failed. Retry erase.',
+      );
+    }
+  }
+  return false;
+}
+
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({required this.controller, super.key});
+  const SettingsScreen({required this.controller, this.capture, super.key});
   final LedgerController controller;
 
+  /// Null where the app can't read payment alerts: on iPhone and in the browser.
+  final DeviceCapture? capture;
+
   Future<void> _erase(BuildContext context) async {
-    if (!await confirmErase(context)) return;
-    await controller.eraseAll();
-    if (context.mounted) showMessage(context, 'Everything was erased.');
+    if (!await eraseWithCapture(context, controller, capture)) return;
+    if (context.mounted) {
+      showMessage(
+        context,
+        capture == null
+            ? 'Everything was erased.'
+            : 'Erased. Capture is off. Remove access separately in Android Settings.',
+      );
+    }
   }
 
   @override
@@ -45,6 +91,8 @@ class SettingsScreen extends StatelessWidget {
       listenable: controller,
       builder: (context, _) => ScreenBody(
         children: [
+          if (capture case final capture?)
+            CaptureSettings(capture: capture, controller: controller),
           Panel(
             child: SwitchListTile(
               contentPadding: EdgeInsets.zero,

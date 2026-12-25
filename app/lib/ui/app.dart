@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/device_capture.dart';
 import '../demo/demo.dart';
 import '../domain/money.dart';
 import 'save_screen.dart';
@@ -10,26 +11,30 @@ import 'transactions_screen.dart';
 import 'widgets.dart';
 
 class PaisaPilotApp extends StatelessWidget {
-  const PaisaPilotApp({required this.controller, this.demo, super.key});
+  const PaisaPilotApp({required this.controller, this.demo, this.capture, super.key});
 
   final LedgerController controller;
 
   /// Set only in the browser demo.
   final Demo? demo;
 
+  /// Set only on Android.
+  final DeviceCapture? capture;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
     debugShowCheckedModeBanner: false,
     theme: quietTheme(),
-    home: _Home(controller: controller, demo: demo),
+    home: _Home(controller: controller, demo: demo, capture: capture),
   );
 }
 
 class _Home extends StatefulWidget {
-  const _Home({required this.controller, required this.demo});
+  const _Home({required this.controller, required this.demo, required this.capture});
   final LedgerController controller;
   final Demo? demo;
+  final DeviceCapture? capture;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -50,7 +55,11 @@ class _HomeState extends State<_Home> {
             if (widget.demo case final demo?) _DemoBar(controller: widget.controller, demo: demo),
             Expanded(
               child: switch (_tab) {
-                0 => TodayScreen(controller: widget.controller, openTab: _open),
+                0 => TodayScreen(
+                  controller: widget.controller,
+                  openTab: _open,
+                  capture: widget.capture,
+                ),
                 1 => TransactionsScreen(controller: widget.controller),
                 _ => SaveScreen(controller: widget.controller),
               },

@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/device_capture.dart';
 import '../domain/calendar.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
+import 'capture_settings.dart';
 import 'entry_screen.dart';
 import 'review_screen.dart';
 import 'settings_screen.dart';
@@ -13,8 +15,9 @@ import 'theme.dart';
 import 'widgets.dart';
 
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({required this.controller, required this.openTab, super.key});
+  const TodayScreen({required this.controller, required this.openTab, this.capture, super.key});
   final LedgerController controller;
+  final DeviceCapture? capture;
   final void Function(int tab) openTab;
 
   @override
@@ -47,7 +50,9 @@ class _TodayScreenState extends State<TodayScreen> {
               tooltip: 'Settings',
               icon: const Icon(Icons.tune),
               onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => SettingsScreen(controller: controller)),
+                MaterialPageRoute<void>(
+                  builder: (_) => SettingsScreen(controller: controller, capture: widget.capture),
+                ),
               ),
             ),
           ],
@@ -59,6 +64,23 @@ class _TodayScreenState extends State<TodayScreen> {
           month: _month,
           onPeriod: (month) => setState(() => _month = month),
         ),
+        if (widget.capture case final capture?)
+          ListenableBuilder(
+            listenable: capture,
+            builder: (context, _) {
+              final status = capture.status;
+              final lines = [
+                ?status?.saveWarning,
+                if (status != null &&
+                    status.chosen.isNotEmpty &&
+                    (status.paused || !status.access || !status.connected))
+                  'Payment alerts are off. Add missed payments by hand.',
+                ...CaptureSettings.coverage(controller, status),
+              ];
+              if (lines.isEmpty) return const SizedBox.shrink();
+              return Panel(child: Text(lines.join('\n')));
+            },
+          ),
         if (review.isNotEmpty)
           LinkPanel(
             icon: Icons.error_outline,

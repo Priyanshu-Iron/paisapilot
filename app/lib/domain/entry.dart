@@ -1,3 +1,5 @@
+const unknownPayee = 'Unknown payee';
+
 enum Category {
   food('Food'),
   travel('Travel'),
@@ -65,6 +67,8 @@ class Entry {
     required this.status,
     this.paymentPlatform = PaymentPlatform.unknown,
     this.reference,
+    this.updatedAt,
+    this.maybeSameAs,
     this.conflicting = false,
     this.userCategory,
     this.userKind,
@@ -84,6 +88,11 @@ class Entry {
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
     reference: json['reference'] as String?,
+    updatedAt: switch (json['updated_at']) {
+      final String at => DateTime.parse(at).toUtc(),
+      _ => null,
+    },
+    maybeSameAs: json['maybe_same_as'] as String?,
     conflicting: json['conflicting'] == true,
     userCategory: _named(Category.values, json['category']),
     userKind: _named(EntryKind.values, json['user_kind']),
@@ -102,6 +111,13 @@ class Entry {
 
   /// Payment reference, used on the phone to match updates to the same payment.
   final String? reference;
+
+  /// When the last alert about this payment was posted, if that was after [at].
+  final DateTime? updatedAt;
+
+  /// The ID of an earlier entry that this may only repeat. The phone couldn't tell, so this one
+  /// doesn't count until the person says there were two payments.
+  final String? maybeSameAs;
 
   /// Updates to the same alert disagreed, so it can't count until the person has checked it.
   final bool conflicting;
@@ -152,6 +168,8 @@ class Entry {
     kind: this.kind,
     status: this.status,
     reference: reference,
+    updatedAt: updatedAt,
+    maybeSameAs: maybeSameAs,
     conflicting: conflicting,
     userCategory: category,
     userKind: kind,
@@ -169,6 +187,8 @@ class Entry {
     'kind': kind.name,
     'status': status.name,
     if (reference != null) 'reference': reference,
+    if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
+    if (maybeSameAs != null) 'maybe_same_as': maybeSameAs,
     if (conflicting) 'conflicting': true,
     if (userCategory != null) 'category': userCategory!.name,
     if (userKind != null) 'user_kind': userKind!.name,

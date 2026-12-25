@@ -437,10 +437,11 @@ void main() {
     Future<Entry?> captureAll(List<String> texts) =>
         h.controller.captureAlert(source: source, texts: texts, receivedAt: now);
 
-    test('the first readable text wins', () async {
+    test('disagreeing amounts cannot settle', () async {
       final e = await captureAll(['₹120 paid to SRI PRINT POINT', '₹80 paid to TEA STALL']);
-      expect((e!.merchant, e.amountPaise), ('Sri Print Point', 12000));
-      expect(h.controller.data.entries, hasLength(12));
+      expect(e, isNull);
+      expect(h.controller.data.unreadAlerts, 1);
+      expect(h.week.netPaise, 178800);
     });
 
     test('the title is used when the body has no amount', () async {
@@ -489,6 +490,197 @@ void main() {
     test('one unreadable alert is counted once, not once per text', () async {
       expect(await captureAll([hindiAlert, 'भुगतान $hindiAlert']), isNull);
       expect(h.controller.data.unreadAlerts, 1);
+    });
+  });
+
+  group('a notification that an app may use again', () {
+    const paid = '₹120 paid to SRI PRINT POINT.';
+
+    Future<Entry?> notify(String text, {Harness? on, int minute = 0}) =>
+        (on ?? h).controller.captureAlert(
+          source: source,
+          texts: [text],
+          receivedAt: now.subtract(Duration(minutes: 60 - minute)),
+          deliveryId: 'n1',
+          mayBeReused: true,
+        );
+
+    const nextPayments = {
+      'its own reference': (
+        '$paid UPI Ref 512345678901',
+        '₹80 paid to SRI PRINT POINT. UPI Ref 512345678999',
+      ),
+      'another shop and amount': (paid, '₹80 paid to TEA STALL.'),
+    };
+    nextPayments.forEach((detail, alerts) {
+      test('counts a next payment with $detail on its own', () async {
+        final first = await notify(alerts.$1);
+        final second = await notify(alerts.$2, minute: 1);
+        expect(second!.id, isNot(first!.id));
+        expect(h.controller.data.entries, hasLength(13));
+        expect(h.week.netPaise, 178800 + 12000 + 8000);
+      });
+    });
+
+    const unclear = {
+      'only the amount is different': ('₹80 paid to SRI PRINT POINT.', 1),
+      'only the shop is different': ('₹120 paid to TEA STALL.', 1),
+      'the same details come back later': (paid, 50),
+    };
+    unclear.forEach((when, next) {
+      test('keeps the first payment and asks if there were two when $when', () async {
+        final first = await notify(paid);
+        final second = await notify(next.$1, minute: next.$2);
+        expect(h.controller.data.entries, hasLength(13));
+        final held = h.controller.ledger[second!.id]!;
+        expect((held.review, held.relatedId), (ReviewReason.possibleDuplicate, first!.id));
+        expect(h.week.netPaise, 178800 + 12000);
+
+        await h.controller.decideDuplicate(second.id, DuplicateDecision.duplicate);
+        expect(h.week.netPaise, 178800 + 12000);
+        await h.controller.decideDuplicate(second.id, DuplicateDecision.separate);
+        expect(h.week.netPaise, 178800 + 12000 + second.amountPaise);
+      });
+    });
+
+    test('keeps each independent close payment for review without a sliding window', () async {
+      final first = await notify(paid);
+      for (final minute in [5, 13]) {
+        final candidate = await notify(paid, minute: minute);
+        final held = h.controller.ledger[candidate!.id]!;
+        expect(held.review, ReviewReason.possibleDuplicate);
+        expect(held.contributionPaise, 0);
+      }
+      expect(h.controller.data.entries, hasLength(14));
+      expect(h.week.netPaise, 178800 + 12000);
+      expect(isSoonAfter(first!, first.at.subtract(const Duration(seconds: 1))), isFalse);
+      final again = Harness(store: h.store);
+      await notify(paid, on: again);
+      await notify(paid, on: again, minute: 5);
+      expect(again.controller.data.entries, hasLength(14));
+      expect(again.week.netPaise, h.week.netPaise);
+    });
+
+    test('a replay of the original pending post cannot reopen the settled slot', () async {
+      await notify(pendingAlert);
+      await notify(printAlert, minute: 2);
+      final again = Harness(store: h.store);
+      await notify(pendingAlert, on: again);
+      expect(again.controller.data.entries, hasLength(12));
+      expect(again.week.netPaise, 190800);
+    });
+
+    test('a delayed final without a reference cannot consume a pending entry', () async {
+      final pending = await notify(pendingAlert);
+      final later = await notify(paid, minute: 30);
+      expect(later!.id, isNot(pending!.id));
+      expect(h.controller.ledger[later.id]!.review, ReviewReason.possibleDuplicate);
+      expect(h.week.netPaise, 178800);
+    });
+
+    test('a repeated partial refund cannot spend the remaining refundable balance', () async {
+      const refund = 'Refund of ₹20 from SRI PRINT POINT credited.';
+      await h.capture(paid, id: 'buy', at: now.subtract(const Duration(hours: 2)));
+      await notify(refund);
+      final later = await notify(refund, minute: 45);
+      expect(h.controller.ledger[later!.id]!.review, ReviewReason.possibleDuplicate);
+      expect(h.week.netPaise, 178800 + 10000);
+    });
+
+    test('asks about every later copy, and counts only the first until told', () async {
+      for (final minute in [0, 20, 40]) {
+        await notify(paid, minute: minute);
+      }
+      expect(h.controller.data.entries, hasLength(14));
+      expect(h.week.netPaise, 178800 + 12000);
+    });
+
+    test('reads an alert again without adding to it', () async {
+      await notify('₹120 payment to SRI PRINT POINT is pending.');
+      for (final minute in [30, 30, 55, 55]) {
+        await notify(paid, minute: minute);
+      }
+      expect(
+        h.controller.data.entries,
+        hasLength(14),
+        reason: 'pending and two distinct later posts',
+      );
+    });
+
+    test('still asks after the ledger is saved and opened again', () async {
+      await notify(paid);
+      final later = await notify(paid, minute: 50);
+      final saved = jsonDecode(jsonEncode(h.controller.data.toJson())) as Map<String, dynamic>;
+      final again = Harness(store: MemoryLedgerStore(LedgerData.fromJson(saved)));
+      await again.controller.load();
+      expect(again.controller.ledger[later!.id]!.review, ReviewReason.possibleDuplicate);
+      await notify(paid, on: again, minute: 50);
+      expect(again.controller.data.entries, hasLength(13));
+    });
+
+    const contradictions = {
+      'outcome': failedAlert,
+      'merchant': '₹120 paid to TEA STALL. UPI Ref 512345678901',
+      'type': 'Refund of ₹120 from SRI PRINT POINT credited. UPI Ref 512345678901',
+    };
+    contradictions.forEach((detail, update) {
+      test('asks about one payment whose $detail changed', () async {
+        final id = (await notify(printAlert))!.id;
+        await notify(update, minute: 1);
+        expect(h.controller.data.entries, hasLength(12));
+        expect(h.controller.ledger[id]!.review, ReviewReason.conflictingDetails);
+      });
+    });
+
+    test('asks when a pending amount changes at the same shop', () async {
+      final id = (await notify('₹500 payment to GULMOHAR METRO is pending.'))!.id;
+      final other = await notify('₹450 paid to GULMOHAR METRO.', minute: 1);
+      expect(h.controller.data.entries, hasLength(13));
+      expect(h.controller.ledger[id]!.state, EntryState.pending);
+      expect(h.controller.ledger[other!.id]!.review, ReviewReason.possibleDuplicate);
+    });
+
+    test('sends an update to the newest payment, not the first', () async {
+      await notify(paid);
+      final pending = await notify('₹80 payment to TEA STALL is pending.', minute: 1);
+      final settled = await notify('₹80 paid to TEA STALL. UPI Ref 512345678999', minute: 2);
+      expect(settled!.id, pending!.id);
+      expect(h.controller.data.entries, hasLength(13));
+      expect(h.week.netPaise, 178800 + 12000 + 8000);
+    });
+
+    test('counts a payment like the first again once another came between them', () async {
+      await notify(paid);
+      await notify('₹80 paid to TEA STALL.', minute: 5);
+      await notify(paid, minute: 30);
+      expect(h.controller.data.entries, hasLength(14));
+      expect(h.week.netPaise, 178800 + 12000 + 8000 + 12000);
+    });
+
+    test('recognises its newest payment after a restart', () async {
+      await notify(paid);
+      await notify('₹80 paid to TEA STALL.', minute: 1);
+      final again = Harness(store: h.store);
+      await notify('₹80 paid to TEA STALL.', on: again, minute: 1);
+      expect(again.controller.data.entries, hasLength(13));
+    });
+
+    test('counts an unreadable update to its newest payment while that is pending', () async {
+      await notify(paid);
+      await notify('₹80 payment to TEA STALL is pending.', minute: 1);
+      await notify(hindiAlert, minute: 2);
+      expect(h.controller.data.unreadAlerts, 1);
+      await notify('₹80 paid to TEA STALL.', minute: 3);
+      expect(h.controller.data.unreadAlerts, 1, reason: 'a separate post does not explain it');
+    });
+
+    test('counts distinct unreadable posts even just after a finished payment', () async {
+      await notify(paid);
+      await notify(hindiAlert, minute: 1);
+      expect(h.controller.data.unreadAlerts, 1);
+      await notify(hindiAlert, minute: 50);
+      await notify(hindiAlert, minute: 50);
+      expect(h.controller.data.unreadAlerts, 2);
     });
   });
 

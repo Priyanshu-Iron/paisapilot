@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/device_capture.dart';
 import '../data/encrypted_ledger_store.dart' show LedgerLocked;
 import 'app.dart';
 import 'settings_screen.dart';
@@ -11,8 +12,11 @@ import 'widgets.dart';
 
 /// Opens the ledger on this device, or explains why it can't be opened.
 class DeviceApp extends StatefulWidget {
-  const DeviceApp({required this.controller, super.key});
+  const DeviceApp({required this.controller, this.capture, super.key});
   final LedgerController controller;
+
+  /// Set only on Android. Alerts wait until the ledger is open.
+  final DeviceCapture? capture;
 
   @override
   State<DeviceApp> createState() => _DeviceAppState();
@@ -22,10 +26,24 @@ class _DeviceAppState extends State<DeviceApp> {
   var _ready = false;
   Object? _problem;
 
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    // Access may have changed in Android's settings, and an unsaved alert gets another try.
+    _lifecycle = AppLifecycleListener(onResume: _startCapture);
     unawaited(_open());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _startCapture() async {
+    if (_ready) await widget.capture?.start();
   }
 
   Future<void> _open() async {
@@ -40,17 +58,18 @@ class _DeviceAppState extends State<DeviceApp> {
       _problem = problem;
       _ready = problem == null;
     });
+    await _startCapture();
   }
 
   Future<void> _erase(BuildContext context) async {
-    if (!await confirmErase(context)) return;
-    await widget.controller.eraseAll();
-    await _open();
+    if (await eraseWithCapture(context, widget.controller, widget.capture) && mounted) {
+      await _open();
+    }
   }
 
   @override
   Widget build(BuildContext context) => _ready
-      ? PaisaPilotApp(controller: widget.controller)
+      ? PaisaPilotApp(controller: widget.controller, capture: widget.capture)
       : MaterialApp(
           title: 'PaisaPilot',
           debugShowCheckedModeBanner: false,

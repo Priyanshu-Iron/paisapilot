@@ -30,7 +30,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, you'll also be able to allow alerts from the payment apps you choose. On iPhone, you'll be able to import a file you pick.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, choose PhonePe, Google Pay, Paytm or BHIM and explicitly allow notification access in Settings. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
@@ -63,14 +63,19 @@ Working now:
 - [x] Live Sarvam 105B categorisation: three fictional purpose-hint requests passed on 25 December
 
 - [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
+- [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build (326 Flutter and 31 Kotlin tests pass)
 
 Not yet:
 
-- [ ] On-device persistence and notification flow verification
+- [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
-- [ ] Payment alerts on Android and file import on iOS
+- [ ] Local file import on iOS, first-use onboarding and release builds
 - [ ] Hindi, savings goals, Saaras and Bulbul
+
+### Android capture: privacy and coverage
+
+Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. Restart or disconnection may cause missed payments: add them manually. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and has not been tested with real payment notifications.
 
 ### Live Sarvam evidence (25 December 2026)
 
@@ -105,7 +110,7 @@ For local development with fictional examples only, start the [gateway](gateway/
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
 
-Run the tests with `flutter test` in `app` and `uv run pytest` in `gateway`.
+Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
 ## How it's built
 

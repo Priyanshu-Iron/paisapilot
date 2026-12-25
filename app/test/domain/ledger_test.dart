@@ -112,6 +112,15 @@ void main() {
       expect(week(ledger).netPaise, 10000);
     });
 
+    test('different known merchants for one reference conflict after normalization', () {
+      final ledger = resolve([
+        entry('a', reference: '111'),
+        entry('b', merchant: 'Tea Stall', reference: '111'),
+      ]);
+      expect(ledger['a']!.review, ReviewReason.conflictingDetails);
+      expect(week(ledger).netPaise, 0);
+    });
+
     test('equal purchases with different references both count', () {
       final ledger = resolve([
         entry('a', reference: '111'),
@@ -179,6 +188,19 @@ void main() {
   group('refunds', () {
     Entry refund(String id, int paise, {String at = '2026-11-22T12:00:00+05:30'}) =>
         entry(id, paise: paise, kind: EntryKind.refund, at: at);
+
+    test('two nearby copies of a partial refund only credit once until confirmed', () {
+      final records = [
+        entry('buy'),
+        refund('r1', 2000),
+        refund('r2', 2000, at: '2026-11-22T12:01:00+05:30'),
+      ];
+      final ledger = resolve(records);
+      expect(ledger['r2']!.review, ReviewReason.possibleDuplicate);
+      expect(week(ledger).refundPaise, 2000);
+      records[2] = records[2].withDecision(duplicate: DuplicateDecision.separate);
+      expect(week(resolve(records)).refundPaise, 4000);
+    });
 
     test('never exceed the purchase they belong to', () {
       final ledger = resolve([

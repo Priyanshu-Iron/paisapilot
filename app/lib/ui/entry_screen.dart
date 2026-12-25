@@ -58,7 +58,7 @@ class EntryScreen extends StatelessWidget {
                 _Question(
                   title: 'Did this go through?',
                   detail: item.review == ReviewReason.conflictingDetails
-                      ? 'Two records of this payment disagree. Check your payment app.'
+                      ? 'The payment details disagree. Check your payment app.'
                       : 'The alert doesn’t say. Check your payment app.',
                   choices: {
                     'Yes, it was paid': () => controller.clarifyStatus(id, EntryStatus.settled),
@@ -184,8 +184,10 @@ class _DuplicateChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final match = controller.ledger[item.relatedId!]!.entry;
-    final week = controller.ledger.summary(Period.week(item.entry.at)).netPaise;
-    final minutes = item.entry.at.difference(match.at).inMinutes;
+    final period = Period.week(item.entry.at);
+    final week = controller.ledger.summary(period).netPaise;
+    final separate = controller.previewSeparate(item.entry.id);
+    final refund = (item.entry.userKind ?? item.entry.kind) == EntryKind.refund;
 
     Widget choice(String label, String detail, int total, DuplicateDecision decision) => Panel(
       onTap: () async {
@@ -208,23 +210,24 @@ class _DuplicateChoice extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('One expense or two?', style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          refund ? 'One refund or two?' : 'One expense or two?',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
         const SizedBox(height: 6),
         Text(
-          'You already have ${formatPaise(match.amountPaise)} at ${match.merchant} from '
-          '${istTime(match.at)}, ${minutes < 1
-              ? 'less than a minute'
-              : minutes == 1
-              ? 'one minute'
-              : '$minutes minutes'} '
-          'earlier. This one isn’t counted until you decide.',
+          'Another record shows ${formatPaise(match.amountPaise)} at ${match.merchant} '
+          'on ${IstDay.of(match.at).shortDate} at ${istTime(match.at)}. '
+          'This one isn’t counted until you decide.',
         ),
         const SizedBox(height: 16),
-        choice('Mark as duplicate', 'Count one of them.', week, DuplicateDecision.duplicate),
+        choice('Mark as duplicate', 'Leave this record out.', week, DuplicateDecision.duplicate),
         choice(
-          'Keep both expenses',
-          'Count each one.',
-          week + item.entry.amountPaise,
+          refund ? 'Keep both refunds' : 'Keep both expenses',
+          separate[item.entry.id]!.review == ReviewReason.unmatchedRefund
+              ? 'This refund still needs a matching purchase.'
+              : 'Keep this as a separate transaction.',
+          separate.summary(period).netPaise,
           DuplicateDecision.separate,
         ),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Decide later')),

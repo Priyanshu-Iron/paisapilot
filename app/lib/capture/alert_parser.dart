@@ -1,14 +1,15 @@
 import '../domain/entry.dart';
+import '../domain/ledger.dart' show duplicateWindow;
 import '../domain/money.dart';
 
-const unknownPayee = 'Unknown payee';
+export '../domain/entry.dart' show unknownPayee;
 
 RegExp _re(String pattern) => RegExp(pattern, caseSensitive: false, unicode: true);
 
 /// Passwords, requests and debits that have not happened.
 final _notAPayment = _re(
   r'\b(otp|one[- ]time|password|cvv|requested|requests?|collect|will be|to be|due|scheduled'
-  r'|upcoming)\b',
+  r'|upcoming|verification code|security code|passcode|requesting)\b',
 );
 
 /// Usually an advert, but sometimes added to the end of a real payment.
@@ -26,8 +27,11 @@ final _anyAmount = _re(
 final _reference = _re(r'\bref(?:erence)?\b\.?\s*(?:no|number|id)?\b\.?\s*:?\s*(\d{6,20})\b');
 final _longNumber = RegExp(r'\d{4,}');
 
-final _failed = _re(r'\b(failed|declined|unsuccessful|not successful)\b');
+final _failed = _re(
+  r'\b(failed|declined|unsuccessful|not successful|not paid|not debited|cancelled|canceled)\b',
+);
 final _pending = _re(r'\b(pending|processing)\b');
+final _confirmed = _re(r'\b(paid|debited|sent|received|credited|added|refunded|successful)\b');
 final _settled = _re(r'\b(paid|debited|sent|received|credited|added|refunded|refund|successful)\b');
 
 final _refund = _re(r'\b(refund|refunded|reversed|reversal)\b');
@@ -73,13 +77,100 @@ Entry reconcile(Entry known, Entry update) {
     kind: filled(known.kind, update.kind, EntryKind.unknown),
     status: isOver || update.status == EntryStatus.unknown ? known.status : update.status,
     reference: known.reference ?? update.reference,
+    updatedAt: update.at.isAfter(_lastAlertAt(known)) ? update.at : known.updatedAt,
+    maybeSameAs: known.maybeSameAs,
     conflicting:
         known.conflicting ||
+        update.conflicting ||
+        differ(known.merchantKey, update.merchantKey, merchantKeyOf(unknownPayee)) ||
         known.amountPaise != update.amountPaise ||
         differ(known.kind, update.kind, EntryKind.unknown) ||
         differ(known.reference, update.reference, null) ||
         (isOver && update.status.isFinal && known.status != update.status),
   ).withDecisionsOf(known);
+}
+
+/// The payments that came from one notification, oldest first. The first has the notification's
+/// own ID, and later ones have a number after it.
+List<Entry> paymentsFrom(String notificationId, Iterable<Entry> entries) =>
+    entries.where((e) => e.id == notificationId || e.id.startsWith('$notificationId-')).toList();
+
+/// The ID for the next payment from a notification that already has [earlier] payments.
+String nextPaymentId(String notificationId, List<Entry> earlier) =>
+    '$notificationId-${earlier.length + 1}';
+
+DateTime _lastAlertAt(Entry e) => e.updatedAt ?? e.at;
+
+/// Whether an alert posted at [at] is close enough to the last one about [known] to repeat it.
+bool isSoonAfter(Entry known, DateTime at) {
+  final elapsed = at.difference(_lastAlertAt(known));
+  return !elapsed.isNegative && elapsed <= duplicateWindow;
+}
+
+/// A notification ID identifies a slot. A post at a new time may be another payment.
+Entry placeInNotification(Entry read, Iterable<Entry> entries) {
+  final earlier = paymentsFrom(read.id, entries);
+  final newest = earlier.lastOrNull;
+  if (newest == null) return read;
+
+  for (final previous in earlier) {
+    if (read.reference != null && previous.reference == read.reference) {
+      return reconcile(previous, read);
+    }
+    // Settling a pending payment changes its stored fields. A replay of its first
+    // post must not create another pending payment.
+    if (previous.updatedAt != null &&
+        previous.at == read.at &&
+        read.status == EntryStatus.pending &&
+        previous.status.isFinal &&
+        read.reference == null &&
+        previous.amountPaise == read.amountPaise &&
+        previous.merchantKey == read.merchantKey &&
+        previous.kind == read.kind) {
+      return previous;
+    }
+    if ((previous.at == read.at || previous.updatedAt == read.at) &&
+        previous.amountPaise == read.amountPaise &&
+        previous.merchantKey == read.merchantKey &&
+        previous.reference == read.reference &&
+        previous.kind == read.kind &&
+        previous.status == read.status &&
+        previous.conflicting == read.conflicting) {
+      return previous;
+    }
+  }
+
+  final distinctRefs = newest.reference != null && read.reference != null;
+  final sameAmount = newest.amountPaise == read.amountPaise;
+  final sameShop = newest.merchantKey == read.merchantKey;
+  final plausibleShop =
+      sameShop || newest.merchant == unknownPayee || read.merchant == unknownPayee;
+  if (!distinctRefs &&
+      (newest.status == EntryStatus.pending ||
+          (newest.status.isFinal && newest.status != read.status)) &&
+      read.status.isFinal &&
+      sameAmount &&
+      sameShop &&
+      newest.merchant != unknownPayee &&
+      newest.kind == read.kind &&
+      isSoonAfter(newest, read.at)) {
+    return reconcile(newest, read);
+  }
+
+  final ambiguous = !distinctRefs && (sameAmount || plausibleShop) && newest.kind == read.kind;
+  return Entry(
+    id: nextPaymentId(read.id, earlier),
+    source: read.source,
+    paymentPlatform: read.paymentPlatform,
+    at: read.at,
+    merchant: read.merchant,
+    amountPaise: read.amountPaise,
+    kind: read.kind,
+    status: read.status,
+    reference: read.reference,
+    conflicting: read.conflicting,
+    maybeSameAs: ambiguous ? newest.id : null,
+  );
 }
 
 /// Turns one payment alert into an entry, on the phone.
@@ -90,8 +181,9 @@ Entry reconcile(Entry known, Entry update) {
 class AlertParser {
   const AlertParser({required this.allowedSources, required this.newId});
 
-  // Look up only after the exact source passes the caller's allowlist.
-  static const _platforms = {
+  /// The payment apps a person can choose on Android. `supportedSources` in Kotlin has the same
+  /// list. Look up only after the exact source passes the caller's allowlist.
+  static const platforms = {
     'com.phonepe.app': PaymentPlatform.phonePe,
     'com.google.android.apps.nbu.paisa.user': PaymentPlatform.googlePay,
     'net.one97.paytm': PaymentPlatform.paytm,
@@ -108,6 +200,7 @@ class AlertParser {
     required String text,
     required DateTime receivedAt,
     String? id,
+    List<String> parts = const [],
   }) {
     if (!allowedSources.contains(source)) return null;
     if (text.length > 600 || _refused(text) || _promotion.hasMatch(text)) return null;
@@ -122,6 +215,25 @@ class AlertParser {
     if (paise == null) return null;
 
     final kind = _kindOf(clean);
+    // Negative phrases like "not debited" do not also assert success.
+    final positive = clean.replaceAll(_failed, ' ');
+    final outcomes = [
+      _failed.hasMatch(clean),
+      _pending.hasMatch(clean),
+      _confirmed.hasMatch(positive),
+    ];
+    final merchants = {
+      for (final part in parts) merchantKeyOf(_payeeOf(_withoutPrivateParts(part), kind)),
+    }..remove(merchantKeyOf(unknownPayee));
+    final references = _reference.allMatches(clean).map((m) => m[1]).toSet();
+    final conflicting =
+        outcomes.where((present) => present).length > 1 ||
+        merchants.length > 1 ||
+        references.length > 1 ||
+        (_moneyLeft.hasMatch(clean) && _refund.hasMatch(clean)) ||
+        (parts.any((part) => _moneyIn.hasMatch(part) && !_moneyLeft.hasMatch(part)) &&
+            parts.any(_moneyLeft.hasMatch));
+
     final status = _failed.hasMatch(clean)
         ? EntryStatus.failed
         : _pending.hasMatch(clean)
@@ -136,13 +248,14 @@ class AlertParser {
     return Entry(
       id: id ?? newId(),
       source: EntrySource.alert,
-      paymentPlatform: _platforms[source] ?? PaymentPlatform.unknown,
+      paymentPlatform: platforms[source] ?? PaymentPlatform.unknown,
       at: receivedAt,
       merchant: kind == EntryKind.topUp ? 'Wallet top-up' : _payeeOf(clean, kind),
       amountPaise: paise,
       kind: kind,
       status: status,
-      reference: _reference.firstMatch(clean)?[1],
+      reference: references.length == 1 ? references.single : null,
+      conflicting: conflicting,
     );
   }
 
@@ -167,6 +280,7 @@ class AlertParser {
     if (_refund.hasMatch(text)) return EntryKind.refund;
     if (_topUp.hasMatch(text)) return EntryKind.topUp;
     if (_paidToMe.hasMatch(text)) return EntryKind.income;
+    if (_moneyIn.hasMatch(text) && !_moneyLeft.hasMatch(text)) return EntryKind.income;
     if (_spent.hasMatch(text)) return EntryKind.expense;
     if (_moneyIn.hasMatch(text)) return EntryKind.income;
     // "Sent" can mean a shop or a friend, so it is not assumed to be spending.

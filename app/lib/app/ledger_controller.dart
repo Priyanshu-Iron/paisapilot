@@ -100,41 +100,53 @@ class LedgerController extends ChangeNotifier {
 
   /// Reads one alert and records it. Returns null if no payment from a chosen app was readable.
   ///
-  /// [texts] are views of the same alert, ending with the fullest: the body, then the title and
-  /// body together. The first one that says what happened wins. If none does, the fullest one
-  /// decides, because the title may be what says it was a refund, a failure or a password. An
-  /// alert that seems to be a payment but can't be read is counted, and nothing it said is kept.
-  ///
+  /// All distinct parts are evaluated together. No complete-looking body can override
+  /// refusal or conflicting evidence elsewhere in the notification.
   /// The same [deliveryId] always means the same alert, so repeats and updates change one
-  /// entry. It is stored, so it must be a meaningless ID such as a hash.
+  /// entry. It is stored, so it must be a meaningless ID such as a random one. If it names a
+  /// notification, which an app can use again for its next payment, set [mayBeReused].
   Future<Entry?> captureAlert({
     required String source,
     required List<String> texts,
     required DateTime receivedAt,
     String? deliveryId,
+    bool mayBeReused = false,
+    Future<bool> Function()? stillAllowed,
   }) async {
     final parser = this.parser;
     if (parser == null || !parser.allowedSources.contains(source)) return null;
-    final readings = [
-      for (final text in texts)
-        parser.parse(source: source, text: text, receivedAt: receivedAt, id: deliveryId),
-    ];
-    final read = readings.nonNulls.where(_saysWhatHappened).firstOrNull ?? readings.lastOrNull;
-    if (read != null) return _record(read);
-    if (parser.looksLikePayment(texts.join(' '))) await _countUnread(deliveryId ?? newId());
+    final parts = texts.where((text) => text.isNotEmpty).toSet().toList();
+    final text = parts.join(' ');
+    final read = parser.parse(
+      source: source,
+      text: text,
+      parts: parts,
+      receivedAt: receivedAt,
+      id: deliveryId,
+    );
+    if (read != null) return _record(read, mayBeReused: mayBeReused, stillAllowed: stillAllowed);
+    if (parser.looksLikePayment(text)) {
+      final id = deliveryId ?? newId();
+      await _countUnread(
+        mayBeReused ? '$id@${receivedAt.microsecondsSinceEpoch}' : id,
+        stillAllowed: stillAllowed,
+      );
+    }
     return null;
   }
-
-  /// "Credited" alone is not enough, since the title may call it a refund.
-  static bool _saysWhatHappened(Entry e) =>
-      e.status != EntryStatus.unknown && e.kind != EntryKind.unknown && e.kind != EntryKind.income;
 
   /// A pending entry isn't in the total or in Review, so an unread alert about it still matters.
   static bool _isWaiting(Entry e) => (e.userStatus ?? e.status) == EntryStatus.pending;
 
-  Future<Entry> _record(Entry read) => _write(() async {
+  Future<Entry?> _record(
+    Entry alert, {
+    required bool mayBeReused,
+    required Future<bool> Function()? stillAllowed,
+  }) => _write(() async {
+    if (stillAllowed != null && !await stillAllowed()) return null;
+    final read = mayBeReused ? placeInNotification(alert, _data.entries) : alert;
     final known = _data.entries.where((e) => e.id == read.id).firstOrNull;
-    final entry = known == null ? read : reconcile(known, read);
+    final entry = known == null || mayBeReused ? read : reconcile(known, read);
     if (known != null && mapEquals(known.toJson(), entry.toJson())) return known;
     await _commit(
       _data.copyWith(
@@ -150,14 +162,27 @@ class LedgerController extends ChangeNotifier {
     return entry;
   });
 
-  Future<void> _countUnread(String id) => _write(() async {
-    final known = _data.entries.any((e) => e.id == id && !_isWaiting(e));
-    if (known || _data.unreadDeliveries.contains(id)) return;
-    await _commit(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), undo: _undo);
-  });
+  Future<void> _countUnread(String id, {required Future<bool> Function()? stillAllowed}) => _write(
+    () async {
+      if (stillAllowed != null && !await stillAllowed()) return;
+      if (_data.entries.any((e) => e.id == id && !_isWaiting(e))) return;
+      if (_data.unreadDeliveries.contains(id)) return;
+      await _commit(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), undo: _undo);
+    },
+  );
 
   Future<void> chooseCategory(String id, Category category, {bool remember = false}) =>
       _decide(id, (e) => e.withDecision(category: category), ruleFor: remember ? category : null);
+
+  /// Refund caps and other pending decisions can affect the impact of keeping both.
+  Ledger previewSeparate(String id) => _resolve(
+    _data.copyWith(
+      entries: [
+        for (final e in _data.entries)
+          e.id == id ? e.withDecision(duplicate: DuplicateDecision.separate) : e,
+      ],
+    ),
+  );
 
   Future<void> decideDuplicate(String id, DuplicateDecision decision) =>
       _decide(id, (e) => e.withDecision(duplicate: decision));
