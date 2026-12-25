@@ -161,6 +161,10 @@ There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](http
 
 AI coding tools assisted with the code, tests and documentation. Priyanshu directs the project; automated and device verification is recorded in the development notes.
 
+## Community
+
+Read the [contribution guidelines](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md), and [security policy](SECURITY.md) before contributing. Please use fictional data for every issue and pull request, and report vulnerabilities privately.
+
 ## License
 
 [MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt). It has no Devanagari, so Hindi uses the phone's own font.

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Private security or privacy vulnerability
+    url: https://github.com/Priyanshu-Iron/paisapilot/security/advisories/new
+    about: Report vulnerabilities privately. Never post real financial data or secrets in issues.

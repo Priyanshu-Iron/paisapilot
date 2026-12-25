@@ -1,0 +1,15 @@
+# Security policy
+
+PaisaPilot is a developer beta for fictional test data. The latest published beta (currently v0.1.0) and the current `main` branch are the focus of best-effort security maintenance; older builds are not supported. This is not a production financial service, and no guaranteed response or remediation timeline is promised.
+
+## Report a vulnerability privately
+
+Use GitHub's [private vulnerability report form](https://github.com/Priyanshu-Iron/paisapilot/security/advisories/new). Please do not open a public issue with a vulnerability, exploit, exposed credential, or real transaction data. Include the affected version/platform, a minimal fictional reproduction, impact, and suggested mitigation if available. Do not test on anyone else's device or account.
+
+The maintainer will review reports as capacity allows. Please allow time for assessment and remediation before public disclosure. Do not include actual payment identifiers, authentication credentials, private notifications, or bank records in reports. If a secret is exposed, rotate it rather than waiting for a response.
+
+## Project boundaries
+
+- Raw notification text and the private ledger stay on the device. The beta has no configured Sarvam gateway. The public web demo uses fictional fixtures only.
+- No SMS reading, bank logins, centralized personal-data database, or required cloud account.
+- Download signed Android releases only from the [official release page](https://github.com/Priyanshu-Iron/paisapilot/releases) and verify the published SHA-256 checksum.
