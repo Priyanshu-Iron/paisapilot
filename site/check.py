@@ -83,6 +83,23 @@ def landing(root):
     print("Landing page, assets, links, social metadata and sitemap passed.")
 
 
+def home_link(root):
+    """The way home is plain HTML beside Flutter's host, so it needs neither the app nor history."""
+    page = Page(root)
+    links = page.all("a")
+    labels = re.findall(r"<a\b[^>]*>(.*?)</a>", page.source, re.S)
+    require(len(links) == len(labels) == 1 and "Back to Home" in labels[0], "Demo needs one Back to Home link")
+    require(urljoin(DEMO, links[0].get("href", "")) == HOME, "Back to Home must open the project page")
+    require(not links[0].keys() & {"onclick", "target", "tabindex", "hidden", "aria-hidden"},
+            "Back to Home must stay a normal keyboard-accessible link")
+    host = re.search(r'hostElement:\s*document\.getElementById\("([\w-]+)"\)',
+                     (root / "flutter_bootstrap.js").read_text(encoding="utf-8"))
+    require(host and f'<div id="{host[1]}"></div>' in page.source, "Flutter needs its own empty host element")
+    # Flutter only manages the viewport tag when it owns the full page.
+    require("width=device-width" in page.meta.get("viewport", ""), "Demo needs a mobile viewport")
+    print("Demo home link and Flutter host passed.")
+
+
 def demo(root):
     page = Page(root)
     require(page.all("base") == [{"href": "/paisapilot/demo/"}], "Wrong demo base")
@@ -106,8 +123,11 @@ def demo(root):
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
-        landing(Path(__file__).parent / "public")
+        site = Path(__file__).resolve().parent
+        landing(site / "public")
+        home_link(site.parent / "app/web")
     else:
         project = Path(sys.argv[1])
         landing(project)
         demo(project / "demo")
+        home_link(project / "demo")

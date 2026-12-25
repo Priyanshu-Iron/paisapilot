@@ -20,17 +20,8 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Private spending ledger that turns captured payments into savings plans.">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!-- Flutter runs in a host element here, so the page sets its own viewport. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -43,16 +34,36 @@
 
   <title>PaisaPilot demo</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+      background: #fafaf6;
+    }
+    nav { display: flex; flex: none; border-bottom: 1px solid #d8e2db; }
+    nav a {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding-inline: 1rem;
+      color: #086052;
+      font: 600 .9rem/1.4 system-ui, sans-serif;
+      text-underline-offset: .22em;
+    }
+    nav a:focus-visible { outline: 3px solid; outline-offset: -3px; }
+    #flutter-app { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    @media (max-height: 30rem) { nav a { min-height: 2rem; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <!-- Resolves against the base above: /paisapilot/demo/ goes to /paisapilot/. -->
+  <nav aria-label="PaisaPilot site"><a href="../">Back to Home</a></nav>
+  <!-- flutter_bootstrap.js starts the app in this element, below the link. -->
+  <div id="flutter-app"></div>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
