@@ -5,6 +5,7 @@ import '../capture/device_capture.dart';
 import '../demo/demo.dart';
 import '../domain/money.dart';
 import 'save_screen.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'today_screen.dart';
 import 'transactions_screen.dart';
@@ -48,35 +49,58 @@ class _HomeState extends State<_Home> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
-    builder: (context, _) => Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (widget.demo case final demo?) _DemoBar(controller: widget.controller, demo: demo),
-            Expanded(
-              child: switch (_tab) {
-                0 => TodayScreen(
-                  controller: widget.controller,
-                  openTab: _open,
-                  capture: widget.capture,
+    builder: (context, _) {
+      final s = Strings.of(widget.controller.data.language);
+      return PopScope<Object?>(
+        // Back goes to Today first, and leaves the app from there.
+        canPop: _tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _open(0);
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: Column(
+              children: [
+                if (widget.demo case final demo?)
+                  _DemoBar(controller: widget.controller, demo: demo),
+                Expanded(
+                  child: switch (_tab) {
+                    0 => TodayScreen(
+                      controller: widget.controller,
+                      openTab: _open,
+                      capture: widget.capture,
+                    ),
+                    1 => TransactionsScreen(controller: widget.controller),
+                    _ => SaveScreen(controller: widget.controller),
+                  },
                 ),
-                1 => TransactionsScreen(controller: widget.controller),
-                _ => SaveScreen(controller: widget.controller),
-              },
+              ],
             ),
-          ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _tab,
+            onDestinationSelected: _open,
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.today_outlined),
+                selectedIcon: const Icon(Icons.today),
+                label: s.today,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.receipt_long_outlined),
+                selectedIcon: const Icon(Icons.receipt_long),
+                label: s.transactions,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.savings_outlined),
+                selectedIcon: const Icon(Icons.savings),
+                label: s.save,
+              ),
+            ],
+          ),
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _open,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.today_outlined), label: 'Today'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Transactions'),
-          NavigationDestination(icon: Icon(Icons.savings_outlined), label: 'Save'),
-        ],
-      ),
-    ),
+      );
+    },
   );
 }
 

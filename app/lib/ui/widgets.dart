@@ -4,9 +4,24 @@ import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
+import '../app/ledger_controller.dart';
+import 'strings.dart';
 import 'theme.dart';
 
-/// Keeps content readable on tablets and in a browser window.
+class Speech extends StatelessWidget {
+  const Speech(this.strings, {required this.child, super.key});
+  final Strings strings;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    localeForSubtree: strings == Strings.hindi ? const Locale('hi') : const Locale('en'),
+    child: child,
+  );
+}
+
+/// The margin that keeps content readable on tablets and in a browser window.
+double _sideOf(double width) => width > 600 ? (width - 560) / 2 : (width < 360 ? 16 : 20);
+
 class ScreenBody extends StatelessWidget {
   const ScreenBody({required this.children, super.key});
   final List<Widget> children;
@@ -14,11 +29,110 @@ class ScreenBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final side = box.maxWidth > 600
-          ? (box.maxWidth - 560) / 2
-          : (box.maxWidth < 360 ? 16.0 : 20.0);
+      final side = _sideOf(box.maxWidth);
       return ListView(padding: EdgeInsets.fromLTRB(side, 12, side, 32), children: children);
     },
+  );
+}
+
+/// A page whose main action stays in view while the rest scrolls.
+class ActionPage extends StatelessWidget {
+  const ActionPage({required this.children, required this.action, super.key});
+  final List<Widget> children;
+  final List<Widget> action;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (box.maxHeight < 520 || MediaQuery.textScalerOf(context).scale(16) > 22) {
+        return ScreenBody(children: [...children, ...action]);
+      }
+      final side = _sideOf(box.maxWidth);
+      return Column(
+        children: [
+          Expanded(child: ScreenBody(children: children)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * .45),
+            child: SingleChildScrollView(
+              primary: false,
+              padding: EdgeInsets.fromLTRB(side, 10, side, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: action,
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// An icon on a soft square, to mark what a card or point is about.
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(color: Quiet.mint, borderRadius: BorderRadius.circular(12)),
+    child: Icon(icon, color: Quiet.forest, size: 22),
+  );
+}
+
+/// Saves one change at a time and remembers whether the last one failed.
+mixin SavesChanges<T extends StatefulWidget> on State<T> {
+  var saving = false;
+  Widget guardSave(Widget child) => PopScope<Object?>(
+    canPop: !saving,
+    child: AbsorbPointer(
+      absorbing: saving,
+      child: ExcludeFocus(excluding: saving, child: child),
+    ),
+  );
+  var saveFailed = false;
+
+  /// True if the change was stored and this widget is still on screen.
+  Future<bool> store(Future<void> Function() change) async {
+    if (!mounted || saving) return false;
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent == false) return false;
+    setState(() {
+      saving = true;
+      saveFailed = false;
+    });
+    var stored = true;
+    try {
+      await change();
+    } on Object {
+      stored = false;
+    }
+    if (!mounted) return false;
+    setState(() {
+      saving = false;
+      saveFailed = !stored;
+    });
+    return stored && route?.isCurrent != false;
+  }
+}
+
+class SaveFailed extends StatelessWidget {
+  const SaveFailed(this.message, {super.key});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        style: const TextStyle(color: Quiet.red, fontWeight: FontWeight.w600),
+      ),
+    ),
   );
 }
 
@@ -224,17 +338,37 @@ class EntryRow extends StatelessWidget {
 }
 
 /// Confirms a change and offers to take it back.
-void showUndo(BuildContext context, String message, Future<void> Function() undo) {
-  ScaffoldMessenger.of(context)
-    ..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        persist: false,
-        duration: const Duration(seconds: 8),
-        action: SnackBarAction(label: 'Undo', onPressed: undo),
-      ),
-    );
+void showUndo(BuildContext context, String message, LedgerController controller) {
+  final messenger = ScaffoldMessenger.of(context);
+  final s = Strings.of(controller.data.language);
+  final undo = controller.undo;
+  final session = controller.generation;
+  bool active() => messenger.mounted && !controller.erasing && session == controller.generation;
+
+  void offer(String text, String label) {
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Speech(s, child: Text(text)),
+          persist: false,
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(
+            label: label,
+            onPressed: () async {
+              if (!active()) return;
+              try {
+                await undo();
+              } on Object {
+                if (active()) offer(s.saveFailed, s.retry);
+              }
+            },
+          ),
+        ),
+      );
+  }
+
+  if (active()) offer(message, s.undo);
 }
 
 void showMessage(BuildContext context, String message) {

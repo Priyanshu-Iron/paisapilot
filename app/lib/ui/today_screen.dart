@@ -9,8 +9,10 @@ import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
 import 'capture_settings.dart';
 import 'entry_screen.dart';
+import 'goal.dart';
 import 'review_screen.dart';
 import 'settings_screen.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -40,14 +42,15 @@ class _TodayScreenState extends State<TodayScreen> {
         .reversed
         .take(3);
     final idea = suggestWhatIfs(ledger, now: now).firstOrNull;
+    final s = Strings.of(controller.data.language);
 
     return ScreenBody(
       children: [
         Row(
           children: [
-            Expanded(child: Text('Today', style: Theme.of(context).textTheme.headlineMedium)),
+            Expanded(child: Text(s.today, style: Theme.of(context).textTheme.headlineMedium)),
             IconButton(
-              tooltip: 'Settings',
+              tooltip: s.settings,
               icon: const Icon(Icons.tune),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -59,6 +62,7 @@ class _TodayScreenState extends State<TodayScreen> {
         ),
         const SizedBox(height: 8),
         _SpendCard(
+          strings: s,
           summary: ledger.summary(period),
           period: period,
           month: _month,
@@ -70,11 +74,11 @@ class _TodayScreenState extends State<TodayScreen> {
             builder: (context, _) {
               final status = capture.status;
               final lines = [
-                ?status?.saveWarning,
+                if (status != null) ?CaptureSettings.saveWarning(s, status),
                 if (status != null &&
                     status.chosen.isNotEmpty &&
                     (status.paused || !status.access || !status.connected))
-                  'Payment alerts are off. Add missed payments by hand.',
+                  s.alertsNotRunning,
                 ...CaptureSettings.coverage(controller, status),
               ];
               if (lines.isEmpty) return const SizedBox.shrink();
@@ -105,28 +109,22 @@ class _TodayScreenState extends State<TodayScreen> {
             ink: Quiet.forest,
             onTap: () => widget.openTab(2),
           ),
-        FilledButton.icon(
-          onPressed: () => showAddExpense(context, controller),
-          icon: const Icon(Icons.add),
-          label: const Text('Add expense'),
-        ),
-        const SizedBox(height: 20),
-        if (ledger.all.isEmpty)
-          const Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('No expenses recorded yet', style: TextStyle(fontWeight: FontWeight.w600)),
-                SizedBox(height: 4),
-                Text('Add one to see your week. It stays on this phone.'),
-              ],
-            ),
-          )
-        else ...[
+        if (ledger.all.isEmpty) ...[
+          _FirstExpense(strings: s, onAdd: () => showAddExpense(context, controller)),
+          GoalPanel(controller: controller),
+        ] else ...[
+          if (controller.data.goal != null || controller.data.invalidGoal != null)
+            GoalPanel(controller: controller),
+          FilledButton.icon(
+            onPressed: () => showAddExpense(context, controller),
+            icon: const Icon(Icons.add),
+            label: Text(s.addExpense),
+          ),
+          const SizedBox(height: 20),
           Ends(
             children: [
-              Text('Recent transactions', style: Theme.of(context).textTheme.titleMedium),
-              TextButton(onPressed: () => widget.openTab(1), child: const Text('View all')),
+              Text(s.recent, style: Theme.of(context).textTheme.titleMedium),
+              TextButton(onPressed: () => widget.openTab(1), child: Text(s.viewAll)),
             ],
           ),
           for (final r in recent)
@@ -141,14 +139,43 @@ class _TodayScreenState extends State<TodayScreen> {
   }
 }
 
+/// What an empty ledger shows instead of a list: one thing to do.
+class _FirstExpense extends StatelessWidget {
+  const _FirstExpense({required this.strings, required this.onAdd});
+  final Strings strings;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Align(alignment: Alignment.centerLeft, child: IconTile(Icons.receipt_long_outlined)),
+        const SizedBox(height: 14),
+        Text(strings.emptyTitle, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(strings.emptyBody),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: onAdd,
+          icon: const Icon(Icons.add),
+          label: Text(strings.addExpense),
+        ),
+      ],
+    ),
+  );
+}
+
 class _SpendCard extends StatelessWidget {
   const _SpendCard({
+    required this.strings,
     required this.summary,
     required this.period,
     required this.month,
     required this.onPeriod,
   });
 
+  final Strings strings;
   final Summary summary;
   final Period period;
   final bool month;
@@ -171,11 +198,11 @@ class _SpendCard extends StatelessWidget {
           children: [
             Ends(
               children: [
-                const Text('Recorded spend', style: TextStyle(fontSize: 16)),
+                Text(strings.recordedSpend, style: const TextStyle(fontSize: 16)),
                 Wrap(
                   children: [
-                    _PeriodButton('Week', selected: !month, onTap: () => onPeriod(false)),
-                    _PeriodButton('Month', selected: month, onTap: () => onPeriod(true)),
+                    _PeriodButton(strings.week, selected: !month, onTap: () => onPeriod(false)),
+                    _PeriodButton(strings.month, selected: month, onTap: () => onPeriod(true)),
                   ],
                 ),
               ],

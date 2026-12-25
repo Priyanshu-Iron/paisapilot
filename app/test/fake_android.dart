@@ -24,6 +24,9 @@ class FakeAndroid {
   var unsaved = false;
   var canForget = true;
   var statusAvailable = true;
+  Future<void>? statusGate;
+  Future<void>? sourceGate;
+  Future<void>? forgetGate;
   var _attempt = 0;
   String? _source;
   var hasSettings = true;
@@ -43,18 +46,21 @@ class FakeAndroid {
             !paused &&
             chosen.contains(_source);
       case 'status':
+        await statusGate;
         if (!statusAvailable) throw PlatformException(code: 'unavailable');
       case 'ready':
         return null;
       case 'openAccessSettings':
         return hasSettings;
       case 'setSource':
+        await sourceGate;
         final change = call.arguments as Map<Object?, Object?>;
         final source = change['source']! as String;
         change['on'] == true ? chosen.add(source) : chosen.remove(source);
       case 'setPaused':
         paused = call.arguments as bool;
       case 'forget':
+        await forgetGate;
         _attempt++;
         if (!canForget) return false;
         chosen = {};

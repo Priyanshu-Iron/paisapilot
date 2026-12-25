@@ -1,5 +1,7 @@
 import '../domain/entry.dart';
+import '../domain/goal.dart';
 import '../domain/savings.dart';
+import '../domain/setup.dart';
 
 /// Everything the app remembers. Totals are not here because they are always worked out.
 class LedgerData {
@@ -7,62 +9,109 @@ class LedgerData {
     this.entries = const [],
     this.rules = const {},
     this.plan,
+    this.goal,
+    this.invalidGoal,
     this.aiEnabled = false,
     this.unreadDeliveries = const {},
+    this.language = AppLanguage.english,
+    this.setup = SetupStage.fresh,
   });
 
-  factory LedgerData.fromJson(Map<String, dynamic> json) => LedgerData(
-    entries: [
-      for (final entry in json['entries'] as List<dynamic>? ?? const [])
-        Entry.fromJson(entry as Map<String, dynamic>),
-    ],
-    rules: {
-      for (final rule in (json['rules'] as Map<String, dynamic>? ?? const {}).entries)
-        rule.key: Category.values.byName(rule.value as String),
-    },
-    plan: switch (json['plan']) {
-      final Map<String, dynamic> plan => SavingsPlan.fromJson(plan),
-      _ => null,
-    },
-    aiEnabled: json['ai_enabled'] == true,
-    unreadDeliveries: {
-      for (final id in json['unread_deliveries'] as List<dynamic>? ?? const []) id as String,
-    },
-  );
+  factory LedgerData.fromJson(Map<String, dynamic> json) {
+    final goal = SavingsGoal.tryParse(json['goal']);
+    return LedgerData(
+      entries: [
+        for (final entry in json['entries'] as List<dynamic>? ?? const [])
+          Entry.fromJson(entry as Map<String, dynamic>),
+      ],
+      rules: {
+        for (final rule in (json['rules'] as Map<String, dynamic>? ?? const {}).entries)
+          rule.key: Category.values.byName(rule.value as String),
+      },
+      plan: switch (json['plan']) {
+        final Map<String, dynamic> plan => SavingsPlan.fromJson(plan),
+        _ => null,
+      },
+      goal: goal,
+      invalidGoal: goal == null ? json['goal'] : null,
+      aiEnabled: json['ai_enabled'] == true,
+      unreadDeliveries: {
+        for (final id in json['unread_deliveries'] as List<dynamic>? ?? const []) id as String,
+      },
+      language: AppLanguage.values.asNameMap()[json['language']] ?? AppLanguage.english,
+      setup: _setupFrom(json),
+    );
+  }
+
+  /// A ledger saved before setup existed doesn't say how far it got. If anything was ever
+  /// saved in it, somebody is already using the app.
+  static SetupStage _setupFrom(Map<String, dynamic> json) {
+    if (SetupStage.values.asNameMap()[json['setup']] case final stage?) return stage;
+    final entries = json['entries'] as List<dynamic>? ?? const [];
+    final untouched = entries.isEmpty && json.keys.every((name) => name == 'entries');
+    return untouched ? SetupStage.fresh : SetupStage.done;
+  }
 
   final List<Entry> entries;
 
   /// Remembered categories, by [Entry.merchantKey].
   final Map<String, Category> rules;
   final SavingsPlan? plan;
+  final SavingsGoal? goal;
+
+  /// Keep unreadable goal data across unrelated saves until explicitly replaced.
+  final Object? invalidGoal;
   final bool aiEnabled;
 
   /// Meaningless IDs of payment alerts that couldn't be read, so that a repeat is not counted
   /// twice. Nothing the alert said is kept.
   final Set<String> unreadDeliveries;
+  final AppLanguage language;
+  final SetupStage setup;
 
   int get unreadAlerts => unreadDeliveries.length;
+
+  /// Only a ledger nobody has used gets first-time setup.
+  bool get needsSetup =>
+      setup != SetupStage.done &&
+      entries.isEmpty &&
+      rules.isEmpty &&
+      plan == null &&
+      goal == null &&
+      invalidGoal == null &&
+      !aiEnabled &&
+      unreadDeliveries.isEmpty;
 
   LedgerData copyWith({
     List<Entry>? entries,
     Map<String, Category>? rules,
     SavingsPlan? Function()? plan,
+    SavingsGoal? Function()? goal,
     bool? aiEnabled,
     Set<String>? unreadDeliveries,
+    AppLanguage? language,
+    SetupStage? setup,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
     plan: plan == null ? this.plan : plan(),
+    goal: goal == null ? this.goal : goal(),
+    invalidGoal: goal == null ? invalidGoal : null,
     aiEnabled: aiEnabled ?? this.aiEnabled,
     unreadDeliveries: unreadDeliveries ?? this.unreadDeliveries,
+    language: language ?? this.language,
+    setup: setup ?? this.setup,
   );
 
   Map<String, dynamic> toJson() => {
     'entries': [for (final e in entries) e.toJson()],
     'rules': {for (final r in rules.entries) r.key: r.value.name},
     'plan': plan?.toJson(),
+    'goal': goal?.toJson() ?? invalidGoal,
     'ai_enabled': aiEnabled,
     'unread_deliveries': unreadDeliveries.toList(),
+    'language': language.name,
+    'setup': setup.name,
   };
 }
 

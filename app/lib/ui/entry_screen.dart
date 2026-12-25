@@ -51,7 +51,7 @@ class EntryScreen extends StatelessWidget {
                     'It wasn’t spending': () => controller.clarifyKind(id, EntryKind.transfer),
                   },
                   stayFor: 'It was a purchase',
-                  undo: controller.undo,
+                  controller: controller,
                 ),
               ],
               ReviewReason.unclearStatus || ReviewReason.conflictingDetails => [
@@ -64,7 +64,7 @@ class EntryScreen extends StatelessWidget {
                     'Yes, it was paid': () => controller.clarifyStatus(id, EntryStatus.settled),
                     'No, it failed': () => controller.clarifyStatus(id, EntryStatus.failed),
                   },
-                  undo: controller.undo,
+                  controller: controller,
                 ),
               ],
               ReviewReason.unmatchedRefund => [
@@ -74,7 +74,7 @@ class EntryScreen extends StatelessWidget {
                       'No earlier purchase from ${item.entry.merchant} covers it, so your '
                       'total hasn’t changed. Add the purchase to match it.',
                   choices: {'Leave it out': () => controller.clarifyKind(id, EntryKind.income)},
-                  undo: controller.undo,
+                  controller: controller,
                 ),
               ],
               ReviewReason.uncategorised || null when item.state == EntryState.counted => [
@@ -138,14 +138,14 @@ class _Question extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.choices,
-    required this.undo,
+    required this.controller,
     this.stayFor,
   });
 
   final String title;
   final String detail;
   final Map<String, Future<void> Function()> choices;
-  final Future<void> Function() undo;
+  final LedgerController controller;
 
   /// The choice that leads to another question about the same entry.
   final String? stayFor;
@@ -165,7 +165,7 @@ class _Question extends StatelessWidget {
             onPressed: () async {
               await choose();
               if (!context.mounted) return;
-              showUndo(context, 'Saved. Your total is up to date.', undo);
+              showUndo(context, 'Saved. Your total is up to date.', controller);
               if (label != stayFor) Navigator.of(context).pop();
             },
             child: Text(label),
@@ -193,7 +193,7 @@ class _DuplicateChoice extends StatelessWidget {
       onTap: () async {
         await controller.decideDuplicate(item.entry.id, decision);
         if (!context.mounted) return;
-        showUndo(context, 'Saved. Week total ${formatPaise(total)}.', controller.undo);
+        showUndo(context, 'Saved. Week total ${formatPaise(total)}.', controller);
         Navigator.of(context).pop();
       },
       child: Column(
@@ -289,7 +289,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
     final messenger = context;
     await controller.chooseCategory(widget.item.entry.id, choice, remember: _remember);
     if (!messenger.mounted) return;
-    showUndo(messenger, 'Saved in ${choice.label}.', controller.undo);
+    showUndo(messenger, 'Saved in ${choice.label}.', controller);
     Navigator.of(messenger).pop();
   }
 
@@ -335,7 +335,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           value: _remember,
           onChanged: (on) => setState(() => _remember = on ?? false),
           title: Text('Use this for ${widget.item.entry.merchant} from now on'),
-          subtitle: const Text('Remembered on this phone only.'),
+          subtitle: const Text('Saved in your ledger.'),
         ),
         const SizedBox(height: 8),
         FilledButton(

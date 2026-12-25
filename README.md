@@ -36,6 +36,8 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Save.** Pick a habit and a cap. Spending ₹50 less on four café visits could save ₹200 next month. It's simple arithmetic on your phone, and it's always shown as an estimate.
 
+**The first time you open it,** three short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
+
 ## Ask Sarvam, on your terms
 
 <img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
@@ -65,13 +67,18 @@ Working now:
 - [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
 - [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build (326 Flutter and 31 Kotlin tests pass)
 
+Implemented and locally verified (393 Flutter tests, 31 Kotlin tests; Android and web builds; native iOS build and device verification pending):
+
+- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
+- [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
+
 Not yet:
 
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
-- [ ] Local file import on iOS, first-use onboarding and release builds
-- [ ] Hindi, savings goals, Saaras and Bulbul
+- [ ] Local file import on iOS and release builds
+- [ ] Hindi on the other screens, goal progress, Saaras and Bulbul
 
 ### Android capture: privacy and coverage
 
@@ -129,4 +136,4 @@ AI coding tools assisted with the code, tests and documentation. Priyanshu direc
 
 ## License
 
-[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt).
+[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt). It has no Devanagari, so Hindi uses the phone's own font.

@@ -9,6 +9,7 @@ import 'app/ledger_controller.dart';
 import 'capture/alert_parser.dart';
 import 'capture/device_capture.dart';
 import 'data/device_key_vault.dart';
+import 'data/ios_backup.dart';
 import 'data/encrypted_ledger_store.dart';
 import 'launch.dart';
 import 'ui/device_app.dart';
@@ -26,6 +27,7 @@ Future<void> launch() async {
     store: EncryptedLedgerStore(
       file: File(p.join(support.path, 'ledger', 'ledger.db')),
       vault: const DeviceKeyVault(),
+      protectDirectory: Platform.isIOS ? excludeLedgerFromBackup : null,
     ),
     hints: hints,
     clock: DateTime.now,

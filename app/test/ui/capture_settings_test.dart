@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
@@ -6,6 +8,8 @@ import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart' show LedgerLocked;
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/ui/brand.dart';
 import 'package:paisapilot/ui/device_app.dart';
 
 import '../fake_android.dart';
@@ -52,7 +56,8 @@ void main() {
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     controller = LedgerController(
-      store: store ?? MemoryLedgerStore(),
+      // Setup has its own tests, so these start after it.
+      store: store ?? MemoryLedgerStore(const LedgerData(setup: SetupStage.done)),
       hints: hints,
       clock: () => now,
       newId: () => 'typed',
@@ -260,10 +265,55 @@ void main() {
     expect(android.chosen, isEmpty);
     expect(store.locked, isTrue);
     expect(find.textContaining('Ledger erase failed'), findsOneWidget);
+    expect(android.calls, isNot(contains('ready')), reason: 'no ledger is open to take alerts');
     store.failErase = false;
     await erase();
-    expect(find.text('No expenses recorded yet'), findsOneWidget);
-    expect(find.text('Add expense'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget, reason: 'an erased ledger is a new one');
+    expect(find.textContaining('Everything was erased'), findsOneWidget);
+  });
+
+  testWidgets('erasing a locked ledger lets Android deliver alerts again', (tester) async {
+    final android = reading();
+    final store = ErasingStore(android)..locked = true;
+    await start(tester, android: android, store: store);
+    expect(android.calls, isEmpty, reason: 'a locked ledger can’t take alerts');
+
+    await tap(tester, find.text('Erase and start again'));
+    await tap(tester, find.widgetWithText(TextButton, 'Erase everything'));
+    expect(android.calls, ['forget', 'ready', 'status']);
+
+    await tap(tester, find.text('Get started'));
+    await tap(tester, find.text('Set up payment alerts'));
+    await tap(tester, appSwitch('PhonePe'));
+    await android.deliver(paid, at: now);
+    await tester.pumpAndSettle();
+    expect(controller.data.entries.single.source, EntrySource.alert);
+  });
+
+  testWidgets('hides the old ledger while an erase waits for Android', (tester) async {
+    final android = reading();
+    await start(tester, android: android);
+    await android.deliver(paid, at: now);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₹120'), findsWidgets);
+
+    final answer = Completer<void>();
+    android.forgetGate = answer.future;
+    await openSettings(tester);
+    await tap(tester, find.widgetWithText(TextButton, 'Erase everything'));
+    await tester.tap(find.widgetWithText(TextButton, 'Erase everything').last);
+    // The opening screen's spinner never settles.
+    await tester.pump();
+    await tester.pump();
+    expect(controller.erasing, isTrue);
+    expect(find.byType(OpeningScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.textContaining('₹'), findsNothing);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Get started'), findsOneWidget);
+    expect(controller.data.entries, isEmpty);
   });
 
   testWidgets('erasing everything also turns capture off', (tester) async {
@@ -275,7 +325,8 @@ void main() {
     await tap(tester, find.widgetWithText(TextButton, 'Erase everything').last);
     expect(android.chosen, isEmpty);
     expect(store.captureWasOff, isTrue, reason: 'so no alert can land in the new ledger');
-    expect(find.text('Off. You add expenses yourself.'), findsOneWidget);
+    expect(find.textContaining('Payment alerts are off'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
   });
 
   testWidgets('fits a small phone at double text size', (tester) async {

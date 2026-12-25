@@ -5,10 +5,12 @@ import '../capture/alert_parser.dart';
 import '../capture/device_capture.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// Where a person chooses the payment apps, gives or removes access, and pauses. Android only.
+/// Setup and Settings both show this, so the explanation is always the same.
 ///
 /// Nothing is on until they choose an app here and turn on access in Android's own settings.
 class CaptureSettings extends StatelessWidget {
@@ -16,44 +18,42 @@ class CaptureSettings extends StatelessWidget {
   final DeviceCapture capture;
   final LedgerController controller;
 
-  Future<void> _openAccess(BuildContext context) async {
+  Future<void> _openAccess(BuildContext context, Strings s) async {
     final opened = await capture.openAccessSettings();
     if (opened || !context.mounted) return;
-    showMessage(context, 'We couldn’t open it. Look for “notification access” in Settings.');
+    showMessage(context, s.accessHint);
   }
 
-  static String _state(CaptureStatus status) {
-    if (status.saveWarning case final warning?) return warning;
-    if (status.chosen.isEmpty) return 'Off. You add expenses yourself.';
-    if (!status.access) return 'Off. PaisaPilot doesn’t have notification access.';
-    if (status.paused) {
-      return 'Paused. Alerts that arrive now won’t be recorded, even after you resume.';
-    }
-    if (!status.connected) {
-      return 'Waiting for Android to connect. If this doesn’t change, turn access off and on '
-          'again.';
-    }
+  static String? saveWarning(Strings s, CaptureStatus status) {
+    if (status.stalled) return s.alertStalled;
+    if (status.unsaved) return s.alertsUnsaved;
+    return null;
+  }
+
+  static String _state(Strings s, CaptureStatus status) {
+    if (saveWarning(s, status) case final warning?) return warning;
+    if (status.chosen.isEmpty) return s.alertsOff;
+    if (!status.access) return s.alertsDenied;
+    if (status.paused) return s.alertsPaused;
+    if (!status.connected) return s.alertsConnecting;
     final names = [
       for (final MapEntry(key: source, value: app) in AlertParser.platforms.entries)
         if (status.chosen.contains(source)) app.label,
     ];
-    return 'On for ${names.join(', ')}.';
+    return s.alertsOn(names.join(', '));
   }
 
   /// What was recorded and what wasn't, so a gap is never hidden.
   static List<String> coverage(LedgerController controller, CaptureStatus? status) {
+    final s = Strings.of(controller.data.language);
     final alerts = controller.data.entries.where((e) => e.source == EntrySource.alert);
     final unread = controller.data.unreadAlerts;
     return [
-      if (status == null) 'Payment alerts unavailable. Add expenses by hand.',
+      if (status == null) s.alertsUnavailable,
       if (alerts.isNotEmpty)
-        'Last payment alert recorded: ${_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later))}.',
-      if (unread > 0)
-        unread == 1
-            ? '1 payment alert couldn’t be read. Add it by hand.'
-            : '$unread payment alerts couldn’t be read. Add them by hand.',
-      if (status != null && status.missed > 0)
-        '${status.missed == 1 ? '1 alert was' : '${status.missed} alerts were'} dropped. Check for missing payments.',
+        s.lastAlert(_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later))),
+      if (unread > 0) s.unreadAlerts(unread),
+      if (status != null && status.missed > 0) s.droppedAlerts(status.missed),
     ];
   }
 
@@ -64,13 +64,14 @@ class CaptureSettings extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: capture,
     builder: (context, _) {
+      final s = Strings.of(controller.data.language);
       final status = capture.status;
       if (status == null) {
         return Panel(
           child: Column(
             children: [
               for (final line in coverage(controller, null)) Text(line),
-              TextButton(onPressed: capture.start, child: const Text('Retry payment alerts')),
+              TextButton(onPressed: capture.start, child: Text(s.retryAlerts)),
             ],
           ),
         );
@@ -79,57 +80,41 @@ class CaptureSettings extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Payment alerts', style: Theme.of(context).textTheme.titleMedium),
+            Text(s.alertsTitle, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             Semantics(
               liveRegion: true,
-              child: Text(_state(status), style: const TextStyle(fontWeight: FontWeight.w600)),
+              child: Text(_state(s, status), style: const TextStyle(fontWeight: FontWeight.w600)),
             ),
             for (final line in coverage(controller, status)) Text(line),
             const SizedBox(height: 12),
-            const Text(
-              'Choose the apps to read. We’ve only tested made-up alerts so far, so check what '
-              'gets recorded.',
-            ),
+            Text(s.chooseApps),
             for (final MapEntry(key: source, value: app) in AlertParser.platforms.entries)
               _AppSwitch(
                 name: app.label,
                 on: status.chosen.contains(source),
-                installed: status.installed.contains(source),
+                missing: status.installed.contains(source) ? null : s.notInstalled,
                 onChanged: (on) => capture.choose(source, on: on),
               ),
             if (status.chosen.isNotEmpty)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Pause'),
+                title: Text(s.pause),
                 value: status.paused,
                 onChanged: capture.setPaused,
               ),
             const SizedBox(height: 12),
-            const Text(
-              'Android’s notification access is broad. It lets PaisaPilot see notifications from '
-              'every app on this phone. We check which app sent each one, and only read those from '
-              'the apps you choose. We keep the shop, amount, time and reference on this phone, '
-              'and never save the notification text to storage.',
-            ),
+            Text(s.broadAccess),
             const SizedBox(height: 12),
             if (status.access)
-              TextButton(
-                onPressed: () => _openAccess(context),
-                child: const Text('Change or remove access'),
-              )
+              TextButton(onPressed: () => _openAccess(context, s), child: Text(s.changeAccess))
             else
               FilledButton(
-                onPressed: status.chosen.isEmpty ? null : () => _openAccess(context),
-                child: const Text('Open notification access settings'),
+                onPressed: status.chosen.isEmpty ? null : () => _openAccess(context, s),
+                child: Text(s.openAccess, textAlign: TextAlign.center),
               ),
             const SizedBox(height: 12),
-            const Text(
-              'Up to 50 alerts, including their text, can wait in memory for up to 30 seconds '
-              'for an open ledger. Pausing or losing access clears the queue. After a restart '
-              'or disconnect we only read new alerts. Add missed payments by hand.',
-              style: TextStyle(color: Quiet.muted),
-            ),
+            Text(s.queueNote, style: const TextStyle(color: Quiet.muted)),
           ],
         ),
       );
@@ -141,22 +126,27 @@ class _AppSwitch extends StatelessWidget {
   const _AppSwitch({
     required this.name,
     required this.on,
-    required this.installed,
+    required this.missing,
     required this.onChanged,
   });
 
   final String name;
   final bool on;
-  final bool installed;
+
+  /// Says that the app isn't on this phone, or null if it is.
+  final String? missing;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
     contentPadding: EdgeInsets.zero,
     title: Text(name),
-    subtitle: installed ? null : const Text('Not installed on this phone'),
+    subtitle: switch (missing) {
+      final missing? => Text(missing),
+      null => null,
+    },
     value: on,
     // An app that was removed can still be switched off.
-    onChanged: installed || on ? onChanged : null,
+    onChanged: missing == null || on ? onChanged : null,
   );
 }

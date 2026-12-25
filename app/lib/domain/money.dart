@@ -4,11 +4,15 @@ library;
 /// One crore rupees. Keeps every sum exact, including on the web.
 const maxAmountPaise = 1000000000;
 
-final _amount = RegExp(r'^(\d+|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.(\d{1,2}))?$');
+final _amount = RegExp(r'^₹?\s*(\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$');
 
 /// Reads a positive rupee amount, or returns null if it is not clearly one.
 int? parseRupees(String text) {
-  final match = _amount.firstMatch(text.replaceFirst('₹', '').trim());
+  final normalized = text.trim().replaceAllMapped(
+    RegExp('[०-९]'),
+    (digit) => (digit[0]!.codeUnitAt(0) - 0x0966).toString(),
+  );
+  final match = _amount.firstMatch(normalized);
   if (match == null) return null;
   final digits = match[1]!.replaceAll(',', '');
   if (digits.length > 9) return null;

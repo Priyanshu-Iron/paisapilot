@@ -41,16 +41,11 @@ class CaptureStatus {
   final Set<String> chosen;
   final Set<String> installed;
 
+  /// Some alerts aren't in the ledger yet.
   final bool unsaved;
-  final bool stalled;
 
-  String? get saveWarning {
-    if (stalled) {
-      return 'An alert couldn’t be saved. Check storage and add missing payments by hand.';
-    }
-    if (unsaved) return 'Some alerts haven’t been saved. Retrying briefly.';
-    return null;
-  }
+  /// Trying again hasn't helped.
+  final bool stalled;
 
   /// Alerts dropped, expired or rejected in this session.
   final int missed;
@@ -73,22 +68,36 @@ class DeviceCapture extends ChangeNotifier {
   static const _timeout = Duration(seconds: 4);
   int _revision = 0;
   bool _erasing = false;
+  int _pending = 0;
+  bool get busy => _erasing || _pending > 0;
+
+  Future<void> _pendingCall(Future<void> Function() call) async {
+    _pending++;
+    notifyListeners();
+    try {
+      await call();
+    } finally {
+      _pending--;
+      notifyListeners();
+    }
+  }
 
   void _publish(CaptureStatus? status) {
     _status = status;
     notifyListeners();
   }
 
-  Future<void> start() async {
+  Future<void> start() => _pendingCall(() async {
+    final revision = _revision;
     if (_erasing) return;
     channel.setMethodCallHandler(_onCall);
     try {
       await channel.invokeMethod<void>('ready').timeout(_timeout);
-      await refresh();
+      if (revision == _revision) await refresh();
     } on Object {
-      _publish(null);
+      if (revision == _revision) _publish(null);
     }
-  }
+  });
 
   Future<void> refresh() => _ask('status');
 
@@ -103,7 +112,8 @@ class DeviceCapture extends ChangeNotifier {
     if (_erasing) throw const CaptureEraseFailed();
     _erasing = true;
     _revision++;
-    try {
+    _publish(null);
+    Future<void> clear() async {
       try {
         final cleared = await channel.invokeMethod<bool>('forget').timeout(_timeout);
         if (cleared != true) throw const CaptureEraseFailed();
@@ -111,23 +121,35 @@ class DeviceCapture extends ChangeNotifier {
         _publish(null);
         throw const CaptureEraseFailed();
       }
-      if (eraseLedger) await _controller.eraseAll();
+    }
+
+    var erased = false;
+    try {
+      if (eraseLedger) {
+        await _controller.eraseAll(clearCapture: clear);
+        erased = true;
+      } else {
+        await clear();
+      }
     } finally {
       _erasing = false;
+      // A locked ledger never started capture, and start does nothing during an erase.
+      await (erased ? start() : refresh());
     }
-    await refresh();
   }
 
   Future<bool> openAccessSettings() async {
+    if (busy) return false;
+    final revision = _revision;
     try {
       return await channel.invokeMethod<bool>('openAccessSettings').timeout(_timeout) ?? false;
     } on Object {
-      _publish(null);
+      if (revision == _revision) _publish(null);
       return false;
     }
   }
 
-  Future<void> _ask(String method, [Object? arguments]) async {
+  Future<void> _ask(String method, [Object? arguments]) => _pendingCall(() async {
     if (_erasing) return;
     final revision = ++_revision;
     try {
@@ -138,7 +160,7 @@ class DeviceCapture extends ChangeNotifier {
     } on Object {
       if (revision == _revision) _publish(null);
     }
-  }
+  });
 
   Future<void> _onCall(MethodCall call) => switch (call.method) {
     'alert' => _record(call.arguments),

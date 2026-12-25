@@ -1,0 +1,676 @@
+import '../domain/setup.dart';
+
+/// Text that exists in both languages. A new label has to be written in each to compile.
+///
+/// Hindi is partial: only what is listed here changes, and [languageCoverage] says so wherever
+/// the language is chosen. Keep that sentence true when adding to this file.
+abstract class Strings {
+  const Strings();
+
+  static const Strings english = _English();
+  static const Strings hindi = _Hindi();
+
+  static Strings of(AppLanguage language) => switch (language) {
+    AppLanguage.english => english,
+    AppLanguage.hindi => hindi,
+  };
+
+  // Shared
+  String get back;
+  String get saveFailed;
+
+  String get undo;
+  String get retry;
+  String get invalidGoal;
+  String get erase;
+  String get eraseTitle;
+  String get keep;
+  String get eraseDetail;
+  String get eraseAndroid;
+  String get eraseFailed;
+  String get captureFailed;
+  String get manualFailed;
+  String get keepAlerts;
+  String get manualWarning;
+  String get checking;
+  String get eraseAgain;
+  String get lockedTitle;
+  String get lockedBody;
+  String get openFailed;
+  String get openDetail;
+  String get backupFailed;
+  String get assistant;
+  String get assistantOff;
+  String get assistantConsent;
+  String get yourData;
+  String get iosBackup;
+  String get androidBackup;
+  // Language
+  String get chooseLanguage;
+  String get languageCoverage;
+
+  // Setup: welcome
+  String step(int number, int total);
+  String startedOver({required bool alerts});
+  String get welcomeFirst;
+  String get welcomeSecond;
+  String get welcomeBody;
+  String get sampleLedger;
+  String get sampleDate;
+  String get sampleTotal;
+  String get sampleNote;
+  String get localTitle;
+  String get localBody;
+  String get offlineTitle;
+  String get offlineBody;
+  String get approvalTitle;
+  String get approvalBody;
+  String get getStarted;
+
+  // Setup: how to add expenses
+  String get captureTitle;
+  String get captureBody;
+  String get manualTitle;
+  String get manualBody;
+  String get useManual;
+  String get manualOnly;
+  String get optional;
+  String get alertsBody;
+  String get alertsDecision;
+  String get setUpAlerts;
+  String get changeLater;
+  String get continueWithAlerts;
+  String get continueManually;
+
+  // Savings goal
+  String get setGoal;
+  String get goalOffer;
+  String get goalBody;
+  String get goalName;
+  String get goalNameError;
+  String get goalAmount;
+  String get goalAmountError;
+  String get saveGoal;
+  String get skipGoal;
+  String get editGoal;
+  String get removeGoal;
+  String get goalSaved;
+  String get goalRemoved;
+  String goalTarget(String amount);
+
+  // Payment alerts
+  String get alertsTitle;
+  String get alertStalled;
+  String get alertsUnsaved;
+  String get alertsOff;
+  String get alertsDenied;
+  String get alertsPaused;
+  String get alertsConnecting;
+  String alertsOn(String apps);
+  String get alertsUnavailable;
+  String get retryAlerts;
+  String get alertsNotRunning;
+  String lastAlert(String when);
+  String unreadAlerts(int count);
+  String droppedAlerts(int count);
+  String get chooseApps;
+  String get notInstalled;
+  String get pause;
+  String get broadAccess;
+  String get openAccess;
+  String get changeAccess;
+  String get accessHint;
+  String get queueNote;
+
+  // Menu and Today
+  String get today;
+  String get transactions;
+  String get save;
+  String get settings;
+  String get recordedSpend;
+  String get week;
+  String get month;
+  String get addExpense;
+  String get emptyTitle;
+  String get emptyBody;
+  String get recent;
+  String get viewAll;
+}
+
+class _English extends Strings {
+  const _English();
+  @override
+  String get androidBackup =>
+      'PaisaPilot requests exclusion from Android backups and device transfers.';
+  @override
+  String get iosBackup =>
+      'PaisaPilot requests exclusion from iPhone backups. This protection hasn’t been verified on iOS.';
+  @override
+  String get yourData => 'Your data';
+  @override
+  String get assistantConsent =>
+      'Pick purpose words from a list and approve each message. The app doesn’t send shop names.';
+  @override
+  String get assistantOff => 'Not connected in this version. Everything else works without it.';
+  @override
+  String get assistant => 'Sarvam assistant';
+  @override
+  String get backupFailed =>
+      'We couldn’t confirm iPhone backup exclusion. Ledger access is paused. Try again.';
+  @override
+  String get openDetail => 'Check storage and try opening it again.';
+  @override
+  String get openFailed => 'Your ledger didn’t open';
+  @override
+  String get lockedBody =>
+      'The key for this ledger is missing or has changed, possibly after a restore. We can’t recover the key. We won’t erase the ledger unless you ask.';
+  @override
+  String get lockedTitle => 'We can’t open your ledger';
+  @override
+  String get eraseAgain => 'Erase and start again';
+  @override
+  String get checking => 'Checking alert settings…';
+  @override
+  String get manualWarning =>
+      'Manual entry clears the selected payment apps and stops capture. Remove notification access separately in Android Settings.';
+  @override
+  String get keepAlerts => 'Continue without confirming alerts are off';
+  @override
+  String get manualFailed =>
+      'Couldn’t confirm that alerts stopped. Retry or continue knowing alerts may still be recorded.';
+  @override
+  String get captureFailed =>
+      'Couldn’t confirm that capture stopped. Your ledger was kept. Alerts may still be active.';
+  @override
+  String get eraseFailed =>
+      'Ledger erase failed. Some data may already be gone. Retry erase or reopen to check what remains.';
+  @override
+  String get eraseAndroid =>
+      'Payment alerts will be disabled. Remove notification access separately in Android Settings.';
+  @override
+  String get eraseDetail =>
+      'This deletes the ledger, goal, plan, remembered shops and settings on this phone. This can’t be undone. Messages already sent to Sarvam can’t be recalled.';
+  @override
+  String get keep => 'Keep my data';
+  @override
+  String get eraseTitle => 'Erase everything?';
+  @override
+  String get erase => 'Erase everything';
+  @override
+  String get invalidGoal =>
+      'Couldn’t read the saved goal. Set a new one to replace it. Your entries are unaffected.';
+  @override
+  String get retry => 'Try again';
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get back => 'Back';
+  @override
+  String get saveFailed =>
+      'We couldn’t save that on this phone, so nothing was changed. Check storage and try again.';
+
+  @override
+  String get chooseLanguage => 'Choose a language';
+  @override
+  String get languageCoverage =>
+      'Hindi is partial. It covers setup, goals, alert controls, key settings, recovery, the menu and Today’s main labels. '
+      'Expense forms, dates, categories and much of Review and Save are still in English.';
+
+  @override
+  String step(int number, int total) => '$number of $total';
+  @override
+  String startedOver({required bool alerts}) =>
+      'Everything was erased from this phone.'
+      '${alerts ? ' Payment alerts are off. Remove notification access separately in Android Settings.' : ''}';
+  @override
+  String get welcomeFirst => 'Your spending';
+  @override
+  String get welcomeSecond => 'stays yours.';
+  @override
+  String get welcomeBody =>
+      'See where your money goes, check anything unclear and plan what you could save.';
+  @override
+  String get sampleLedger => 'Sample ledger';
+  @override
+  String get sampleDate => '22 Nov';
+  @override
+  String get sampleTotal => 'Spent that day';
+  @override
+  String get sampleNote => 'A made-up example. Your own ledger starts empty.';
+  @override
+  String get localTitle => 'Your ledger is encrypted';
+  @override
+  String get localBody =>
+      'It’s encrypted here, with no account, bank login or tracking. We don’t have a copy, so we '
+      'can’t recover it if you lose this phone.';
+  @override
+  String get offlineTitle => 'It works offline';
+  @override
+  String get offlineBody => 'Adding expenses and working out totals never needs the internet.';
+  @override
+  String get approvalTitle => 'You approve each assistant message';
+  @override
+  String get approvalBody =>
+      'The optional Sarvam assistant is off. If you turn it on, it can only send words you pick '
+      'from a fixed list, and you approve each message.';
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get captureTitle => 'How will you add expenses?';
+  @override
+  String get captureBody => 'You can always add an expense by hand, whatever you choose here.';
+  @override
+  String get manualTitle => 'Manual entry';
+  @override
+  String get manualBody => 'Type the amount and the shop. It needs no permission.';
+  @override
+  String get useManual => 'Use manual entry';
+  @override
+  String get manualOnly =>
+      'You add them yourself. iPhone doesn’t let apps read alerts from other apps, so PaisaPilot '
+      'can’t add payments for you.';
+  @override
+  String get optional => 'Optional';
+  @override
+  String get alertsBody =>
+      'PaisaPilot can read payment alerts from the apps you choose and add them for you. '
+      'Reading happens on this phone.';
+  @override
+  String get alertsDecision => 'Nothing is read until you allow it in Android’s settings.';
+  @override
+  String get setUpAlerts => 'Set up payment alerts';
+  @override
+  String get changeLater => 'You can change this any time in Settings.';
+  @override
+  String get continueWithAlerts => 'Continue';
+  @override
+  String get continueManually => 'Continue with manual entry';
+
+  @override
+  String get setGoal => 'Set a savings goal';
+  @override
+  String get goalOffer => 'Optional. Keep one target in view.';
+  @override
+  String get goalBody =>
+      'Optional. PaisaPilot keeps the target in view on Today. It doesn’t move money, and it '
+      'can’t track your progress yet.';
+  @override
+  String get goalName => 'What are you saving for?';
+  @override
+  String get goalNameError => 'Enter a short name';
+  @override
+  String get goalAmount => 'Target in rupees';
+  @override
+  String get goalAmountError => 'Enter an amount like 12000, up to ₹1 crore';
+  @override
+  String get saveGoal => 'Save goal';
+  @override
+  String get skipGoal => 'Skip for now';
+  @override
+  String get editGoal => 'Your savings goal';
+  @override
+  String get removeGoal => 'Remove goal';
+  @override
+  String get goalSaved => 'Goal saved.';
+  @override
+  String get goalRemoved => 'Goal removed.';
+  @override
+  String goalTarget(String amount) => '$amount target. Progress isn’t tracked yet.';
+
+  @override
+  String get alertsTitle => 'Payment alerts';
+  @override
+  String get alertStalled =>
+      'An alert couldn’t be saved. Check storage and add missing payments by hand.';
+  @override
+  String get alertsUnsaved => 'Some alerts haven’t been saved. Retrying briefly.';
+  @override
+  String get alertsOff => 'Off. You add expenses yourself.';
+  @override
+  String get alertsDenied => 'Off. PaisaPilot doesn’t have notification access.';
+  @override
+  String get alertsPaused =>
+      'Paused. Alerts that arrive now won’t be recorded, even after you resume.';
+  @override
+  String get alertsConnecting =>
+      'Waiting for Android to connect. If this doesn’t change, turn access off and on again.';
+  @override
+  String alertsOn(String apps) => 'On for $apps.';
+  @override
+  String get alertsUnavailable =>
+      'Payment alert status is unknown. Alerts may still be recorded. You can add expenses by hand.';
+  @override
+  String get retryAlerts => 'Retry payment alerts';
+  @override
+  String get alertsNotRunning => 'Payment alerts are off. Add missed payments by hand.';
+  @override
+  String lastAlert(String when) => 'Last payment alert recorded: $when.';
+  @override
+  String unreadAlerts(int count) => count == 1
+      ? '1 payment alert couldn’t be read. Add it by hand.'
+      : '$count payment alerts couldn’t be read. Add them by hand.';
+  @override
+  String droppedAlerts(int count) =>
+      '${count == 1 ? '1 alert was' : '$count alerts were'} dropped. Check for missing payments.';
+  @override
+  String get chooseApps =>
+      'Choose the apps to read. We’ve only tested made-up alerts so far, so check what gets '
+      'recorded.';
+  @override
+  String get notInstalled => 'Not installed on this phone';
+  @override
+  String get pause => 'Pause';
+  @override
+  String get broadAccess =>
+      'Android’s notification access is broad. It lets PaisaPilot see notifications from every '
+      'app on this phone. We check which app sent each one, and only read those from the apps '
+      'you choose. We keep the shop, amount, time and reference on this phone, and never save '
+      'the notification text to storage.';
+  @override
+  String get openAccess => 'Open notification access settings';
+  @override
+  String get changeAccess => 'Change or remove access';
+  @override
+  String get accessHint => 'We couldn’t open it. Look for “notification access” in Settings.';
+  @override
+  String get queueNote =>
+      'Up to 50 alerts, including their text, can wait in memory for up to 30 seconds for an '
+      'open ledger. Pausing or losing access clears the queue. After a restart or disconnect we '
+      'only read new alerts. Add missed payments by hand.';
+
+  @override
+  String get today => 'Today';
+  @override
+  String get transactions => 'Transactions';
+  @override
+  String get save => 'Save';
+  @override
+  String get settings => 'Settings';
+  @override
+  String get recordedSpend => 'Recorded spend';
+  @override
+  String get week => 'Week';
+  @override
+  String get month => 'Month';
+  @override
+  String get addExpense => 'Add expense';
+  @override
+  String get emptyTitle => 'No expenses recorded yet';
+  @override
+  String get emptyBody => 'Add your first one, even a ₹20 chai, and your week starts here.';
+  @override
+  String get recent => 'Recent transactions';
+  @override
+  String get viewAll => 'View all';
+}
+
+class _Hindi extends Strings {
+  const _Hindi();
+  @override
+  String get androidBackup =>
+      'PaisaPilot हिसाब को Android बैकअप और दूसरे डिवाइस पर ट्रांसफ़र से बाहर रखने का अनुरोध करता है।';
+  @override
+  String get iosBackup =>
+      'PaisaPilot हिसाब को iPhone के बैकअप से बाहर रखने का अनुरोध करता है। iOS पर इसकी जाँच अभी बाकी है।';
+  @override
+  String get yourData => 'आपका डेटा';
+  @override
+  String get assistantConsent =>
+      'सूची से खर्च का कारण बताने वाले शब्द चुनें और हर संदेश को मंज़ूरी दें। ऐप दुकान के नाम नहीं भेजता।';
+  @override
+  String get assistantOff => 'इस संस्करण में उपलब्ध नहीं है। बाकी सभी सुविधाएँ इसके बिना चलती हैं।';
+  @override
+  String get assistant => 'Sarvam असिस्टेंट';
+  @override
+  String get backupFailed =>
+      'iPhone के बैकअप से हिसाब बाहर रखने की पुष्टि नहीं हुई। हिसाब खोलना रोक दिया गया है। फिर कोशिश करें।';
+  @override
+  String get openDetail => 'स्टोरेज जाँचें और फिर खोलने की कोशिश करें।';
+  @override
+  String get openFailed => 'आपका हिसाब नहीं खुला';
+  @override
+  String get lockedBody =>
+      'हिसाब खोलने की कुंजी नहीं मिली या बदल गई है। फ़ोन रीस्टोर करने पर ऐसा हो सकता है। हम कुंजी वापस नहीं ला सकते। आपके कहे बिना हम हिसाब नहीं मिटाएँगे।';
+  @override
+  String get lockedTitle => 'आपका हिसाब नहीं खुल पा रहा है';
+  @override
+  String get eraseAgain => 'मिटाकर फिर से शुरू करें';
+  @override
+  String get checking => 'अलर्ट की सेटिंग जाँची जा रही है…';
+  @override
+  String get manualWarning =>
+      'खुद खर्च दर्ज करने का विकल्प चुनने पर चुने हुए पेमेंट ऐप हट जाएँगे और अलर्ट दर्ज होना बंद हो जाएगा। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
+  @override
+  String get keepAlerts => 'अलर्ट बंद होने की पुष्टि के बिना आगे बढ़ें';
+  @override
+  String get manualFailed =>
+      'अलर्ट बंद होने की पुष्टि नहीं हुई। फिर कोशिश करें या ध्यान रखें कि पेमेंट अब भी दर्ज हो सकते हैं।';
+  @override
+  String get captureFailed =>
+      'पेमेंट अलर्ट बंद होने की पुष्टि नहीं हुई। आपका हिसाब नहीं मिटाया गया। अलर्ट अभी भी चालू हो सकते हैं।';
+  @override
+  String get eraseFailed =>
+      'हिसाब पूरी तरह नहीं मिट सका। कुछ डेटा मिट चुका हो सकता है। फिर से मिटाएँ या बचा हुआ डेटा देखने के लिए हिसाब दोबारा खोलें।';
+  @override
+  String get eraseAndroid =>
+      'पेमेंट अलर्ट बंद हो जाएँगे। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
+  @override
+  String get eraseDetail =>
+      'इस फ़ोन से आपका हिसाब, लक्ष्य, योजना, याद रखी गई दुकानें और सेटिंग मिट जाएँगी। इन्हें वापस नहीं लाया जा सकता। Sarvam को भेजे गए संदेश वापस नहीं लिए जा सकते।';
+  @override
+  String get keep => 'मेरा डेटा रखें';
+  @override
+  String get eraseTitle => 'सब कुछ मिटाएँ?';
+  @override
+  String get erase => 'सब कुछ मिटाएँ';
+  @override
+  String get invalidGoal =>
+      'सेव किया हुआ लक्ष्य पढ़ा नहीं जा सका। इसकी जगह नया लक्ष्य रखें। आपके खर्च सुरक्षित हैं।';
+  @override
+  String get retry => 'फिर कोशिश करें';
+  @override
+  String get undo => 'वापस लाएँ';
+
+  @override
+  String get back => 'वापस';
+  @override
+  String get saveFailed =>
+      'इसे इस फ़ोन पर सेव नहीं किया जा सका। स्टोरेज देखें और फिर से कोशिश करें।';
+
+  @override
+  String get chooseLanguage => 'भाषा चुनें';
+  @override
+  String get languageCoverage =>
+      'हिन्दी अभी आंशिक है। सेटअप, लक्ष्य, पेमेंट अलर्ट, मुख्य सेटिंग, रिकवरी, मेन्यू और “आज” के मुख्य शब्द हिन्दी में हैं। '
+      'खर्च का फ़ॉर्म, तारीख़, कैटेगरी और समीक्षा व बचत के कई हिस्से अभी अंग्रेज़ी में हैं।';
+
+  @override
+  String step(int number, int total) => '$total में से $number';
+  @override
+  String startedOver({required bool alerts}) =>
+      'इस फ़ोन से सब कुछ मिटा दिया गया।'
+      '${alerts ? ' पेमेंट अलर्ट बंद हैं। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।' : ''}';
+  @override
+  String get welcomeFirst => 'आपका हिसाब';
+  @override
+  String get welcomeSecond => 'आपके ही पास।';
+  @override
+  String get welcomeBody =>
+      'देखें कि पैसा कहाँ जाता है, जो साफ़ न हो उसे जाँचें और तय करें कि कितना बचा सकते हैं।';
+  @override
+  String get sampleLedger => 'नमूना हिसाब';
+  @override
+  String get sampleDate => '22 नवंबर';
+  @override
+  String get sampleTotal => 'उस दिन का खर्च';
+  @override
+  String get sampleNote => 'यह बनाया हुआ उदाहरण है। आपका हिसाब शुरुआत में खाली रहेगा।';
+  @override
+  String get localTitle => 'आपका हिसाब एन्क्रिप्ट किया जाता है';
+  @override
+  String get localBody =>
+      'यहाँ यह एन्क्रिप्ट होकर रहता है। कोई अकाउंट, बैंक लॉगिन या ट्रैकिंग नहीं। हमारे पास इसकी कॉपी '
+      'नहीं है, इसलिए फ़ोन खो जाए तो हम इसे वापस नहीं ला सकते।';
+  @override
+  String get offlineTitle => 'इंटरनेट के बिना भी चलता है';
+  @override
+  String get offlineBody => 'खर्च जोड़ने और कुल निकालने के लिए इंटरनेट कभी नहीं चाहिए।';
+  @override
+  String get approvalTitle => 'असिस्टेंट के हर संदेश पर आपकी मंज़ूरी ज़रूरी है';
+  @override
+  String get approvalBody =>
+      'Sarvam असिस्टेंट ज़रूरी नहीं है और अभी बंद है। चालू करने पर भी यह सिर्फ़ वे शब्द भेज सकता है '
+      'जो आप एक तय सूची से चुनें, और हर संदेश पर आपकी मंज़ूरी लगती है।';
+  @override
+  String get getStarted => 'शुरू करें';
+
+  @override
+  String get captureTitle => 'खर्च कैसे जोड़ेंगे?';
+  @override
+  String get captureBody => 'यहाँ कुछ भी चुनें, खर्च खुद लिखकर हमेशा जोड़ सकते हैं।';
+  @override
+  String get manualTitle => 'खुद खर्च दर्ज करें';
+  @override
+  String get manualBody => 'रकम और दुकान का नाम लिखें। किसी अनुमति की ज़रूरत नहीं।';
+  @override
+  String get useManual => 'खर्च खुद दर्ज करें';
+  @override
+  String get manualOnly =>
+      'खर्च आप खुद जोड़ेंगे। iPhone में कोई ऐप दूसरे ऐप के अलर्ट नहीं पढ़ सकता, इसलिए PaisaPilot '
+      'पेमेंट अपने आप नहीं जोड़ सकता।';
+  @override
+  String get optional => 'ज़रूरी नहीं';
+  @override
+  String get alertsBody =>
+      'PaisaPilot आपके चुने हुए ऐप के पेमेंट अलर्ट पढ़कर खर्च अपने आप जोड़ सकता है। पढ़ने का काम '
+      'इसी फ़ोन पर होता है।';
+  @override
+  String get alertsDecision => 'जब तक आप Android की Settings में अनुमति न दें, कुछ नहीं पढ़ा जाता।';
+  @override
+  String get setUpAlerts => 'पेमेंट अलर्ट सेट करें';
+  @override
+  String get changeLater => 'इसे सेटिंग में कभी भी बदल सकते हैं।';
+  @override
+  String get continueWithAlerts => 'आगे बढ़ें';
+  @override
+  String get continueManually => 'खर्च खुद दर्ज करके आगे बढ़ें';
+
+  @override
+  String get setGoal => 'बचत का लक्ष्य रखें';
+  @override
+  String get goalOffer => 'ज़रूरी नहीं। एक लक्ष्य सामने रखें।';
+  @override
+  String get goalBody =>
+      'यह ज़रूरी नहीं है। PaisaPilot आपका लक्ष्य “आज” पर दिखाता है। यह ऐप आपके पैसे ट्रांसफ़र नहीं करता। '
+      'अभी यह नहीं बता सकता कि कितनी बचत हुई।';
+  @override
+  String get goalName => 'आप किस चीज़ के लिए पैसे बचा रहे हैं?';
+  @override
+  String get goalNameError => 'एक छोटा नाम लिखें';
+  @override
+  String get goalAmount => 'लक्ष्य, रुपये में';
+  @override
+  String get goalAmountError => '12000 जैसी रकम लिखें, ₹1 करोड़ तक';
+  @override
+  String get saveGoal => 'लक्ष्य सेव करें';
+  @override
+  String get skipGoal => 'अभी रहने दें';
+  @override
+  String get editGoal => 'आपका बचत लक्ष्य';
+  @override
+  String get removeGoal => 'लक्ष्य हटाएँ';
+  @override
+  String get goalSaved => 'लक्ष्य सेव हो गया।';
+  @override
+  String get goalRemoved => 'लक्ष्य हटा दिया गया।';
+  @override
+  String goalTarget(String amount) => 'लक्ष्य $amount। कितनी बचत हुई, यह अभी नहीं दिखता।';
+
+  @override
+  String get alertsTitle => 'पेमेंट अलर्ट';
+  @override
+  String get alertStalled =>
+      'एक अलर्ट सेव नहीं हो पाया। स्टोरेज देखें और छूटे हुए पेमेंट खुद जोड़ें।';
+  @override
+  String get alertsUnsaved => 'कुछ अलर्ट अभी सेव नहीं हुए। थोड़ी देर फिर कोशिश हो रही है।';
+  @override
+  String get alertsOff => 'बंद। खर्च आप खुद जोड़ते हैं।';
+  @override
+  String get alertsDenied => 'बंद। PaisaPilot के पास नोटिफ़िकेशन एक्सेस नहीं है।';
+  @override
+  String get alertsPaused =>
+      'रुका हुआ। अभी आने वाले अलर्ट दर्ज नहीं होंगे, दोबारा चालू करने के बाद भी नहीं।';
+  @override
+  String get alertsConnecting =>
+      'Android के जुड़ने का इंतज़ार है। अगर यह न बदले, तो एक्सेस बंद करके फिर चालू करें।';
+  @override
+  String alertsOn(String apps) => 'चालू: $apps।';
+  @override
+  String get alertsUnavailable =>
+      'पेमेंट अलर्ट की स्थिति अभी पता नहीं चल रही है। पेमेंट अब भी दर्ज हो सकते हैं। आप खर्च खुद दर्ज कर सकते हैं।';
+  @override
+  String get retryAlerts => 'पेमेंट अलर्ट फिर से आज़माएँ';
+  @override
+  String get alertsNotRunning => 'पेमेंट अलर्ट बंद हैं। छूटे हुए पेमेंट खुद जोड़ें।';
+  @override
+  String lastAlert(String when) => 'पिछला पेमेंट अलर्ट दर्ज हुआ: $when।';
+  @override
+  String unreadAlerts(int count) => count == 1
+      ? '1 पेमेंट अलर्ट पढ़ा नहीं जा सका। उसे खुद जोड़ें।'
+      : '$count पेमेंट अलर्ट पढ़े नहीं जा सके। उन्हें खुद जोड़ें।';
+  @override
+  String droppedAlerts(int count) =>
+      '$count अलर्ट ${count == 1 ? 'छूट गया' : 'छूट गए'}। देख लें कि कोई पेमेंट रह तो नहीं गया।';
+  @override
+  String get chooseApps =>
+      'चुनें कि किन ऐप के अलर्ट पढ़ने हैं। अब तक हमने सिर्फ़ बनाए हुए अलर्ट पर जाँचा है, इसलिए देखते '
+      'रहें कि क्या दर्ज हो रहा है।';
+  @override
+  String get notInstalled => 'इस फ़ोन में नहीं है';
+  @override
+  String get pause => 'रोकें';
+  @override
+  String get broadAccess =>
+      'यह अनुमति देने पर PaisaPilot को आपके फ़ोन के सभी ऐप के '
+      'नोटिफ़िकेशन दिख सकते हैं। हम पहले देखते हैं कि नोटिफ़िकेशन किस ऐप का है और सिर्फ़ आपके चुने '
+      'हुए ऐप के नोटिफ़िकेशन पढ़ते हैं। दुकान, रकम, समय और रेफ़रेंस इसी फ़ोन पर रखते हैं, और '
+      'नोटिफ़िकेशन का टेक्स्ट कभी स्टोरेज में सेव नहीं करते।';
+  @override
+  String get openAccess => 'नोटिफ़िकेशन एक्सेस की सेटिंग खोलें';
+  @override
+  String get changeAccess => 'एक्सेस बदलें या हटाएँ';
+  @override
+  String get accessHint => 'सेटिंग नहीं खुल पाई। फ़ोन की Settings में “notification access” खोजें।';
+  @override
+  String get queueNote =>
+      'ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 30 सेकंड तक मेमोरी में रुक सकते हैं ताकि हिसाब '
+      'खुलने पर दर्ज हों। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
+      'के बाद हम सिर्फ़ नए अलर्ट पढ़ते हैं। छूटे हुए पेमेंट खुद जोड़ें।';
+
+  @override
+  String get today => 'आज';
+  @override
+  String get transactions => 'लेन-देन';
+  @override
+  String get save => 'बचत';
+  @override
+  String get settings => 'सेटिंग';
+  @override
+  String get recordedSpend => 'दर्ज खर्च';
+  @override
+  String get week => 'हफ़्ता';
+  @override
+  String get month => 'महीना';
+  @override
+  String get addExpense => 'खर्च जोड़ें';
+  @override
+  String get emptyTitle => 'अभी कोई खर्च दर्ज नहीं है';
+  @override
+  String get emptyBody => 'पहला खर्च जोड़ें, चाहे ₹20 की चाय ही हो। आपका हफ़्ता यहीं से शुरू होगा।';
+  @override
+  String get recent => 'हाल के लेन-देन';
+  @override
+  String get viewAll => 'सभी देखें';
+}

@@ -83,10 +83,10 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 
 ### 27 Dec · Understand and save
 
-- [ ] Welcome and capture choice screens
-- [ ] Hindi, and larger text checked in both languages
+- [ ] Welcome, capture choice and savings goal screens. Written with tests on 25 December, still to be checked on a phone
+- [ ] Hindi, and larger text checked in both languages. Setup, goals, payment alerts, the menu and Today's main labels are written and need a Hindi reader's review
 - [ ] Local coach: how a total was worked out, using figures already on the phone
-- [ ] Savings goals, and plan against recorded visits
+- [ ] Progress toward a savings goal, and plan against recorded visits
 - [ ] Import a file on iOS and Android
 
 ### 28 Dec · More of Sarvam, with sample content only

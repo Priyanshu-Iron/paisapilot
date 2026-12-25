@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
+import 'package:paisapilot/data/ios_backup.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/ui/device_app.dart';
+import 'package:paisapilot/ui/strings.dart';
 
 import '../shared.dart';
 
@@ -83,7 +85,25 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Erase everything'));
     await tester.pumpAndSettle();
     expect(store.erased, isTrue);
-    expect(find.text('No expenses recorded yet'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget, reason: 'an erased ledger is a new one');
+  });
+
+  testWidgets('stays closed until iPhone backup exclusion is confirmed', (tester) async {
+    final store = await start(tester, const BackupProtectionUnavailable());
+    expect(find.text(Strings.english.openFailed), findsOneWidget);
+    expect(find.text(Strings.english.backupFailed), findsOneWidget);
+    expect(find.textContaining('₹'), findsNothing);
+    expect(find.text(Strings.english.eraseAgain), findsNothing, reason: 'the ledger is fine');
+
+    await tester.tap(find.text('हिन्दी'));
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.hindi.backupFailed), findsOneWidget);
+
+    store.error = null;
+    await tester.tap(find.text(Strings.hindi.retry));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,788'), findsOneWidget);
+    expect(store.erased, isFalse);
   });
 
   testWidgets('another failure can be retried without losing data', (tester) async {

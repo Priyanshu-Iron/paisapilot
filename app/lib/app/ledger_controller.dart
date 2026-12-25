@@ -4,9 +4,11 @@ import '../assistant/classify_client.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
 import '../domain/entry.dart';
+import '../domain/goal.dart';
 import '../domain/ledger.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
+import '../domain/setup.dart';
 
 /// Exactly what would be sent for one entry. Creating one sends nothing.
 final class HintPreview {
@@ -60,7 +62,7 @@ class LedgerController extends ChangeNotifier {
 
   Ledger _resolve(LedgerData data) => Ledger.resolve(data.entries, rules: data.rules, hints: hints);
 
-  Future<void> load() => _inOrder(_load);
+  Future<void> load() => erasing ? Future.error(StateError('Erasing ledger')) : _inOrder(_load);
 
   Future<void> _load() async {
     _loaded = false;
@@ -193,28 +195,91 @@ class LedgerController extends ChangeNotifier {
   Future<void> clarifyStatus(String id, EntryStatus status) =>
       _decide(id, (e) => e.withDecision(status: status));
 
-  Future<void> undo() => _write(() async {
+  // A snackbar may outlive its route, the decision or the entire ledger.
+  Future<void> Function() get undo {
     final reverse = _undo;
-    if (reverse == null) return;
-    await _commit(reverse(_data), undo: null);
-  });
+    final session = generation;
+    return () => _write(() async {
+      if (session != generation || !identical(reverse, _undo)) return;
+      if (reverse == null) return;
+      await _commit(reverse(_data), undo: null);
+    });
+  }
 
   Future<void> setPlan(SavingsPlan plan) => _change((d) => d.copyWith(plan: () => plan));
   Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
-
-  /// Works on a locked ledger too, since erasing is the only way out of one.
-  Future<void> eraseAll() => _inOrder(() async {
-    _loaded = false;
-    _revisions.clear();
-    await _store.erase();
-    _loaded = true;
-    _undo = null;
-    _show(const LedgerData());
+  Future<void> setGoal(SavingsGoal? goal) => _write(() async {
+    final before = _data.goal;
+    await _commit(
+      _data.copyWith(goal: () => goal),
+      undo: goal == null && before != null ? (data) => data.copyWith(goal: () => before) : null,
+    );
   });
+  Future<void> chooseLanguage(AppLanguage language) =>
+      _change((d) => d.copyWith(language: language));
+
+  /// The welcome page has been read, so a restart carries on from the page after it.
+  Future<void> startSetup() => _change((d) => d.copyWith(setup: SetupStage.started));
+
+  /// Saves the goal, if there is one, in the same write that ends setup.
+  Future<void> finishSetup({SavingsGoal? goal}) =>
+      _change((d) => d.copyWith(setup: SetupStage.done, goal: goal == null ? null : () => goal));
+
+  /// Goes up each time the ledger is erased, so the app knows to start over.
+  int get timesErased => _timesErased;
+  var _timesErased = 0;
+
+  int _generation = 0;
+  int get generation => _generation;
+  bool _erasing = false;
+  bool get erasing => _erasing;
+  Object? _eraseFailure;
+  Object? get eraseFailure => _eraseFailure;
+
+  /// Fence off the old session synchronously, including while waiting for
+  /// Android to acknowledge consent removal. Drain earlier writes first.
+  Future<void> eraseAll({Future<void> Function()? clearCapture}) async {
+    if (_erasing) throw StateError('Erasing ledger');
+    _erasing = true;
+    _generation++;
+    _eraseFailure = null;
+    _undo = null;
+    _revisions.clear();
+    notifyListeners();
+    try {
+      await _inOrder(() async {
+        await clearCapture?.call();
+        _loaded = false;
+        try {
+          await _store.erase();
+        } on Object {
+          // Deletion may already have succeeded for some files. Never put
+          // the pre-erase snapshot back, even if reopening also fails.
+          _show(const LedgerData());
+          try {
+            await _load();
+          } on Object {
+            _loaded = false;
+          }
+          rethrow;
+        }
+        _loaded = true;
+        _timesErased++;
+        _show(const LedgerData());
+      });
+    } on Object catch (error) {
+      _eraseFailure = error;
+      rethrow;
+    } finally {
+      _undo = null;
+      _erasing = false;
+      notifyListeners();
+    }
+  }
 
   /// A local UI key. A change also discards any suggestion still on screen.
-  Object? assistantRevision(String id) => _revisions[id];
+  Object? assistantRevision(String id) => erasing ? null : _revisions[id];
 
   HintPreview? previewFor(String id, List<String> selected) {
     final revision = assistantRevision(id);
@@ -301,10 +366,15 @@ class LedgerController extends ChangeNotifier {
 
   /// Runs [work] only on top of the stored ledger, opening it first if needed. If it can't be
   /// opened this throws and nothing is saved.
-  Future<T> _write<T>(Future<T> Function() work) => _inOrder(() async {
-    if (!_loaded) await _load();
-    return work();
-  });
+  Future<T> _write<T>(Future<T> Function() work) {
+    if (erasing) return Future.error(StateError('Erasing ledger'));
+    final session = generation;
+    return _inOrder(() async {
+      if (generation != session) throw StateError('Ledger changed');
+      if (!_loaded) await _load();
+      return work();
+    });
+  }
 
   Future<T> _inOrder<T>(Future<T> Function() work) {
     final result = _queue.then((_) => work());

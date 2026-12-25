@@ -24,24 +24,37 @@ class LedgerLocked implements Exception {
 
 /// An encrypted SQLite file, readable only with a random key held by [KeyVault].
 class EncryptedLedgerStore implements LedgerStore {
-  EncryptedLedgerStore({required this.file, required this.vault});
+  EncryptedLedgerStore({required this.file, required this.vault, this.protectDirectory});
 
   final File file;
   final KeyVault vault;
+
+  /// On iOS the directory must already be excluded when SQLite creates or
+  /// recovers the database, journals, WAL and shared memory files.
+  final Future<void> Function(Directory directory)? protectDirectory;
   Database? _db;
 
   Future<Database> _open() async {
+    file.parent.createSync(recursive: true);
+    await protectDirectory?.call(file.parent);
     if (_db case final db?) return db;
-    final exists = file.existsSync();
+    // A failed directory read must never be treated as a missing database.
+    final exists = file.parent.listSync(followLinks: false).any((entry) => entry.path == file.path);
     var key = await vault.read();
     if (exists && key == null) throw const LedgerLocked();
+    if (!exists) {
+      // An interrupted erase can leave sidecars and an orphan key. Never open
+      // a new database over those files or reuse the old key.
+      _deleteSidecars();
+      if (key != null) await vault.delete();
+      key = null;
+    }
     if (key == null) {
       key = _newKey();
       await vault.write(key);
     }
     if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) throw const LedgerLocked();
 
-    file.parent.createSync(recursive: true);
     final db = sqlite3.open(file.path);
     try {
       db
@@ -76,9 +89,18 @@ class EncryptedLedgerStore implements LedgerStore {
   @override
   Future<LedgerData> load() async {
     final db = await _open();
+    Object? decodeSetting(String name, String body) {
+      try {
+        return jsonDecode(body) as Object?;
+      } on FormatException {
+        if (name == 'goal') return body;
+        rethrow;
+      }
+    }
+
     final settings = {
       for (final row in db.select('SELECT name, body FROM settings'))
-        row['name'] as String: jsonDecode(row['body'] as String) as Object?,
+        row['name'] as String: decodeSetting(row['name'] as String, row['body'] as String),
     };
     return LedgerData.fromJson({
       ...settings,
@@ -119,11 +141,16 @@ class EncryptedLedgerStore implements LedgerStore {
   @override
   Future<void> erase() async {
     await close();
-    for (final suffix in ['', '-journal', '-wal', '-shm']) {
+    if (file.existsSync()) file.deleteSync();
+    _deleteSidecars();
+    await vault.delete();
+  }
+
+  void _deleteSidecars() {
+    for (final suffix in ['-journal', '-wal', '-shm']) {
       final part = File('${file.path}$suffix');
       if (part.existsSync()) part.deleteSync();
     }
-    await vault.delete();
   }
 
   Future<void> close() async {
