@@ -1,11 +1,13 @@
 # Quiet Ledger screen handoff
 
-**Design reference for the Android build**
+**Design reference for Android, iOS and the browser demo**
 [Build plan](README.md) · [Product rules](PRODUCT_SPEC.md) · [Grayscale wireframe](design/PaisaPilot-Wireframe.png) · [Ledger Figma file](design/PaisaPilot-Quiet-Ledger-Figma.fig) · [AI and wireframe Figma file](design/PaisaPilot-Figma-AI-and-Wireframe.fig)
 
 [![Seven revised screens from Welcome to Local coach](design/PaisaPilot-Quiet-Ledger-Revised.png)](design/PaisaPilot-Quiet-Ledger-Revised.png)
 
-Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board and [AI assistant](#08-ai-assistant) govern implementation.
+Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board sets the visual direction. Where it differs from the text here, follow the text.
+
+**Built so far:** Today, Transactions, Review, Save, Add expense and Settings, in English. **Not built yet:** Welcome, Capture choice, Local coach, entry editing and Hindi.
 
 ## Navigation
 
@@ -16,11 +18,10 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 | Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
 | Today or Save | How was my spend calculated? / Local coach | Local coach opens the relevant question. Back restores the caller. |
-| Local coach | Optional AI assistant link below the questions | AI assistant with no preapproved data. Back preserves the local explanation. |
-| Manual editor | Optional Record voice shortcut | AI assistant with Saaras expanded. Return a reviewed draft to the editor. |
+| Review, unknown shop | Ask Sarvam, if the assistant is on | A sheet with the exact words. Send once or don't send. Either way, return to the same entry. |
 | Today | Settings icon | Language, capture, privacy, cloud controls and reset. |
 
-**Proposed additions to the artwork.** The board does not show how to enter AI assistant or Settings. Use the secondary links above and keep **Today / Transactions / Save** as the only bottom destinations. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review, AI assistant and focused editing. Never open a cloud service from a local question automatically.
+**Proposed additions to the artwork.** The board does not show Settings or the send sheet. Keep **Today / Transactions / Save** as the only bottom destinations. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review and focused editing. Never open a cloud service from a local question automatically.
 
 ## Visual system
 
@@ -34,19 +35,21 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 
 Show **1 of 2**, “Your spending stays yours.” and the dark sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger.
 
-Offer English / हिन्दी and update copy immediately. Keep **Get started** visible. Clarify the offline message with “Your ledger works offline. Optional AI asks before sending.” No account, permissions or cloud call on launch.
+Offer English / हिन्दी and update copy immediately. Keep **Get started** visible. Clarify the offline message with “Your ledger works offline. The optional assistant asks before sending.” No account, permissions or cloud call on launch.
 
 ## 02 Capture choice
 
 Show **2 of 2** and “How will you add expenses?” Lead with **Use manual entry**. The secondary Notifications card reads **Optional** and offers **Set up notifications**.
 
-Explain the scope of Android access, supported sources and local filtering before opening system settings. Allow app selection, Back and skipping. On return, show enabled, denied or unavailable with a manual path in every case. Granting access never enables microphone use or cloud processing.
+**On iPhone,** offer manual entry and Import a file instead. iOS doesn't let apps read other apps' notifications, so don't show that card.
+
+**On Android,** explain the scope of notification access, supported sources and local filtering before opening system settings. Allow app selection, Back and skipping. On return, show enabled, denied or unavailable with a manual path in every case. Granting access never enables microphone use or cloud processing.
 
 ## 03 Today
 
 1. Title and **Add expense**. Keep Settings secondary.
-2. Dark **Recorded spend** card with Week / Month, ₹1,788, 16–22 Nov 2026 and “After ₹20 refund.” Show one segmented bar labeled Food ₹900, Transport ₹600, Groceries ₹288. Period changes update the card, reviews, recent list and explanation together.
-3. Amber **Check 1 possible duplicate** with “Neem Café · ₹250 not counted.” Give unresolved items priority over planning. Hide the banner when resolved.
+2. Dark **Recorded spend** card with Week / Month, ₹1,788, 16–22 Nov 2026 and “After ₹20 refund.” Show one segmented bar labeled Food ₹900, Travel ₹600, Groceries ₹288. Period changes update the card, reviews, recent list and explanation together.
+3. Amber **Check 1 entry** naming the newest entry and whether it is counted. Give unresolved items priority over planning. Hide the banner when resolved.
 4. **Recent transactions** with View all. Show the recorded ₹250 and ₹600 rows. Keep the unresolved alert in its own banner.
 5. Mint **₹200 potential savings** with “₹50 less on 4 café visits next month.” Open the editable scenario. End with **How was my spend calculated?**
 
@@ -60,7 +63,19 @@ Use amber and **Review** for the 18:43 candidate, **Recorded** for the 18:42 man
 
 ## 05 Review
 
-Ask **One expense or two?** Explain “Same café and amount, one minute apart. The alert stays out until you decide.” Compare Manual entry ₹250 at 18:42 **Counted** with Notification ₹250 at 18:43 **Not counted**. Stack these panels at narrow widths.
+Each entry asks one question.
+
+| Why it is here | Question | Counted meanwhile? |
+|---|---|---|
+| Unknown shop | What was this for? | Yes, once, as Uncategorised |
+| Possible duplicate | One expense or two? | No |
+| Money sent, purpose unclear | Was this spending? | No |
+| Status unclear, or records disagree | Did this go through? | No |
+| Refund without a purchase | We couldn't match this refund | No |
+
+For an unknown shop, show the categories, a box to remember the shop on this phone, and Save category. Ask Sarvam sits below as a secondary button and appears only when the assistant is on and there is a safe word to send.
+
+For a possible duplicate, ask **One expense or two?** Explain “Same café and amount, one minute apart. The alert stays out until you decide.” Compare Manual entry ₹250 at 18:42 **Counted** with Notification ₹250 at 18:43 **Not counted**. Stack these panels at narrow widths.
 
 | Action | Visible result |
 |---|---|
@@ -76,7 +91,7 @@ Keep both records. Return to the originating list after a decision and announce 
 
 Lead with **Potential savings in December** and ₹200. Show ₹250 now, ₹200 cap and ₹50 less on one labeled bar. Use editable numeric controls for **Current cost**, **Spending cap** and **Planned visits**. Support direct entry and labeled plus/minus buttons. Recalculate in place without shifting focus.
 
-Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation. Leave the Local coach shortcut in the header.
+Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation. Leave the Local coach shortcut in the header once it is built.
 
 ## 07 Local coach
 
@@ -90,37 +105,40 @@ Show **Calculated on this phone** and “Uses only your ledger. No online chat.�
 
 Replace sample values with the selected period and draft. When evidence is missing, explain what to add. Keep the optional AI assistant link visually separate from the offline answers.
 
-## 08 AI assistant
+## 08 Ask Sarvam
 
-![Opt-in assistant with voice entry, spending coach and listening](design/PaisaPilot-AI-Assistant-Opt-in.png)
+![The send sheet, showing the whole message before it is sent](design/app/ask-sarvam.png)
 
-Show a back arrow, **Cloud features are optional** and “Review what is sent before continuing.” Match the example card order. Label illustrative transcripts and wording as examples and replace them with actual results only on success. Keep the footer **Ledger on device · cloud actions ask first**.
+The assistant is not a separate screen. It appears where it is useful, on an unknown shop in Review.
 
-| Card | Interaction | Alternative |
-|---|---|---|
-| **Saaras · voice entry** | Record voice → explain and request microphone access → record and stop → replay or discard → approve clip → review transcript → edit fields → Save expense. Example “₹250 at Neem Café.” | Denied, offline or unclear speech → enter manually. Preserve any existing draft until replacement is confirmed. |
-| **Sarvam 105B · spending coach** | Choose spend or plan → inspect selected figures → approve summary → display validated explanation with the local formula. Example “Try a lower café cap.” | Unsupported response, timeout or changed figures → show current local explanation. |
-| **Bulbul · listen** | Expand → select exact passage and language → approve text → play or stop. | Keep the passage readable when playback fails. |
+**The send sheet.** Title it “Send this word?” or “Send these words?”. Show the complete message as it will be sent, then who receives it, what stays on the phone and that it can't be taken back. Offer **Send once** and **Don't send**.
 
-**Approval sheet.** Name the operation, what will travel through the PaisaPilot relay to Sarvam, why it is needed and how it may be retained. Render the [approved fields](PRODUCT_SPEC.md#assistant-contract) or offer local audio playback. Provide **Cancel** and a specific button such as **Send summary once**. Microphone access, recording, card expansion and prior approvals are separate from this decision.
+| After sending | Show |
+|---|---|
+| A suggestion | “Sarvam suggests Education” with a fixed reason. Preselect it. Nothing changes until Save category. |
+| Unsure | “Sarvam isn't sure”. Preselect nothing. |
+| No usable answer | What went wrong in one sentence, and the categories to pick from. |
+| The entry changed meanwhile | “This entry changed. The answer was ignored.” |
 
-**Request states.** Disable duplicate submissions while sending. On cancellation before send, discard approval. After send, allow stopping playback or dismissing the result without suggesting the request can be recalled. On failure, show the local option first. Retry requires another preview. No automatic transition from a transcript to 105B or from an answer to Bulbul.
+Never word a suggestion as a fact, show text written by the model, or ask again automatically.
+
+The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let people send recordings and spending summaries. That no longer fits: private voice and summaries stay on the phone. Saaras and Bulbul will be shown with prepared sample audio and text only.
 
 ## Supporting screens
 
-- **Expense editor** — Amount in ₹, merchant, date/time, category and kind, with Save expense and Discard. Show inline errors, flag possible matches and offer Undo after save. Voice is always optional.
+- **Expense editor** — Amount in ₹, merchant, date/time, category and kind, with Save expense and Discard. Show inline errors, flag possible matches and offer Undo after save.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
-- **Judge demo** — Persistent Fictional demo data banner, replay and reset controls, preset inputs, visible live or fallback labels. Never request microphone or notification access in the browser.
+- **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.
 
 ## Acceptance walkthrough
 
-1. At 392dp compare all eight screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in English and Hindi. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
+1. At 392dp compare the screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in English and Hindi. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
 2. Complete setup with permissions declined. Add a manual item offline. In the separate fictional scenario, ask a first-time user to identify the recorded amount and next action within ten seconds. Record observed results.
 3. Find N1 through search and Review. Try both decisions, Undo and Decide later. Confirm navigation restores context and all weekly views agree.
 4. Change four visits to two. Verify the projection and Local coach change together before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.
-5. Open every AI card and cancel each preview. Verify zero requests. Approve a fictional example, change the selection and check stale results cannot replace new content. Deny the microphone, simulate offline and check manual and local alternatives.
-6. Confirm an authorized voice result still requires review, a second tap cannot save twice and listening requires fresh approval. Repeat with TalkBack.
+5. Turn the assistant on, open the send sheet and decline. Verify zero requests. Approve once and compare the request with the sheet. Settle the entry while waiting and check that the late answer is ignored. Go offline and check that the categories still work.
+6. Repeat with TalkBack and VoiceOver.
 
 ## Design references
 

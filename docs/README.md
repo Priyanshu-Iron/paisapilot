@@ -2,130 +2,122 @@
 
 **Save More Money · 25–29 December 2026**
 
-Build the [seven Quiet Ledger screens](design/PaisaPilot-Quiet-Ledger-Revised.png) and the [optional AI assistant](design/PaisaPilot-AI-Assistant-Opt-in.png) as one Android experience. A person can add an expense, settle a possible duplicate, change a spending cap and understand the result in English or Hindi, even in airplane mode. They can also choose to send one recording, one spending summary or selected text to Sarvam.
+One Flutter app for Android and iOS, a browser demo with a sample week, and a small Python gateway for Sarvam. The app works fully without the gateway.
 
-[Screen specifications](UI_UX_DESIGN.md) · [Product rules and test data](PRODUCT_SPEC.md) · [Wireframe](design/PaisaPilot-Wireframe.png) · [Research history](research-input.md)
+[Screens](UI_UX_DESIGN.md) · [Product rules and test data](PRODUCT_SPEC.md) · [Research history](research-input.md)
 
-## What to build first
+## The idea
 
-The first end-to-end test starts with a ₹250 manual expense and a similar alert a minute later. The user sees **₹1,788 recorded**, previews **₹2,038** if both count, keeps one and tests a **₹200 December plan**. Changing four visits to two immediately changes the projection to **₹100**. Local coach explains the arithmetic. AI assistant offers to explain only the selection the user approves.
+**Capture → Clarify → Save.** Most trackers stop at the list. PaisaPilot's job is the step after: settle what each payment really was, then show one change worth making.
 
-| Priority | Deliverable | Evidence of completion |
+1. **Capture.** Read a payment alert or an import on the phone, keep the few fields that matter and drop the rest.
+2. **Clarify.** Work out whether it was spending, whether it went through and whether it is already counted. Ask only when the rules can't tell.
+3. **Save.** Turn a repeated habit into a what-if with plain arithmetic.
+
+The first test of the whole path is an unknown shop. A ₹120 payment to a print shop raises the week from ₹1,788 to ₹1,908 as Uncategorised. Confirming Education moves the ₹120 and leaves the total alone. Undo puts it back.
+
+## Where each part lives
+
+| Folder | Responsibility | State |
 |---|---|---|
-| P0 · Local journey | 01–07, manual editor, settings, encrypted persistence, corrections and Undo, bilingual copy | Complete the test above offline using fictional data. Restart and recover the decision and plan. |
-| P0 · AI assistant | 08 with approval preview, a live 105B explanation from Android on a fictional summary, cancel and local fallback | Capture a successful validated response and prove zero requests on cancel. A sample response alone does not pass. |
-| P0 · Judge access | Separate mobile web replay of the same example and a controlled live explanation | A judge can reproduce the totals without installing Android, granting permissions or supplying data. |
-| P1 · Complete the design | Saaras voice draft, Bulbul playback, selected-source notification listener on a test device | Verify each independently. Label unavailable features and keep manual entry and readable text available. |
-| P2 · After the core passes | Active-plan comparison, fictional receipt comparison with Document AI, reviewed Mayura translations of fixed education copy | Demonstrate only tested capabilities. Preserve the main plan as the single savings action. |
+| `shared/` | Purpose word list, sample week and request contract, used by both languages | Working |
+| `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
+| `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
+| `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
+| `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in, no live call yet |
+| `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Not started |
+| `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working, live call waiting for a key |
 
-**Scope limits.** No central ledger, bank linking, payment initiation, balance estimates, SMS collection, automatic cancellations, sync, public uploads, ads or personal analytics. Use fictional data for development, judging and recordings. A real-data pilot is a separate decision after the privacy checks below.
+## What runs where
 
-## Architecture and build order
+**On the phone.** Everything that touches a real payment: reading, matching, categories, totals, savings and storage. There is no account, central ledger, cloud backup or analytics.
 
-Proposed directories below describe work after kickoff. Only planning material exists today.
+**Android and iOS differ in one place.** Android can read alerts from payment apps the person selects, through its notification access setting. iOS does not let an app read other apps' notifications, so iPhones use manual entry and files the person chooses to import. Everything after capture is the same code.
 
-| Location | Responsibility | Depends on |
-|---|---|---|
-| `fixtures/` | Versioned fictional events, decisions, plans, expected results and bilingual examples | [Canonical week](PRODUCT_SPEC.md#canonical-week) |
-| `android/domain/` | Kotlin values in integer paise, reconciliation, period summaries, plan maths, evidence for Local coach | Fixture tests, no Android or network dependencies |
-| `android/data/` | Room, encrypted SQLite, Keystore, atomic edits and local preferences | Domain interfaces and encryption feasibility test |
-| `android/capture/` | Manual input and optional NotificationListenerService, transient normalization | Selected sources, access state and local repository |
-| `android/app/` | Compose navigation, ViewModels, observable screen state, bilingual resources and accessibility | Domain, data and optional feature adapters |
-| `android/assistant/` | Recording, previews, one-use approval, HTTPS client and result validation | A user-selected snapshot. No database handle or notification feed |
-| `services/assistant/` | Restricted FastAPI/Pydantic relay for three typed Android operations, server-held credentials | Access control, limits and provider adapters |
-| `demo/` | Isolated browser replay and fixture-only FastAPI service, Python reference calculations | Public fixtures and separately configured provider access |
-| `tests/` | Cross-platform expected outputs, integration, consent and release checks | Reproducible builds and test doubles |
+**In the browser.** A sample week in memory on a fixed date. It never offers to store real spending.
 
-### Local path
+**In the gateway.** One stateless request at a time. It has no database and never logs request or response bodies.
 
-1. Establish the fixture and pure Kotlin calculations before drawing totals. Run the same expected values against Python. Use fixed IST dates for replay and the selected real calendar period in ordinary use.
-2. Create encrypted storage and exercise unlock, restart and reset with fictional records. Write normalized events, reconciliation decisions and corrections atomically. Recompute all affected views from the same committed state.
-3. Build manual entry first. Route reviewed voice drafts through that editor. Feed selected test alerts through the same reconciliation rules. Keep raw alert text out of storage and the assistant.
-4. Bind Today, Transactions, Review, Save plan and Local coach to one local source of truth. Preview decisions without committing. Recalculate on edits and Undo. Keep unsaved plan changes separate from the active plan.
+## What may leave the phone
 
-### Optional cloud path
+One thing: one to five words from a [fixed list](../shared/purpose_hints.json), such as `print` or `mobile`, after the person has seen the exact message and pressed Send once.
 
-The assistant-enabled Android build needs network access. Keep network code in the assistant adapter. Opening the app, choosing notifications, editing a plan, reading Local coach or expanding an AI card must generate **zero requests**. No background sends, remote configuration, automatic retries or queued offline uploads.
+| Never sent | Why it can't be |
+|---|---|
+| Alert text, amounts, dates, references | The request has no field for them and extra fields are refused |
+| Shop names, people, payment addresses | Only words on the list pass, in the app and again in the gateway |
+| Words about health, faith or alcohol | Used on the phone only. One of these keeps the whole entry local |
+| Real recordings, receipts or spending summaries | No such request exists |
 
-1. The user chooses a task. Prepare a bounded snapshot in memory. Show the exact content, language, purpose, relay and Sarvam destination, including a playable preview for audio.
-2. Bind one approval to that operation and snapshot. If the content, language, period or underlying calculation changes, require a new preview. Cancel, lock or leave before sending to discard approval.
-3. On **Send once**, send only the approved input and required protocol fields over HTTPS to the restricted relay. Enforce short-lived access, per-operation schemas, quotas, size limits and timeouts. Keep provider credentials on the server. No public access to arbitrary assistant requests.
-4. Validate the response against the [operation contract](PRODUCT_SPEC.md#assistant-contract). Show it only for the matching selection. Discard stale results. A transcript needs a second, explicit save. Playback requires its own approval.
-5. On failure, return to the local alternative. Show when a request may already have reached the provider. A retry starts at preview. Clearing local data cannot recall sent content.
+The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
-**Deployment decision.** Start with a restricted test relay and short-lived test access for fictional scenarios. Keep the public demo on a separate deployment with its own credentials, routes and quotas. It accepts fixture choices only and cannot forward requests to the Android relay. Verify production access controls, retention and disclosure before enabling personal use.
+**Before anyone uses this with real spending:** set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the phone checks below.
 
-## Five-day delivery schedule
+## Schedule
 
-The event closes at 12 AM IST on 30 December, so 29 December is the last full day. Use it for final checks and submission. Dates follow the [recorded event brief](research-input.md). Confirm the official cutoff, deliverables, credits, permitted models and repository requirements at kickoff.
+The event closes at 12 AM IST on 30 December, so 29 December is the last full day. Items are ticked only when they have been run.
 
-### 25 Dec · Prove the dependencies
+### 25 Dec · Core path
 
-- [ ] Check repository state and agree on a project-specific Android and Python environment. Keep existing tools from other projects untouched. Ignore local secrets, signing material, build products and test captures.
-- [ ] Recheck the earlier inventory of JDK 21, SDK 36, cached Gradle 9.6.0, Python 3.12 and uv. Select compatible Kotlin, Compose, Room and encryption versions. Locate an emulator or dedicated device.
-- [ ] Define the ten-row week, decision variants and expected paise outputs. Run Kotlin and Python tests. Start the wider 40-case suite.
-- [ ] Time-box Android feasibility to half a day. Install a minimal build and prove encrypted write → restart → read. In parallel with planning the UI, test one authorized 105B call with a fictional summary through the relay.
+- [x] Shared sample week, word list and request contract
+- [x] Ledger rules, savings maths and alert parser, with tests
+- [x] Today, Transactions, Review and Save in a browser demo
+- [x] Unknown → confirm → recompute → undo, in tests and in Chrome
+- [x] Gateway with a strict request and answer schema
+- [x] Encrypted storage tested on a development machine
+- [ ] First live Sarvam 105B call. The code and `live_check.py` are ready, but no key is set up
+- [ ] Android and iOS builds. The SDKs aren't installed on the development machine yet
 
-**Exit** — Record build, device, encryption and provider results separately. If native work is blocked, preserve the browser replay path. Keep any unverified storage on fictional data only.
+### 26 Dec · On a phone
 
-### 26 Dec · Capture and correct
+- [ ] Install the Android SDK and Xcode, then build and run on a device
+- [ ] Prove encrypted write → restart → read on Android and iOS, and keep the iOS ledger file out of backups
+- [ ] Kotlin notification listener with app selection, pause and revoke
+- [ ] Edit an entry's amount, shop, date and type
+- [ ] Live 105B check on the sample words, with results recorded
 
-- [ ] Build the theme, English and Hindi resources, 01 Welcome and 02 Capture choice. Make manual setup work with no permissions. Add the shared expense editor and capture controls.
-- [ ] Build 03 Today, 04 Transactions and 05 Review. Implement period changes, search, filters, daily totals, refund matching, duplicate previews, correction and Undo.
-- [ ] Replay fictional events through the parser. Add selected-source listener tests when a device is ready. Build the browser replay from the same fixtures.
+### 27 Dec · Understand and save
 
-**Exit** — Produce ₹850, ₹638 and ₹300 daily totals. Verify both review outcomes, Decide later, Undo, search and restart. Identify the source as replay or actual test notification.
+- [ ] Welcome and capture choice screens
+- [ ] Hindi, and larger text checked in both languages
+- [ ] Local coach: how a total was worked out, using figures already on the phone
+- [ ] Savings goals, and plan against recorded visits
+- [ ] Import a file on iOS and Android
 
-### 27 Dec · Save, explain and approve
+### 28 Dec · More of Sarvam, with sample content only
 
-- [ ] Build 06 Save plan and 07 Local coach. Connect the Today shortcut and test all three controls, plan confirmation, changes and removal offline.
-- [ ] Build 08 AI assistant, the approval sheet and 105B path end to end. Validate structured responses and reject unsupported claims. Add a separate fixture-only explanation to the judge demo.
-- [ ] Exercise cancellation, changed selections, stale replies, quota failure and offline fallback with a recording test server using fictional inputs.
+- [ ] Saaras on a bundled sample recording, shown as an editable draft
+- [ ] Bulbul reading a prepared passage aloud
+- [ ] Document AI on a made-up receipt, if time allows
+- [ ] Host the browser demo and a protected gateway
 
-**Exit** — Demonstrate ₹200 → ₹100 locally. Show what 105B receives and a verified explanation. Confirm no call when approval is declined.
+### 29 Dec · Finish
 
-### 28 Dec · Voice, listening and capture
-
-- [ ] Implement Saaras recording, local preview, discard, approval, editable transcript and manual confirmation. Test denied microphone access.
-- [ ] Implement independent Bulbul text selection, approval, play, stop and text fallback. Check English and Hindi with at least five Hindi/Hinglish examples across the assistant.
-- [ ] Finish listener pause, revoke and reconnect tests. Complete Settings, erase and invalid-key recovery. Add optional demo features only after P0 passes.
-
-**Exit** — One voice draft produces at most one confirmed record. No automatic forwarding between services. Document which products returned real results.
-
-### 29 Dec · Freeze and verify
-
-- [ ] Freeze scope. Run the release checks below, lint, dependency and secret review. Compare the eight screens against the PNGs at ordinary and enlarged type.
-- [ ] Rehearse the fictional walkthrough on a clean install and browser. Measure response time, usage, fallback and actual test results. Prepare a short recording, setup instructions and limitations.
-- [ ] If deployment is authorized, verify public demo isolation and links from a fresh session. Keep restricted relay details and secrets out of the public artifacts.
-
-**Exit** — Record pass, fail or untested for every gate. Remove unsafe paths from the build and disclose any missing scope.
-
-### 29 Dec, evening · Submit
-
-- [ ] Recheck the final event instructions and deadline. Distinguish progress updates from final submission.
-- [ ] Verify repository visibility, license, reproducible commands, screenshots, demo URL, language coverage and actual integrations. Use genuine commits and measured evidence throughout the event.
-- [ ] Complete authorized publication and submission for Save More Money before the confirmed cutoff. Retain the submission receipt.
+- [ ] Run the release checks, fix what fails and list what wasn't tested
+- [ ] Record the demo, check setup steps from a clean clone and submit
 
 ## Release checks
 
-| Area | Test and evidence required |
+| Area | Evidence needed |
 |---|---|
-| Ledger | Run the [test matrix](PRODUCT_SPEC.md#test-matrix) on both engines. Compare exact paise, included IDs, review states and category totals after each action. |
-| Device privacy | Inspect packaged permissions and dependencies. Search database, journals, backups, transfer files, logs, recents and temporary audio for fictional sentinel data. Exercise reset, missing keys and permission loss. |
-| Network | Observe traffic from cold start through the full local journey, denied permissions, canceled previews and offline reconnection. Expect zero app requests. For each approved send, compare destination, count and payload against the preview. |
-| Relay | Reject expired access, unknown fields, excessive inputs and unexpected content types. Check proxy, application and error logs for payloads or credentials. Test malformed replies, timeout and quota exhaustion. |
-| Public demo | Reject unknown IDs, arbitrary prompts, uploads, URLs and extra fields. Verify no native storage or restricted relay access. Display live, example or fallback status accurately. |
-| Accessibility | Run the [screen checks](UI_UX_DESIGN.md#acceptance-walkthrough) in both languages with TalkBack and keyboard navigation where applicable. Record observed issues and sample size. |
-| Evidence | Report held-out parser precision/recall, category accuracy and unknown rate with denominators. Report tested devices, integration successes, latency and credit use. Mark unmeasured items explicitly. |
+| Ledger | Every [golden scenario](../shared/golden/canonical_week.json) passes, to the paise |
+| Network | Zero requests from launch, capture, review, planning and declined previews. One request per approval, matching the preview exactly |
+| Gateway | Refuses unlisted words, extra fields and large bodies. No bodies or keys in logs |
+| Storage | No readable text in the ledger file or its journal. A missing or wrong key never deletes or replaces it |
+| Backups | Android backup and device transfer exclude the ledger. iOS exclusion checked on a device |
+| Accessibility | TalkBack and VoiceOver, 200% text, 320 dp width, contrast and tap targets |
+| Sarvam | Real responses, failures, response time and credits used, with sample content |
 
-**Cut order if time runs short.** Drop receipt and translation experiments, then active-plan comparisons, then unverified voice, listening or listener paths. Preserve manual entry, review, deterministic plans, Local coach and consent. If Android is blocked, present the fictional web replay as a partial result. If live calls fail, label fallback and report the integration target as unmet. Never substitute plaintext storage or silent uploads.
+**If time runs short,** drop Document AI, then import, then voice. Keep manual entry, review, savings, consent and honest labels. If Android stays blocked, submit the browser demo and say so.
 
-## Three-minute judge walkthrough
+## Three-minute walkthrough
 
-| Time | Demonstration |
+| Time | Show |
 |---|---|
-| 0:00–0:30 | Show the fictional label, select a language, take the manual path and replay the week. |
-| 0:30–1:10 | Explain the refund and excluded alert. Preview both totals, mark the duplicate and show Undo. |
-| 1:10–1:50 | Set the café cap, halve visits and open the local explanation. Show that the maths works offline. |
-| 1:50–2:35 | Preview and cancel a summary, then explicitly approve the fictional example. Show the live status and validated wording. Use a tested voice path if available. |
-| 2:35–3:00 | Distinguish phone storage, approved cloud content and fixture replay. Show limitations and the test report. |
+| 0:00–0:40 | The sample week. Play the print shop alert and watch it count as Uncategorised |
+| 0:40–1:20 | The possible duplicate, both totals, a decision and Undo |
+| 1:20–2:00 | Ask Sarvam: the exact words, decline once, then approve and confirm the suggestion |
+| 2:00–2:40 | Save: four café visits at ₹50 less is ₹200, two is ₹100. An estimate, not money saved |
+| 2:40–3:00 | What stays on the phone, what was tested and what wasn't |

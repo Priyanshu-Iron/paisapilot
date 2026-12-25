@@ -1,41 +1,44 @@
 # PaisaPilot product specification
 
-**Quiet Ledger · Design and test targets**
+**What the app must do, and how it is tested**
 
 [Build plan](README.md) · [Screen behavior](UI_UX_DESIGN.md) · [Research and source links](research-input.md)
 
 ## Product decision
 
-For Android users who pay across several apps, the useful question is “What counted, and what could I change next month?” Start with a ledger the user can correct. Offer a single adjustable plan and a local explanation. Add optional Sarvam assistance for entering, understanding or hearing selected information.
+For people who pay across several apps, the useful question is "What counted, and what could I change next month?" PaisaPilot answers it in three steps: capture a payment, clarify what it was, and save by changing one habit.
 
-The design replaces the earlier prohibition on Android networking. **The ledger and calculations stay on the device.** The user can send a specific clip, summary or text after reviewing it. There is no blanket authorization, remote ledger API or background analysis. The public browser demo remains fictional and separate.
+One Flutter app runs on Android and iOS. **The ledger, the calculations and everything personal stay on the phone.** The only thing that can ever be sent is a few generic words from a fixed list, after the person approves the exact message. The app is complete without that.
 
-The [research notes](research-input.md) cover Axio, Fold and MyUPI. The product hypothesis is that showing the effect of a correction and a spending decision together will help users act. Test whether people can identify excluded expenses, explain a projection and tell which actions send data. Avoid claims of complete coverage or uniqueness.
+The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWise already does much of the on-device tracking well. The idea to test is whether showing the effect of a correction next to a spending decision helps people act. Avoid claims of complete coverage or of being the only one.
 
 ## Capture and storage
 
-| Input | Accepted behavior | When unavailable or uncertain |
-|---|---|---|
-| Manual | User confirms amount, merchant, date/time, category and kind. Default to an expense. | Validate locally. Retain the draft during edits. Allow correction or discard. |
-| Notification | Explain broad Android access, choose supported source packages, open system settings and recheck access on return. Filter by source before parsing in memory. | Ignore unselected, redacted, promotional, OTP and unrelated content. Pause or revoke stops ingestion. Surface gaps without claiming a backfill. |
-| Voice | After approved Saaras transcription, present an editable draft in the same editor. | Unclear amount or merchant stays blank for confirmation. No implicit save on transcription or retry. |
-| Fictional replay | Load a versioned scenario into a separate test context with a fixed clock. | Reset to the known starting state. Never mix sample transactions with personal records. |
+| Input | Platform | Accepted behavior | When unavailable or uncertain |
+|---|---|---|---|
+| Manual | Android, iOS | Amount and shop, with an optional category. | Validate on the phone. Allow undo. |
+| Payment alert | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
+| Import | iOS, Android | A file or text the person picks, read on the phone. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
+| Sample week | Browser | A fixed week and made-up alerts, read by the same parser. | Never mixed with real records. |
 
-No SMS reader, bank credentials, scraped screens, private UPI history, contacts or imported statements. Start with a synthetic notification sender and record source compatibility only after testing. Cash, other devices and missed alerts limit coverage. Label sums **recorded spend**.
+The alert text exists only while it is being read. If the wording is unclear, the entry is kept as unknown for the person to settle.
+
+No SMS reader, bank credentials, scraped screens or contacts. Start with made-up alerts and name a payment app as supported only after testing it. Cash, other devices and missed alerts limit coverage. Label sums **recorded spend**.
 
 ### Local records
 
-- **Event** — local source and ID, parser version, received time, normalized merchant alias, currency, amount in integer paise, direction, status, confidence and optional local reference for reconciliation. Discard the original notification. Exclude full payment addresses, account numbers and credentials.
-- **Transaction** — local ID, source event links, occurrence time, kind, status, category, review state, refund or duplicate link and user corrections. Distinguish payment success from inclusion in spending.
-- **Review decision** — compared IDs, user choice and prior normalized state needed for Undo. Record both sources even when only one expense counts.
-- **Plan** — target month, activity, current cost per visit, proposed cap, visit count and confirmation state. Keep draft and confirmed values separate.
-- **Summary** — derive period, coverage, gross, refunds, net, category totals and contributing IDs locally. The approved summary uses a separate, much smaller schema.
+- **Entry** — ID, source, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
+- **Decisions** — stored on the entry they belong to: category, type, status, and duplicate or separate.
+- **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
+- **Plan** — shop, current cost, cap, planned visits and month.
+
+Totals, categories and review reasons are never stored. They are worked out from the entries after every change, so a correction or undo reaches every screen at once.
 
 ### Persistence and reset
 
-Use Room with a compatible encrypted SQLite implementation. Test a random database key wrapped with an Android Keystore key using authenticated encryption and unique nonces. Keep wrapped material in app-private storage and exclude the database, keys and temporary data from backup and device transfer. Verify journals, migrations, restarts and locked-device behavior before any personal use. If incompatible, evaluate vetted authenticated record encryption using fictional data.
+SQLite3 Multiple Ciphers encrypts the ledger file with a random 256-bit key. The key is kept in Android Keystore-backed storage or the iOS Keychain, on this device only. Android backup and device transfer exclude the app's data. The iOS file still has to be excluded from backups, and both platforms need testing on a phone before personal use.
 
-On missing or invalid keys, stop capture and ledger access, preserve existing files and offer explicit reset. Never silently recreate the database. Reset stops capture, cancels pending work, clears local records, preferences, clips, caches and key material, and returns to Welcome. Explain separately how to revoke Android access. No remote recovery. Local erasure cannot delete previously transmitted data at a provider.
+If the key is missing or wrong, show no amounts, keep the file and explain. Erase only when asked, after a confirmation. Erasing removes the ledger, journal and key. It cannot recall words already sent.
 
 ## Accounting rules
 
@@ -50,20 +53,21 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Same merchant, amount and close timing without a reliable reference | Keep the existing record counted. Put the candidate in Review with zero contribution. Reevaluate after editing. |
 | Confirmed refund or reversal | Subtract on its posting date in the original category. Cap cumulative credits at the original expense, avoid duplicate reversal credit and flag unmatched or excess amounts. |
 | Income, internal transfer or wallet top-up | Exclude from expenses. Review ambiguous person-to-person payments. |
-| Unknown merchant or category | Hold for review. Apply explicit edits first, then approved local merchant rules, then deterministic defaults. |
-| Correction or Undo | Update affected records and derived totals together. Revalidate dependent links and invalidate stale assistant previews. |
+| Unknown shop, settled expense | Count it once in Uncategorised and ask for a category. The person's choice wins, then a remembered shop, then the word list. |
+| Unclear type or status | Keep it out of the total and in Review until the person decides. |
+| Correction or Undo | Recompute everything at once. Undo restores the entry and any remembered shop. An assistant approval for that entry lapses. |
 
-Use Food, Groceries, Transport, Shopping, Utilities, Health, Education, Entertainment, Other and Unknown. A category correction alone preserves net spend. If matched refunds exceed spending in a period, show a net credit with signed amounts and omit misleading proportional bars.
+Use Food, Travel, Groceries, Shopping, Bills, Health, Education, Entertainment, Other and Uncategorised. The original artwork says Transport where the app says Travel. A category correction alone preserves net spend. If matched refunds exceed spending in a period, show a net credit with signed amounts and omit misleading proportional bars.
 
 ## Canonical week
 
-The [revised Transactions screen](design/PaisaPilot-Quiet-Ledger-Revised.png) defines the primary test fixture. Times are IST. Rows are newest first. A positive refund in the interface reduces spend in the contribution column.
+The [sample week](../shared/golden/canonical_week.json) is the main test fixture, taken from the [Transactions design](design/PaisaPilot-Quiet-Ledger-Revised.png). Times are IST. Rows are newest first. A positive refund in the interface reduces spend in the contribution column.
 
 | ID | Nov 2026 | Merchant or event | Amount | State | Contribution |
 |---|---|---|---:|---|---:|
 | N1 | 22 · 18:43 | Neem Café alert | ₹250 | Possible duplicate of M1 | ₹0 |
 | M1 | 22 · 18:42 | Neem Café manual | ₹250 | Food, recorded | ₹250 |
-| T1 | 22 · 09:10 | Gulmohar Metro | ₹600 | Transport, recorded | ₹600 |
+| T1 | 22 · 09:10 | Gulmohar Metro | ₹600 | Travel, recorded | ₹600 |
 | G1 | 21 · 19:30 | Banyan Basket | ₹308 | Groceries, recorded | ₹308 |
 | R1 | 21 · 19:22 | Banyan Basket | +₹20 | Groceries, matched refund | −₹20 |
 | F1 | 21 · 13:05 | Amaltas Kitchen | ₹350 | Food, recorded | ₹350 |
@@ -78,14 +82,20 @@ The [revised Transactions screen](design/PaisaPilot-Quiet-Ledger-Revised.png) de
 |---|---|
 | 16–22 Nov and November to date | ₹1,808 gross − ₹20 refund = **₹1,788** (178800 paise) |
 | 22, 21 and 20 Nov | ₹850 + ₹638 + ₹300 = ₹1,788 |
-| Food, Transport and Groceries | ₹900 + ₹600 + ₹288 = ₹1,788 |
+| Food, Travel and Groceries | ₹900 + ₹600 + ₹288 = ₹1,788 |
 | Decide later | N1 remains in Review. One unresolved alert, ₹1,788. |
 | Mark as duplicate | N1 links to M1. Both records remain, no unresolved alert, ₹1,788. |
 | Keep both expenses | Count N1 separately. Sunday ₹1,100, Food ₹1,150, week ₹2,038. |
 | Undo either decision | Restore the original alert, status, count and ₹1,788. |
-| Edit N1 to a distinct ₹200 expense and confirm both | Preview and commit ₹1,988. Never add the old ₹250 as well. |
+| Add an unknown ₹120 purchase | Uncategorised ₹120, week ₹1,908, one more entry to review. |
+| Confirm it as Education | Education ₹120, Uncategorised gone, week still ₹1,908. |
+| Undo the confirmation | Back to Uncategorised ₹120 and in Review. |
+| Add an unclear ₹400 payment | In Review, not counted. Counts only after "It was a purchase". |
+| Edit N1 to a distinct ₹200 expense and confirm both (not built yet) | Preview and commit ₹1,988. Never add the old ₹250 as well. |
 
 ## Savings and Local coach
+
+What-ifs come from Food, Shopping and Entertainment only. Travel, groceries, bills, health and study are left out because they are harder to change. Rank them by how often the habit was recorded in the last 30 days, then how recent it is, then the projection. Suggest a cap a fifth lower, in ₹10 steps, and four visits as a stated guess.
 
 Use **max(0, current cost − spending cap) × planned visits** for one named activity and month. Require nonnegative money and a positive whole visit count to set a plan. Allow zero visits to preview ₹0. If the cap meets or exceeds cost, show no projected reduction. Never imply a deposit or guarantee.
 
@@ -97,35 +107,36 @@ The fictional December draft uses M1 as a ₹250 example and explicit assumption
 
 ## Assistant contract
 
-These are proposed internal relay operations. Check actual provider models, languages, limits, cost and retention before enabling them. Use one fixed purpose per request. Reject extra fields, arbitrary URLs, free-form chat, account identifiers, raw alerts, transaction lists and documents. Speech and selected text may themselves contain personal details. Explain that risk before approval.
+One task: suggest a category for a counted purchase that the phone's own rules can't place.
 
-| Android operation | Preview and allowed content | Result and guardrail |
-|---|---|---|
-| `POST /assistant/transcribe` · Saaras | User-recorded short clip, duration, format and selected language. Offer playback and discard. | Plain transcript → editable expense draft → explicit confirmation. Clear temporary audio on discard, completion or expiry. |
-| `POST /assistant/explain` · Sarvam 105B | Language and one selected topic. Spend includes period, gross, refunds and net. Plan includes month, current cost, cap, visits and projection. Display every selected value. | Validate a structured explanation against the topic and allowed placeholders. Insert amounts locally. Reject unknown fields, invented numbers, commands and unsupported claims. Fall back to Local coach. |
-| `POST /assistant/speak` · Bulbul | Exact selected passage from a displayed answer and language. Allow deselection and cancellation. | Validate bounded audio response, play with stop and retain readable text. Discard temporary playback data. |
-
-For example, a December plan request may contain only the following application data. The approval sheet renders the amounts in rupees and shows the raw values on request.
+| Step | Rule |
+|---|---|
+| Choose words | Match whole words in the shop name against the [fixed list](../shared/purpose_hints.json). Keep up to five, sorted. If any word suggests health, faith or alcohol, offer nothing. |
+| Preview | Show the complete request body, who receives it and what stays behind. Creating a preview sends nothing. |
+| Approve | "Send once" allows one request. Turning the assistant off, settling the entry or using the approval ends it. |
+| Gateway | Check the words again. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
+| Answer | Accept only the three fields below with known values. Never show text written by the model. |
+| Confirm | Preselect the suggestion. The person saves it or picks another. |
 
 ```json
-{
-  "topic": "plan",
-  "language": "en",
-  "month": "2026-12",
-  "currentPaise": 25000,
-  "capPaise": 20000,
-  "visits": 4,
-  "potentialPaise": 20000
-}
+{"hints": ["mobile", "repair", "shop"]}
 ```
 
-The relay uses a fixed instruction for the selected task and no additional ledger context. Disclose the relay and Sarvam processing, technical metadata and applicable retention before the first real-data send. Do not promise zero provider retention. Keep API keys server-side. Disable body, prompt, transcript and response logging throughout the relay. Retain only minimal operational status, timing and quota counters.
+```json
+{"category": "shopping", "reason": "ambiguous", "needs_review": true}
+```
 
-**Failure behavior.** Denial, cancellation and offline state keep the local workflow usable. Stop live calls on exhausted credits. Respect rate limits and show when another attempt is available. Require fresh approval for every retry. Reject malformed or stale responses and keep model output out of transaction mutations, calculations and plan confirmation. No paid upgrade as a fallback.
+`category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
+
+The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server.
+
+**When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
+
+**Saaras, Bulbul and Document AI** are for prepared sample audio, text and receipts only. No recording, receipt or spending summary from a real person is sent.
 
 ## Public demonstration
 
-Use a visible **Fictional demo data** banner and a resettable replay. The browser sends only allowlisted scenario, action and language choices to a separate service. Rebuild results from server-owned fixtures in memory. Offer presets for both review outcomes and two or four visits. No login, microphone, personal fields, uploads, shared storage or relay access. Clearly label live responses, prerecorded examples and local fallback.
+The browser demo shows a sample week on a fixed date, held in memory. Sample alerts run through the real parser. It has no login, microphone, uploads or storage, and it says when the assistant isn't connected instead of inventing an answer.
 
 Keep two independent regression examples outside the main week.
 

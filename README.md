@@ -2,11 +2,17 @@
 
 **Know where your money went. Decide what to save next.**
 
-PaisaPilot is an Android spending ledger for people who pay for almost everything with UPI. It keeps your records on your phone, helps you fix what was counted wrong, and turns one everyday habit into a savings plan you can follow. It's planned in English and Hindi, with an AI assistant that asks before it sends anything.
+PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
 
-We're building it for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
+It's being built with Flutter for Android and iOS, for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
 
-![PaisaPilot app design, from setup and daily spending to review, savings plan and local coach](docs/design/PaisaPilot-Quiet-Ledger-Revised.png)
+<p>
+  <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, two entries to check and a savings idea">
+  <img src="docs/design/app/review.png" width="240" alt="Review screen asking what a ₹120 payment to a print shop was for">
+  <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
+</p>
+
+These are from the browser demo, which runs on a sample week.
 
 ## Why we're building this
 
@@ -21,72 +27,89 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 - **Everyday UPI users** whose small payments add up faster than they expect.
 - **Students and people in their first jobs** who want to save a little without running a full budget.
 - **People who use more than one payment app** and want one place to look.
-- **Anyone more comfortable in Hindi**, or who would rather say an expense than type it.
 
 ## How it helps
 
-| | What you do | What you get |
-| --- | --- | --- |
-| **See** | Add an expense yourself, or allow alerts from the payment apps you pick. | Weekly and monthly spending by category. |
-| **Check** | Settle anything that looks like a duplicate. | A total you can trust, with refunds subtracted and failed payments left out. |
-| **Save** | Pick one habit and set a cap. | A clear estimate. ₹50 less on four café visits is ₹200 you could save next month. |
+**Capture.** Type an expense in a few seconds. On Android, you'll also be able to allow alerts from the payment apps you choose. On iPhone, you'll be able to import a file you pick.
 
-## Meet the AI assistant
+**Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
-<img src="docs/design/PaisaPilot-AI-Assistant-Opt-in.png" alt="AI assistant screen with voice entry, a spending coach and a listen option" width="290" align="right">
+**Save.** Pick a habit and a cap. Spending ₹50 less on four café visits could save ₹200 next month. It's simple arithmetic on your phone, and it's always shown as an estimate.
 
-The assistant is there when typing is slow or a number needs explaining. Each part uses a Sarvam model for one job.
+## Ask Sarvam, on your terms
 
-**Say it with Saaras.** "₹250 at Neem Café" becomes a draft expense. You check it before it's saved.
+<img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
 
-**Understand it with Sarvam 105B.** Choose a spending summary or savings plan and get a plain-language explanation. The app does the maths and the model explains it.
+Some shop names are hard to place. If you turn the assistant on, **Sarvam 105B** can suggest a category from a generic word in the name, such as "print" or "repair".
 
-**Hear it with Bulbul.** Pick a piece of text and listen to it.
+**You see the whole message first.** Nothing is sent until you tap Send once, and each tap sends one request.
 
-**You stay in control.** Before anything leaves the phone, you see exactly what will be sent and can cancel. The assistant never gets your full ledger, and the rest of the app works without it.
+**It can't include your details.** Only words from a [fixed list](shared/purpose_hints.json) can be sent. Shop names, amounts, dates and alerts have no way in, and the server checks again.
+
+**You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
+
+**Saaras** voice entry and **Bulbul** read-aloud are next, shown with sample recordings and text.
 
 <br clear="right">
 
-## The plan
+## Current progress
 
-The app comes in two parts:
+Working now:
 
-- **On your phone:** the ledger, duplicate checks, savings maths and a local coach that answers common questions offline. We're using Kotlin, Jetpack Compose and an encrypted Room database.
-- **In the cloud, only when you approve it:** a small FastAPI service that passes one request at a time to Sarvam and keeps the API keys off the phone.
+- [x] Spending, refund, duplicate and savings rules, with tests
+- [x] Today, Transactions, Review and Save in the browser demo
+- [x] Ask Sarvam approval flow, and a gateway that checks every request and answer
+- [x] Encrypted storage, tested on a computer
 
-There will also be a browser demo with sample data, so you can try the idea without installing anything.
+Not yet:
 
-We won't ask for bank logins, read your SMS or make payments. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. Our focus is the step after tracking: checking the number, then choosing one realistic thing to change.
+- [ ] A live Sarvam 105B call. Everything is ready for it, but so far it has only run against a stand-in
+- [ ] Running on an Android phone or iPhone
+- [ ] Payment alerts on Android and file import on iOS
+- [ ] Hindi, savings goals, Saaras and Bulbul
 
 ## Milestones
 
 | Day | Goal |
 | --- | --- |
-| **25 Dec** | Spending calculations with tests, encrypted storage working on Android, first Sarvam 105B call |
-| **26 Dec** | Add expenses, browse transactions, review duplicates and undo |
-| **27 Dec** | Savings plan, local coach and the 105B explanation with its approval step |
-| **28 Dec** | Voice entry with Saaras, listening with Bulbul, payment alerts |
-| **29 Dec** | Final testing, demo video, setup guide and submission |
+| **25 Dec** | Ledger rules, four main screens, browser demo and Sarvam gateway |
+| **26 Dec** | Running on a phone, Android payment alerts, first live 105B results |
+| **27 Dec** | Hindi, savings goals, a local coach that explains your totals, file import |
+| **28 Dec** | Saaras and Bulbul with sample content, hosted demo |
+| **29 Dec** | Final testing, demo video and submission |
 
-## Current progress
+## Try it
 
-- [x] Problem research and product scope
-- [x] Main app screens and AI assistant design
-- [x] Ledger rules, savings maths and test cases written down
-- [ ] Spending calculations in code
-- [ ] Android app
-- [ ] Sarvam integrations
-- [ ] Browser demo
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or later.
 
-The design is ready and the build is starting, so there's no app to install yet. Setup steps will go here with the first working version.
+```bash
+git clone https://github.com/Priyanshu-Iron/paisapilot.git
+cd paisapilot/app
+flutter pub get
+flutter run -d chrome
+```
 
-## Look closer
+Tap **Play a sample alert**, open **Sri Print Point** in Transactions and choose what it was for.
 
-- [Build plan](docs/README.md): architecture, daily tasks and release checks
-- [Product specification](docs/PRODUCT_SPEC.md): how spending, refunds and savings are calculated
-- [Screen design](docs/UI_UX_DESIGN.md): what each screen does
-- [Research notes](docs/research-input.md): sources behind the early decisions
+To try the Sarvam part, start the [gateway](gateway/README.md) with your own key, then run:
+
+```bash
+flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
+```
+
+Run the tests with `flutter test` in `app` and `uv run pytest` in `gateway`.
+
+## How it's built
+
+| Part | What it does |
+| --- | --- |
+| [`app`](app/README.md) | Flutter app for Android, iOS and the browser demo. All the money rules run here |
+| [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It has no database |
+| [`shared`](shared) | The word list, sample week and test cases both sides use |
+| [`docs`](docs/README.md) | [Build plan](docs/README.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
+
+There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt).
