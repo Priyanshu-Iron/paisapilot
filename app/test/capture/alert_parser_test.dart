@@ -5,10 +5,10 @@ import 'package:paisapilot/domain/entry.dart';
 const allowed = 'com.example.pay';
 final at = DateTime.parse('2026-11-22T11:05:00+05:30');
 
-Entry? read(String text, {String source = allowed}) => AlertParser(
-  allowedSources: {allowed},
-  newId: () => 'id-1',
-).parse(source: source, text: text, receivedAt: at);
+final parser = AlertParser(allowedSources: {allowed}, newId: () => 'id-1');
+
+Entry? read(String text, {String source = allowed}) =>
+    parser.parse(source: source, text: text, receivedAt: at);
 
 void main() {
   test('reads a settled purchase', () {
@@ -77,6 +77,12 @@ void main() {
       EntryKind.expense,
       EntryStatus.failed,
     ),
+    'Payment of ₹120 to SRI PRINT POINT was not successful': (
+      'Sri Print Point',
+      12000,
+      EntryKind.expense,
+      EntryStatus.failed,
+    ),
     '₹200 added to your wallet. Ref 512345678908': (
       'Wallet top-up',
       20000,
@@ -112,6 +118,75 @@ void main() {
   };
   ignored.forEach((name, text) {
     test('ignores $name', () => expect(read(text), isNull));
+  });
+
+  test('the same amount mentioned twice is one amount', () {
+    final e = read(
+      'Paid ₹120. ₹120.00 debited from a/c XX1234 to SRI PRINT POINT. Ref 512345678901',
+    )!;
+    expect(e.amountPaise, 12000);
+    expect(e.merchant, 'Sri Print Point');
+  });
+
+  test('an amount that can’t be read is not hidden by one that can', () {
+    expect(read('₹120 paid to SRI PRINT POINT. ₹120.505 debited'), isNull);
+  });
+
+  const hindi = {
+    'a payment': '₹120 का भुगतान SRI PRINT POINT को किया गया। Ref 512345678901',
+    'a failed payment': 'SRI PRINT POINT को ₹120 का भुगतान विफल हुआ।',
+    'a transfer': 'आपने ASHA को ₹400 भेजे।',
+    'a payment in रु.': 'रु. 120 का भुगतान SRI PRINT POINT को किया गया',
+    'a payment in रुपये': '120 रुपये का भुगतान SRI PRINT POINT को किया गया',
+    'a payment in Hindi digits': '₹१२० का भुगतान SRI PRINT POINT को किया गया',
+    'a debit with a balance': 'आपके खाते से ₹120 कट गए। शेष ₹5,000',
+    'a payment with a PIN warning': '₹120 का भुगतान सफल। अपना UPI पिन किसी को न बताएं।',
+    'a debit mixed with English': '₹120 debited. SRI PRINT POINT को भुगतान विफल',
+  };
+  hindi.forEach((name, text) {
+    test('does not guess at $name in Hindi, but knows it was missed', () {
+      expect(read(text), isNull);
+      expect(parser.looksLikePayment(text), isTrue);
+    });
+  });
+
+  const missed = {
+    'two different amounts': '₹120 paid to SRI PRINT POINT and ₹80 paid to TEA STALL',
+    'an amount it can’t read': '₹120.505 paid to SRI PRINT POINT',
+    'the amount in words': '120 rupees paid to SRI PRINT POINT',
+    'a reward added on': '₹120 paid to SRI PRINT POINT. You won ₹10 cashback',
+    'a mandate': 'Rs 199 debited from a/c XX1234 for TUNE BOX UPI mandate',
+  };
+  missed.forEach((name, text) {
+    test('knows it missed a payment with $name', () {
+      expect(read(text), isNull);
+      expect(parser.looksLikePayment(text), isTrue);
+    });
+  });
+
+  const notPayments = {
+    'a one-time password': '482913 is your OTP to pay ₹120 to SRI PRINT POINT. Do not share it.',
+    'a Hindi one-time password': '₹120 के भुगतान के लिए आपका ओटीपी 482913 है। साझा न करें।',
+    'a Hindi offer': '₹500 के भुगतान पर ₹50 का कैशबैक पाएं',
+    'a Hindi request': 'ASHA ने ₹400 के भुगतान का अनुरोध किया है',
+    'a Hindi upcoming debit': '₹199 का भुगतान कल होगा',
+    'a Hindi debit that has not happened': 'आपके खाते से ₹199 डेबिट किए जाएंगे',
+    'a Hindi balance': 'खाते में उपलब्ध शेष राशि ₹9,120.50 है',
+    'a Hindi request in other words': 'ASHA ने आपसे ₹400 मांगे हैं',
+    'a mandate that has not run': 'UPI mandate: ₹199 to be debited on 5 Jan',
+    'a reward for paying later': 'Get ₹50 cashback on your next payment of ₹500',
+    'a promotion': 'Get ₹50 cashback when you pay ₹120 or more. Offer ends today!',
+    'an upcoming debit': '₹199 will be debited tomorrow for your subscription.',
+    'a balance': 'Your a/c XX1234 balance is ₹9,120.50. Last payment on 21 Nov.',
+    'a message without an amount': 'Your payment settings were updated',
+    'an amount without a payment': 'A train ticket costs ₹120 or ₹140',
+    'a Hindi word that only contains a payment word': '₹120 और ₹140 की टिकटें',
+  };
+  notPayments.forEach((name, text) {
+    test('$name is not a missed payment', () {
+      expect(read(text), isNull);
+      expect(parser.looksLikePayment(text), isFalse);
+    });
   });
 
   test('does not keep account digits, payment addresses or the alert text', () {

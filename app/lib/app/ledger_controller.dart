@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
 import '../assistant/classify_client.dart';
 import '../capture/alert_parser.dart';
@@ -46,13 +46,23 @@ class LedgerController extends ChangeNotifier {
   LedgerData Function(LedgerData)? _undo;
   Future<void> _queue = Future.value();
 
+  /// False while [_data] may not be what is stored, so saving it could lose entries.
+  var _loaded = false;
+
   LedgerData get data => _data;
   Ledger get ledger => _ledger;
   bool get canUndo => _undo != null;
 
   Ledger _resolve(LedgerData data) => Ledger.resolve(data.entries, rules: data.rules, hints: hints);
 
-  Future<void> load() => _inOrder(() async => _show(await _store.load()));
+  Future<void> load() => _inOrder(_load);
+
+  Future<void> _load() async {
+    _loaded = false;
+    final stored = await _store.load();
+    _loaded = true;
+    _show(stored);
+  }
 
   Future<void> addExpense({
     required String merchant,
@@ -61,31 +71,81 @@ class LedgerController extends ChangeNotifier {
     Category? category,
   }) {
     final name = merchant.trim().replaceAll(RegExp(r'\s+'), ' ');
-    return _add(
-      Entry(
-        id: newId(),
-        source: EntrySource.manual,
-        at: at,
-        merchant: name.isEmpty ? unknownPayee : name,
-        amountPaise: amountPaise,
-        kind: EntryKind.expense,
-        status: EntryStatus.settled,
-        userCategory: category,
+    final entry = Entry(
+      id: newId(),
+      source: EntrySource.manual,
+      at: at,
+      merchant: name.isEmpty ? unknownPayee : name,
+      amountPaise: amountPaise,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      userCategory: category,
+    );
+    return _write(
+      () => _commit(
+        _data.copyWith(entries: [..._data.entries, entry]),
+        undo: (d) => d.copyWith(entries: d.entries.where((e) => e.id != entry.id).toList()),
       ),
-      undoable: true,
     );
   }
 
-  /// Reads one alert and records it. Returns null if it was not a payment from a chosen app.
+  /// Reads one alert and records it. Returns null if no payment from a chosen app was readable.
+  ///
+  /// [texts] are views of the same alert, ending with the fullest: the body, then the title and
+  /// body together. The first one that says what happened wins. If none does, the fullest one
+  /// decides, because the title may be what says it was a refund, a failure or a password. An
+  /// alert that seems to be a payment but can't be read is counted, and nothing it said is kept.
+  ///
+  /// The same [deliveryId] always means the same alert, so repeats and updates change one
+  /// entry. It is stored, so it must be a meaningless ID such as a hash.
   Future<Entry?> captureAlert({
     required String source,
-    required String text,
+    required List<String> texts,
     required DateTime receivedAt,
+    String? deliveryId,
   }) async {
-    final entry = parser?.parse(source: source, text: text, receivedAt: receivedAt);
-    if (entry != null) await _add(entry, undoable: false);
-    return entry;
+    final parser = this.parser;
+    if (parser == null || !parser.allowedSources.contains(source)) return null;
+    final readings = [
+      for (final text in texts)
+        parser.parse(source: source, text: text, receivedAt: receivedAt, id: deliveryId),
+    ];
+    final read = readings.nonNulls.where(_saysWhatHappened).firstOrNull ?? readings.lastOrNull;
+    if (read != null) return _record(read);
+    if (parser.looksLikePayment(texts.join(' '))) await _countUnread(deliveryId ?? newId());
+    return null;
   }
+
+  /// "Credited" alone is not enough, since the title may call it a refund.
+  static bool _saysWhatHappened(Entry e) =>
+      e.status != EntryStatus.unknown && e.kind != EntryKind.unknown && e.kind != EntryKind.income;
+
+  /// A pending entry isn't in the total or in Review, so an unread alert about it still matters.
+  static bool _isWaiting(Entry e) => (e.userStatus ?? e.status) == EntryStatus.pending;
+
+  Future<Entry> _record(Entry read) => _write(() async {
+    final known = _data.entries.where((e) => e.id == read.id).firstOrNull;
+    final entry = known == null ? read : reconcile(known, read);
+    if (known != null && mapEquals(known.toJson(), entry.toJson())) return known;
+    await _commit(
+      _data.copyWith(
+        entries: known == null
+            ? [..._data.entries, entry]
+            : [for (final e in _data.entries) e.id == entry.id ? entry : e],
+        unreadDeliveries: _isWaiting(entry)
+            ? _data.unreadDeliveries
+            : _data.unreadDeliveries.difference({entry.id}),
+      ),
+      undo: _undo,
+    );
+    return entry;
+  });
+
+  Future<void> _countUnread(String id) => _write(() async {
+    final known = _data.entries.any((e) => e.id == id && !_isWaiting(e));
+    if (known || _data.unreadDeliveries.contains(id)) return;
+    await _commit(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), undo: _undo);
+  });
 
   Future<void> chooseCategory(String id, Category category, {bool remember = false}) =>
       _decide(id, (e) => e.withDecision(category: category), ruleFor: remember ? category : null);
@@ -99,7 +159,7 @@ class LedgerController extends ChangeNotifier {
   Future<void> clarifyStatus(String id, EntryStatus status) =>
       _decide(id, (e) => e.withDecision(status: status));
 
-  Future<void> undo() => _inOrder(() async {
+  Future<void> undo() => _write(() async {
     final reverse = _undo;
     if (reverse == null) return;
     await _commit(reverse(_data), undo: null);
@@ -109,8 +169,11 @@ class LedgerController extends ChangeNotifier {
   Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
 
+  /// Works on a locked ledger too, since erasing is the only way out of one.
   Future<void> eraseAll() => _inOrder(() async {
+    _loaded = false;
     await _store.erase();
+    _loaded = true;
     _undo = null;
     _show(const LedgerData());
   });
@@ -136,21 +199,12 @@ class LedgerController extends ChangeNotifier {
 
   bool _needsCategory(String id) => _ledger[id]?.review == ReviewReason.uncategorised;
 
-  Future<void> _add(Entry entry, {required bool undoable}) => _inOrder(
-    () => _commit(
-      _data.copyWith(entries: [..._data.entries, entry]),
-      undo: undoable
-          ? (d) => d.copyWith(entries: d.entries.where((e) => e.id != entry.id).toList())
-          : _undo,
-    ),
-  );
-
-  Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _inOrder(() {
+  Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
     final key = before.merchantKey;
     final oldRule = _data.rules[key];
-    LedgerData swap(LedgerData d, Entry entry, Category? rule) => d.copyWith(
-      entries: [for (final e in d.entries) e.id == id ? entry : e],
+    LedgerData swap(LedgerData d, Entry Function(Entry) change, Category? rule) => d.copyWith(
+      entries: [for (final e in d.entries) e.id == id ? change(e) : e],
       rules: ruleFor == null
           ? null
           : {
@@ -159,11 +213,15 @@ class LedgerController extends ChangeNotifier {
               key: ?rule,
             },
     );
-    return _commit(swap(_data, edit(before), ruleFor), undo: (d) => swap(d, before, oldRule));
+    return _commit(
+      swap(_data, edit, ruleFor),
+      // Only the decision is taken back. The alert may have been updated since.
+      undo: (d) => swap(d, (e) => e.withDecisionsOf(before), oldRule),
+    );
   });
 
   Future<void> _change(LedgerData Function(LedgerData) edit) =>
-      _inOrder(() => _commit(edit(_data), undo: _undo));
+      _write(() => _commit(edit(_data), undo: _undo));
 
   /// Saves first, so the screen never shows something that would be lost on restart.
   Future<void> _commit(LedgerData next, {required LedgerData Function(LedgerData)? undo}) async {
@@ -178,7 +236,14 @@ class LedgerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _inOrder(Future<void> Function() work) {
+  /// Runs [work] only on top of the stored ledger, opening it first if needed. If it can't be
+  /// opened this throws and nothing is saved.
+  Future<T> _write<T>(Future<T> Function() work) => _inOrder(() async {
+    if (!_loaded) await _load();
+    return work();
+  });
+
+  Future<T> _inOrder<T>(Future<T> Function() work) {
     final result = _queue.then((_) => work());
     _queue = result.then((_) {}, onError: (_) {});
     return result;

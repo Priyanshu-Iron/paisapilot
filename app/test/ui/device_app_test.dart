@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
@@ -41,6 +42,33 @@ void main() {
   testWidgets('opens the ledger saved on the device', (tester) async {
     await start(tester, null);
     expect(find.text('₹1,788'), findsOneWidget);
+  });
+
+  testWidgets('an alert that arrives before the app opens is added to the saved ledger', (
+    tester,
+  ) async {
+    final controller = LedgerController(
+      store: LockableStore(null),
+      hints: hints,
+      clock: () => DateTime.parse(canonicalWeek['now'] as String),
+      newId: () => 'x',
+      parser: AlertParser(allowedSources: const {'com.example.pay'}, newId: () => 'y'),
+    );
+    Future<void> deliver(String text) => controller.captureAlert(
+      source: 'com.example.pay',
+      texts: [text],
+      receivedAt: controller.clock(),
+      deliveryId: 'd1',
+    );
+    final early = deliver('₹120 payment to SRI PRINT POINT is pending.');
+    await tester.pumpWidget(DeviceApp(controller: controller));
+    await early;
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,788'), findsOneWidget, reason: 'pending is not spent');
+
+    await deliver('₹120.00 paid to SRI PRINT POINT via UPI. UPI Ref 512345678901.');
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,908'), findsOneWidget);
   });
 
   testWidgets('a locked ledger hides amounts and is erased only on request', (tester) async {

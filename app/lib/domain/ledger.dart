@@ -159,9 +159,11 @@ class _Resolver {
       );
       final outcomes = {
         for (final e in records)
-          if (e.status == EntryStatus.settled || e.status == EntryStatus.failed) e.status,
+          if (e.status.isFinal) e.status,
       };
-      final sameDetails = records.every((e) => e.amountPaise == first.amountPaise);
+      final sameDetails = records.every(
+        (e) => !e.conflicting && e.amountPaise == first.amountPaise,
+      );
       yield (
         entry: entry,
         kind: entry.userKind ?? entry.kind,

@@ -8,7 +8,27 @@ class LedgerData {
     this.rules = const {},
     this.plan,
     this.aiEnabled = false,
+    this.unreadDeliveries = const {},
   });
+
+  factory LedgerData.fromJson(Map<String, dynamic> json) => LedgerData(
+    entries: [
+      for (final entry in json['entries'] as List<dynamic>? ?? const [])
+        Entry.fromJson(entry as Map<String, dynamic>),
+    ],
+    rules: {
+      for (final rule in (json['rules'] as Map<String, dynamic>? ?? const {}).entries)
+        rule.key: Category.values.byName(rule.value as String),
+    },
+    plan: switch (json['plan']) {
+      final Map<String, dynamic> plan => SavingsPlan.fromJson(plan),
+      _ => null,
+    },
+    aiEnabled: json['ai_enabled'] == true,
+    unreadDeliveries: {
+      for (final id in json['unread_deliveries'] as List<dynamic>? ?? const []) id as String,
+    },
+  );
 
   final List<Entry> entries;
 
@@ -17,16 +37,24 @@ class LedgerData {
   final SavingsPlan? plan;
   final bool aiEnabled;
 
+  /// Meaningless IDs of payment alerts that couldn't be read, so that a repeat is not counted
+  /// twice. Nothing the alert said is kept.
+  final Set<String> unreadDeliveries;
+
+  int get unreadAlerts => unreadDeliveries.length;
+
   LedgerData copyWith({
     List<Entry>? entries,
     Map<String, Category>? rules,
     SavingsPlan? Function()? plan,
     bool? aiEnabled,
+    Set<String>? unreadDeliveries,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
     plan: plan == null ? this.plan : plan(),
     aiEnabled: aiEnabled ?? this.aiEnabled,
+    unreadDeliveries: unreadDeliveries ?? this.unreadDeliveries,
   );
 
   Map<String, dynamic> toJson() => {
@@ -34,6 +62,7 @@ class LedgerData {
     'rules': {for (final r in rules.entries) r.key: r.value.name},
     'plan': plan?.toJson(),
     'ai_enabled': aiEnabled,
+    'unread_deliveries': unreadDeliveries.toList(),
   };
 }
 

@@ -4,20 +4,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/savings.dart';
 
 import '../shared.dart';
-
-/// Stands in for Keystore or Keychain, which only exist on a device.
-class FakeKeyVault implements KeyVault {
-  String? key;
-  @override
-  Future<String?> read() async => key;
-  @override
-  Future<void> write(String value) async => key = value;
-  @override
-  Future<void> delete() async => key = null;
-}
 
 void main() {
   late Directory dir;
@@ -49,6 +40,36 @@ void main() {
     expect((await open().load()).toJson(), const LedgerData().toJson());
     await saveAndClose();
     expect(jsonEncode((await open().load()).toJson()), jsonEncode(data.toJson()));
+  });
+
+  test('every setting survives a restart', () async {
+    final full = data.copyWith(
+      plan: () => SavingsPlan(
+        merchant: 'Neem Café',
+        costPaise: 25000,
+        capPaise: 20000,
+        visits: 4,
+        month: Period.month(DateTime.parse('2026-12-01T00:00:00+05:30')),
+      ),
+      unreadDeliveries: {'delivery-1', 'delivery-2'},
+    );
+    // Every setting is away from its default, so one that is dropped can't go unnoticed.
+    final defaults = const LedgerData().toJson();
+    full.toJson().forEach((name, value) => expect(value, isNot(defaults[name]), reason: name));
+
+    final store = open();
+    await store.save(full);
+    await store.close();
+    final again = await open().load();
+    expect(jsonEncode(again.toJson()), jsonEncode(full.toJson()));
+    expect(again.unreadAlerts, 2);
+  });
+
+  test('a ledger saved before alerts were counted still opens', () {
+    final older = data.toJson()..remove('unread_deliveries');
+    final opened = LedgerData.fromJson(jsonDecode(jsonEncode(older)) as Map<String, dynamic>);
+    expect(opened.unreadAlerts, 0);
+    expect(opened.entries, hasLength(data.entries.length));
   });
 
   test('uses a random 256-bit key', () async {

@@ -1,7 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/domain/purpose_hints.dart';
+
+/// Stands in for Keystore or Keychain, which only exist on a device.
+class FakeKeyVault implements KeyVault {
+  String? key;
+  @override
+  Future<String?> read() async => key;
+  @override
+  Future<void> write(String value) async => key = value;
+  @override
+  Future<void> delete() async => key = null;
+}
 
 final sharedDir = Directory('../shared');
 

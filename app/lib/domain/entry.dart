@@ -21,7 +21,14 @@ enum EntrySource { manual, alert, import }
 
 enum EntryKind { expense, refund, transfer, topUp, income, unknown }
 
-enum EntryStatus { settled, pending, failed, unknown }
+enum EntryStatus {
+  settled,
+  pending,
+  failed,
+  unknown;
+
+  bool get isFinal => this == settled || this == failed;
+}
 
 enum DuplicateDecision { duplicate, separate }
 
@@ -40,6 +47,7 @@ class Entry {
     required this.kind,
     required this.status,
     this.reference,
+    this.conflicting = false,
     this.userCategory,
     this.userKind,
     this.userStatus,
@@ -55,6 +63,7 @@ class Entry {
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
     reference: json['reference'] as String?,
+    conflicting: json['conflicting'] == true,
     userCategory: _named(Category.values, json['category']),
     userKind: _named(EntryKind.values, json['user_kind']),
     userStatus: _named(EntryStatus.values, json['user_status']),
@@ -72,6 +81,9 @@ class Entry {
   /// Payment reference, used on the phone to match updates to the same payment.
   final String? reference;
 
+  /// Updates to the same alert disagreed, so it can't count until the person has checked it.
+  final bool conflicting;
+
   final Category? userCategory;
   final EntryKind? userKind;
   final EntryStatus? userStatus;
@@ -84,7 +96,23 @@ class Entry {
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
-  }) => Entry(
+  }) => _decided(
+    category ?? userCategory,
+    kind ?? userKind,
+    status ?? userStatus,
+    duplicate ?? duplicateDecision,
+  );
+
+  /// What this entry records, with exactly the decisions made on [other].
+  Entry withDecisionsOf(Entry other) =>
+      _decided(other.userCategory, other.userKind, other.userStatus, other.duplicateDecision);
+
+  Entry _decided(
+    Category? category,
+    EntryKind? kind,
+    EntryStatus? status,
+    DuplicateDecision? duplicate,
+  ) => Entry(
     id: id,
     source: source,
     at: at,
@@ -93,10 +121,11 @@ class Entry {
     kind: this.kind,
     status: this.status,
     reference: reference,
-    userCategory: category ?? userCategory,
-    userKind: kind ?? userKind,
-    userStatus: status ?? userStatus,
-    duplicateDecision: duplicate ?? duplicateDecision,
+    conflicting: conflicting,
+    userCategory: category,
+    userKind: kind,
+    userStatus: status,
+    duplicateDecision: duplicate,
   );
 
   Map<String, dynamic> toJson() => {
@@ -108,6 +137,7 @@ class Entry {
     'kind': kind.name,
     'status': status.name,
     if (reference != null) 'reference': reference,
+    if (conflicting) 'conflicting': true,
     if (userCategory != null) 'category': userCategory!.name,
     if (userKind != null) 'user_kind': userKind!.name,
     if (userStatus != null) 'user_status': userStatus!.name,

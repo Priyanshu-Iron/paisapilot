@@ -4,8 +4,6 @@ import 'dart:math';
 
 import 'package:sqlite3/sqlite3.dart';
 
-import '../domain/entry.dart';
-import '../domain/savings.dart';
 import 'ledger_store.dart';
 
 /// Where the database key lives. On a phone this is Keystore or Keychain.
@@ -82,27 +80,20 @@ class EncryptedLedgerStore implements LedgerStore {
       for (final row in db.select('SELECT name, body FROM settings'))
         row['name'] as String: jsonDecode(row['body'] as String) as Object?,
     };
-    return LedgerData(
-      entries: [
+    return LedgerData.fromJson({
+      ...settings,
+      'entries': [
         for (final row in db.select('SELECT body FROM entries ORDER BY rowid'))
-          Entry.fromJson(jsonDecode(row['body'] as String) as Map<String, dynamic>),
+          jsonDecode(row['body'] as String),
       ],
-      rules: {
-        for (final rule in (settings['rules'] as Map<String, dynamic>? ?? const {}).entries)
-          rule.key: Category.values.byName(rule.value as String),
-      },
-      plan: switch (settings['plan']) {
-        final Map<String, dynamic> plan => SavingsPlan.fromJson(plan),
-        _ => null,
-      },
-      aiEnabled: settings['ai_enabled'] == true,
-    );
+    });
   }
 
   @override
   Future<void> save(LedgerData data) async {
     final db = await _open();
-    final json = data.toJson();
+    // Everything but the entries is a setting, so a new one can't be forgotten here.
+    final settings = data.toJson()..remove('entries');
     db.execute('BEGIN IMMEDIATE');
     try {
       db
@@ -114,8 +105,8 @@ class EncryptedLedgerStore implements LedgerStore {
       }
       entry.close();
       final setting = db.prepare('INSERT INTO settings (name, body) VALUES (?, ?)');
-      for (final name in ['rules', 'plan', 'ai_enabled']) {
-        setting.execute([name, jsonEncode(json[name])]);
+      for (final MapEntry(key: name, :value) in settings.entries) {
+        setting.execute([name, jsonEncode(value)]);
       }
       setting.close();
       db.execute('COMMIT');

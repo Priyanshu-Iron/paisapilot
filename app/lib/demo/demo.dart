@@ -46,7 +46,7 @@ class Demo {
   /// Runs the next sample through the real parser.
   Future<Entry?> playNext(LedgerController controller) => controller.captureAlert(
     source: _source,
-    text: alerts[_played++],
+    texts: [alerts[_played++]],
     receivedAt: now.subtract(Duration(minutes: 60 - _played)),
   );
 }

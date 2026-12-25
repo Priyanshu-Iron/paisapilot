@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
+import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
@@ -17,6 +19,9 @@ import '../shared.dart';
 
 const source = 'com.example.pay';
 const printAlert = '₹120.00 paid to SRI PRINT POINT via UPI. UPI Ref 512345678901.';
+const pendingAlert = '₹120 payment to SRI PRINT POINT is pending.';
+const failedAlert = 'Payment of ₹120 to SRI PRINT POINT failed.';
+const hindiAlert = '₹120 का भुगतान SRI PRINT POINT को किया गया। Ref 512345678901';
 final now = DateTime.parse(canonicalWeek['now'] as String);
 
 class Harness {
@@ -60,10 +65,10 @@ class Harness {
 
   Summary get week => controller.ledger.summary(Period.week(now));
 
-  Future<String> addPrintShop() async {
-    final result = await controller.captureAlert(source: source, text: printAlert, receivedAt: now);
-    return result!.id;
-  }
+  Future<Entry?> capture(String text, {String? id, DateTime? at}) =>
+      controller.captureAlert(source: source, texts: [text], receivedAt: at ?? now, deliveryId: id);
+
+  Future<String> addPrintShop() async => (await capture(printAlert))!.id;
 }
 
 void main() {
@@ -99,10 +104,9 @@ void main() {
 
       await h.controller.chooseCategory(id, Category.education, remember: true);
       expect(h.controller.data.rules, {'sri print point': Category.education});
-      await h.controller.captureAlert(
-        source: source,
-        text: '₹30 paid to SRI PRINT POINT. UPI Ref 512345678999',
-        receivedAt: now.subtract(const Duration(hours: 2)),
+      await h.capture(
+        '₹30 paid to SRI PRINT POINT. UPI Ref 512345678999',
+        at: now.subtract(const Duration(hours: 2)),
       );
       expect(h.week.byCategory[Category.education], 15000);
       expect(h.requests, isEmpty);
@@ -135,11 +139,7 @@ void main() {
     });
 
     test('an unclear payment counts only after the person says it was a purchase', () async {
-      final sent = await h.controller.captureAlert(
-        source: source,
-        text: 'You sent ₹400 to ASHA. UPI Ref 512345678907',
-        receivedAt: now,
-      );
+      final sent = await h.capture('You sent ₹400 to ASHA. UPI Ref 512345678907');
       expect(h.week.netPaise, 178800);
       await h.controller.clarifyKind(sent!.id, EntryKind.expense);
       expect(h.week.netPaise, 218800);
@@ -154,19 +154,337 @@ void main() {
 
     test('ignored alerts leave the ledger alone', () async {
       final before = jsonEncode(h.controller.data.toJson());
+      expect(await h.capture('482913 is your OTP to pay ₹120'), isNull);
       expect(
-        await h.controller.captureAlert(
-          source: source,
-          text: '482913 is your OTP to pay ₹120',
-          receivedAt: now,
-        ),
-        isNull,
-      );
-      expect(
-        await h.controller.captureAlert(source: 'com.chat', text: printAlert, receivedAt: now),
+        await h.controller.captureAlert(source: 'com.chat', texts: [printAlert], receivedAt: now),
         isNull,
       );
       expect(jsonEncode(h.controller.data.toJson()), before);
+    });
+  });
+
+  group('before the ledger is open', () {
+    test('an alert before load keeps the stored ledger', () async {
+      final early = Harness();
+      final captured = early.capture(printAlert);
+      await early.controller.load();
+      await captured;
+      expect(early.controller.data.entries, hasLength(12));
+      expect((await early.store.load()).entries, hasLength(12));
+      expect(early.week.netPaise, 190800);
+    });
+
+    test('a setting changed before load keeps the stored ledger', () async {
+      final early = Harness();
+      final changed = early.controller.setAiEnabled(true);
+      await early.controller.load();
+      await changed;
+      final stored = await early.store.load();
+      expect(stored.entries, hasLength(11));
+      expect(stored.aiEnabled, isTrue);
+    });
+
+    test('a locked ledger refuses alerts', () async {
+      final dir = Directory.systemTemp.createTempSync('paisapilot_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/ledger.db');
+      final vault = FakeKeyVault();
+      final first = EncryptedLedgerStore(file: file, vault: vault);
+      await first.save(Harness.canonical());
+      await first.close();
+      final before = file.readAsBytesSync();
+      vault.key = null;
+
+      final locked = Harness(
+        store: EncryptedLedgerStore(file: file, vault: vault),
+      );
+      final isLocked = throwsA(isA<LedgerLocked>());
+      await expectLater(locked.capture(printAlert, id: 'd1'), isLocked);
+      await expectLater(locked.controller.load(), isLocked);
+      await expectLater(locked.capture(printAlert, id: 'd1'), isLocked);
+      await expectLater(locked.capture(hindiAlert, id: 'd2'), isLocked);
+      await expectLater(locked.controller.setAiEnabled(true), isLocked);
+      expect(file.readAsBytesSync(), before);
+      expect(vault.key, isNull);
+      expect(locked.controller.data.entries, isEmpty);
+
+      await locked.controller.eraseAll();
+      await locked.capture(printAlert, id: 'd1');
+      expect(locked.controller.data.entries, hasLength(1), reason: 'erasing starts a new ledger');
+    });
+
+    test('an alert that failed to save can be delivered again', () async {
+      final store = FailingStore()..failLoad = true;
+      final retried = Harness(store: store);
+      await expectLater(retried.capture(printAlert, id: 'd1'), throwsException);
+      store.failLoad = false;
+      store.fail = true;
+      await expectLater(retried.capture(printAlert, id: 'd1'), throwsException);
+      store.fail = false;
+      await retried.capture(printAlert, id: 'd1');
+      expect(retried.controller.data.entries, hasLength(12));
+    });
+  });
+
+  group('one alert delivered more than once', () {
+    test('one notification updated from pending to paid is one entry', () async {
+      final start = now.subtract(const Duration(minutes: 5));
+      await h.capture(pendingAlert, id: 'd1', at: start);
+      expect(h.week.netPaise, 178800);
+      final paid = await h.capture(printAlert, id: 'd1');
+      expect(h.controller.data.entries, hasLength(12));
+      final resolved = h.controller.ledger[paid!.id]!;
+      expect(resolved.contributionPaise, 12000);
+      expect(resolved.entry.reference, '512345678901', reason: 'the update filled the gap');
+      expect(resolved.entry.at, start, reason: 'the payment keeps its time');
+    });
+
+    test('an update fills in a payee, type and status that were missing', () async {
+      await h.capture('UPI transaction of ₹120', id: 'd1');
+      final paid = await h.capture(printAlert, id: 'd1');
+      expect(paid!.merchant, 'Sri Print Point');
+      expect(h.controller.ledger[paid.id]!.contributionPaise, 12000);
+    });
+
+    test('a late pending update does not undo a payment', () async {
+      await h.capture(printAlert, id: 'd1');
+      final late = await h.capture(pendingAlert, id: 'd1');
+      expect(late!.status, EntryStatus.settled);
+      expect(h.controller.ledger[late.id]!.contributionPaise, 12000);
+    });
+
+    test('a late pending update does not reopen a failed payment', () async {
+      await h.capture(failedAlert, id: 'd1');
+      final late = await h.capture(pendingAlert, id: 'd1');
+      expect(late!.status, EntryStatus.failed);
+      expect(h.controller.ledger[late.id]!.state, EntryState.failed);
+    });
+
+    test('an update keeps the chosen category', () async {
+      final first = await h.capture(pendingAlert, id: 'd1');
+      await h.controller.chooseCategory(first!.id, Category.education);
+      final paid = await h.capture(printAlert, id: 'd1');
+      expect(h.controller.ledger[paid!.id]!.category, Category.education);
+      expect(h.week.byCategory[Category.education], 12000);
+    });
+
+    test('undoing a choice keeps what a later update said', () async {
+      final first = await h.capture(pendingAlert, id: 'd1');
+      await h.controller.chooseCategory(first!.id, Category.education);
+      await h.capture(printAlert, id: 'd1');
+      await h.controller.undo();
+      final entry = h.controller.ledger[first.id]!.entry;
+      expect(entry.userCategory, isNull);
+      expect(entry.status, EntryStatus.settled);
+      expect(h.week.byCategory[Category.uncategorised], 12000);
+    });
+
+    test('the same alert again changes nothing and writes nothing', () async {
+      final store = FailingStore();
+      final repeated = Harness(store: store);
+      final first = await repeated.capture(printAlert, id: 'd1');
+      await repeated.capture(hindiAlert, id: 'd2');
+      final before = jsonEncode(repeated.controller.data.toJson());
+      store.fail = true;
+      final again = await repeated.capture(printAlert, id: 'd1');
+      expect(again!.id, first!.id);
+      await repeated.capture(hindiAlert, id: 'd2');
+      expect(jsonEncode(repeated.controller.data.toJson()), before);
+    });
+
+    test('copies that arrive together make one entry', () async {
+      await Future.wait([
+        h.capture(printAlert, id: 'd1'),
+        h.capture(pendingAlert, id: 'd1'),
+        h.capture(printAlert, id: 'd1'),
+      ]);
+      expect(h.controller.data.entries, hasLength(12));
+      expect(h.week.netPaise, 190800);
+    });
+
+    test('a copy delivered after a restart is still recognised', () async {
+      await h.capture(printAlert, id: 'd1');
+      final again = Harness(store: h.store);
+      await again.capture(printAlert, id: 'd1');
+      expect(again.controller.data.entries, hasLength(12));
+    });
+
+    test('different deliveries stay separate payments', () async {
+      await h.capture(printAlert, id: 'd1');
+      await h.capture('₹120 paid to SRI PRINT POINT. UPI Ref 512345678999', id: 'd2');
+      expect(h.week.netPaise, 202800);
+    });
+
+    test('the final amount replaces a pending one, once the person agrees', () async {
+      await h.capture('₹500 payment to GULMOHAR METRO is pending.', id: 'd1');
+      final paid = await h.capture('₹450 paid to GULMOHAR METRO.', id: 'd1');
+      expect(paid!.amountPaise, 45000);
+      expect(h.controller.ledger[paid.id]!.review, ReviewReason.conflictingDetails);
+      await h.controller.clarifyStatus(paid.id, EntryStatus.settled);
+      expect(h.week.netPaise, 178800 + 45000);
+    });
+
+    const disagreements = {
+      'outcome': failedAlert,
+      'amount': '₹80 paid to SRI PRINT POINT. UPI Ref 512345678901',
+      'reference': '₹120 paid to SRI PRINT POINT. UPI Ref 512345678999',
+      'type': 'Refund of ₹120 from SRI PRINT POINT credited. UPI Ref 512345678901',
+    };
+    disagreements.forEach((detail, update) {
+      test('an update with a different $detail waits for the person', () async {
+        final id = (await h.capture(printAlert, id: 'd1'))!.id;
+        await h.capture(update, id: 'd1');
+        await h.capture(printAlert, id: 'd1');
+        final again = Harness(store: h.store);
+        await again.controller.load();
+        for (final c in [h.controller, again.controller]) {
+          expect(c.data.entries, hasLength(12));
+          expect(c.ledger[id]!.review, ReviewReason.conflictingDetails);
+          expect(c.ledger[id]!.contributionPaise, 0);
+        }
+
+        await h.controller.clarifyStatus(id, EntryStatus.settled);
+        await h.capture(update, id: 'd1');
+        expect(h.controller.ledger[id]!.contributionPaise, 12000, reason: 'the person decided');
+      });
+    });
+  });
+
+  group('alerts that can’t be read', () {
+    test('an unreadable Hindi payment alert is counted, not guessed', () async {
+      expect(await h.capture(hindiAlert, id: 'd1'), isNull);
+      expect(h.controller.data.unreadAlerts, 1);
+      expect(h.controller.data.entries, hasLength(11));
+      expect(h.week.netPaise, 178800);
+    });
+
+    test('are counted once each, however often they are delivered', () async {
+      await h.capture(hindiAlert, id: 'd1');
+      await h.capture(hindiAlert, id: 'd1');
+      final again = Harness(store: h.store);
+      await again.capture(hindiAlert, id: 'd1');
+      expect(again.controller.data.unreadAlerts, 1);
+      await again.capture(hindiAlert, id: 'd2');
+      await again.capture(hindiAlert);
+      await again.capture(hindiAlert);
+      expect(again.controller.data.unreadAlerts, 4, reason: 'no ID means no way to match them');
+    });
+
+    test('leave none of their text behind', () async {
+      await h.capture(hindiAlert, id: 'd1');
+      final stored = jsonEncode((await h.store.load()).toJson());
+      for (final part in ['भुगतान', 'SRI PRINT', 'Sri Print', '512345678901', '12000']) {
+        expect(stored, isNot(contains(part)));
+      }
+    });
+
+    test('a one-time password is not counted as unread', () async {
+      await h.capture('482913 is your OTP to pay ₹120. Do not share it.', id: 'd1');
+      await h.controller.captureAlert(
+        source: source,
+        texts: ['₹120 के भुगतान के लिए 482913', 'OTP ₹120 के भुगतान के लिए 482913'],
+        receivedAt: now,
+        deliveryId: 'd2',
+      );
+      expect(h.controller.data.unreadAlerts, 0);
+      expect(h.controller.data.entries, hasLength(11));
+    });
+
+    test('an app that was not chosen is never counted', () async {
+      await h.controller.captureAlert(source: 'com.chat', texts: [hindiAlert], receivedAt: now);
+      expect(h.controller.data.unreadAlerts, 0);
+    });
+
+    test('an alert that becomes readable is no longer counted', () async {
+      await h.capture(hindiAlert, id: 'd1');
+      await h.capture(printAlert, id: 'd1');
+      expect(h.controller.data.unreadAlerts, 0);
+      expect(h.week.netPaise, 190800);
+    });
+
+    test('an unreadable update to a recorded payment is not a missed payment', () async {
+      await h.capture(printAlert, id: 'd1');
+      await h.capture(hindiAlert, id: 'd1');
+      expect(h.controller.data.unreadAlerts, 0);
+      expect(h.week.netPaise, 190800);
+    });
+
+    test('an unreadable update to a pending payment is counted until it can be read', () async {
+      await h.capture(pendingAlert, id: 'd1');
+      await h.capture('₹120 paid to SRI PRINT POINT: ₹20 wallet, ₹100 bank', id: 'd1');
+      expect(h.controller.data.unreadAlerts, 1);
+      await h.capture('$pendingAlert UPI Ref 512345678901', id: 'd1');
+      expect(h.controller.data.unreadAlerts, 1, reason: 'still not known to be paid');
+      await h.capture(printAlert, id: 'd1');
+      expect(h.controller.data.unreadAlerts, 0);
+      expect(h.week.netPaise, 190800);
+    });
+
+    test('do not stop an earlier decision from being undone', () async {
+      await h.controller.decideDuplicate('N1', DuplicateDecision.separate);
+      await h.capture(hindiAlert, id: 'd1');
+      await h.controller.undo();
+      expect(h.week.netPaise, 178800);
+      expect(h.controller.data.unreadAlerts, 1);
+    });
+  });
+
+  group('alerts with a title and a body', () {
+    Future<Entry?> captureAll(List<String> texts) =>
+        h.controller.captureAlert(source: source, texts: texts, receivedAt: now);
+
+    test('the first readable text wins', () async {
+      final e = await captureAll(['₹120 paid to SRI PRINT POINT', '₹80 paid to TEA STALL']);
+      expect((e!.merchant, e.amountPaise), ('Sri Print Point', 12000));
+      expect(h.controller.data.entries, hasLength(12));
+    });
+
+    test('the title is used when the body has no amount', () async {
+      final e = await captureAll(['to SRI PRINT POINT', '₹120 paid to SRI PRINT POINT']);
+      expect(e!.amountPaise, 12000);
+      expect(h.controller.data.unreadAlerts, 0);
+    });
+
+    test('a refund named only in the title is a refund, not income', () async {
+      final e = await captureAll([
+        '₹20 credited to your account',
+        'Refund from BANYAN BASKET ₹20 credited to your account',
+      ]);
+      expect(e!.kind, EntryKind.refund);
+      expect(h.week.netPaise, 176800);
+    });
+
+    test('a failure named only in the title is a failure', () async {
+      final e = await captureAll([
+        'Payment of ₹120 to SRI PRINT POINT',
+        'Failed Payment of ₹120 to SRI PRINT POINT',
+      ]);
+      expect(e!.status, EntryStatus.failed);
+    });
+
+    test('another amount in the body does not replace the one that was paid', () async {
+      final e = await captureAll([
+        'You have ₹192 left in your wallet',
+        '₹1,808 paid to BANYAN BASKET You have ₹192 left in your wallet',
+      ]);
+      expect(e, isNull);
+      expect(h.controller.data.entries, hasLength(11));
+      expect(h.controller.data.unreadAlerts, 1);
+    });
+
+    test('a one-time password named only in the title is ignored', () async {
+      final e = await captureAll([
+        '482913 to pay ₹120 to SRI PRINT POINT',
+        'OTP 482913 to pay ₹120 to SRI PRINT POINT',
+      ]);
+      expect(e, isNull);
+      expect(h.controller.data.entries, hasLength(11));
+      expect(h.controller.data.unreadAlerts, 0);
+    });
+
+    test('one unreadable alert is counted once, not once per text', () async {
+      expect(await captureAll([hindiAlert, 'भुगतान $hindiAlert']), isNull);
+      expect(h.controller.data.unreadAlerts, 1);
     });
   });
 
@@ -246,11 +564,7 @@ void main() {
 
     test('is not offered when there is no safe word or nothing to categorise', () async {
       await h.controller.setAiEnabled(true);
-      final named = await h.controller.captureAlert(
-        source: source,
-        text: '₹90 paid to ASHA RAO. UPI Ref 512345678920',
-        receivedAt: now,
-      );
+      final named = await h.capture('₹90 paid to ASHA RAO. UPI Ref 512345678920');
       expect(h.controller.previewFor(named!.id), isNull);
       expect(h.controller.previewFor('N1'), isNull, reason: 'a duplicate check is a local matter');
       expect(h.controller.previewFor('M1'), isNull);
@@ -302,6 +616,15 @@ void main() {
       expect(h.controller.canUndo, isFalse);
     });
 
+    test('an erase that stops halfway does not bring old entries back', () async {
+      final store = FailingStore()..failErase = true;
+      final erased = Harness(store: store);
+      await erased.controller.load();
+      await expectLater(erased.controller.eraseAll(), throwsException);
+      await erased.capture(printAlert, id: 'd1');
+      expect((await store.load()).entries, hasLength(1));
+    });
+
     test('the stored ledger never contains the alert text', () async {
       await h.addPrintShop();
       final stored = jsonEncode((await h.store.load()).toJson());
@@ -314,10 +637,22 @@ void main() {
 class FailingStore extends MemoryLedgerStore {
   FailingStore() : super(Harness.canonical());
   bool fail = false;
+  bool failLoad = false;
+  bool failErase = false;
+
+  @override
+  Future<LedgerData> load() async => failLoad ? throw Exception('storage busy') : super.load();
 
   @override
   Future<void> save(LedgerData data) async {
     if (fail) throw Exception('disk full');
     await super.save(data);
+  }
+
+  /// The file goes first, then the key. This stops in between.
+  @override
+  Future<void> erase() async {
+    await super.erase();
+    if (failErase) throw Exception('key not removed');
   }
 }
