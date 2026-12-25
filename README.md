@@ -60,20 +60,24 @@ Working now:
 - [x] Today, Transactions, Review and Save in the browser demo
 - [x] Ask Sarvam approval flow, and a gateway that checks every request and answer
 - [x] Encrypted storage, tested on a computer
+- [x] Live Sarvam 105B categorisation: three fictional purpose-hint requests passed on 25 December
 
 Not yet:
 
-- [ ] A live Sarvam 105B call. Everything is ready for it, but so far it has only run against a stand-in
 - [ ] Running on an Android phone or iPhone
 - [ ] Payment alerts on Android and file import on iOS
 - [ ] Hindi, savings goals, Saaras and Bulbul
+
+### Live Sarvam evidence (25 December 2026)
+
+The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the actual Sarvam 105B API connection (one product integrated), not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
 
 ## Milestones
 
 | Day | Goal |
 | --- | --- |
-| **25 Dec** | Ledger rules, four main screens, browser demo and Sarvam gateway |
-| **26 Dec** | Running on a phone, Android payment alerts, first live 105B results |
+| **25 Dec** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks |
+| **26 Dec** | Running on a phone and Android payment alerts |
 | **27 Dec** | Hindi, savings goals, a local coach that explains your totals, file import |
 | **28 Dec** | Saaras and Bulbul with sample content, hosted demo |
 | **29 Dec** | Final testing, demo video and submission |
