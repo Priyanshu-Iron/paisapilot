@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 680" fill="none">
+  <circle cx="320" cy="341" r="277" fill="#DCF1E7"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- The dotted trail loops behind the ledger. -->
+    <path d="M93 324C-34 363 39 520 125 480C199 446 56 413 99 521C139 621 325 581 475 447C660 281 607 154 520 201C470 227 549 261 554 124"
+      stroke="#438675" stroke-width="2" stroke-dasharray="5 9"/>
+    <g transform="translate(559 101) rotate(-13)" stroke="#103E36" stroke-width="3">
+      <path d="M-45 -5L48 -33L5 42L-8 10L-19 24L-18 3Z" fill="#86D8C6"/>
+      <path d="M-45 -5L48 -33L-18 3Z" fill="#fff"/>
+      <path d="M-8 10L48 -33L5 42Z" fill="#D5F27B"/>
+      <path d="M-19 24L-8 10L-5 17Z" fill="#103E36"/>
+    </g>
+    <path id="shine" d="M123 90Q126 112 143 115Q126 118 123 140Q120 118 103 115Q120 112 123 90Z" fill="#086052"/>
+    <use href="#shine" transform="translate(92 29) scale(.5)"/>
+    <use href="#shine" transform="translate(525 279) scale(.6)"/>
+    <use href="#shine" transform="translate(489 328) scale(.44)"/>
+    <use href="#shine" transform="translate(11 494) scale(.63)"/>
+    <g transform="translate(110 311) rotate(-14)" stroke="#103E36" stroke-width="3.6">
+      <!-- Takeaway chai -->
+      <path d="M-20 -84C-33 -102 -9 -104 -19 -122M3 -83C-10 -104 17 -108 6 -135M25 -81C16 -93 35 -99 29 -112" stroke="#338272"/>
+      <path d="M-49 -49L-36 61Q-35 72 0 72Q35 72 36 61L49 -49Z" fill="#FFFDF5"/>
+      <path d="M-47 -24Q0 -17 47 -24L40 39Q0 47 -40 39Z" fill="#FFCB8A"/>
+      <path d="M-45 -63L-41 -74Q0 -81 41 -74L45 -63L56 -60L57 -46Q0 -37 -57 -46L-56 -60Z" fill="#086052"/>
+      <path d="M-44 -62Q0 -56 45 -62"/>
+      <path d="M-10 6C-5 -12 16 -14 13 3C10 22 -13 28 -10 6Z" fill="#103E36"/>
+      <path d="M-6 19C4 15 -4 1 11 -7" stroke="#FFCB8A" stroke-width="2.5"/>
+      <path d="M-83 -35L-96 -43M-78 -55L-85 -65M-86 -13L-97 -14" stroke="#086052"/>
+    </g>
+    <!-- A small stack of rupee coins -->
+    <g transform="translate(513 538)" stroke="#103E36" stroke-width="3.5">
+      <path d="M19 14Q12 -45 56 -86Q64 -45 19 14Z" fill="#86D8C6"/>
+      <path d="M21 14Q34 -26 96 -36Q78 6 21 14Z" fill="#086052"/>
+      <path d="M29 10L72 -20" stroke="#86D8C6" stroke-width="2.5"/>
+      <g id="coin">
+        <path d="M-52 1V17C-52 33 52 33 52 17V1" fill="#F7AA50"/>
+        <ellipse rx="52" ry="12" fill="#FFDF90"/>
+        <path d="M-37 13V21M-27 15V23M-17 16V24" stroke-width="2.5"/>
+      </g>
+      <use href="#coin" x="-5" y="-17"/>
+      <use href="#coin" y="-34"/>
+      <g transform="translate(36 9) rotate(16)">
+        <ellipse cx="-7" rx="41" ry="44" fill="#ED9C44"/>
+        <ellipse rx="40" ry="44" fill="#FFCB72"/>
+        <ellipse rx="32" ry="36" stroke="#B87829" stroke-width="2"/>
+        <path d="M-11 -19H12M-11 -9H12M-8 -19C10 -19 10 2 -10 2L7 19" stroke-width="5"/>
+      </g>
+    </g>
+  </g>
+</svg>

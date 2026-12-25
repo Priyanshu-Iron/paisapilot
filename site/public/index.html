@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaisaPilot — Private UPI spending tracker and savings planner</title>
+  <meta name="description" content="See where your UPI payments go, review uncertain entries and plan small savings with PaisaPilot. Try a fictional week in the browser without signing up.">
+  <meta name="theme-color" content="#fafaf6">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://priyanshu-iron.github.io/paisapilot/">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/mark.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://priyanshu-iron.github.io/paisapilot/">
+  <meta property="og:site_name" content="PaisaPilot">
+  <meta property="og:title" content="PaisaPilot — Small spends. Big picture.">
+  <meta property="og:description" content="Review your UPI spending and try a small change to one habit. Explore a fictional week in the web demo.">
+  <meta property="og:image" content="https://priyanshu-iron.github.io/paisapilot/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PaisaPilot’s sample ledger shows ₹1,908 in weekly spending and a possible ₹200 saving on café visits.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "PaisaPilot web demo",
+      "url": "https://priyanshu-iron.github.io/paisapilot/demo/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "Web browser",
+      "description": "Explore spending categories, review payments and estimate savings using a fictional week.",
+      "inLanguage": "en-IN",
+      "isAccessibleForFree": true
+    }
+  </script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v18m-7-7 7 7 7-7"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+    <symbol id="offline" viewBox="0 0 24 24"><path d="M2 8q10-8 20 0M5 12q7-6 14 0m-11 4q4-4 8 0m-4 4h.01M3 2l18 20"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="assets/mark.png" width="40" height="40" alt="">PaisaPilot</a>
+    <nav aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#install">Get the app</a>
+    </nav>
+    <a class="button" href="demo/">Try demo <svg aria-hidden="true"><use href="#out"/></svg></a>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div>
+        <p class="kicker">A private ledger for UPI</p>
+        <h1 id="headline">Small spends.<br><em>Big picture.<svg viewBox="0 0 390 24" aria-hidden="true">
+          <path fill="#86d8c6" d="M2 20Q143 -13 387 11Q392 13 381 15Q181 1 7 24Z"/>
+        </svg></em></h1>
+        <p class="lead">See where your everyday UPI payments go, spot duplicates and turn one small habit into a savings plan.</p>
+        <div class="actions">
+          <a class="button" href="demo/">Try the web demo <svg aria-hidden="true"><use href="#out"/></svg></a>
+          <a class="link" href="#how">How it works <svg aria-hidden="true"><use href="#down"/></svg></a>
+        </div>
+        <p class="note">Fictional data only <span>·</span> No sign-up needed</p>
+      </div>
+      <div class="scene">
+        <img src="assets/today.png" width="784" height="1808" fetchpriority="high"
+          alt="Today in the sample week. ₹1,908 recorded after a ₹20 refund, two entries to check and ₹200 in potential savings.">
+      </div>
+    </section>
+    <div class="strip">
+      <ul class="wrap">
+        <li><svg aria-hidden="true"><use href="#lock"/></svg><div><strong>Private by default</strong>Encrypted ledger on your device</div></li>
+        <li><svg aria-hidden="true"><use href="#offline"/></svg><div><strong>Works offline</strong>Review and plan on your phone</div></li>
+        <li><svg aria-hidden="true"><use href="#shield"/></svg><div><strong>No bank login</strong>No SMS access, ads or trackers</div></li>
+      </ul>
+    </div>
+    <section class="block wrap" id="how" aria-labelledby="steps">
+      <p class="kicker">How it works</p>
+      <h2 id="steps">A week in <em>PaisaPilot.</em></h2>
+      <ol class="steps">
+        <li>
+          <h3>See your spending</h3>
+          <p>Add an expense by hand or play a sample alert. See your week by category, with refunds applied and failed payments left out.</p>
+          <div class="crop"><img src="assets/today.png" alt="The weekly breakdown shows food, travel, groceries and uncategorised payments." width="784" height="1808" loading="lazy"></div>
+        </li>
+        <li>
+          <h3>Check what’s unclear</h3>
+          <p>Possible duplicates wait for review. Open Sri Print Point in Transactions and choose a category for the ₹120 payment.</p>
+          <div class="crop"><img src="assets/review.png" alt="The print shop payment is already counted once. Choose what it was for." width="784" height="1808" loading="lazy"></div>
+        </li>
+        <li>
+          <h3>Set a savings plan</h3>
+          <p>Try a cap of ₹200 instead of ₹250 at Neem Café. Over four visits next month, that could save ₹200. Adjust the estimate to fit.</p>
+          <div class="crop"><img src="assets/save.png" alt="Save estimates ₹200 from spending ₹50 less per café visit." width="784" height="1808" loading="lazy"></div>
+        </li>
+      </ol>
+    </section>
+    <section id="privacy" aria-labelledby="private">
+      <div class="wrap block privacy">
+        <div>
+          <p class="kicker">Privacy &amp; consent</p>
+          <h2 id="private">Your ledger<br>stays <em>yours.</em></h2>
+          <p>The device app encrypts your private ledger locally. The browser demo keeps a fictional week in memory and resets when you reload.</p>
+          <p>Encrypted storage has been tested on a computer. On-device persistence still needs verification.</p>
+        </div>
+        <div class="choices">
+          <h3>Android capture is experimental</h3>
+          <p>Enter expenses manually, or choose PhonePe, Google Pay, Paytm or BHIM and explicitly grant broad notification access in Android Settings. You can pause capture or revoke access.</p>
+          <p>PaisaPilot filters alerts locally and never saves or uploads raw text. It can miss payments. Capture has only been tested with fictional alerts. Use fictional data only.</p>
+          <h3>Optional help from Sarvam</h3>
+          <p>Sarvam 105B is the only verified integration, tested with fictional words. The web demo leaves it disconnected. Saaras voice entry and Bulbul read-aloud are planned.</p>
+          <details>
+            <summary>What would I send?</summary>
+            <p>With the assistant connected and enabled, pick up to five purpose words. Preview the exact message and tap <strong>Send once</strong> to approve it. The shop, amount and alert stay on your phone. Sarvam may retain the words. You decide whether to save the suggestion.</p>
+            <div class="consent"><img src="assets/ask-sarvam.png" alt="Example approval sheet showing only the word print, with Send once and Don’t send options." width="784" height="1808" loading="lazy"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+    <section id="install" class="wrap block install" aria-labelledby="start">
+      <div>
+        <p class="kicker">Get the app</p>
+        <h2 id="start">Try a <em>sample week.</em></h2>
+        <p>Open the demo in your browser and tap <strong>Play a sample alert</strong>. Please use fictional details only.</p>
+        <a class="button" href="demo/">Open web demo <svg aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+      <div class="platforms">
+        <h3>Android <span>APK coming soon</span></h3>
+        <p>There’s no verified release APK yet. Open the <a href="demo/">web demo in Chrome</a>. In the browser menu, choose <strong>Add to Home screen</strong> where supported and follow the prompts.</p>
+        <h3>iPhone <span>Native app unreleased</span></h3>
+        <p>Open the <a href="demo/">web demo in Safari</a>. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> where supported. Tap <strong>Add</strong> to finish.</p>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="assets/mark.png" width="32" height="32" alt="">PaisaPilot</a>
+    <a class="link" href="https://github.com/Priyanshu-Iron/paisapilot">View on GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+  </footer>
+</body>
+</html>
