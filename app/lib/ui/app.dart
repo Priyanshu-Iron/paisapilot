@@ -102,7 +102,10 @@ class _DemoBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Ends(
         children: [
-          const Text('Sample data'),
+          const Text(
+            'Sample data',
+            style: TextStyle(color: Quiet.ink, fontSize: 16, fontWeight: FontWeight.w700),
+          ),
           TextButton(
             onPressed: demo.next != null ? () => _play(context) : null,
             child: const Text('Play a sample alert'),
