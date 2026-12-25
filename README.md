@@ -48,7 +48,7 @@ Some shop names are hard to place. If you turn the assistant on, **Sarvam 105B**
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
-**Saaras** voice entry and **Bulbul** read-aloud are next, shown with sample recordings and text.
+**Saaras** voice entry and **Bulbul** read-aloud are planned, not built yet. They'll use sample recordings and prepared text only, never your voice or your spending.
 
 <br clear="right">
 
@@ -62,15 +62,19 @@ Working now:
 - [x] Encrypted storage, tested on a computer
 - [x] Live Sarvam 105B categorisation: three fictional purpose-hint requests passed on 25 December
 
+- [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
+
 Not yet:
 
-- [ ] Running on an Android phone or iPhone
+- [ ] On-device persistence and notification flow verification
+- [ ] iOS build and device run
+- [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
 - [ ] Payment alerts on Android and file import on iOS
 - [ ] Hindi, savings goals, Saaras and Bulbul
 
 ### Live Sarvam evidence (25 December 2026)
 
-The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the actual Sarvam 105B API connection (one product integrated), not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
+The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the gateway's connection to the actual Sarvam 105B API (one product integrated), not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
 
 ## Milestones
 
@@ -113,6 +117,10 @@ Run the tests with `flutter test` in `app` and `uv run pytest` in `gateway`.
 | [`docs`](docs/README.md) | [Build plan](docs/README.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 
 There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
+
+## AI tools
+
+AI coding tools assisted with the code, tests and documentation. Priyanshu directs the project; automated and device verification is recorded in the development notes.
 
 ## License
 

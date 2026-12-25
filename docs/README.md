@@ -24,11 +24,12 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
-| `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in, no live call yet |
+| `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in. The recorded live check covers the gateway only |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Not started |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener not started. Android debug APK built and launched on Moto Edge 70 |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working, live call waiting for a key |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words |
+| `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Written, not yet run on GitHub |
 
 ## What runs where
 
@@ -67,8 +68,9 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [x] Unknown → confirm → recompute → undo, in tests and in Chrome
 - [x] Gateway with a strict request and answer schema
 - [x] Encrypted storage tested on a development machine
-- [ ] First live Sarvam 105B call. The code and `live_check.py` are ready, but no key is set up
-- [ ] Android and iOS builds. The SDKs aren't installed on the development machine yet
+- [x] First live Sarvam 105B calls: three fictional word sets through `live_check.py`, with [results recorded](../README.md#live-sarvam-evidence-25-december-2026)
+- [x] Android debug APK built; installed and launched on a physical Moto Edge 70 (25 December). Persistence and notification capture not yet verified.
+- [ ] iOS build and device run
 
 ### 26 Dec · On a phone
 
@@ -76,7 +78,8 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [ ] Prove encrypted write → restart → read on Android and iOS, and keep the iOS ledger file out of backups
 - [ ] Kotlin notification listener with app selection, pause and revoke
 - [ ] Edit an entry's amount, shop, date and type
-- [ ] Live 105B check on the sample words, with results recorded
+- [ ] First passing CI run on GitHub
+- [ ] Device tests in CI, once the app has integration tests to run
 
 ### 27 Dec · Understand and save
 
