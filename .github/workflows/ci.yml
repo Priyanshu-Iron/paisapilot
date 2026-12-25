@@ -39,12 +39,13 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
-      - name: Android notification-capture unit tests
-        working-directory: app/android
-        run: ./gradlew :app:testDebugUnitTest
       - run: flutter build web --no-web-resources-cdn
       - name: Build Android debug APK
         run: flutter build apk --debug --target-platform android-arm64
+      # Flutter generates the Gradle wrapper on a fresh checkout.
+      - name: Android notification-capture unit tests
+        working-directory: app/android
+        run: ./gradlew :app:testDebugUnitTest
 
   gateway:
     runs-on: ubuntu-24.04
