@@ -35,29 +35,17 @@ void main() {
     expect(hints.localCategory('Petrol Pump Cafe'), isNull);
   });
 
-  test('only generic words can be offered for sending, in alphabetical order', () {
-    expect(hints.sendable('Sri Print Point'), ['print']);
-    expect(hints.sendable('Mehta Mobile Repair Shop 9876543210 mehta@bank'), [
-      'mobile',
-      'repair',
-      'shop',
-    ]);
-  });
-
-  test('names and private words are never offered', () {
-    expect(hints.sendable('Asha Rao'), isEmpty);
+  test('the picker uses the fixed catalog without local-only words or free text', () {
+    final source = readShared('purpose_hints.json');
+    expect(hints.catalog, orderedEquals(source['sendable']! as List<dynamic>));
     expect(
-      hints.sendable('City Clinic Store'),
+      hints.catalog.intersection((source['local_only']! as List<dynamic>).cast<String>().toSet()),
       isEmpty,
-      reason: 'one private word keeps the whole entry on the phone',
     );
-  });
-
-  test('words hidden inside a longer word are not matched', () {
-    expect(hints.sendable('Printwala Shopee'), isEmpty);
-  });
-
-  test('offers at most five words', () {
-    expect(hints.sendable('auto bus cab metro petrol taxi'), hasLength(5));
+    expect(() => hints.catalog.add('extra'), throwsUnsupportedError);
+    expect(hints.maxHints, 5);
+    expect(hints.accepts(['print', 'repair', 'auto', 'cafe', 'book']), isTrue);
+    expect(hints.accepts(['repair', 'repair']), isFalse);
+    expect(hints.accepts(['print shop']), isFalse);
   });
 }

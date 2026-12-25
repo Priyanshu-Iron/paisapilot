@@ -6,8 +6,9 @@ import 'ui/app.dart';
 
 /// Browsers only ever get the sample week. Nothing typed here is stored.
 Future<void> launch() async {
+  final hints = await bundledHints();
   final demo = Demo.fromJson(await bundledJson('canonical_week.json'));
-  final controller = demo.controller(hints: await bundledHints(), ai: connectedAssistant());
+  final controller = demo.controller(hints: hints, ai: connectedAssistant(hints));
   await controller.load();
   runApp(PaisaPilotApp(controller: controller, demo: demo));
 }

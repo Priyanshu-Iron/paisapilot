@@ -50,13 +50,13 @@ class SettingsScreen extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: const Text('Sarvam assistant'),
               subtitle: Text(
-                controller.ai == null
+                !controller.hasAssistant
                     ? 'Not connected in this version. Everything else works without it.'
-                    : 'Suggests a category when we don’t recognise a shop. You see the exact '
-                          'words and approve each time.',
+                    : 'Pick purpose words from a list and approve each message. '
+                          'Shop names stay on this phone.',
               ),
-              value: controller.data.aiEnabled && controller.ai != null,
-              onChanged: controller.ai == null ? null : controller.setAiEnabled,
+              value: controller.data.aiEnabled && controller.hasAssistant,
+              onChanged: !controller.hasAssistant ? null : controller.setAiEnabled,
             ),
           ),
           Panel(

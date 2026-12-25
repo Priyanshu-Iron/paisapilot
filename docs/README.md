@@ -43,18 +43,18 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 ## What may leave the phone
 
-One thing: one to five words from a [fixed list](../shared/purpose_hints.json), such as `print` or `mobile`, after the person has seen the exact message and pressed Send once.
+The person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json), previews the exact message and presses **Send once**. The picker always starts empty. The HTTP client refuses invalid selections before making a request.
 
 | Never sent | Why it can't be |
 |---|---|
-| Alert text, amounts, dates, references | The request has no field for them and extra fields are refused |
-| Shop names, people, payment addresses | Only words on the list pass, in the app and again in the gateway |
-| Words about health, faith or alcohol | Used on the phone only. One of these keeps the whole entry local |
+| Alert text, amounts, dates, identifiers, payment platform, history | The request has no field for them and extra fields are refused |
+| Shop names, people, payment addresses | No merchant field supplies words to the picker or the request |
+| Words about health, faith or alcohol | Local-only words are excluded from the picker and rejected by both client and gateway |
 | Real recordings, receipts or spending summaries | No such request exists |
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
-**Before anyone uses this with real spending:** set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the phone checks below.
+**Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the phone checks below.
 
 ## Schedule
 

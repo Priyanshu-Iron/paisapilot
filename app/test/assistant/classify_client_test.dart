@@ -14,12 +14,48 @@ final gateway = Uri.parse('https://gateway.example');
 Future<AiOutcome> ask(Future<http.Response> Function(http.Request) reply) => ClassifyClient(
   gateway,
   MockClient(reply),
+  catalog: hints,
   timeout: const Duration(milliseconds: 50),
 ).classify(const ['print']);
 
 http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status);
 
 void main() {
+  test('invalid hints and merchant names never reach HTTP', () async {
+    var requests = 0;
+    final client = ClassifyClient(
+      gateway,
+      MockClient((_) async {
+        requests++;
+        return json({});
+      }),
+      catalog: hints,
+    );
+    // Extra fields and non-list bodies are impossible through the typed client.
+    for (final example in maps(classificationContract['invalid_requests'])) {
+      final body = example['body'] as Map<String, dynamic>;
+      if (body.length != 1 || body['hints'] is! List<dynamic>) continue;
+      final words = (body['hints'] as List<dynamic>).cast<String>();
+      final result = await client.classify(words);
+      expect(
+        (result as AiFailed).problem,
+        AiProblem.invalidHints,
+        reason: example['name'] as String,
+      );
+    }
+    for (final words in [
+      ['Sri Print Point'],
+      ['print', 'Example Repair Shop'],
+      ['print', 'clinic'],
+      ['print '],
+      [''],
+      ['repair\n'],
+    ]) {
+      expect(await client.classify(words), isA<AiFailed>());
+    }
+    expect(requests, 0);
+  });
+
   test('sends exactly the text that was previewed', () async {
     late http.Request sent;
     await ClassifyClient(
@@ -28,6 +64,7 @@ void main() {
         sent = request;
         return json({'category': 'education', 'reason': 'likely_purpose', 'needs_review': false});
       }),
+      catalog: hints,
     ).classify(const ['print', 'shop']);
     expect(sent.method, 'POST');
     expect(sent.url.toString(), 'https://gateway.example/v1/classify');
@@ -98,9 +135,12 @@ void main() {
 
   test('refuses an unencrypted gateway except on this computer', () {
     final client = MockClient((_) async => json({}));
-    expect(() => ClassifyClient(Uri.parse('http://gateway.example'), client), throwsArgumentError);
-    ClassifyClient(Uri.parse('http://localhost:8000'), client);
-    ClassifyClient(Uri.parse('http://127.0.0.1:8000'), client);
+    expect(
+      () => ClassifyClient(Uri.parse('http://gateway.example'), client, catalog: hints),
+      throwsArgumentError,
+    );
+    ClassifyClient(Uri.parse('http://localhost:8000'), client, catalog: hints);
+    ClassifyClient(Uri.parse('http://127.0.0.1:8000'), client, catalog: hints);
   });
 
   test('reasons match the shared contract', () {

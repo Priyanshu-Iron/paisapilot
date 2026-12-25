@@ -9,8 +9,8 @@ import 'domain/purpose_hints.dart';
 const _gateway = String.fromEnvironment('PAISAPILOT_GATEWAY');
 
 /// The assistant is part of the build only when a gateway address is given to it.
-ClassifyClient? connectedAssistant() =>
-    _gateway.isEmpty ? null : ClassifyClient(Uri.parse(_gateway), http.Client());
+ClassifyClient? connectedAssistant(PurposeHints hints) =>
+    _gateway.isEmpty ? null : ClassifyClient(Uri.parse(_gateway), http.Client(), catalog: hints);
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

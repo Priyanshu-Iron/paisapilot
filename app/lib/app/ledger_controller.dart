@@ -9,10 +9,11 @@ import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
 
 /// Exactly what would be sent for one entry. Creating one sends nothing.
-class HintPreview {
-  HintPreview._(this.entryId, this.hints) : body = requestBody(hints);
+final class HintPreview {
+  HintPreview._(this.entryId, this._revision, this.hints) : body = requestBody(hints);
 
   final String entryId;
+  final Object _revision;
   final List<String> hints;
 
   /// The complete request body, character for character.
@@ -29,7 +30,7 @@ class LedgerController extends ChangeNotifier {
     required this.clock,
     required this.newId,
     this.parser,
-    this.ai,
+    this._ai,
   });
 
   final LedgerStore _store;
@@ -39,11 +40,15 @@ class LedgerController extends ChangeNotifier {
   final AlertParser? parser;
 
   /// Null when this build has no gateway.
-  final ClassifyClient? ai;
+  final ClassifyClient? _ai;
+  bool get hasAssistant => _ai != null;
 
   LedgerData _data = const LedgerData();
   late Ledger _ledger = _resolve(_data);
   LedgerData Function(LedgerData)? _undo;
+  // Fresh identities on each consent generation, entry replacement or return to Review.
+  // Unrelated writes (for example a savings plan) leave these identities intact.
+  final _revisions = <String, Object>{};
   Future<void> _queue = Future.value();
 
   /// False while [_data] may not be what is stored, so saving it could lose entries.
@@ -59,8 +64,10 @@ class LedgerController extends ChangeNotifier {
 
   Future<void> _load() async {
     _loaded = false;
+    _revisions.clear();
     final stored = await _store.load();
     _loaded = true;
+    _undo = null;
     _show(stored);
   }
 
@@ -68,12 +75,14 @@ class LedgerController extends ChangeNotifier {
     required String merchant,
     required int amountPaise,
     required DateTime at,
+    PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
     Category? category,
   }) {
     final name = merchant.trim().replaceAll(RegExp(r'\s+'), ' ');
     final entry = Entry(
       id: newId(),
       source: EntrySource.manual,
+      paymentPlatform: paymentPlatform,
       at: at,
       merchant: name.isEmpty ? unknownPayee : name,
       amountPaise: amountPaise,
@@ -172,32 +181,36 @@ class LedgerController extends ChangeNotifier {
   /// Works on a locked ledger too, since erasing is the only way out of one.
   Future<void> eraseAll() => _inOrder(() async {
     _loaded = false;
+    _revisions.clear();
     await _store.erase();
     _loaded = true;
     _undo = null;
     _show(const LedgerData());
   });
 
-  /// What could be sent to help categorise this entry, or null if there is nothing safe to
-  /// send, AI is off, or the entry does not need a category.
-  HintPreview? previewFor(String id) {
-    if (!_data.aiEnabled || ai == null || !_needsCategory(id)) return null;
-    final words = hints.sendable(_ledger[id]!.entry.merchant);
-    return words.isEmpty ? null : HintPreview._(id, List.unmodifiable(words));
+  /// A local UI key. A change also discards any suggestion still on screen.
+  Object? assistantRevision(String id) => _revisions[id];
+
+  HintPreview? previewFor(String id, List<String> selected) {
+    final revision = assistantRevision(id);
+    final words = List<String>.unmodifiable(selected);
+    if (revision == null || !hints.accepts(words)) return null;
+    return HintPreview._(id, revision, words);
   }
 
-  /// Sends an approved preview once. The answer is a suggestion and changes nothing here.
+  /// Wait for earlier edits, but never block a change of consent on a network reply.
   Future<AiOutcome> send(HintPreview approved) async {
-    final client = ai;
-    if (approved._used || client == null || !_data.aiEnabled || !_needsCategory(approved.entryId)) {
+    bool current() => identical(approved._revision, assistantRevision(approved.entryId));
+    await _queue;
+    final client = _ai;
+    if (approved._used || client == null || !current()) {
       throw StateError('This approval is no longer valid.');
     }
     approved._used = true;
     final outcome = await client.classify(approved.hints);
-    return _data.aiEnabled && _needsCategory(approved.entryId) ? outcome : const AiStale();
+    await _queue;
+    return current() ? outcome : const AiStale();
   }
-
-  bool _needsCategory(String id) => _ledger[id]?.review == ReviewReason.uncategorised;
 
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
@@ -231,8 +244,33 @@ class LedgerController extends ChangeNotifier {
   }
 
   void _show(LedgerData data) {
+    final next = _resolve(data);
+    if (!data.aiEnabled || !hasAssistant) {
+      _revisions.clear();
+    } else {
+      // Entries are immutable. Replacing any contributing record revises the payment,
+      // even if its id, category and review reason all stay the same.
+      final before = _data.entries.toSet();
+      final after = data.entries.toSet();
+      void invalidate(ResolvedEntry item) {
+        _revisions.remove(item.state == EntryState.merged ? item.relatedId : item.entry.id);
+      }
+
+      for (final removed in before.difference(after)) {
+        invalidate(_ledger[removed.id]!);
+      }
+      for (final added in after.difference(before)) {
+        invalidate(next[added.id]!);
+      }
+      _revisions.removeWhere((id, _) => next[id]?.review != ReviewReason.uncategorised);
+      for (final item in next.all) {
+        if (item.review == ReviewReason.uncategorised) {
+          _revisions.putIfAbsent(item.entry.id, Object.new);
+        }
+      }
+    }
     _data = data;
-    _ledger = _resolve(data);
+    _ledger = next;
     notifyListeners();
   }
 

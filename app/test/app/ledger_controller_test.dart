@@ -40,9 +40,13 @@ class Harness {
     hints: hints,
     clock: () => now,
     newId: () => 'new-${++_ids}',
-    parser: AlertParser(allowedSources: const {source}, newId: () => 'alert-${++_ids}'),
+    parser: AlertParser(
+      allowedSources: const {source, 'net.one97.paytm'},
+      newId: () => 'alert-${++_ids}',
+    ),
     ai: ClassifyClient(
       Uri.parse('https://gateway.example'),
+      catalog: hints,
       MockClient((request) {
         requests.add(request);
         return (reply ?? answer('education'))(request);
@@ -491,25 +495,48 @@ void main() {
   group('asking Sarvam', () {
     test('is off until the person turns it on', () async {
       final id = await h.addPrintShop();
-      expect(h.controller.previewFor(id), isNull);
+      expect(h.controller.previewFor(id, ['print']), isNull);
       await h.controller.setAiEnabled(true);
-      expect(h.controller.previewFor(id)!.body, '{"hints":["print"]}');
+      expect(h.controller.previewFor(id, ['print'])!.body, '{"hints":["print"]}');
     });
 
     test('nothing is sent by capturing, previewing, deciding or declining', () async {
       await h.controller.setAiEnabled(true);
       final id = await h.addPrintShop();
-      h.controller.previewFor(id);
+      h.controller.previewFor(id, ['print']);
       await h.controller.chooseCategory(id, Category.education, remember: true);
       await h.controller.undo();
       await h.controller.decideDuplicate('N1', DuplicateDecision.separate);
       expect(h.requests, isEmpty);
     });
 
+    test('merchant words never seed a preview and only explicit selections can leave', () async {
+      await h.controller.setAiEnabled(true);
+      await h.controller.addExpense(
+        merchant: 'Mobile Repair Shop',
+        amountPaise: 12345,
+        at: now,
+        paymentPlatform: PaymentPlatform.phonePe,
+      );
+      final id = h.controller.data.entries.last.id;
+      expect(h.controller.ledger[id]!.review, ReviewReason.uncategorised);
+      expect(h.controller.previewFor(id, []), isNull);
+      expect(h.controller.previewFor(id, ['Mobile Repair Shop']), isNull);
+      expect(h.controller.previewFor(id, ['shop', 'shop']), isNull);
+      expect(h.requests, isEmpty);
+      final chosen = ['print', 'xerox'];
+      final preview = h.controller.previewFor(id, chosen)!;
+      chosen.clear();
+      expect(() => preview.hints.add('shop'), throwsUnsupportedError);
+      expect(preview.body, '{"hints":["print","xerox"]}');
+      await h.controller.send(preview);
+      expect(h.requests.single.body, preview.body);
+    });
+
     test('an approval sends the previewed text once and only suggests', () async {
       await h.controller.setAiEnabled(true);
       final id = await h.addPrintShop();
-      final preview = h.controller.previewFor(id)!;
+      final preview = h.controller.previewFor(id, ['print'])!;
       final outcome = await h.controller.send(preview);
       expect(h.requests.single.body, preview.body);
       expect((outcome as AiSuggestion).category, Category.education);
@@ -519,7 +546,7 @@ void main() {
 
     test('one approval cannot be reused', () async {
       await h.controller.setAiEnabled(true);
-      final preview = h.controller.previewFor(await h.addPrintShop())!;
+      final preview = h.controller.previewFor(await h.addPrintShop(), ['print'])!;
       await h.controller.send(preview);
       await expectLater(h.controller.send(preview), throwsStateError);
       expect(h.requests, hasLength(1));
@@ -528,15 +555,103 @@ void main() {
     test('an approval lapses when AI is turned off or the entry is settled', () async {
       await h.controller.setAiEnabled(true);
       final id = await h.addPrintShop();
-      final beforeOff = h.controller.previewFor(id)!;
+      final beforeOff = h.controller.previewFor(id, ['print'])!;
       await h.controller.setAiEnabled(false);
       await expectLater(h.controller.send(beforeOff), throwsStateError);
 
       await h.controller.setAiEnabled(true);
-      final beforeChoice = h.controller.previewFor(id)!;
+      final beforeChoice = h.controller.previewFor(id, ['print'])!;
       await h.controller.chooseCategory(id, Category.other);
       await expectLater(h.controller.send(beforeChoice), throwsStateError);
       expect(h.requests, isEmpty);
+    });
+
+    for (final change in [
+      'off and on',
+      'categorise and undo',
+      'replace same ID',
+      'reload',
+      'erase and reuse ID',
+    ]) {
+      test('stale preview and pending reply expire permanently after $change', () async {
+        final started = Completer<void>();
+        final gate = Completer<http.Response>();
+        h.reply = (_) {
+          started.complete();
+          return gate.future;
+        };
+        final c = h.controller;
+        await c.setAiEnabled(true);
+        final id = (await h.capture('₹120 paid to EXAMPLE.', id: 'same'))!.id;
+        final before = c.previewFor(id, ['print'])!;
+        final pending = c.send(c.previewFor(id, ['repair'])!);
+        await started.future;
+        switch (change) {
+          case 'off and on':
+            await c.setAiEnabled(false);
+            await c.setAiEnabled(true);
+          case 'categorise and undo':
+            await c.chooseCategory(id, Category.other);
+            await c.undo();
+          case 'replace same ID':
+            await h.capture('₹120 paid to EXAMPLE. Ref 123456789', id: id);
+          case 'reload':
+            await c.load();
+          case 'erase and reuse ID':
+            await c.eraseAll();
+            await c.setAiEnabled(true);
+            await h.capture('₹120 paid to EXAMPLE.', id: id);
+        }
+        expect(c.previewFor(id, ['print']), isNotNull);
+        await expectLater(c.send(before), throwsStateError);
+        gate.complete(await Harness.answer('education')(h.requests.single));
+        expect(await pending, isA<AiStale>());
+        expect(c.ledger[id]!.review, ReviewReason.uncategorised);
+        expect(c.ledger[id]!.entry.userCategory, isNull);
+        expect(h.requests, hasLength(1));
+      });
+    }
+
+    test('merging a known platform revises the payment without counting twice', () async {
+      final c = h.controller;
+      await c.setAiEnabled(true);
+      final id = await h.addPrintShop();
+      final preview = c.previewFor(id, ['print'])!;
+      await c.captureAlert(
+        source: 'net.one97.paytm',
+        texts: [printAlert],
+        receivedAt: now.add(const Duration(minutes: 1)),
+        deliveryId: 'extra',
+      );
+      expect(c.ledger['extra']!.state, EntryState.merged);
+      expect(c.ledger[id]!.entry.paymentPlatform, PaymentPlatform.paytm);
+      expect(h.week.netPaise, 190800);
+      await expectLater(c.send(preview), throwsStateError);
+      expect(h.requests, isEmpty);
+      await c.chooseCategory(id, Category.other);
+      await c.undo();
+      expect(c.ledger[id]!.entry.paymentPlatform, PaymentPlatform.paytm);
+    });
+
+    test('a queued opt-out blocks dispatch and another controller cannot reuse approval', () async {
+      await h.controller.setAiEnabled(true);
+      final id = await h.addPrintShop();
+      final preview = h.controller.previewFor(id, ['repair'])!;
+      final other = Harness(store: h.store);
+      await other.controller.load();
+      await expectLater(other.controller.send(preview), throwsStateError);
+      final off = h.controller.setAiEnabled(false);
+      await expectLater(h.controller.send(preview), throwsStateError);
+      await off;
+      expect(h.requests, isEmpty);
+      expect(other.requests, isEmpty);
+    });
+
+    test('unrelated changes leave an approval valid', () async {
+      await h.controller.setAiEnabled(true);
+      final preview = h.controller.previewFor(await h.addPrintShop(), ['repair'])!;
+      await h.controller.addExpense(merchant: 'Example', amountPaise: 1000, at: now);
+      expect(await h.controller.send(preview), isA<AiSuggestion>());
     });
 
     test('a late answer is dropped if the person decided meanwhile', () async {
@@ -544,7 +659,7 @@ void main() {
       h.reply = (_) => gate.future;
       await h.controller.setAiEnabled(true);
       final id = await h.addPrintShop();
-      final pending = h.controller.send(h.controller.previewFor(id)!);
+      final pending = h.controller.send(h.controller.previewFor(id, ['print'])!);
       await h.controller.chooseCategory(id, Category.other);
       gate.complete(await Harness.answer('education')(http.Request('POST', Uri())));
       expect(await pending, isA<AiStale>());
@@ -555,23 +670,45 @@ void main() {
       await h.controller.setAiEnabled(true);
       final id = await h.addPrintShop();
       h.reply = Harness.answer('shopping', review: true);
-      expect(await h.controller.send(h.controller.previewFor(id)!), isA<AiUnsure>());
+      expect(await h.controller.send(h.controller.previewFor(id, ['print'])!), isA<AiUnsure>());
       h.reply = (_) async => throw http.ClientException('offline');
-      expect(await h.controller.send(h.controller.previewFor(id)!), isA<AiFailed>());
+      expect(await h.controller.send(h.controller.previewFor(id, ['print'])!), isA<AiFailed>());
       expect(h.controller.ledger[id]!.review, ReviewReason.uncategorised);
       expect(h.week.netPaise, 190800);
     });
 
-    test('is not offered when there is no safe word or nothing to categorise', () async {
+    test('only a counted uncategorised purchase can be previewed', () async {
       await h.controller.setAiEnabled(true);
       final named = await h.capture('₹90 paid to ASHA RAO. UPI Ref 512345678920');
-      expect(h.controller.previewFor(named!.id), isNull);
-      expect(h.controller.previewFor('N1'), isNull, reason: 'a duplicate check is a local matter');
-      expect(h.controller.previewFor('M1'), isNull);
+      expect(h.controller.previewFor(named!.id, ['repair']), isNotNull);
+      expect(
+        h.controller.previewFor('N1', ['repair']),
+        isNull,
+        reason: 'a duplicate check is a local matter',
+      );
+      expect(h.controller.previewFor('M1', ['repair']), isNull);
     });
   });
 
   group('saving', () {
+    test('Paid via survives a decision and undo without changing manual origin', () async {
+      final c = h.controller;
+      await c.addExpense(
+        merchant: 'Example',
+        amountPaise: 2200,
+        at: now,
+        paymentPlatform: PaymentPlatform.googlePay,
+      );
+      final id = c.data.entries.last.id;
+      await c.chooseCategory(id, Category.other);
+      expect(c.ledger[id]!.entry.paymentPlatform, PaymentPlatform.googlePay);
+      await c.undo();
+      final entry = c.ledger[id]!.entry;
+      expect(entry.paymentPlatform, PaymentPlatform.googlePay);
+      expect(entry.source, EntrySource.manual);
+      expect(entry.userCategory, isNull);
+    });
+
     test('decisions, rules, plan and settings survive a restart', () async {
       final id = await h.addPrintShop();
       await h.controller.chooseCategory(id, Category.education, remember: true);

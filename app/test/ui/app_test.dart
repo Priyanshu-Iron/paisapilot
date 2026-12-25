@@ -36,6 +36,7 @@ void main() {
     );
     final ai = ClassifyClient(
       Uri.parse('https://gateway.example'),
+      catalog: hints,
       MockClient((r) async {
         requests.add(r);
         return reply();
@@ -178,6 +179,41 @@ void main() {
       await tap(tester, find.byTooltip('Back'));
     }
 
+    Future<void> previewWord(WidgetTester tester, String word) async {
+      await tapText(tester, 'Ask Sarvam');
+      expect(find.text('Send once'), findsNothing);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Preview message (0)'))
+            .onPressed,
+        isNull,
+      );
+      expect(
+        tester.widgetList<FilterChip>(find.byType(FilterChip)).where((chip) => chip.selected),
+        isEmpty,
+      );
+      expect(find.text('clinic'), findsNothing);
+      await tester.ensureVisible(find.text(word));
+      await tester.pumpAndSettle();
+      await tapText(tester, word);
+      await tapText(tester, 'Preview message (1)');
+    }
+
+    testWidgets('the catalog and preview scroll at double text size on a small phone', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(tester, size: const Size(320, 640));
+      await controller.setAiEnabled(true);
+      await openPrintShop(tester);
+      await previewWord(tester, 'xerox');
+      await tester.ensureVisible(find.text('Don’t send'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Don’t send');
+      expect(requests, isEmpty);
+    });
+
     testWidgets('is not offered while the assistant is off', (tester) async {
       await start(tester);
       await openPrintShop(tester);
@@ -188,17 +224,58 @@ void main() {
       await start(tester);
       await turnOn(tester);
       await openPrintShop(tester);
-      await tapText(tester, 'Ask Sarvam');
+      await previewWord(tester, 'print');
       expect(find.text('{"hints":["print"]}'), findsOneWidget);
       await tapText(tester, 'Don’t send');
       expect(requests, isEmpty);
+    });
+
+    testWidgets('manual Paid via and a merchant made of catalog words stay local', (tester) async {
+      await start(tester, demo: false);
+      await turnOn(tester);
+      await tapText(tester, 'Add expense');
+      await tester.enterText(find.byType(TextFormField).first, '125.50');
+      await tester.enterText(find.byType(TextFormField).last, 'Mobile Repair Shop');
+      await tapText(tester, 'Unknown');
+      await tapText(tester, 'PhonePe');
+      await tapText(tester, 'Save expense');
+      final entry = controller.data.entries.single;
+      expect(entry.source, EntrySource.manual);
+      expect(entry.paymentPlatform, PaymentPlatform.phonePe);
+      expect(controller.ledger.needsReview.single.entry.id, entry.id);
+      await tapText(tester, 'Transactions');
+      await tapText(tester, 'Mobile Repair Shop');
+      expect(find.text('Paid via PhonePe'), findsOneWidget);
+      expect(find.textContaining('Added by you'), findsOneWidget);
+      await tapText(tester, 'Ask Sarvam');
+      await tapText(tester, 'Cancel');
+      expect(requests, isEmpty);
+      await previewWord(tester, 'books');
+      expect(find.text('{"hints":["books"]}'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tapText(tester, 'Send once');
+      expect(requests.single.body, '{"hints":["books"]}');
+      expect(controller.ledger.needsReview.single.entry.userCategory, isNull);
+    });
+
+    testWidgets('turning off and on while previewing blocks Send once', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      await previewWord(tester, 'books');
+      await controller.setAiEnabled(false);
+      await controller.setAiEnabled(true);
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Send once');
+      expect(requests, isEmpty);
+      expect(find.text('Ask Sarvam'), findsOneWidget);
     });
 
     testWidgets('suggests a category that still needs saving', (tester) async {
       await start(tester);
       await turnOn(tester);
       await openPrintShop(tester);
-      await tapText(tester, 'Ask Sarvam');
+      await previewWord(tester, 'print');
       await tapText(tester, 'Send once');
       expect(requests.single.body, '{"hints":["print"]}');
       expect(find.text('Sarvam suggests Education'), findsOneWidget);
@@ -213,17 +290,44 @@ void main() {
       );
     });
 
+    testWidgets('an unsure retry clears a previous suggestion and waits for a manual choice', (
+      tester,
+    ) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      await previewWord(tester, 'print');
+      await tapText(tester, 'Send once');
+      expect(find.text('Sarvam suggests Education'), findsOneWidget);
+      reply = () =>
+          http.Response('{"category":"other","reason":"ambiguous","needs_review":true}', 200);
+      await previewWord(tester, 'repair');
+      await tapText(tester, 'Send once');
+      expect(find.text('Sarvam isn’t sure'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save category')).onPressed,
+        isNull,
+      );
+      await tapText(tester, 'Food');
+      await tapText(tester, 'Save category');
+      expect(
+        controller.ledger.all.firstWhere((r) => r.entry.merchant == 'Sri Print Point').category,
+        Category.food,
+      );
+      expect(requests, hasLength(2));
+    });
+
     testWidgets('falls back to the person when it fails or is unsure', (tester) async {
       await start(tester);
       await turnOn(tester);
       await openPrintShop(tester);
       reply = () => http.Response(jsonEncode({'error': 'timeout'}), 504);
-      await tapText(tester, 'Ask Sarvam');
+      await previewWord(tester, 'print');
       await tapText(tester, 'Send once');
       expect(find.textContaining('No answer came back'), findsOneWidget);
       reply = () =>
           http.Response('{"category":"shopping","reason":"ambiguous","needs_review":true}', 200);
-      await tapText(tester, 'Ask Sarvam');
+      await previewWord(tester, 'print');
       await tapText(tester, 'Send once');
       expect(find.text('Sarvam isn’t sure'), findsOneWidget);
       expect(find.text('Food'), findsOneWidget);
@@ -271,6 +375,7 @@ void main() {
     await tapText(tester, 'Save expense');
     expect(find.text('₹120.50'), findsWidgets);
     expect(controller.data.entries.single.amountPaise, 12050);
+    expect(controller.data.entries.single.paymentPlatform, PaymentPlatform.unknown);
     expect(requests, isEmpty);
   });
 

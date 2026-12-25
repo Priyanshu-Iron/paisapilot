@@ -66,6 +66,7 @@ Entry reconcile(Entry known, Entry update) {
   return Entry(
     id: known.id,
     source: known.source,
+    paymentPlatform: filled(known.paymentPlatform, update.paymentPlatform, PaymentPlatform.unknown),
     at: known.at,
     merchant: filled(known.merchant, update.merchant, unknownPayee),
     amountPaise: !isOver && update.status.isFinal ? update.amountPaise : known.amountPaise,
@@ -88,6 +89,14 @@ Entry reconcile(Entry known, Entry update) {
 /// entry is marked unknown for the person to sort out.
 class AlertParser {
   const AlertParser({required this.allowedSources, required this.newId});
+
+  // Look up only after the exact source passes the caller's allowlist.
+  static const _platforms = {
+    'com.phonepe.app': PaymentPlatform.phonePe,
+    'com.google.android.apps.nbu.paisa.user': PaymentPlatform.googlePay,
+    'net.one97.paytm': PaymentPlatform.paytm,
+    'in.org.npci.upiapp': PaymentPlatform.bhim,
+  };
 
   /// Apps the person has switched on. Text from any other app is not read.
   final Set<String> allowedSources;
@@ -127,6 +136,7 @@ class AlertParser {
     return Entry(
       id: id ?? newId(),
       source: EntrySource.alert,
+      paymentPlatform: _platforms[source] ?? PaymentPlatform.unknown,
       at: receivedAt,
       merchant: kind == EntryKind.topUp ? 'Wallet top-up' : _payeeOf(clean, kind),
       amountPaise: paise,

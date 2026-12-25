@@ -78,7 +78,11 @@ class EntryScreen extends StatelessWidget {
                 ),
               ],
               ReviewReason.uncategorised || null when item.state == EntryState.counted => [
-                _CategoryChoice(controller, item, key: ValueKey(item.category)),
+                _CategoryChoice(
+                  controller,
+                  item,
+                  key: ValueKey((item.category, controller.assistantRevision(id))),
+                ),
               ],
               _ => [Text(_explain(item))],
             },
@@ -116,6 +120,8 @@ class _Header extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(e.merchant, style: Theme.of(context).textTheme.titleMedium),
+          if (e.paymentPlatform != PaymentPlatform.unknown)
+            Text('Paid via ${e.paymentPlatform.label}'),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
             '${IstDay.of(e.at).label}, ${istTime(e.at)} · $from',
@@ -237,14 +243,30 @@ class _CategoryChoice extends StatefulWidget {
 }
 
 class _CategoryChoiceState extends State<_CategoryChoice> {
-  late Category? _choice = widget.item.review == null ? widget.item.category : null;
+  late Category? _manualChoice = widget.item.review == null ? widget.item.category : null;
+  Category? get _choice =>
+      _manualChoice ??
+      switch (_answer) {
+        AiSuggestion(:final category) => category,
+        _ => null,
+      };
   var _remember = false;
   var _asking = false;
   AiOutcome? _answer;
 
-  Future<void> _ask(HintPreview preview) async {
+  Future<void> _ask() async {
+    final controller = widget.controller;
+    final id = widget.item.entry.id;
+    final revision = controller.assistantRevision(id);
+    final selected = await choosePurpose(context, controller.hints);
+    if (!mounted || selected == null || revision != controller.assistantRevision(id)) return;
+    final preview = controller.previewFor(id, selected);
+    if (preview == null) return;
     if (!await confirmSend(context, preview) || !mounted) return;
-    setState(() => _asking = true);
+    setState(() {
+      _asking = true;
+      _answer = null;
+    });
     AiOutcome answer;
     try {
       answer = await widget.controller.send(preview);
@@ -255,7 +277,6 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
     setState(() {
       _asking = false;
       _answer = answer;
-      if (answer case AiSuggestion(:final category)) _choice = category;
     });
   }
 
@@ -272,7 +293,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
   @override
   Widget build(BuildContext context) {
     final unknown = widget.item.review != null;
-    final preview = widget.controller.previewFor(widget.item.entry.id);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -301,7 +322,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
               ChoiceChip(
                 label: Text(c.label),
                 selected: _choice == c,
-                onSelected: (_) => setState(() => _choice = c),
+                onSelected: (_) => setState(() => _manualChoice = c),
               ),
           ],
         ),
@@ -318,10 +339,10 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           onPressed: _choice == null || _asking ? null : _save,
           child: const Text('Save category'),
         ),
-        if (preview != null) ...[
+        if (widget.controller.assistantRevision(widget.item.entry.id) != null) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
-            onPressed: _asking ? null : () => _ask(preview),
+            onPressed: _asking ? null : _ask,
             icon: _asking
                 ? const SizedBox.square(
                     dimension: 18,
@@ -332,7 +353,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Optional. You’ll see what is sent first.',
+            'Choose words and preview them before sending.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Quiet.muted),
           ),

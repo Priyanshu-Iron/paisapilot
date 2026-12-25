@@ -19,6 +19,23 @@ enum Category {
 
 enum EntrySource { manual, alert, import }
 
+/// How the payment was made, independent of how it reached the ledger.
+enum PaymentPlatform {
+  phonePe('PhonePe'),
+  googlePay('Google Pay'),
+  paytm('Paytm'),
+  bhim('BHIM'),
+  otherUpi('Other UPI'),
+  card('Card'),
+  cash('Cash'),
+  bankTransfer('Bank transfer'),
+  other('Other'),
+  unknown('Unknown');
+
+  const PaymentPlatform(this.label);
+  final String label;
+}
+
 enum EntryKind { expense, refund, transfer, topUp, income, unknown }
 
 enum EntryStatus {
@@ -46,6 +63,7 @@ class Entry {
     required this.amountPaise,
     required this.kind,
     required this.status,
+    this.paymentPlatform = PaymentPlatform.unknown,
     this.reference,
     this.conflicting = false,
     this.userCategory,
@@ -57,6 +75,9 @@ class Entry {
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
     id: json['id'] as String,
     source: EntrySource.values.byName(json['source'] as String),
+    paymentPlatform:
+        PaymentPlatform.values.where((p) => p.name == json['payment_platform']).firstOrNull ??
+        PaymentPlatform.unknown,
     at: DateTime.parse(json['at'] as String).toUtc(),
     merchant: json['merchant'] as String,
     amountPaise: json['amount_paise'] as int,
@@ -72,6 +93,7 @@ class Entry {
 
   final String id;
   final EntrySource source;
+  final PaymentPlatform paymentPlatform;
   final DateTime at;
   final String merchant;
   final int amountPaise;
@@ -92,11 +114,13 @@ class Entry {
   String get merchantKey => merchantKeyOf(merchant);
 
   Entry withDecision({
+    PaymentPlatform? paymentPlatform,
     Category? category,
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
   }) => _decided(
+    paymentPlatform ?? this.paymentPlatform,
     category ?? userCategory,
     kind ?? userKind,
     status ?? userStatus,
@@ -104,10 +128,16 @@ class Entry {
   );
 
   /// What this entry records, with exactly the decisions made on [other].
-  Entry withDecisionsOf(Entry other) =>
-      _decided(other.userCategory, other.userKind, other.userStatus, other.duplicateDecision);
+  Entry withDecisionsOf(Entry other) => _decided(
+    paymentPlatform,
+    other.userCategory,
+    other.userKind,
+    other.userStatus,
+    other.duplicateDecision,
+  );
 
   Entry _decided(
+    PaymentPlatform platform,
     Category? category,
     EntryKind? kind,
     EntryStatus? status,
@@ -115,6 +145,7 @@ class Entry {
   ) => Entry(
     id: id,
     source: source,
+    paymentPlatform: platform,
     at: at,
     merchant: merchant,
     amountPaise: amountPaise,
@@ -131,6 +162,7 @@ class Entry {
   Map<String, dynamic> toJson() => {
     'id': id,
     'source': source.name,
+    'payment_platform': paymentPlatform.name,
     'at': at.toUtc().toIso8601String(),
     'merchant': merchant,
     'amount_paise': amountPaise,

@@ -152,6 +152,10 @@ class _Resolver {
       }
       // A decision belongs to the payment, whichever record it was made on.
       final entry = first.withDecision(
+        paymentPlatform: _firstSet(
+          records,
+          (e) => e.paymentPlatform == PaymentPlatform.unknown ? null : e.paymentPlatform,
+        ),
         category: _firstSet(records, (e) => e.userCategory),
         kind: _firstSet(records, (e) => e.userKind),
         status: _firstSet(records, (e) => e.userStatus),

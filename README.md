@@ -30,7 +30,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense in a few seconds. On Android, you'll also be able to allow alerts from the payment apps you choose. On iPhone, you'll be able to import a file you pick.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, you'll also be able to allow alerts from the payment apps you choose. On iPhone, you'll be able to import a file you pick.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
@@ -40,11 +40,11 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 <img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
 
-Some shop names are hard to place. If you turn the assistant on, **Sarvam 105B** can suggest a category from a generic word in the name, such as "print" or "repair".
+If a purchase is still Uncategorised, you can choose a category yourself. With the optional assistant connected and switched on, you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
 
-**You see the whole message first.** Nothing is sent until you tap Send once, and each tap sends one request.
+**You see the whole message first.** Tap **Send once** to approve that exact message. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**It can't include your details.** Only words from a [fixed list](shared/purpose_hints.json) can be sent. Shop names, amounts, dates and alerts have no way in, and the server checks again.
+**Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request and the gateway checks them again.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
@@ -99,7 +99,7 @@ flutter run -d chrome
 
 Tap **Play a sample alert**, open **Sri Print Point** in Transactions and choose what it was for.
 
-To try the Sarvam part, start the [gateway](gateway/README.md) with your own key, then run:
+For local development with fictional examples only, start the [gateway](gateway/README.md) on your own machine. Keep it off the public internet. To connect the browser demo, run the following command.
 
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000

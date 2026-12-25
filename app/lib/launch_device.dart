@@ -12,6 +12,7 @@ import 'launch.dart';
 import 'ui/device_app.dart';
 
 Future<void> launch() async {
+  final hints = await bundledHints();
   final support = await getApplicationSupportDirectory();
   final random = Random.secure();
   runApp(
@@ -21,12 +22,12 @@ Future<void> launch() async {
           file: File(p.join(support.path, 'ledger', 'ledger.db')),
           vault: const DeviceKeyVault(),
         ),
-        hints: await bundledHints(),
+        hints: hints,
         clock: DateTime.now,
         newId: () =>
             [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')]
                 .join(),
-        ai: connectedAssistant(),
+        ai: connectedAssistant(hints),
       ),
     ),
   );

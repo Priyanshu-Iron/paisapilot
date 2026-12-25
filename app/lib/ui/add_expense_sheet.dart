@@ -31,6 +31,7 @@ class _AddExpenseState extends State<_AddExpense> {
   final _amount = TextEditingController();
   final _merchant = TextEditingController();
   Category? _category;
+  var _platform = PaymentPlatform.unknown;
   var _saving = false;
 
   @override
@@ -49,6 +50,7 @@ class _AddExpenseState extends State<_AddExpense> {
       amountPaise: paise,
       at: widget.controller.clock(),
       category: _category,
+      paymentPlatform: _platform,
     );
     if (mounted) Navigator.of(context).pop(paise);
   }
@@ -81,6 +83,17 @@ class _AddExpenseState extends State<_AddExpense> {
               validator: (text) => (text ?? '').trim().isEmpty ? 'Enter a shop or a note' : null,
             ),
             const SizedBox(height: 6),
+            DropdownButtonFormField<PaymentPlatform>(
+              initialValue: _platform,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Paid via (optional)'),
+              items: [
+                for (final platform in PaymentPlatform.values)
+                  DropdownMenuItem(value: platform, child: Text(platform.label)),
+              ],
+              onChanged: (value) => _platform = value ?? PaymentPlatform.unknown,
+            ),
+            const SizedBox(height: 14),
             const Text('Category (optional)'),
             Wrap(
               spacing: 8,

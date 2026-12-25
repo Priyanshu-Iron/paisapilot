@@ -11,6 +11,42 @@ Entry? read(String text, {String source = allowed}) =>
     parser.parse(source: source, text: text, receivedAt: at);
 
 void main() {
+  test('only exact allowlisted packages supply Paid via, never text or merchant', () {
+    const packages = {
+      'com.phonepe.app': PaymentPlatform.phonePe,
+      'com.google.android.apps.nbu.paisa.user': PaymentPlatform.googlePay,
+      'net.one97.paytm': PaymentPlatform.paytm,
+      'in.org.npci.upiapp': PaymentPlatform.bhim,
+      'com.phonepe.app.extra': PaymentPlatform.unknown,
+      'COM.PHONEPE.APP': PaymentPlatform.unknown,
+      allowed: PaymentPlatform.unknown,
+    };
+    const text = '₹60 paid to PAYTM PHONEPE via Google Pay.';
+    expect(read(text, source: 'com.phonepe.app'), isNull);
+    final selected = AlertParser(allowedSources: packages.keys.toSet(), newId: () => 'test');
+    for (final MapEntry(key: package, value: platform) in packages.entries) {
+      final entry = selected.parse(source: package, text: text, receivedAt: at)!;
+      expect(entry.source, EntrySource.alert);
+      expect(entry.paymentPlatform, platform);
+    }
+  });
+
+  test('reconciliation fills a missing platform and preserves a known one', () {
+    final original = read('₹30 payment to EXAMPLE is pending.')!;
+    final settled = read('₹30 paid to EXAMPLE.')!
+        .withDecision(paymentPlatform: PaymentPlatform.bhim);
+    final combined = reconcile(original, settled);
+    expect(combined.paymentPlatform, PaymentPlatform.bhim);
+    expect(reconcile(combined, original).paymentPlatform, PaymentPlatform.bhim);
+    expect(
+      reconcile(
+        combined,
+        settled.withDecision(paymentPlatform: PaymentPlatform.paytm),
+      ).paymentPlatform,
+      PaymentPlatform.bhim,
+    );
+  });
+
   test('reads a settled purchase', () {
     final e = read('₹120.00 paid to SRI PRINT POINT via UPI. UPI Ref 512345678901.')!;
     expect(e.amountPaise, 12000);

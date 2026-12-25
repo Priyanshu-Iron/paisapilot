@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../domain/entry.dart';
+import '../domain/purpose_hints.dart';
 
 enum AiReason {
   clearPurpose('clear_purpose', 'These words name the category.'),
@@ -19,6 +20,7 @@ enum AiReason {
 }
 
 enum AiProblem {
+  invalidHints('Choose one or more distinct words from the list.'),
   offline('You appear to be offline. Nothing changed.'),
   notConnected('The assistant isn’t connected.'),
   limitReached('The assistant has reached its limit for now.'),
@@ -60,22 +62,30 @@ String requestBody(List<String> hints) => jsonEncode({'hints': hints});
 
 /// Talks to the PaisaPilot gateway. Makes one request per call and never retries.
 class ClassifyClient {
-  ClassifyClient(this._gateway, this._http, {this.timeout = const Duration(seconds: 20)}) {
+  ClassifyClient(
+    this._gateway,
+    this._http, {
+    required this._catalog,
+    this.timeout = const Duration(seconds: 20),
+  }) {
     final onThisComputer = const {'localhost', '127.0.0.1'}.contains(_gateway.host);
     if (_gateway.scheme != 'https' && !(_gateway.scheme == 'http' && onThisComputer)) {
       throw ArgumentError('The gateway must use https.');
     }
   }
 
+  final PurposeHints _catalog;
   final Uri _gateway;
   final http.Client _http;
   final Duration timeout;
 
   Future<AiOutcome> classify(List<String> hints) async {
+    final words = List<String>.unmodifiable(hints);
+    if (!_catalog.accepts(words)) return const AiFailed(AiProblem.invalidHints);
     final request = http.Request('POST', _gateway.resolve('/v1/classify'))
       ..followRedirects = false
       ..headers['content-type'] = 'application/json'
-      ..bodyBytes = utf8.encode(requestBody(hints));
+      ..bodyBytes = utf8.encode(requestBody(words));
     try {
       final response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
       final Object? body = jsonDecode(response.body);

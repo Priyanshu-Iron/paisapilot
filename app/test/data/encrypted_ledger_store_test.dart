@@ -42,6 +42,36 @@ void main() {
     expect(jsonEncode((await open().load()).toJson()), jsonEncode(data.toJson()));
   });
 
+  test('old, null and unfamiliar payment platforms load as unknown', () {
+    final legacy = maps(canonicalWeek['entries']).first;
+    expect(legacy.containsKey('payment_platform'), isFalse);
+    for (final row in [
+      legacy,
+      for (final value in [null, 'futureApp', 42]) {...legacy, 'payment_platform': value},
+    ]) {
+      final entry = Entry.fromJson(row);
+      expect(entry.paymentPlatform, PaymentPlatform.unknown);
+      expect(entry.source.name, legacy['source']);
+    }
+  });
+
+  test(
+    'every Paid via value survives encrypted close and reopen independently of origin',
+    () async {
+      final entries = [
+        for (final platform in PaymentPlatform.values)
+          data.entries[platform.index].withDecision(paymentPlatform: platform),
+      ];
+      final store = open();
+      await store.save(LedgerData(entries: entries));
+      await store.close();
+      final reopened = await open().load();
+      expect(reopened.entries.map((e) => e.paymentPlatform), PaymentPlatform.values);
+      expect(reopened.entries.map((e) => e.source), entries.map((e) => e.source));
+      expect(latin1.decode(file.readAsBytesSync()), isNot(contains('phonePe')));
+    },
+  );
+
   test('every setting survives a restart', () async {
     final full = data.copyWith(
       plan: () => SavingsPlan(

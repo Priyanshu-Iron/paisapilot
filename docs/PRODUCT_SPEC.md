@@ -16,9 +16,9 @@ The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWis
 
 | Input | Platform | Accepted behavior | When unavailable or uncertain |
 |---|---|---|---|
-| Manual | Android, iOS | Amount and shop, with an optional category. | Validate on the phone. Allow undo. |
-| Payment alert | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
-| Import | iOS, Android | A file or text the person picks, read on the phone. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
+| Manual | Android, iOS | Amount and shop, with optional category and **Paid via**. | Validate on the phone. Allow undo. |
+| Payment alert (planned) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
+| Import (planned) | iOS, Android | A file or text the person picks, read on the phone. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
 | Sample week | Browser | A fixed week and made-up alerts, read by the same parser. | Never mixed with real records. |
 
 The alert text exists only while it is being read. If the wording is unclear, the entry is kept as unknown for the person to settle.
@@ -27,7 +27,8 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 
 ### Local records
 
-- **Entry** — ID, source, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
+- **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
 - **Decisions** — stored on the entry they belong to: category, type, status, and duplicate or separate.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits and month.
@@ -111,12 +112,12 @@ One task: suggest a category for a counted purchase that the phone's own rules c
 
 | Step | Rule |
 |---|---|
-| Choose words | Match whole words in the shop name against the [fixed list](../shared/purpose_hints.json). Keep up to five, sorted. If any word suggests health, faith or alcohol, offer nothing. |
+| Choose words | Start empty. The person picks one to five distinct generic words from the [fixed list](../shared/purpose_hints.json). No free text, merchant matching or preselection. Local category rules still use the shop name on the device. |
 | Preview | Show the complete request body, who receives it and what stays behind. Creating a preview sends nothing. |
-| Approve | "Send once" allows one request. Turning the assistant off, settling the entry or using the approval ends it. |
+| Approve | "Send once" permits one exact body. The HTTP client rejects invalid selections before dispatch. Turning the assistant off, changing the entry or reloading the ledger permanently expires the preview and any pending result, even after re-enabling or undo. |
 | Gateway | Check the words again. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
 | Answer | Accept only the three fields below with known values. Never show text written by the model. |
-| Confirm | Preselect the suggestion. The person saves it or picks another. |
+| Confirm | Preselect a valid suggestion only if the person has not picked a category. Only Save category changes the ledger. |
 
 ```json
 {"hints": ["mobile", "repair", "shop"]}
@@ -128,7 +129,7 @@ One task: suggest a category for a counted purchase that the phone's own rules c
 
 `category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
 
-The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server.
+The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server. Keep this development gateway local and use fictional examples only. It lacks caller authentication, rate limits and spending quotas.
 
 **When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
 

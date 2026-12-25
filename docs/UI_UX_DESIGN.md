@@ -18,7 +18,7 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 | Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
 | Today or Save | How was my spend calculated? / Local coach | Local coach opens the relevant question. Back restores the caller. |
-| Review, unknown shop | Ask Sarvam, if the assistant is on | A sheet with the exact words. Send once or don't send. Either way, return to the same entry. |
+| Review, unknown shop | Ask Sarvam, if the assistant is on | Choose purpose words, then preview the exact message. Send once or decline. Either way, return to the same entry. |
 | Today | Settings icon | Language, capture, privacy, cloud controls and reset. |
 
 **Proposed additions to the artwork.** The board does not show Settings or the send sheet. Keep **Today / Transactions / Save** as the only bottom destinations. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review and focused editing. Never open a cloud service from a local question automatically.
@@ -73,7 +73,7 @@ Each entry asks one question.
 | Status unclear, or records disagree | Did this go through? | No |
 | Refund without a purchase | We couldn't match this refund | No |
 
-For an unknown shop, show the categories, a box to remember the shop on this phone, and Save category. Ask Sarvam sits below as a secondary button and appears only when the assistant is on and there is a safe word to send.
+For an unknown shop, show the categories, a box to remember the shop on this phone, and Save category. Ask Sarvam sits below as a secondary button and appears only for an uncategorised purchase when the assistant is connected and switched on.
 
 For a possible duplicate, ask **One expense or two?** Explain “Same café and amount, one minute apart. The alert stays out until you decide.” Compare Manual entry ₹250 at 18:42 **Counted** with Notification ₹250 at 18:43 **Not counted**. Stack these panels at narrow widths.
 
@@ -111,14 +111,16 @@ Replace sample values with the selected period and draft. When evidence is missi
 
 The assistant is not a separate screen. It appears where it is useful, on an unknown shop in Review.
 
+**Choose purpose words.** Open the same empty selection for every purchase. Pick one to five distinct words from the fixed catalog. Never suggest words based on a shop or alert. Preview stays disabled until the person chooses a word. Cancel sends nothing.
+
 **The send sheet.** Title it “Send this word?” or “Send these words?”. Show the complete message as it will be sent, then who receives it, what stays on the phone and that it can't be taken back. Offer **Send once** and **Don't send**.
 
 | After sending | Show |
 |---|---|
-| A suggestion | “Sarvam suggests Education” with a fixed reason. Preselect it. Nothing changes until Save category. |
+| A suggestion | “Sarvam suggests Education” with a fixed reason. Preselect it unless the person already picked a category. Nothing changes until Save category. |
 | Unsure | “Sarvam isn't sure”. Preselect nothing. |
 | No usable answer | What went wrong in one sentence, and the categories to pick from. |
-| The entry changed meanwhile | “This entry changed. The answer was ignored.” |
+| The entry changed meanwhile | Discard the stale answer and clear the old suggestion. |
 
 Never word a suggestion as a fact, show text written by the model, or ask again automatically.
 
@@ -126,7 +128,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 
 ## Supporting screens
 
-- **Expense editor** — Amount in ₹, merchant, date/time, category and kind, with Save expense and Discard. Show inline errors, flag possible matches and offer Undo after save.
+- **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
 - **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.
@@ -137,7 +139,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 2. Complete setup with permissions declined. Add a manual item offline. In the separate fictional scenario, ask a first-time user to identify the recorded amount and next action within ten seconds. Record observed results.
 3. Find N1 through search and Review. Try both decisions, Undo and Decide later. Confirm navigation restores context and all weekly views agree.
 4. Change four visits to two. Verify the projection and Local coach change together before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.
-5. Turn the assistant on, open the send sheet and decline. Verify zero requests. Approve once and compare the request with the sheet. Settle the entry while waiting and check that the late answer is ignored. Go offline and check that the categories still work.
+5. Turn the assistant on, choose purpose words, preview and decline. Verify zero requests. Approve once and compare the request with the sheet. Settle the entry while waiting and check that the late answer is ignored. Go offline and check that the categories still work.
 6. Repeat with TalkBack and VoiceOver.
 
 ## Design references
