@@ -58,13 +58,26 @@ The app works without any of them.
 
 <img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
 
-If a purchase is still Uncategorised, you can choose a category yourself. With the optional assistant connected and switched on, you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
+If a purchase is still Uncategorised, you can choose a category yourself. With the optional assistant [connected and switched on](#connecting-the-phone-app), you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
 
 **You see the whole message first.** Tap **Send once** to approve that exact message. Changing the entry or turning the assistant off cancels outstanding approvals.
 
 **Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request and the gateway checks them again.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
+
+### Connecting the phone app
+
+The phone app can now connect to a PaisaPilot gateway by itself. **No published build can do this yet,** because no gateway is online. v0.2.0 says the assistant isn't connected, and that's still right.
+
+- **Off until you choose it.** In Settings, enter an access code from whoever runs the gateway, then switch the assistant on. The code goes to that one gateway for a check, and nothing else is sent.
+- **Settings says where it stands:** offline, not set up, switched off, on but not checked yet, connected, or what went wrong.
+- **You can leave at any time.** **Disconnect** cancels anything still waiting and deletes the code. So does erasing the ledger.
+- **The code stays in the phone's secure storage.** The gateway's address is fixed when the app is built and has to be https. The app never holds the Sarvam key.
+- **It never runs in the background.** The app contacts the gateway only when you connect, check the connection or tap **Send once**.
+- **105B only.** The voice samples stay in the browser demo.
+
+The [gateway](gateway/README.md#limits) refuses anyone without a code, and reserves the cost of each call from a fixed budget before making it. If it can't read that budget, it makes no call.
 
 ### A plan, not just a category
 
@@ -132,7 +145,9 @@ Working now:
 - [x] Second signed Android release APK, v0.2.0, with the new savings estimates and no internet permission. Built from a green commit, downloaded again from GitHub and checked against v0.1.0's certificate on 26 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and locally verified (558 Flutter tests, 190 gateway tests; the 45 Kotlin tests are unchanged; native iOS build and device verification pending):
+Implemented and locally verified (605 Flutter, 308 gateway and 46 Kotlin tests; native iOS build and device verification pending):
+
+- [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 
 - [x] Savings ideas from repeated visits in your own ledger, after refunds and duplicates, with one-off purchases left out. Tested on made-up ledgers and in the browser demo, not on a phone
 - [x] Sarvam 105B strategy reasoning from three generic choices, with an offline guide. Checked live through the local gateway and the browser demo
@@ -149,7 +164,8 @@ Not yet:
 - [ ] Update a phone from v0.1.0 to v0.2.0 and check that it opens
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
-- [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
+- [ ] A gateway online. The code and a free Render setup are ready, but [the owner has to set it up](gateway/README.md#putting-it-online) and check that its spending cap survives a restart there
+- [ ] An APK that can connect to it. That waits for the gateway
 - [ ] Local file import on iOS
 - [ ] Hindi on the other screens and goal progress
 
@@ -178,6 +194,17 @@ The [strategy check](gateway/scripts/live_strategy_check.py) asked the real Sarv
 - **This isn't proof that the advice works.** Four answers show the connection and the checks, nothing more.
 
 We also ran it once from the browser demo, where the answer passed the app's checks too. One tap on **Send once** made one request with exactly the previewed text, and the page contacted nothing but the two local servers.
+
+### Live gateway evidence (26 December 2026)
+
+The [gateway check](gateway/scripts/live_gateway_check.py) ran the gateway as its own process on a computer, with the real Sarvam 105B and made-up choices. It made four billed calls.
+
+- **The phone app's own code made one of them.** Started from its real entry point, it connected with an access code, showed the exact message and sent it once. It got a two-step plan in 9 seconds, then disconnected and deleted the code. This ran in a test on a computer, with stand-ins for the phone's secure storage and folders.
+- **The cap held.** With its budget spent, the gateway was killed and restarted, and still refused. Of 12 requests at once with room for two, two were answered and ten refused.
+- **Failures cost nothing.** It called no model with no code, a wrong code, a removed code, a word outside the list, no budget or a wiped budget.
+- **The log was clean.** It held no key, access code or choice.
+
+The same limits are tested against SQLite and a real Postgres. Nothing has been tested on Render or on a phone.
 
 ### Live voice evidence (26 December 2026)
 
@@ -221,19 +248,19 @@ flutter run -d chrome
 
 Tap **Play a sample alert**, open **Sri Print Point** in Transactions and choose what it was for.
 
-For local development with fictional examples only, start the [gateway](gateway/README.md) on your own machine. Keep it off the public internet. To connect the browser demo, run the following command.
+For local development with fictional examples only, [start the gateway](gateway/README.md#run-it-on-your-own-computer) on your own machine and make an access code with `--voice`. To connect the browser demo, run the following command.
 
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
 
-Turn on **Sarvam assistant** in Settings, then try each product:
+In Settings, tap **Connect Sarvam**, enter the code and switch the assistant on. The page forgets the code when you close it. Then try each product:
 
 - **Sarvam 105B:** open **Save**, then **Ways to spend less**.
 - **Saaras:** on **Today**, open **Try a spoken expense**.
 - **Bulbul:** open **Save**, then **Hear how an estimate works**.
 
-**Why only the browser?** From v0.2.0, release builds of the Android app have no gateway address and no internet permission, so Android itself blocks any connection. The app also refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
+**What about the phone app?** A debug build takes the same `--dart-define`. A release accepts only an https address, and gets internet permission only if it's given one. Published builds aren't, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
@@ -242,7 +269,7 @@ Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` i
 | Part | What it does |
 | --- | --- |
 | [`app`](app/README.md) | Flutter app for Android, iOS and the browser demo. All the money rules run here |
-| [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It has no database |
+| [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It stores usage counters and nothing else |
 | [`shared`](shared) | The word list, sample week, voice samples and test cases both sides use |
 | [`docs`](docs/README.md) | [Build plan](docs/README.md), [roadmap](docs/ROADMAP.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 

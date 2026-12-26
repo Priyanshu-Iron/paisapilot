@@ -32,15 +32,16 @@ uv run pytest
 
 If the key, codes or budget are missing, it starts, reports `"ai": "disabled"` and refuses every billed call. If a setting can't be read, it doesn't start.
 
-These scripts call Sarvam directly with fictional examples. They skip the gateway's budget, so they only run where the key is:
+These scripts call Sarvam directly with fictional examples. They skip the gateway's budget, so they only run where the key is. The last one is different: it runs the gateway as its own process with a small budget, and tries to get past the limits:
 
 ```bash
 uv run --env-file .env python scripts/live_check.py
 uv run --env-file .env python scripts/live_strategy_check.py
 uv run --env-file .env python scripts/live_voice_check.py
+uv run --env-file .env python scripts/live_gateway_check.py
 ```
 
-`live_check.py` sends three fictional examples, `live_strategy_check.py` sends four and `live_voice_check.py` sends five. All use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
+`live_check.py` sends three fictional examples, `live_strategy_check.py` four, `live_voice_check.py` five and `live_gateway_check.py` at most four. All use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
 
 ## What it accepts
 

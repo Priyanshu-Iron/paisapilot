@@ -167,7 +167,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 ## Supporting screens
 
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
-- **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
+- **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. The assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
 - **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.
 

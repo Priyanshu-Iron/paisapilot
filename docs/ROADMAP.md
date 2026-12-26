@@ -14,9 +14,9 @@ The official event lists 30 December as the submission closing date. Our interna
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Tested with made-up alerts | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Extra bank apps are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. The fix is in the v0.2.0 APK |
-| Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway that's safe to put online. The APK and public web demo have no gateway |
+| Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway online, and an APK that can use it. The phone app can connect with an access code, and the gateway has a spending cap that survives restarts. Both are [checked on a computer](../README.md#live-gateway-evidence-26-december-2026) only |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 558 Flutter and 190 gateway tests pass locally. The 45 Kotlin tests are unchanged and run in CI | Device tests in CI |
+| Tests | 605 Flutter, 308 gateway and 46 Kotlin tests pass locally | Device tests in CI |
 
 ## Rules for every day
 
@@ -37,6 +37,18 @@ The official event lists 30 December as the submission closing date. Our interna
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
 - [ ] Fix what fails and list what wasn't tested
+
+## Added on 26 Dec · Optional Sarvam for the phone app
+
+- [x] Settings to connect with an access code, switch on, check and disconnect. Off by default, with the reason shown when it can't be used
+- [x] Gateway access codes that expire, rate limits, and a budget reserved before each call and kept across restarts
+- [x] Refuse billed calls when the budget store is missing, wiped or unreachable
+- [x] Internet permission only in a release that is given an https gateway. Checked in two release builds that weren't published
+- [x] One real 105B plan through the phone app's own code and the local gateway
+- [ ] **Owner:** set up the [free Render service](../gateway/README.md#putting-it-online), prepare its budget, and confirm that the total survives a restart before relying on it
+- [ ] Build an APK with that address, sign it with the release key, and connect, ask and disconnect on a phone
+- [ ] Ask a Hindi reader to review the new Settings text
+- [ ] Check Sarvam's 105B price in January, when the introductory price may end
 
 ## 27 Dec · Savings analysis that stays on the phone
 
@@ -73,4 +85,4 @@ Done on 26 December, two days early.
 
 ## Not in this plan
 
-Entry editing, Hindi on the remaining screens, Document AI on a sample receipt and a hosted gateway wait until the work above is done. A hosted gateway also needs [caller checks, rate limits and a spending quota](../gateway/README.md#before-putting-it-online) first.
+Entry editing, Hindi on the remaining screens, Document AI on a sample receipt and voice in the phone app wait until the work above is done.

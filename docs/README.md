@@ -25,11 +25,11 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
-| `app/lib/assistant/` | Preview, approval and answer checks | Tested against a stand-in. The strategy flow and the voice samples also ran live from the browser demo |
+| `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.2.0](../README.md#android-beta-v020) is published but not yet run on a phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. Not online |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
@@ -40,7 +40,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 **In the browser.** A sample week in memory on a fixed date. It never offers to store real spending.
 
-**In the gateway.** One stateless request at a time. It has no database and never logs request or response bodies.
+**In the gateway.** One request at a time, for callers with an access code. It stores usage counters for its spending cap and nothing about the request, and never logs request or response bodies.
 
 ## What may leave the phone
 
@@ -55,7 +55,7 @@ The person selects one to five distinct purpose words from a [fixed list](../sha
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
-**Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, add caller authentication, rate limits and a spending quota to the gateway, and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
+**Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, follow the [steps for putting it online](../gateway/README.md#putting-it-online), and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
 
 ## Schedule
 
@@ -107,7 +107,7 @@ The [roadmap](ROADMAP.md) has the checklist for each day.
 |---|---|
 | Ledger | Every [golden scenario](../shared/golden/canonical_week.json) passes, to the paise |
 | Network | Zero requests from launch, capture, review, planning and declined previews. One request per approval, matching the preview exactly |
-| Gateway | Refuses unlisted words, extra fields and large bodies. No bodies or keys in logs |
+| Gateway | Refuses callers without a code, unlisted words, extra fields and large bodies. The budget survives a restart where it is hosted. No bodies, codes or keys in logs |
 | Storage | No readable text in the ledger file or its journal. A missing or wrong key never deletes or replaces it |
 | Backups | Android backup and device transfer exclude the ledger. iOS exclusion checked on a device |
 | Accessibility | TalkBack and VoiceOver, 200% text, 320 dp width, contrast and tap targets |

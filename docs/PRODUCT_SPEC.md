@@ -133,10 +133,11 @@ Four tasks, each with its own approval. The first suggests a category for a coun
 
 | Step | Rule |
 |---|---|
+| Connect | Off by default. The person enters an access code in Settings and then switches the assistant on. The code is checked once with the gateway built into the app, kept in secure storage and deleted on Disconnect or erase. Opening the app sends nothing. |
 | Choose words | Start empty. The person picks one to five distinct generic words from the [fixed list](../shared/purpose_hints.json). No free text, merchant matching or preselection. Local category rules still use the shop name on the device. |
 | Preview | Show the complete request body, who receives it and what stays behind. Creating a preview sends nothing. |
-| Approve | "Send once" permits one exact body. The HTTP client rejects invalid selections before dispatch. Turning the assistant off, changing the entry or reloading the ledger permanently expires the preview and any pending result, even after re-enabling or undo. |
-| Gateway | Check the words again. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
+| Approve | "Send once" permits one exact body. The HTTP client rejects invalid selections before dispatch. Disconnecting, turning the assistant off, changing the entry or reloading the ledger permanently expires the preview and any pending result, even after re-enabling or undo. |
+| Gateway | Check the access code before reading the message, then the words. Reserve the cost from the budget, or refuse. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
 | Answer | Accept only the three fields below with known values. Never show text written by the model. |
 | Confirm | Preselect a valid suggestion only if the person has not picked a category. Only Save category changes the ledger. |
 
@@ -150,7 +151,7 @@ Four tasks, each with its own approval. The first suggests a category for a coun
 
 `category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
 
-The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server. Keep this development gateway local and use fictional examples only. It lacks caller authentication, rate limits and spending quotas.
+The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server. It also has [access codes, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. It isn't online yet, so use it locally with fictional examples.
 
 **When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
 
