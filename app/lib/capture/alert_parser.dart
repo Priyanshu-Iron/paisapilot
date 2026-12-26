@@ -9,6 +9,7 @@ RegExp _re(String pattern) => RegExp(pattern, caseSensitive: false, unicode: tru
 /// Passwords, requests and debits that have not happened.
 final _notAPayment = _re(
   r'\b(otp|one[- ]time|password|cvv|requested|requests?|collect|will be|to be|due|scheduled'
+  r'|fraud(?:ulent)?|scam|suspicious|unauthori[sz]ed|tap to pay|pay now|reminder'
   r'|upcoming|verification code|security code|passcode|requesting)\b',
 );
 
@@ -24,16 +25,22 @@ final _amount = _re(r'(?:₹|\brs\.?|\binr)\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)');
 final _anyAmount = _re(
   r'(?:₹|\brs\.?|\binr|रु(?:पये|पए)?\.?)\s*[\d०-९]|[\d०-९]\s*(?:rupees?\b|rs\b|रु)',
 );
-final _reference = _re(r'\bref(?:erence)?\b\.?\s*(?:no|number|id)?\b\.?\s*:?\s*(\d{6,20})\b');
-final _longNumber = RegExp(r'\d{4,}');
+// Only labelled, complete numeric references. Never take a prefix of a longer identifier.
+final _reference = _re(
+  r'\b(?:utr|ref(?:erence)?|(?:transaction|txn)\s+id)\b\.?\s*'
+  r'(?:(?:no|number|id)\b\.?)?\s*[:#-]?\s*(\d{6,20})\b(?![./-]\w)',
+);
+final _referenceLabel = _re(r'\b(?:utr|ref(?:erence)?|(?:transaction|txn) id)\b');
 
 final _failed = _re(
   r"\b(failed|declined|unsuccessful|cancelled|canceled|rejected"
   r"|(?:not|never|couldn['’]t|wasn['’]t|hasn['’]t|cannot) (?:be |been )?"
-  r"(?:successful|paid|debited|sent|credited|received|refunded|reversed|completed))\b",
+  r"(?:successful|paid|debited|sent|transferred|repaid|returned|credited|received|refunded|reversed|completed))\b",
 );
 final _pending = _re(r'\b(pending|processing)\b');
-final _confirmed = _re(r'\b(paid|debited|sent|received|credited|added|refunded|successful)\b');
+final _confirmed = _re(
+  r'\b(paid|debited|sent|received|credited|transferred|repaid|returned|spent|added|refunded|successful)\b',
+);
 // Starting or approving a refund is not confirmation that the money arrived.
 final _unconfirmed = _re(
   r'\b(initiated|initiating|submitted|approved|awaiting|unconfirmed|expected|in progress'
@@ -45,7 +52,24 @@ final _refundSettled = _re(
 
 final _refund = _re(r'\b(refund|refunded|reversed|reversal)\b');
 final _topUp = _re(r'\badded to\b.*\bwallet\b');
-final _paidToMe = _re(r'\b(been paid|paid you)\b');
+final _paidToMe = _re(
+  r'\b(?:you (?:have been|were) paid|payment to you|(?:paid|sent|transferred|returned|repaid) (?:to )?you|'
+  r'(?:paid|sent|transferred|returned|payment of) (?:₹|rs\.?|inr)\s*[\d,.]+ to you)\b',
+);
+final _outgoing = _re(
+  r'\b(?:paid|debited|sent|spent|transferred|repaid|returned|purchase|'
+  r'payment (?:of )?(?:(?:₹|rs\.?|inr)\s*[\d,.]+ )?to)\b',
+);
+final _transfer = _re(r'\btransferred (?:to|(?:₹|rs\.?|inr)\s*[\d,.]+ to)\b');
+final _paymentWord = _re(r'\b(?:upi|payment|transaction|transfer|repayment|purchase|reversal)\b');
+final _return = _re(r'\b(?:repaid|repayment|paid back|sent back|returned|back to|p2p)\b');
+final _purchase = _re(r'\b(?:purchase|purchased|spent|merchant payment|payment to merchant)\b');
+// A bare personal name or an unreadable payee is insufficient evidence of a purchase.
+final _business = _re(
+  r'\b(?:shop|store|mart|market|basket|stall|café|cafe|restaurant|canteen|metro|'
+  r'pharmacy|supermarket|bakery|print point|cinema|hotel|services|ltd|limited)$',
+);
+final _debitCredit = _re(r'\bdebited (?:from )?\s*and credited to\b');
 final _spent = _re(r'\b(paid|debited|payment|spent)\b');
 final _moneyIn = _re(r'\b(received|credited)\b');
 
@@ -88,6 +112,7 @@ Entry reconcile(Entry known, Entry update) {
     amountPaise: !isOver && update.status.isFinal ? update.amountPaise : known.amountPaise,
     kind: filled(known.kind, update.kind, EntryKind.unknown),
     status: isOver || update.status == EntryStatus.unknown ? known.status : update.status,
+    direction: filled(known.direction, update.direction, PaymentDirection.unknown),
     reference: known.reference ?? update.reference,
     updatedAt: update.at.isAfter(_lastAlertAt(known)) ? update.at : known.updatedAt,
     maybeSameAs: known.maybeSameAs,
@@ -96,6 +121,7 @@ Entry reconcile(Entry known, Entry update) {
         update.conflicting ||
         differ(known.merchantKey, update.merchantKey, merchantKeyOf(unknownPayee)) ||
         known.amountPaise != update.amountPaise ||
+        differ(known.direction, update.direction, PaymentDirection.unknown) ||
         differ(known.kind, update.kind, EntryKind.unknown) ||
         differ(known.reference, update.reference, null) ||
         (isOver && update.status.isFinal && known.status != update.status),
@@ -183,6 +209,7 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
     kind: read.kind,
     status: read.status,
     reference: read.reference,
+    direction: read.direction,
     conflicting: read.conflicting,
     maybeSameAs: ambiguous ? newest.id : null,
   );
@@ -209,6 +236,45 @@ class AlertParser {
   final Set<String> allowedSources;
   final String Function() newId;
 
+  /// A non-summary can repeat its body inside expanded text. Split only two
+  /// independently complete lines, never a direction or reference on its own.
+  List<Entry> parsePair({
+    required String source,
+    required List<String> parts,
+    required DateTime receivedAt,
+    String? id,
+  }) {
+    if (!allowedSources.contains(source)) return const [];
+    final text = parts.join(' ');
+    if (text.length > 600 || _refused(text) || _promotion.hasMatch(text)) return const [];
+    final lines = parts.expand((p) => p.split('\n')).map((line) => line.trim()).toSet()
+      ..removeAll({'', 'Payment', 'Payments', 'UPI', 'PhonePe', 'Payment successful'});
+    if (lines.length != 2 || !lines.every(_reference.hasMatch)) return const [];
+    final entries = <Entry>[];
+    for (final line in lines) {
+      final e = parse(
+        source: source,
+        text: line,
+        receivedAt: receivedAt,
+        id: id ?? entries.firstOrNull?.id,
+      );
+      if (e == null ||
+          e.status != EntryStatus.settled ||
+          e.conflicting ||
+          e.reference == null ||
+          e.direction == PaymentDirection.unknown ||
+          e.kind == EntryKind.refund ||
+          e.kind == EntryKind.topUp) {
+        return const [];
+      }
+      entries.add(e);
+    }
+    return entries.first.reference != entries.last.reference &&
+            entries.first.direction != entries.last.direction
+        ? entries
+        : const [];
+  }
+
   /// Reads [text] as one payment, or returns null. The entry gets [id] if there is one.
   Entry? parse({
     required String source,
@@ -229,23 +295,54 @@ class AlertParser {
     final paise = amounts.single;
     if (paise == null) return null;
 
-    final kind = _kindOf(clean);
+    if (![_paymentWord, _confirmed, _failed, _pending, _refund].any((r) => r.hasMatch(clean))) {
+      return null;
+    }
+
+    final lines = (parts.isEmpty ? [text] : parts)
+        .expand((part) => part.split('\n'))
+        .map(_withoutPrivateParts)
+        .toList();
+    // Keep phrase boundaries. A body ending in "paid" and a new line starting
+    // with "You received" must not become the single phrase "paid you".
+    final incoming = lines.any(
+      (line) =>
+          _paidToMe.hasMatch(line) ||
+          _moneyIn.hasMatch(line.replaceAll(_debitCredit, 'debited to')),
+    );
+    final outgoing = lines.any((line) => _outgoing.hasMatch(line.replaceAll(_paidToMe, ' ')));
+    final mixed = incoming && outgoing;
+    final direction = mixed
+        ? PaymentDirection.unknown
+        : incoming
+        ? PaymentDirection.incoming
+        : outgoing
+        ? PaymentDirection.outgoing
+        : PaymentDirection.unknown;
+    final refund = _refund.hasMatch(clean);
+    final names = <String, String>{};
+    for (final line in lines) {
+      final name = _payeeOf(line, incoming || refund);
+      if (name != unknownPayee) names[merchantKeyOf(name)] = name;
+    }
+    final merchant = mixed ? unknownPayee : names.values.singleOrNull ?? unknownPayee;
+    final kind = mixed ? EntryKind.unknown : _kindOf(clean, merchant, incoming);
     // Negative phrases like "not debited" do not also assert success.
     final positive = clean.replaceAll(_failed, ' ');
     final confirmed = (kind == EntryKind.refund ? _refundSettled : _confirmed).hasMatch(positive);
     final uncertain = _unconfirmed.hasMatch(clean);
     final outcomes = [_failed.hasMatch(clean), _pending.hasMatch(clean), confirmed];
-    final merchants = {
-      for (final part in parts) merchantKeyOf(_payeeOf(_withoutPrivateParts(part), kind)),
-    }..remove(merchantKeyOf(unknownPayee));
-    final references = _reference.allMatches(clean).map((m) => m[1]).toSet();
+    // Redaction must not turn a nearby account number into a labelled reference.
+    final references = _reference
+        .allMatches(text.replaceAll(_address, '•'))
+        .map((m) => m[1])
+        .toSet();
     final conflicting =
         outcomes.where((present) => present).length > 1 ||
-        merchants.length > 1 ||
+        names.length > 1 ||
         references.length > 1 ||
-        (_moneyLeft.hasMatch(clean) && _refund.hasMatch(clean)) ||
-        (parts.any((part) => _moneyIn.hasMatch(part) && !_moneyLeft.hasMatch(part)) &&
-            parts.any(_moneyLeft.hasMatch));
+        (outgoing && refund) ||
+        mixed;
 
     final status = _failed.hasMatch(clean)
         ? EntryStatus.failed
@@ -263,7 +360,8 @@ class AlertParser {
       source: EntrySource.alert,
       paymentPlatform: platforms[source] ?? PaymentPlatform.unknown,
       at: receivedAt,
-      merchant: kind == EntryKind.topUp ? 'Wallet top-up' : _payeeOf(clean, kind),
+      merchant: kind == EntryKind.topUp ? 'Wallet top-up' : merchant,
+      direction: direction,
       amountPaise: paise,
       kind: kind,
       status: status,
@@ -294,36 +392,48 @@ class AlertParser {
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll(_balance, ' ')
       .replaceAll(_address, ' ')
-      .replaceAll(_account, ' ');
+      .replaceAll(_account, ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 
-  static EntryKind _kindOf(String text) {
+  static EntryKind _kindOf(String text, String merchant, bool incoming) {
     if (_refund.hasMatch(text)) return EntryKind.refund;
     if (_topUp.hasMatch(text)) return EntryKind.topUp;
-    if (_paidToMe.hasMatch(text)) return EntryKind.income;
-    if (_moneyIn.hasMatch(text) && !_moneyLeft.hasMatch(text)) return EntryKind.income;
-    if (_spent.hasMatch(text)) return EntryKind.expense;
-    if (_moneyIn.hasMatch(text)) return EntryKind.income;
-    // "Sent" can mean a shop or a friend, so it is not assumed to be spending.
+    if (incoming) return EntryKind.income;
+    if (_return.hasMatch(text) || _transfer.hasMatch(text)) {
+      return EntryKind.transfer;
+    }
+    if (_purchase.hasMatch(text) || (_spent.hasMatch(text) && _business.hasMatch(merchant))) {
+      return EntryKind.expense;
+    }
     return EntryKind.unknown;
   }
 
-  static String _payeeOf(String text, EntryKind kind) {
-    final before = switch (kind) {
-      EntryKind.refund || EntryKind.income => 'from|by',
-      _ => 'to|at',
-    };
+  static String _payeeOf(String text, bool incoming) {
+    final before = incoming ? 'from|by' : 'to|at';
+    text = text.replaceAll(_reference, '.').split(_referenceLabel).first.trim();
     final found = _re(
-      '\\b(?:$before)\\s+(\\p{L}[\\p{L}\\d&\' -]*?)\\s*'
-      '(?=\$|[.,;:₹(]|\\b(?:via|on|is|of|was|has|for|using|with|and|upi|ref|failed|credited'
-      '|debited|pending|declined|successful|rs|inr)\\b)',
+      '\\b(?:$before)\\s+(\\p{L}[\\p{L}\\p{M}&\' -]*?)\\s*'
+      '(?=\$|[.,;:₹(]|\\b(?:via|on|is|of|was|has|for|using|with|and|upi|failed|credited'
+      '|paid|sent|received|debited|pending|declined|successful|successfully|rs|inr)\\b)',
     ).firstMatch(text);
-    final words = (found?[1] ?? '')
-        .replaceAll(_longNumber, ' ')
+    // Only take a subject when it is directly attached to an explicit "paid you".
+    final subject = incoming
+        ? _re(
+            r"^([\p{L}\p{M}][\p{L}\p{M}'-]*(?: [\p{L}\p{M}'-]+){0,3}?) (?:has )?(?:sent|paid) you\b",
+          ).firstMatch(text)
+        : null;
+    final words = (found?[1] ?? subject?[1] ?? '')
         .split(' ')
         .where((w) => w.isNotEmpty)
         .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())
         .join(' ');
-    if (words.isEmpty) return unknownPayee;
+    if (words.isEmpty ||
+        _re(
+          r'^(?:you|your|me|wallet|bank|upi|account|pay|the|via|has|payment|money|amount|someone|unknown|to|from)\b',
+        ).hasMatch(words)) {
+      return unknownPayee;
+    }
     return words.length > 40 ? words.substring(0, 40).trimRight() : words;
   }
 }

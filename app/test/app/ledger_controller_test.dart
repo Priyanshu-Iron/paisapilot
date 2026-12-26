@@ -157,6 +157,34 @@ void main() {
       expect(h.week.netPaise, 218800);
     });
 
+    test(
+      'correcting a return changes only that payment, survives storage and can be undone',
+      () async {
+        const sent = 'You paid ₹73 to Mira Fern. UTR 720000000010';
+        const received = 'Received ₹73 from Mira Fern. UTR 720000000011';
+        final a = (await h.capture(sent, id: 'same'))!;
+        final b = (await h.capture(received, id: 'same'))!;
+        expect(a.id, isNot(b.id));
+        expect(h.controller.ledger[a.id]!.review, ReviewReason.unclearType);
+        await h.controller.clarifyKind(a.id, EntryKind.transfer);
+        expect(h.week.netPaise, 178800);
+        await h.controller.clarifyKind(a.id, EntryKind.expense);
+        expect(h.week.netPaise, 186100);
+        await h.capture(sent, id: 'same');
+        await h.controller.undo();
+        expect(h.week.netPaise, 178800);
+        await h.controller.clarifyKind(a.id, EntryKind.income);
+        final json = jsonDecode(jsonEncode(h.controller.data.toJson())) as Map<String, dynamic>;
+        final again = Harness(store: MemoryLedgerStore(LedgerData.fromJson(json)));
+        await again.controller.load();
+        expect(again.controller.ledger[a.id]!.entry.userKind, EntryKind.income);
+        expect(again.controller.ledger[a.id]!.entry.direction, PaymentDirection.outgoing);
+        expect(again.controller.ledger[b.id]!.entry.userKind, isNull);
+        expect(again.week.netPaise, 178800);
+        expect(h.requests, isEmpty);
+      },
+    );
+
     test('an expense typed by hand is added and can be undone', () async {
       await h.controller.addExpense(merchant: ' Tea  Stall ', amountPaise: 2000, at: now);
       expect(h.week.byCategory[Category.food], 92000);
@@ -333,6 +361,8 @@ void main() {
       expect(paid!.amountPaise, 45000);
       expect(h.controller.ledger[paid.id]!.review, ReviewReason.conflictingDetails);
       await h.controller.clarifyStatus(paid.id, EntryStatus.settled);
+      expect(h.week.netPaise, 178800);
+      await h.controller.clarifyKind(paid.id, EntryKind.expense);
       expect(h.week.netPaise, 178800 + 45000);
     });
 
@@ -356,6 +386,9 @@ void main() {
         }
 
         await h.controller.clarifyStatus(id, EntryStatus.settled);
+        expect(h.controller.ledger[id]!.review, ReviewReason.unclearType);
+        expect(h.controller.ledger[id]!.contributionPaise, 0);
+        await h.controller.clarifyKind(id, EntryKind.expense);
         await h.capture(update, id: 'd1');
         expect(h.controller.ledger[id]!.contributionPaise, 12000, reason: 'the person decided');
       });
@@ -827,7 +860,7 @@ void main() {
         };
         final c = h.controller;
         await c.setAiEnabled(true);
-        final id = (await h.capture('₹120 paid to EXAMPLE.', id: 'same'))!.id;
+        final id = (await h.capture('Purchase: ₹120 paid to EXAMPLE.', id: 'same'))!.id;
         final before = c.previewFor(id, ['print'])!;
         final pending = c.send(c.previewFor(id, ['repair'])!);
         await started.future;
@@ -839,14 +872,14 @@ void main() {
             await c.chooseCategory(id, Category.other);
             await c.undo();
           case 'replace same ID':
-            await h.capture('₹120 paid to EXAMPLE. Ref 123456789', id: id);
+            await h.capture('Purchase: ₹120 paid to EXAMPLE. Ref 123456789', id: id);
           case 'reload':
             await c.load();
           case 'erase and reuse ID':
             await c.eraseAll();
             expect(await c.connectAssistant(accessCode), isNull, reason: 'erasing disconnects');
             await c.setAiEnabled(true);
-            await h.capture('₹120 paid to EXAMPLE.', id: id);
+            await h.capture('Purchase: ₹120 paid to EXAMPLE.', id: id);
         }
         expect(c.previewFor(id, ['print']), isNotNull);
         await expectLater(c.send(before), throwsStateError);
@@ -926,7 +959,9 @@ void main() {
     test('only a counted uncategorised purchase can be previewed', () async {
       await h.controller.setAiEnabled(true);
       final named = await h.capture('₹90 paid to ASHA RAO. UPI Ref 512345678920');
-      expect(h.controller.previewFor(named!.id, ['repair']), isNotNull);
+      expect(h.controller.previewFor(named!.id, ['repair']), isNull);
+      await h.controller.clarifyKind(named.id, EntryKind.expense);
+      expect(h.controller.previewFor(named.id, ['repair']), isNotNull);
       expect(
         h.controller.previewFor('N1', ['repair']),
         isNull,

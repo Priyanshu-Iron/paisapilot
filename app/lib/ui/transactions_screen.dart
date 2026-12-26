@@ -5,6 +5,7 @@ import '../domain/calendar.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import 'entry_screen.dart';
+import 'strings.dart';
 import 'widgets.dart';
 
 enum _Filter { all, review, expenses, refunds }
@@ -113,7 +114,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             ),
           ),
           for (final r in items)
-            EntryRow(item: r, onTap: () => openEntry(context, widget.controller, r.entry.id)),
+            EntryRow(
+              strings: Strings.of(widget.controller.data.language),
+              item: r,
+              onTap: () => openEntry(context, widget.controller, r.entry.id),
+            ),
         ],
       ],
     );

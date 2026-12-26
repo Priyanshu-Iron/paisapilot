@@ -237,7 +237,7 @@ IconData iconFor(ResolvedEntry r) => switch (r) {
 };
 
 /// A short word for where an entry stands. Colour is never the only signal.
-String stateLabel(ResolvedEntry r) => switch (r.state) {
+String stateLabel(ResolvedEntry r, Strings s) => switch (r.state) {
   _ when r.review != null => 'Review',
   EntryState.counted => 'Recorded',
   EntryState.refunded => 'Refund',
@@ -246,21 +246,48 @@ String stateLabel(ResolvedEntry r) => switch (r.state) {
   EntryState.duplicate => 'Duplicate',
   EntryState.pending => 'Pending',
   EntryState.failed => 'Failed',
-  EntryState.notSpending => 'Not spending',
+  EntryState.notSpending => s.notSpent,
 };
 
-String reviewDetail(ResolvedEntry r) => switch (r.review) {
+String reviewDetail(ResolvedEntry r, Strings s) => switch (r.review) {
   ReviewReason.uncategorised => 'counted, needs a category',
   ReviewReason.possibleDuplicate => 'possible duplicate, not counted',
-  ReviewReason.unclearType => 'may not be spending, not counted',
+  ReviewReason.unclearType => s.unclearType,
   ReviewReason.unclearStatus => 'may not have gone through, not counted',
   ReviewReason.unmatchedRefund => 'refund without a purchase, not counted',
-  ReviewReason.conflictingDetails => 'details disagree, not counted',
+  ReviewReason.conflictingDetails => s.conflictSummary,
   null => '',
 };
 
+String? transactionType(ResolvedEntry item, Strings s) {
+  final e = item.entry;
+  if (item.review == ReviewReason.conflictingDetails ||
+      item.state == EntryState.failed ||
+      item.state == EntryState.pending) {
+    return null;
+  }
+  if (item.review == ReviewReason.unclearType) {
+    return !e.conflicting && e.direction == PaymentDirection.outgoing ? s.outgoing : null;
+  }
+  if (item.state == EntryState.counted) return s.purchase;
+  return switch (item.nonSpendingKind ?? e.userKind ?? e.kind) {
+    EntryKind.income => s.receivedMoney,
+    EntryKind.transfer => s.transferMoney,
+    EntryKind.expense => s.purchase,
+    EntryKind.refund => s.refundType,
+    _ => null,
+  };
+}
+
 class EntryRow extends StatelessWidget {
-  const EntryRow({required this.item, required this.onTap, this.showDate = false, super.key});
+  const EntryRow({
+    required this.strings,
+    required this.item,
+    required this.onTap,
+    this.showDate = false,
+    super.key,
+  });
+  final Strings strings;
   final ResolvedEntry item;
   final VoidCallback onTap;
   final bool showDate;
@@ -274,7 +301,8 @@ class EntryRow extends StatelessWidget {
     final about = [
       if (showDate) IstDay.of(e.at).shortDate,
       istTime(e.at),
-      if (review) reviewDetail(item) else if (item.category != null) item.category!.label,
+      if (e.source == EntrySource.alert) ?transactionType(item, strings),
+      if (review) reviewDetail(item, strings) else if (item.category != null) item.category!.label,
     ].join(' · ');
     final refund = item.state == EntryState.refunded;
     return Padding(
@@ -299,7 +327,7 @@ class EntryRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          e.merchant,
+                          e.merchant == unknownPayee ? strings.partyUnknown : e.merchant,
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ink),
                         ),
                         Text(about, style: TextStyle(color: quiet)),
@@ -320,7 +348,7 @@ class EntryRow extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          stateLabel(item),
+                          stateLabel(item, strings),
                           textAlign: TextAlign.end,
                           style: TextStyle(color: quiet),
                         ),

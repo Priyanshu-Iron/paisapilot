@@ -131,7 +131,7 @@ These are live answers in the browser demo on 26 December, through a gateway on 
 
 ## Android beta, v0.3.0
 
-This is a test build, and **v0.3.0 hasn't been run on a phone yet**. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
+This is a test build. **The capture corrections below are still unreleased.** **Enter made-up expenses only, and don't turn on alerts for your real payments.**
 
 | | |
 | --- | --- |
@@ -168,7 +168,7 @@ Working now:
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and verified by 1,144 tests (711 Flutter, 387 gateway and 46 Kotlin; native iOS build and device verification pending):
+Implemented and verified by 1,162 tests (728 Flutter, 387 gateway and 47 Kotlin). Native iOS build and device verification are pending.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -193,7 +193,11 @@ Not yet:
 
 ### Android capture: privacy and coverage
 
-Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. Restart or disconnection may cause missed payments: add them manually. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and has not been tested with real payment notifications.
+Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. Restart or disconnection may cause missed payments: add them manually. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental.
+
+**Payment review in the current source (after v0.3.0).** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a captured purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. These decisions stay on the phone.
+
+Android group summaries are ignored. A regular notification can contain two complete lines with separate numeric references and opposite directions. Each must independently confirm a payment before the app splits the pair. One ambiguous line cannot establish a second transaction. The tests use fictional alerts and cannot establish the wording of a real notification or recover a missing one.
 
 ### Live Sarvam evidence (25 December 2026)
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import 'entry_screen.dart';
+import 'strings.dart';
 import 'widgets.dart';
 
 class ReviewScreen extends StatelessWidget {
@@ -35,6 +36,7 @@ class ReviewScreen extends StatelessWidget {
               ),
             for (final r in items)
               EntryRow(
+                strings: Strings.of(controller.data.language),
                 item: r,
                 showDate: true,
                 onTap: () => openEntry(context, controller, r.entry.id),

@@ -16,6 +16,33 @@ abstract class Strings {
     AppLanguage.hindi => hindi,
   };
 
+  // Transaction review
+  String get conflictSummary;
+  String get unclearType;
+  String get transaction;
+  String get partyUnknown;
+  String get chooseType;
+  String get changeType;
+  String get typeHelp;
+  String get conflictHelp;
+  String get receivedMoney;
+  String get transferMoney;
+  String get purchase;
+  String get outgoing;
+  String get refundType;
+  String get notSpent;
+  String get gotMoney;
+  String get sentMoney;
+  String get bought;
+  String get wentThrough;
+  String get checkStatus;
+  String get succeeded;
+  String get didFail;
+  String get later;
+  String get typeSaved;
+  String get paymentRef;
+  String get fromAlert;
+
   // Shared
   String get back;
   String get saveFailed;
@@ -203,6 +230,59 @@ abstract class Strings {
 
 class _English extends Strings {
   const _English();
+
+  @override
+  String get conflictSummary => 'details disagree, excluded from spending';
+  @override
+  String get unclearType => 'choose a type, excluded from spending';
+  @override
+  String get transaction => 'Transaction';
+  @override
+  String get partyUnknown => 'Name unavailable';
+  @override
+  String get chooseType => 'What happened?';
+  @override
+  String get changeType => 'Change transaction type';
+  @override
+  String get typeHelp => 'Check your payment app. Only a purchase adds to spending.';
+  @override
+  String get conflictHelp =>
+      'The details disagree. Check the amount and reference in your payment app. Choose only what you can confirm.';
+  @override
+  String get receivedMoney => 'Money received';
+  @override
+  String get transferMoney => 'Outgoing transfer or repayment';
+  @override
+  String get purchase => 'Purchase';
+  @override
+  String get outgoing => 'Outgoing';
+  @override
+  String get refundType => 'Refund';
+  @override
+  String get notSpent => 'Excluded from spending';
+  @override
+  String get gotMoney => 'I received money';
+  @override
+  String get sentMoney => 'Transfer or repayment (not spending)';
+  @override
+  String get bought => 'It was a purchase';
+  @override
+  String get wentThrough => 'Did this go through?';
+  @override
+  String get checkStatus => 'Check the status in your payment app.';
+  @override
+  String get succeeded => 'Yes, it went through';
+  @override
+  String get didFail => 'It failed';
+  @override
+  String get later => 'Decide later';
+  @override
+  String get typeSaved => 'Saved. Your total is up to date.';
+  @override
+  String get paymentRef => 'Reference';
+  @override
+  String get fromAlert => 'From a payment alert';
+
   @override
   String get androidBackup =>
       'PaisaPilot requests exclusion from Android backups and device transfers.';
@@ -627,6 +707,59 @@ class _English extends Strings {
 
 class _Hindi extends Strings {
   const _Hindi();
+
+  @override
+  String get conflictSummary => 'जानकारी अलग है, खर्च में शामिल नहीं';
+  @override
+  String get unclearType => 'प्रकार चुनें, खर्च में शामिल नहीं';
+  @override
+  String get transaction => 'लेनदेन';
+  @override
+  String get partyUnknown => 'नाम नहीं मिला';
+  @override
+  String get chooseType => 'क्या हुआ था?';
+  @override
+  String get changeType => 'लेनदेन का प्रकार बदलें';
+  @override
+  String get typeHelp => 'अपने पेमेंट ऐप में जाँचें। सिर्फ़ खरीदारी खर्च में जुड़ती है।';
+  @override
+  String get conflictHelp =>
+      'जानकारी मेल नहीं खाती। पेमेंट ऐप में रकम और रेफ़रेंस जाँचें। वही चुनें जिसकी आप पुष्टि कर सकते हैं।';
+  @override
+  String get receivedMoney => 'पैसे मिले';
+  @override
+  String get transferMoney => 'ट्रांसफ़र या पैसे लौटाए';
+  @override
+  String get purchase => 'खरीदारी';
+  @override
+  String get outgoing => 'पैसे भेजे';
+  @override
+  String get refundType => 'रिफ़ंड';
+  @override
+  String get notSpent => 'खर्च में शामिल नहीं';
+  @override
+  String get gotMoney => 'मुझे पैसे मिले';
+  @override
+  String get sentMoney => 'मैंने पैसे भेजे या लौटाए (खर्च नहीं)';
+  @override
+  String get bought => 'मैंने खरीदारी की';
+  @override
+  String get wentThrough => 'क्या लेनदेन पूरा हुआ?';
+  @override
+  String get checkStatus => 'अपने पेमेंट ऐप में स्थिति जाँचें।';
+  @override
+  String get succeeded => 'हाँ, पूरा हुआ';
+  @override
+  String get didFail => 'लेनदेन विफल हुआ';
+  @override
+  String get later => 'बाद में तय करें';
+  @override
+  String get typeSaved => 'सेव हो गया। कुल खर्च अपडेट हो गया है।';
+  @override
+  String get paymentRef => 'रेफ़रेंस';
+  @override
+  String get fromAlert => 'पेमेंट अलर्ट से';
+
   @override
   String get androidBackup =>
       'PaisaPilot हिसाब को Android बैकअप और दूसरे डिवाइस पर ट्रांसफ़र से बाहर रखने का अनुरोध करता है।';

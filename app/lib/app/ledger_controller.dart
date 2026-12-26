@@ -171,13 +171,13 @@ class LedgerController extends ChangeNotifier {
     );
   }
 
-  /// Reads one alert and records it. Returns null if no payment from a chosen app was readable.
+  /// Records one alert and returns its last readable payment, if any.
   ///
   /// All distinct parts are evaluated together. No complete-looking body can override
   /// refusal or conflicting evidence elsewhere in the notification.
-  /// The same [deliveryId] always means the same alert, so repeats and updates change one
-  /// entry. It is stored, so it must be a meaningless ID such as a random one. If it names a
-  /// notification, which an app can use again for its next payment, set [mayBeReused].
+  /// Use an opaque [deliveryId] for retries and updates, and [mayBeReused] for
+  /// Android slots. Distinct references with opposing directions always identify
+  /// separate payments, even if a sender reused a delivery ID.
   Future<Entry?> captureAlert({
     required String source,
     required List<String> texts,
@@ -190,6 +190,13 @@ class LedgerController extends ChangeNotifier {
     if (parser == null || !parser.allowedSources.contains(source)) return null;
     final parts = texts.where((text) => text.isNotEmpty).toSet().toList();
     final text = parts.join(' ');
+    final pair = parser.parsePair(
+      source: source,
+      parts: parts,
+      receivedAt: receivedAt,
+      id: deliveryId,
+    );
+    if (pair.isNotEmpty) return _record(pair, mayBeReused: true, stillAllowed: stillAllowed);
     final read = parser.parse(
       source: source,
       text: text,
@@ -197,7 +204,7 @@ class LedgerController extends ChangeNotifier {
       receivedAt: receivedAt,
       id: deliveryId,
     );
-    if (read != null) return _record(read, mayBeReused: mayBeReused, stillAllowed: stillAllowed);
+    if (read != null) return _record([read], mayBeReused: mayBeReused, stillAllowed: stillAllowed);
     if (parser.looksLikePayment(text)) {
       final id = deliveryId ?? newId();
       await _countUnread(
@@ -212,26 +219,50 @@ class LedgerController extends ChangeNotifier {
   static bool _isWaiting(Entry e) => (e.userStatus ?? e.status) == EntryStatus.pending;
 
   Future<Entry?> _record(
-    Entry alert, {
+    List<Entry> alerts, {
     required bool mayBeReused,
     required Future<bool> Function()? stillAllowed,
   }) => _write(() async {
     if (stillAllowed != null && !await stillAllowed()) return null;
-    final read = mayBeReused ? placeInNotification(alert, _data.entries) : alert;
-    final known = _data.entries.where((e) => e.id == read.id).firstOrNull;
-    final entry = known == null || mayBeReused ? read : reconcile(known, read);
-    if (known != null && mapEquals(known.toJson(), entry.toJson())) return known;
-    await _commit(
-      _data.copyWith(
-        entries: known == null
-            ? [..._data.entries, entry]
-            : [for (final e in _data.entries) e.id == entry.id ? entry : e],
-        unreadDeliveries: _isWaiting(entry)
-            ? _data.unreadDeliveries
-            : _data.unreadDeliveries.difference({entry.id}),
-      ),
-      undo: _undo,
-    );
+    // Commit both lines together, under the same live consent check.
+    final entries = [..._data.entries];
+    final unread = {..._data.unreadDeliveries};
+    var changed = false;
+    late Entry entry;
+    for (final alert in alerts) {
+      final earlier = mayBeReused ? const <Entry>[] : paymentsFrom(alert.id, entries);
+      final separate =
+          mayBeReused ||
+          earlier.length > 1 ||
+          earlier.any(
+            (e) =>
+                e.reference != null &&
+                alert.reference != null &&
+                e.reference != alert.reference &&
+                e.direction != PaymentDirection.unknown &&
+                alert.direction != PaymentDirection.unknown &&
+                e.direction != alert.direction,
+          );
+      final read = separate ? placeInNotification(alert, entries) : alert;
+      final index = entries.indexWhere((e) => e.id == read.id);
+      if (index < 0) {
+        entry = read;
+        entries.add(entry);
+      } else {
+        final known = entries[index];
+        entry = separate ? read : reconcile(known, read);
+        if (mapEquals(known.toJson(), entry.toJson())) continue;
+        entries[index] = entry;
+      }
+      changed = true;
+      if (!_isWaiting(entry)) unread.remove(entry.id);
+    }
+    if (changed) {
+      await _commit(
+        _data.copyWith(entries: entries, unreadDeliveries: unread),
+        undo: _undo,
+      );
+    }
     return entry;
   });
 
@@ -264,8 +295,10 @@ class LedgerController extends ChangeNotifier {
   Future<void> markOneOff(String id, bool oneOff) =>
       _decide(id, (e) => e.withDecision(oneOff: oneOff));
 
-  Future<void> clarifyKind(String id, EntryKind kind) =>
-      _decide(id, (e) => e.withDecision(kind: kind));
+  Future<void> clarifyKind(String id, EntryKind kind, {bool confirmSuccess = false}) => _decide(
+    id,
+    (e) => e.withDecision(kind: kind, status: confirmSuccess ? EntryStatus.settled : null),
+  );
 
   Future<void> clarifyStatus(String id, EntryStatus status) =>
       _decide(id, (e) => e.withDecision(status: status));

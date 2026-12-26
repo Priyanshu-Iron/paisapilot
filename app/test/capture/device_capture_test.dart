@@ -92,6 +92,88 @@ void main() {
     expect(controller.data.entries, hasLength(2));
   });
 
+  const received = 'You received ₹73 from Mira Fern. UTR: 720000000001';
+  const returned = 'You sent ₹73 back to Mira Fern. UPI Ref No. 720000000002';
+
+  for (final incomingFirst in [true, false]) {
+    final first = incomingFirst ? received : returned;
+    final second = incomingFirst ? returned : received;
+    for (final together in [true, false]) {
+      test('same slot, incoming first $incomingFirst, expanded pair $together', () async {
+        final later = at.add(const Duration(seconds: 8));
+        if (together) {
+          await android.deliver(first, expanded: '$first\n$second', at: at);
+        } else {
+          await android.deliver(first, at: at);
+          await android.deliver(second, at: later);
+        }
+        void checkPair() {
+          final entries = controller.data.entries;
+          expect(entries, hasLength(2));
+          final byRef = {for (final e in entries) e.reference: e.kind};
+          expect(byRef, {'720000000001': EntryKind.income, '720000000002': EntryKind.transfer});
+          for (final item in controller.ledger.all) {
+            expect(item.entry.merchant, 'Mira Fern');
+            expect(item.state, EntryState.notSpending);
+            expect(item.contributionPaise, 0);
+          }
+        }
+
+        checkPair();
+        await controller.load();
+        await android.deliver(second, at: later);
+        await android.deliver(first, at: later);
+        checkPair();
+      });
+    }
+  }
+
+  test('mixed wording without independent records stays one unresolved event', () async {
+    await android.deliver('₹73 sent and received. UTR 720000000003', at: at);
+    final item = controller.ledger.all.single;
+    expect(item.review, ReviewReason.conflictingDetails);
+    expect(item.entry.merchant, unknownPayee);
+    await controller.clarifyStatus(item.entry.id, EntryStatus.settled);
+    expect(controller.ledger.all.single.review, ReviewReason.unclearType);
+    expect(controller.ledger.all.single.contributionPaise, 0);
+  });
+
+  test('an older slot and a new slot with the same UTR share a decision', () async {
+    await android.deliver('UPI transaction ₹73. UTR 720000000001', at: at);
+    await android.deliver(received, id: 'n2', at: at.add(const Duration(seconds: 5)));
+    expect(controller.ledger['n1']!.nonSpendingKind, EntryKind.income);
+    expect(controller.ledger['n2']!.state, EntryState.merged);
+    await controller.clarifyKind('n1', EntryKind.transfer);
+    await controller.load();
+    expect(controller.ledger['n1']!.nonSpendingKind, EntryKind.transfer);
+    expect(controller.ledger['n2']!.state, EntryState.merged);
+  });
+
+  test('a partial expanded line cannot supply a second transaction', () async {
+    await android.deliver(received, expanded: 'You sent ₹73', at: at);
+    expect(controller.ledger.all.single.review, ReviewReason.conflictingDetails);
+    expect(controller.ledger.all.single.contributionPaise, 0);
+  });
+
+  test('a refused or failed part prevents a pair of successes', () async {
+    for (final title in ['OTP', 'Fraud warning', 'Payment request']) {
+      await android.deliver(received, title: title, expanded: returned, at: at);
+    }
+    expect(controller.ledger.all, isEmpty);
+    await android.deliver(received, title: 'Payment failed', expanded: returned, at: at);
+    expect(controller.ledger.all.single.review, ReviewReason.conflictingDetails);
+  });
+
+  test('an update with the same reference and opposite direction stays held', () async {
+    await android.deliver(received, at: at);
+    await android.deliver('Sent ₹73 to Mira Fern. UPI Ref 720000000001', at: at);
+    expect(controller.ledger.all.single.review, ReviewReason.conflictingDetails);
+    await controller.clarifyKind('n1', EntryKind.transfer, confirmSuccess: true);
+    await android.deliver(received, at: at);
+    expect(controller.ledger.all.single.entry.userKind, EntryKind.transfer);
+    expect(controller.ledger.all.single.contributionPaise, 0);
+  });
+
   test('a one-time password and an app outside the list add nothing', () async {
     await android.deliver('482913 is your OTP to pay ₹120. Do not share it.', at: at);
     await android.deliver(paid, source: 'com.android.shell', at: at);
