@@ -86,6 +86,12 @@ final class Journey {
     'Your access code goes with it, to the gateway only.',
   );
 
+  /// Through the gateway without a code, for one of its own samples.
+  static const openSample = Journey._(
+    'through the PaisaPilot gateway',
+    'No code goes with it, and nothing about you.',
+  );
+
   /// For the route in use now. [path] and [body] say what is being asked.
   factory Journey.now(LedgerController controller, String path, String body) {
     if (controller.activeRoute == AiRoute.ownKey) {

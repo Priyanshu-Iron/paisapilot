@@ -1,6 +1,6 @@
 # PaisaPilot gateway
 
-A small FastAPI service that keeps the Sarvam key off the phone. It does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request, and each caller needs an access code or, if you allow it, a [free trial](#free-trials).
+A small FastAPI service that keeps the Sarvam key off the phone. It does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request, and each caller needs an access code or, if you allow it, a [free trial](#free-trials). You can also open the [made-up samples](#open-samples) to everyone.
 
 It stores usage counters and hashes of trial tokens, and nothing else. One copy is [online](#the-public-gateway) for the Android beta.
 
@@ -131,7 +131,7 @@ Off by default. While `PAISAPILOT_TRIAL=on`, **anyone who finds the gateway can 
 {"token": "trial-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx", "left": 10, "expires": "2027-01-25"}
 ```
 
-The token works like an access code for categories and strategies, but not for voice. Replies authenticated with a valid trial carry `x-trial-left`. The app keeps the lowest count it has seen in that session.
+The token works like an access code for everything except the two `/v1/voice` routes. Replies authenticated with a valid trial carry `x-trial-left`. The app keeps the lowest count it has seen in that session.
 
 | Control | How it works |
 | --- | --- |
@@ -152,10 +152,33 @@ Setting it back to `off` and restarting suspends issuance and use of trial passe
 
 **What this can't do.** Nothing ties a trial to a person or phone, on purpose. Someone can reinstall the app for another, or take them all in a few minutes so that nobody else gets one. They can't spend more than the budget. A strategy reserves ₹1, so the default ₹20 covers 20 of them across all trials, and ₹5 covers 5 a day. Raise both before promising everyone 10.
 
+## Open samples
+
+Off by default. While `PAISAPILOT_SAMPLES=on`, **anyone can have the made-up samples on the [missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) read live**, without a code. That lets a judge see Sarvam work without asking you for anything. `/health` then also says `"samples": "open"`, and the page offers it only if it sees that.
+
+A request names a sample, and the gateway uses its own copy. There is no way to send a file:
+
+| Route | Accepts | Goes to |
+| --- | --- | --- |
+| `POST /v1/samples/extract` | `{"sample": "receipt"}`, `history` or `smudged` | Document AI |
+| `POST /v1/samples/dictate` | `{"sample": "metro_hindi"}` or `cafe_english` | Dictate |
+| `POST /v1/samples/tts` | One of those two, with `text` and `language_code` | Bulbul |
+
+The text to read back must be a list of one expense, made of at most eight words from that recording's own `words` in [`samples.json`](../app/assets/samples/samples.json). If Dictate hears a word that isn't there, the read-back is refused and the list stays on the screen.
+
+| Control | How it works |
+| --- | --- |
+| Budget | ₹30 a day and ₹100 in total for all visitors together, set in `quota.py`. It comes out of the total and daily budget below, so the rest is left for codes and trials |
+| Reserved | ₹1.20 for a receipt, ₹2.40 for the payment list, ₹1.50 for a recording and its read-back |
+| Rate | 6 calls a minute and 40 a day for all visitors together, and the same limits for each internet address |
+| When it's used up | The answer is `samples_used`. The page offers its saved example instead |
+| Everything else | Still needs a code or a trial, including someone's own image or voice |
+
+The counters need no preparation. To close the samples, set it to `off` and restart. Someone determined can use up a day's ₹30 in a few minutes, so that others see the saved examples until midnight in India.
+
 ## Limits
 
-These apply to everyone, trials included.
-
+These apply to everyone, trials and open samples included.
 
 | Control | How it works |
 | --- | --- |

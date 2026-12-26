@@ -62,6 +62,12 @@ class Pass:
     scopes: frozenset[str]
     digest: str
     is_trial: bool = False
+    is_open: bool = False
+
+    @classmethod
+    def for_samples(cls) -> Self:
+        """For everyone without a code. The space keeps its counters apart from any owner's code."""
+        return cls("open samples", date.max, frozenset(), "", is_open=True)
 
     @classmethod
     def for_trial(cls, digest: str, expires: date) -> Self:

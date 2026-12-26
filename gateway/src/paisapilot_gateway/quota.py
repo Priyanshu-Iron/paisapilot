@@ -1,9 +1,10 @@
 """The spending cap. It is charged before each call to Sarvam, and is the only thing stored.
 
-The store holds counters: paise reserved in total and by day, how often each code was used, and
-how many calls each free trial has made. The gateway never creates it. A person prepares it once
-with `admin prepare-budget` and `admin prepare-trials`, so a store that is missing, wiped, expired
-or unreachable means no billed calls and no new trials, not a new budget.
+The store holds counters: paise reserved in total and by day, how much of that went on the open
+samples, how often each code was used, and how many calls each free trial has made. The gateway
+never creates it. A person prepares it once with `admin prepare-budget` and `admin
+prepare-trials`, so a store that is missing, wiped, expired or unreachable means no billed calls
+and no new trials, not a new budget.
 """
 
 import asyncio
@@ -40,6 +41,10 @@ COST_PAISE = {
 # A mistyped budget can't go above ₹300.
 MAX_TOTAL_PAISE = 30_000
 
+# The part of it that people without a code may use up, on the made-up samples only.
+SAMPLE_TOTAL_PAISE = 10_000
+SAMPLE_DAILY_PAISE = 3_000
+
 # What one free trial gets, for good. A call counts once it is paid for, answered or not.
 TRIAL_CALLS = 10
 TRIAL_DAYS = 30
@@ -58,16 +63,28 @@ class Limits:
     trials: int = 0
     trials_per_day: int = 10
     trials_per_minute: int = 3
+    # Nothing, unless the owner opens the samples to everyone.
+    sample_total_paise: int = 0
+    sample_daily_paise: int = 0
 
     @classmethod
-    def checked(cls, total_paise: int, daily_paise: int, trials: int = 0) -> "Limits":
+    def checked(
+        cls, total_paise: int, daily_paise: int, trials: int = 0, samples: bool = False
+    ) -> "Limits":
         if not 0 < total_paise <= MAX_TOTAL_PAISE:
             raise ValueError(f"PAISAPILOT_TOTAL_PAISE must be 1 to {MAX_TOTAL_PAISE}")
         if not 0 < daily_paise <= total_paise:
             raise ValueError("PAISAPILOT_DAILY_PAISE must be 1 to the total")
         if not 0 <= trials <= MAX_TRIALS:
             raise ValueError(f"PAISAPILOT_TRIALS must be 1 to {MAX_TRIALS}")
-        return cls(total_paise, daily_paise, trials=trials)
+        opened = (SAMPLE_TOTAL_PAISE, SAMPLE_DAILY_PAISE) if samples else (0, 0)
+        return cls(
+            total_paise,
+            daily_paise,
+            trials=trials,
+            sample_total_paise=opened[0],
+            sample_daily_paise=opened[1],
+        )
 
 
 @dataclass(frozen=True)
@@ -171,7 +188,8 @@ def _take(run: Run, charges: list[Charge], today: str) -> None:
     # Yesterday's stay, in case another call or gateway is still on that side of midnight.
     yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
     run(
-        "DELETE FROM gateway_usage WHERE period <> 'total' AND substr(period, 1, 10) < ?",
+        "DELETE FROM gateway_usage "
+        "WHERE period NOT IN ('total', 'ever') AND substr(period, 1, 10) < ?",
         (yesterday,),
     )
 
@@ -321,21 +339,33 @@ class Quota:
         self._timeout = timeout
 
     async def reserve(
-        self, operation: str, who: str, trial: str | None = None, units: int = 1
+        self,
+        operation: str,
+        who: str,
+        trial: str | None = None,
+        units: int = 1,
+        samples: bool = False,
     ) -> int | None:
         """Pays for one call in advance, or raises. Only a caller who got past this may go on.
 
         [trial] is the digest of a trial's token. Returns how many calls it has left. [units] is
-        the number of pages, for a call that is priced by the page.
+        the number of pages, for a call that is priced by the page. [samples] is for someone
+        without a code, who also has to stay within the samples' own part of the budget.
         """
         now = self._clock().astimezone(INDIA)
         today = now.date().isoformat()
         cost, limits = COST_PAISE[operation] * units, self.limits
+        # "ever" starts by itself, unlike "total". If it is lost, the whole budget still holds.
+        opened = [
+            Charge("samples", "ever", cost, limits.sample_total_paise),
+            Charge("samples", today, cost, limits.sample_daily_paise),
+        ]
         return await self._use(
             self._store.take,
             [
                 Charge("budget", "total", cost, limits.total_paise),
                 Charge("budget", today, cost, limits.daily_paise),
+                *(opened if samples else []),
                 Charge(f"calls:{who}", today, 1, limits.calls_per_day),
                 Charge(f"calls:{who}", now.strftime("%Y-%m-%dT%H:%M"), 1, limits.calls_per_minute),
             ],
@@ -393,6 +423,8 @@ class Quota:
                     code = "budget_reached"
                 case Charge(scope="trials", period="total"):
                     code = "trials_gone"
+                case Charge(scope="samples"):
+                    code = "samples_used"
                 case _:
                     code = "rate_limited"
             raise ClassifierError(code) from None

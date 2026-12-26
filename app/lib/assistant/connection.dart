@@ -12,6 +12,7 @@ enum AiProblem {
   offline('You appear to be offline. Nothing changed.'),
   notConnected('The assistant isn’t connected.'),
   limitReached('The assistant has reached its limit for now.'),
+  samplesUsed('The samples have used up their live budget for now. The saved examples still work.'),
   noAnswer('No answer came back. Your message may have been received.'),
   invalidAnswer('The answer didn’t pass our checks, so it was ignored.'),
   paused('The gateway isn’t taking requests right now.'),

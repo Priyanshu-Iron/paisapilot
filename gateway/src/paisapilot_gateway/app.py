@@ -36,6 +36,7 @@ from .contract import ClassifyRequest, ClassifyResult
 from .errors import ClassifierError
 from .ip_limit import IpLimit
 from .quota import INDIA, TRIAL_CALLS, Limits, Quota, store_from
+from .samples import SampleImage, SampleReadBack, SampleRecording, images, recorded
 from .sarvam import SarvamClassifier
 from .strategy import StrategyRequest, StrategyResult
 from .uploads import AUDIO, IMAGES_AND_PDF, Upload, pages_in, read_upload
@@ -55,6 +56,8 @@ MAX_LARGE_BODIES = 3
 MAX_CALLS_AT_ONCE = 2
 CAPTURE_PATHS = frozenset(BODY_LIMITS)
 OPEN_PATHS = frozenset({"/healthz", "/health"})
+# Open to everyone too, but only while the owner says so and only for the packaged samples.
+SAMPLE_PATHS = frozenset({"/v1/samples/extract", "/v1/samples/dictate", "/v1/samples/tts"})
 # Whole calls, a little above the timeouts in sarvam.py. Those restart with each byte received.
 CALL_SECONDS = {
     "classify": 18,
@@ -81,6 +84,7 @@ _HTTP_STATUS = {
     "ai_unavailable": 503,
     "credits_exhausted": 503,
     "rate_limited": 429,
+    "samples_used": 429,
     "timeout": 504,
     "trial_used": 403,
     "trial_ended": 403,
@@ -156,23 +160,32 @@ class ReplyHeaders:
 class AccessGate:
     """Refuses everything under /v1 without a valid code, before reading any of the body.
 
-    The one exception is asking for a free trial, and only while [trials] is set.
+    The exceptions are asking for a free trial, only while [trials] is set, and naming one of the
+    made-up samples, only while [samples] is true.
     """
 
     def __init__(
-        self, app: ASGIApp, access: Access, clock: Callable[[], datetime], trials: Quota | None
+        self,
+        app: ASGIApp,
+        access: Access,
+        clock: Callable[[], datetime],
+        trials: Quota | None,
+        samples: bool,
     ) -> None:
         self._app = app
         self._access = access
         self._clock = clock
         self._trials = trials
+        self._samples = samples
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":  # Such as the server starting up, which has no path.
             await self._app(scope, receive, send)
             return
         asking = self._trials and (scope["method"], scope["path"]) == ("POST", TRIAL_PATH)
-        if scope["path"] not in OPEN_PATHS and not asking:
+        if self._samples and scope["method"] == "POST" and scope["path"] in SAMPLE_PATHS:
+            scope.setdefault("state", {})["holder"] = Pass.for_samples()
+        elif scope["path"] not in OPEN_PATHS and not asking:
             header = Headers(scope=scope).get("authorization", "")
             today = self._clock().astimezone(INDIA).date()
             holder = self._access.check(header, today)
@@ -282,14 +295,15 @@ def create_app(
 ) -> FastAPI:
     """Leaving out [access] refuses everyone, and leaving out [quota] refuses every billed call.
 
-    Free trials are on only if the quota's limits allow any.
+    Free trials are on only if the quota's limits allow any, and so are the open samples.
     """
     access = access or Access([])
     trials = quota if quota and quota.limits.trials else None
+    samples = bool(quota and quota.limits.sample_total_paise)
     app = FastAPI(title="PaisaPilot gateway", docs_url=None, redoc_url=None, openapi_url=None)
     # The last one added runs first.
     app.add_middleware(BodyLimit)
-    app.add_middleware(AccessGate, access=access, clock=clock, trials=trials)
+    app.add_middleware(AccessGate, access=access, clock=clock, trials=trials, samples=samples)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
@@ -337,7 +351,11 @@ def create_app(
             if not addresses.allow(operation, _address_of(request)):
                 raise ClassifierError("rate_limited")
             left = await budget.reserve(
-                operation, holder.name, holder.digest if holder.is_trial else None, pages
+                operation,
+                holder.name,
+                holder.digest if holder.is_trial else None,
+                pages,
+                samples=holder.is_open,
             )
             if left is not None:
                 request.state.trial_left = left
@@ -350,8 +368,10 @@ def create_app(
     @app.get("/health")
     @app.get("/healthz")
     async def health() -> dict[str, str]:
-        able = classifier is not None and quota is not None and (access or trials)
-        return {"status": "ok", "ai": "configured" if able else "disabled"}
+        able = classifier is not None and quota is not None and (access or trials or samples)
+        said = {"status": "ok", "ai": "configured" if able else "disabled"}
+        # Whether they are open, not whether today's part of the budget is left.
+        return said | ({"samples": "open"} if able and samples else {})
 
     @app.get("/v1/status")
     async def status(parts: Annotated[tuple[Classifier, Quota], Depends(ready)]) -> dict[str, str]:
@@ -427,6 +447,23 @@ def create_app(
     async def decide(approved: DecideRequest, request: Request) -> Decided:
         return await billed("decide", request, lambda ai: ai.decide(approved))
 
+    if samples:
+
+        @app.post("/v1/samples/extract")
+        async def extract_sample(named: SampleImage, request: Request) -> Extracted:
+            kind, files = images(named.sample)
+            return await billed("extract", request, lambda ai: ai.extract(kind, files), len(files))
+
+        @app.post("/v1/samples/dictate")
+        async def dictate_sample(named: SampleRecording, request: Request) -> Dictation:
+            language = RULES["dictate"]["language_code"]
+            clip = recorded(named.sample)
+            return await billed("dictate", request, lambda ai: ai.dictate(clip, language))
+
+        @app.post("/v1/samples/tts")
+        async def read_sample_back(named: SampleReadBack, request: Request) -> Speech:
+            return await billed("tts", request, lambda ai: ai.read_aloud(named.approved()))
+
     return app
 
 
@@ -441,13 +478,19 @@ def _paise(name: str, default: int) -> int:
 
 def _trials() -> int:
     """How many free trials to allow. Zero unless PAISAPILOT_TRIAL says on, in that word."""
-    switch = os.environ.get("PAISAPILOT_TRIAL", "").strip()
-    if switch not in ("", "off", "on"):
-        raise ValueError("PAISAPILOT_TRIAL must be on or off")
+    offered = _switch("PAISAPILOT_TRIAL")
     text = os.environ.get("PAISAPILOT_TRIALS", "").strip() or "10"
     if not text.isdecimal() or not text.isascii() or not int(text):
         raise ValueError("PAISAPILOT_TRIALS must be a whole number above 0")
-    return int(text) if switch == "on" else 0
+    return int(text) if offered else 0
+
+
+def _switch(name: str) -> bool:
+    """False unless the setting says on, in that word."""
+    said = os.environ.get(name, "").strip()
+    if said not in ("", "off", "on"):
+        raise ValueError(f"{name} must be on or off")
+    return said == "on"
 
 
 def _origins(text: str) -> Sequence[str]:
@@ -469,6 +512,7 @@ def from_environment() -> FastAPI:
         _paise("PAISAPILOT_TOTAL_PAISE", Limits.total_paise),
         _paise("PAISAPILOT_DAILY_PAISE", Limits.daily_paise),
         _trials(),
+        _switch("PAISAPILOT_SAMPLES"),
     )
     return create_app(
         SarvamClassifier(key) if key else None,

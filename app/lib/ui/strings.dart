@@ -963,6 +963,8 @@ class _Hindi extends Strings {
     AiProblem.offline => 'लगता है कि आप ऑफ़लाइन हैं। कुछ नहीं बदला।',
     AiProblem.notConnected => 'असिस्टेंट कनेक्ट नहीं है।',
     AiProblem.limitReached => 'असिस्टेंट की अभी की सीमा पूरी हो गई है।',
+    AiProblem.samplesUsed =>
+      'नमूनों का अभी का लाइव बजट खत्म हो गया है। सेव किए हुए उदाहरण अब भी चलते हैं।',
     AiProblem.noAnswer => 'कोई जवाब नहीं आया। हो सकता है कि आपका संदेश पहुँच गया हो।',
     AiProblem.invalidAnswer => 'जवाब हमारी जाँच में सही नहीं निकला, इसलिए उसे छोड़ दिया गया।',
     AiProblem.paused => 'गेटवे अभी अनुरोध नहीं ले रहा है।',

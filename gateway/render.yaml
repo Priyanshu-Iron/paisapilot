@@ -31,6 +31,10 @@ services:
         sync: false
       - key: PAISAPILOT_TRIALS
         value: "10"
+      # "on" lets anyone have the made-up samples read live, up to ₹30 a day and ₹100 in total. Read
+      # "Open samples" in README.md first. Typed into the dashboard, for the same reason as above.
+      - key: PAISAPILOT_SAMPLES
+        sync: false
       # The live web version. The phone app isn't a browser, so it isn't affected.
       - key: PAISAPILOT_ALLOWED_ORIGINS
         value: https://priyanshu-iron.github.io

@@ -61,6 +61,10 @@ class AssistantConnection extends Connection {
   int? get trialLeft => isTrial ? _left : null;
   int? _left;
 
+  /// Whether the gateway said, when it was last woken, that anyone may ask about its samples.
+  bool get samplesOpen => _samplesOpen;
+  var _samplesOpen = false;
+
   /// Nothing more can be asked with this trial.
   bool get trialOver => isTrial && (_left == 0 || problem == AiProblem.trialEnded);
 
@@ -146,7 +150,13 @@ class AssistantConnection extends Connection {
           client,
           http.Request('GET', _address.resolve('/health')),
           timeout: checkTimeout,
-          read: (_) => true,
+          read: (answer) {
+            _samplesOpen = switch (answer) {
+              {'samples': 'open'} => true,
+              _ => false,
+            };
+            return true;
+          },
           refusal: (status, _) {
             starting = status >= 500;
             return AiProblem.noAnswer;
@@ -158,6 +168,36 @@ class AssistantConnection extends Connection {
       }
       if (!starting || waited + pause >= checkTimeout) return false;
       await Future<void>.delayed(pause);
+    }
+  }
+
+  /// Asks about one of the gateway's own samples. It goes without a code, even if there is one,
+  /// and says nothing about the connection.
+  Future<T> askSample<T extends Object>(
+    String path,
+    String body, {
+    required Duration timeout,
+    required T? Function(Object? answer) read,
+    required T Function(AiProblem problem) failed,
+  }) async {
+    final client = spare();
+    try {
+      final (answer, problem) = await Connection.sendOnce(
+        client,
+        http.Request('POST', _address.resolve('/v1/samples/$path'))
+          ..headers['content-type'] = 'application/json'
+          ..body = body,
+        timeout: timeout,
+        read: read,
+        refusal: (_, body) => switch (body()) {
+          // They were closed after the gateway was woken.
+          {'error': 'unauthorised'} => AiProblem.paused,
+          final other => _problemIn(other),
+        },
+      );
+      return answer ?? failed(problem!);
+    } finally {
+      client.close();
     }
   }
 
@@ -268,6 +308,7 @@ class AssistantConnection extends Connection {
     {'error': 'ai_disabled' || 'ai_unavailable' || 'invalid_request'} => AiProblem.notConnected,
     {'error': 'credits_exhausted' || 'rate_limited' || 'budget_reached' || 'busy'} =>
       AiProblem.limitReached,
+    {'error': 'samples_used'} => AiProblem.samplesUsed,
     {'error': 'quota_unavailable'} => AiProblem.paused,
     {'error': 'invalid_model_output'} => AiProblem.invalidAnswer,
     {'error': 'trial_used'} => AiProblem.trialUsed,

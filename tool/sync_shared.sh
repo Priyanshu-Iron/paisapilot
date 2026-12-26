@@ -9,3 +9,5 @@ cp shared/strategies.json shared/prompts.json shared/capture.json app/assets/sha
 mkdir -p gateway/src/paisapilot_gateway/voice app/assets/voice
 cp shared/voice/* gateway/src/paisapilot_gateway/voice/
 cp shared/voice/* app/assets/voice/
+mkdir -p gateway/src/paisapilot_gateway/samples
+cp app/assets/samples/* gateway/src/paisapilot_gateway/samples/

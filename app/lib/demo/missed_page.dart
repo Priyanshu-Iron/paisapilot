@@ -27,6 +27,7 @@ import '../ui/strings.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'clip_player.dart';
+import 'live_sample.dart';
 import 'samples.dart';
 
 /// What the page needs to reach Sarvam: a gateway, a microphone and a way to choose images.
@@ -131,6 +132,9 @@ class _MissedPageState extends State<MissedPage> {
 
   bool get _on => _controller.assistantConsent != null;
 
+  /// Whether the samples, and only those, can be tried live by anyone.
+  bool get _samplesOpen => _visit.live?.assistant.samplesOpen ?? false;
+
   @override
   void initState() {
     super.initState();
@@ -181,6 +185,28 @@ class _MissedPageState extends State<MissedPage> {
             ? null
             : () => Navigator.of(context)
                   .pushReplacement(MaterialPageRoute<void>(builder: (_) => _savedImage(sample))),
+      ),
+    );
+  }
+
+  /// The same for a visitor without a code, who only names the [sample].
+  Future<void> _trySample(Sample sample) async {
+    if (!await confirmSample(context, sample) || !mounted) return;
+    final live = _visit.live!;
+    await _open(
+      LiveSample(
+        controller: _controller,
+        gateway: live.assistant,
+        player: live.recap.player,
+        sample: sample,
+        onSaved: () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(
+            builder: (_) => switch (sample) {
+              SampleImage() => _savedImage(sample),
+              SampleRecording() => _savedRecording(sample),
+            },
+          ),
+        ),
       ),
     );
   }
@@ -301,6 +327,8 @@ class _MissedPageState extends State<MissedPage> {
                     tooBig: false,
                   ),
               ], sample: sample)
+            : _samplesOpen
+            ? () => _trySample(sample)
             : null,
         onSaved: () => _open(_savedImage(sample)),
       ),
@@ -330,6 +358,9 @@ class _MissedPageState extends State<MissedPage> {
         title: sample.title,
         detail: 'A computer voice, ${sample.seconds} seconds',
         leading: _PlayButton(player: _visit.player, sample: sample),
+        offersLive: _samplesOpen,
+        liveLabel: 'Write it down live',
+        onLive: () => _trySample(sample),
         onSaved: () => _open(_savedRecording(sample)),
       ),
   ];
@@ -374,11 +405,18 @@ class _MissedPageState extends State<MissedPage> {
               ],
             ),
           ] else ...[
-            const Text(
-              'Connect to have Sarvam read them live. Nothing is sent until you approve it.',
+            Text(
+              _samplesOpen
+                  ? 'The samples work live without a code, while today’s budget for them lasts. '
+                        'A code is for your own made-up images, your voice, and asking Sarvam to '
+                        'compare unclear payments. Nothing is sent until you approve it.'
+                  : 'Connect to have Sarvam read them live. Nothing is sent until you approve it.',
             ),
             const SizedBox(height: 10),
-            FilledButton(onPressed: _connect, child: const Text('I have a code')),
+            if (_samplesOpen)
+              OutlinedButton(onPressed: _connect, child: const Text('I have a code'))
+            else
+              FilledButton(onPressed: _connect, child: const Text('I have a code')),
           ],
         ],
       ),
@@ -426,6 +464,7 @@ class SampleCard extends StatelessWidget {
     required this.leading,
     required this.onSaved,
     this.offersLive = false,
+    this.liveLabel = 'Read it live',
     this.onLive,
     super.key,
   });
@@ -435,8 +474,9 @@ class SampleCard extends StatelessWidget {
   final Widget leading;
   final VoidCallback onSaved;
 
-  /// Whether Sarvam could be asked about it here. [onLive] is null until it is connected.
+  /// Whether Sarvam could be asked about it here. [onLive] is null until it can be.
   final bool offersLive;
+  final String liveLabel;
   final VoidCallback? onLive;
 
   @override
@@ -456,8 +496,7 @@ class SampleCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  if (offersLive)
-                    FilledButton.tonal(onPressed: onLive, child: const Text('Read it live')),
+                  if (offersLive) FilledButton(onPressed: onLive, child: Text(liveLabel)),
                   TextButton(onPressed: onSaved, child: const Text('Saved example')),
                 ],
               ),

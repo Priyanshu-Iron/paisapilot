@@ -8,10 +8,16 @@ import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/media.dart';
 
-/// Made-up screenshots, with an answer prepared by hand for when Sarvam isn't asked.
-class SampleImage {
-  const SampleImage._(this.title, this.detail, this.kind, this.files, this.saved);
+/// Something made up to try. The gateway has a copy, and knows it by its [code].
+sealed class Sample {
+  const Sample(this.code, this.title);
+  final String code;
   final String title;
+}
+
+/// Made-up screenshots, with an answer prepared by hand for when Sarvam isn't asked.
+class SampleImage extends Sample {
+  const SampleImage._(super.code, super.title, this.detail, this.kind, this.files, this.saved);
   final String detail;
   final ExtractKind kind;
   final List<MediaFile> files;
@@ -19,9 +25,8 @@ class SampleImage {
 }
 
 /// A bundled recording in a computer voice, with an answer prepared by hand.
-class SampleRecording {
-  const SampleRecording._(this.title, this.seconds, this.mp3, this.saved);
-  final String title;
+class SampleRecording extends Sample {
+  const SampleRecording._(super.code, super.title, this.seconds, this.mp3, this.saved);
   final int seconds;
   final Uint8List mp3;
   final Dictated saved;
@@ -41,6 +46,7 @@ class Samples {
       [
         for (final image in list('images'))
           SampleImage._(
+            image['code'] as String,
             image['title'] as String,
             image['detail'] as String,
             ExtractKind.values.byName(image['kind'] as String),
@@ -54,6 +60,7 @@ class Samples {
       [
         for (final recording in list('recordings'))
           SampleRecording._(
+            recording['code'] as String,
             recording['title'] as String,
             recording['seconds'] as int,
             await read('assets/voice/${recording['file']}'),

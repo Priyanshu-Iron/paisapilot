@@ -101,16 +101,9 @@ class CaptureClient {
         : null;
   }
 
-  /// Sarvam merges the files of a [ExtractKind.receipt] into one payment, so send one at a time.
-  Future<CaptureOutcome<Extracted>> extract(ExtractKind kind, List<MediaFile> files) async {
-    if (problemWith(files) case final problem?) return CaptureFailed(problem);
-    final started = _route.session;
-    final outcome = await _route.postForm<CaptureOutcome<Extracted>>(
-      '/v1/extract',
-      fields: {'kind': kind.name},
-      files: files,
-      timeout: timeout,
-      read: (answer) => switch (answer) {
+  /// These three check the gateway's answers, and return null for any other shape.
+  static CaptureOutcome<Extracted>? readExtracted(ExtractKind kind, Object? answer) =>
+      switch (answer) {
         {
           'result': final Map<String, Object?> result,
           'annotations': final Map<String, Object?> annotations,
@@ -120,7 +113,43 @@ class CaptureClient {
             Extracted(kind: kind, result: result, annotations: annotations, pages: pages),
           ),
         _ => null,
-      },
+      };
+
+  static CaptureOutcome<Dictated>? readDictated(Object? answer) => switch (answer) {
+    {
+      'text': final String text,
+      'output': final String? output,
+      'degraded': final String? degraded,
+    } =>
+      CaptureAnswer((
+        text: text,
+        output: output,
+        degraded: degraded,
+        language: switch (answer) {
+          {'language_code': final String language} => language,
+          _ => null,
+        },
+      )),
+    _ => null,
+  };
+
+  static CaptureOutcome<Uint8List>? readSpeech(Object? answer) => switch (answer) {
+    {'format': 'mp3', 'audio': final String audio} when audio.isNotEmpty => CaptureAnswer(
+      base64Decode(audio),
+    ),
+    _ => null,
+  };
+
+  /// Sarvam merges the files of a [ExtractKind.receipt] into one payment, so send one at a time.
+  Future<CaptureOutcome<Extracted>> extract(ExtractKind kind, List<MediaFile> files) async {
+    if (problemWith(files) case final problem?) return CaptureFailed(problem);
+    final started = _route.session;
+    final outcome = await _route.postForm<CaptureOutcome<Extracted>>(
+      '/v1/extract',
+      fields: {'kind': kind.name},
+      files: files,
+      timeout: timeout,
+      read: (answer) => readExtracted(kind, answer),
       failed: CaptureFailed.new,
     );
     return identical(started, _route.session) ? outcome : const CaptureStale();
@@ -135,23 +164,7 @@ class CaptureClient {
       fields: const {},
       files: [recording],
       timeout: const Duration(seconds: 120),
-      read: (answer) => switch (answer) {
-        {
-          'text': final String text,
-          'output': final String? output,
-          'degraded': final String? degraded,
-        } =>
-          CaptureAnswer((
-            text: text,
-            output: output,
-            degraded: degraded,
-            language: switch (answer) {
-              {'language_code': final String language} => language,
-              _ => null,
-            },
-          )),
-        _ => null,
-      },
+      read: readDictated,
       failed: CaptureFailed.new,
     );
     return identical(started, _route.session) ? outcome : const CaptureStale();
@@ -164,12 +177,7 @@ class CaptureClient {
       '/v1/tts',
       jsonEncode({'text': text, 'language_code': language}),
       timeout: const Duration(seconds: 90),
-      read: (answer) => switch (answer) {
-        {'format': 'mp3', 'audio': final String audio} when audio.isNotEmpty => CaptureAnswer(
-          base64Decode(audio),
-        ),
-        _ => null,
-      },
+      read: readSpeech,
       failed: CaptureFailed.new,
     );
     return identical(started, _route.session) ? outcome : const CaptureStale();

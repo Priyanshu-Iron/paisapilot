@@ -5,6 +5,9 @@
 The app, shops and payments are invented, and every image says so at the top and bottom. The
 answers in samples.json are prepared by hand from what is drawn here. They are not live readings,
 and the page says that when it shows one.
+
+Afterwards run tool/sync_shared.sh. The gateway has a copy, so that a visitor without a code only
+has to send a sample's code. It reads back a list made of a recording's `words`, and no others.
 """
 
 import json
@@ -156,6 +159,7 @@ def main():
                  "not live readings.",
         "images": [
             {
+                "code": "receipt",
                 "title": "A receipt",
                 "detail": "One payment that no alert caught",
                 "kind": "receipt",
@@ -164,6 +168,7 @@ def main():
                                     ("Today", "6:40 PM"), "900000000112"),
             },
             {
+                "code": "history",
                 "title": "A payment list",
                 "detail": "Two screenshots that overlap, with payments the ledger already has",
                 "kind": "history",
@@ -175,6 +180,7 @@ def main():
                 },
             },
             {
+                "code": "smudged",
                 "title": "A smudged receipt",
                 "detail": "An amount that can’t be read for sure",
                 "kind": "receipt",
@@ -185,8 +191,11 @@ def main():
         ],
         "recordings": [
             {
+                "code": "metro_hindi",
                 "title": "Metro, in Hindi",
                 "file": "sample_metro_hindi.mp3",
+                "words": ["metro", "मेट्रो", "gulmohar", "गुलमोहर", "ticket", "fare",
+                          "travel", "₹60"],
                 "seconds": 2,
                 "prepared": {
                     "text": "मैंने गुलमोहर मेट्रो में ₹60 दिए।",
@@ -196,8 +205,10 @@ def main():
                 },
             },
             {
+                "code": "cafe_english",
                 "title": "Café, in English",
                 "file": "sample_cafe_english.mp3",
+                "words": ["café", "cafe", "neem", "coffee", "food", "bill", "₹240"],
                 "seconds": 4,
                 "prepared": {
                     "text": "I paid ₹240 at Neem Café.",

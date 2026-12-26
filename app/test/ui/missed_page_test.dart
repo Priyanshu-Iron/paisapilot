@@ -29,6 +29,8 @@ void main() {
   late List<RawFile> chosen;
   late Completer<http.Response> health;
   Map<String, Object?>? prepared;
+  late bool opened;
+  late bool refuseReading;
 
   LedgerController ledger() => page.controller;
   Iterable<String> sent() => internet.sent.map((r) => r.url.path).where((p) => p != '/health');
@@ -42,6 +44,7 @@ void main() {
     WidgetTester tester, {
     bool live = true,
     bool awake = true,
+    bool samplesOpen = false,
     Size size = const Size(392, 3000),
   }) async {
     tester.view
@@ -51,19 +54,22 @@ void main() {
     await tester.runAsync(() async => samples = await Samples.load(rootBundle));
     internet = FakeInternet();
     health = Completer();
-    if (awake) health.complete(json({'status': 'ok'}));
+    opened = samplesOpen;
+    if (awake) health.complete(json({'status': 'ok', if (opened) 'samples': 'open'}));
     prepared = null;
+    refuseReading = false;
     internet.instead = (request) async => switch (request.url.path) {
       '/health' => await health.future,
       '/v1/status' => json({'assistant': 'ready'}),
-      '/v1/extract' when prepared != null => json(prepared!),
+      '/v1/extract' || '/v1/samples/extract' when prepared != null => json(prepared!),
+      '/v1/samples/dictate' when prepared != null => json(prepared!),
       '/v1/dictate' => json({
         'text': 'chai bees, auto saath',
         'output': '{"expenses":[{"amount_inr":20,"what":"chai"},{"amount_inr":60,"what":"auto"}],"unclear":[]}',
         'degraded': null,
         'language_code': 'hi-IN',
       }),
-      '/v1/tts' => json({
+      '/v1/tts' || '/v1/samples/tts' when !refuseReading => json({
         'format': 'mp3',
         'audio': base64Encode([1, 2, 3]),
       }),
@@ -271,6 +277,156 @@ void main() {
     expect(find.textContaining('server'), findsNothing);
     expect(internet.sent, isEmpty);
     expect(find.text('Saved example'), findsNWidgets(5));
+  });
+
+  group('without a code, while the samples are open,', () {
+    http.Request last() => internet.sent.last;
+
+    Map<String, Object?> heard(int index) => {
+      'text': samples.recordings[index].saved.text,
+      'output': samples.recordings[index].saved.output,
+      'degraded': null,
+      'language_code': samples.recordings[index].saved.language,
+    };
+
+    testWidgets('an image goes from the page to a saved entry, live', (tester) async {
+      await open(tester, samplesOpen: true);
+      expect(find.textContaining('work live without a code'), findsOneWidget);
+      expect(
+        find.widgetWithText(FilledButton, 'I have a code'),
+        findsNothing,
+        reason: 'The samples are what to try first.',
+      );
+      prepared = asAnswer(0);
+      await tap(tester, inCard('A receipt', 'Read it live'));
+      expect(sent(), isEmpty, reason: 'Nothing goes before it is approved.');
+      expect(find.text('{"sample":"receipt"}'), findsOneWidget, reason: 'All that would leave.');
+      expect(find.textContaining('No code goes with it'), findsOneWidget);
+      expect(find.textContaining('45 days'), findsOneWidget);
+      await tap(tester, find.text('Send once'));
+
+      expect(sent(), ['/v1/samples/extract']);
+      expect(last().body, '{"sample":"receipt"}');
+      expect(last().headers.keys, isNot(contains('authorization')));
+      expect(find.text('Saved example, not live'), findsNothing);
+      expect(find.textContaining('Read live by Sarvam'), findsOneWidget);
+      await tap(tester, find.text('Add 1'));
+      expect(entry('Marigold Pharmacy')!.amountPaise, 11200);
+      expect(entry('Marigold Pharmacy')!.source, EntrySource.screenshot);
+    });
+
+    testWidgets('a payment list is compared with the ledger', (tester) async {
+      await open(tester, samplesOpen: true);
+      prepared = asAnswer(1);
+      await tap(tester, inCard('A payment list', 'Read it live'));
+      await tap(tester, find.text('Send once'));
+      expect(find.text('Already added, from a payment alert'), findsOneWidget);
+      expect(find.text('On another screenshot too'), findsOneWidget);
+      expect(find.textContaining('Ask Sarvam about'), findsNothing, reason: 'Prism needs a code.');
+    });
+
+    for (final (index, title, said) in [
+      (0, 'Metro, in Hindi', '1 kharcha: Metro, Gulmohar Metro ₹60. Sahi hai?'),
+      (1, 'Café, in English', '1 expense: Café, Neem Café ₹240. Is that right?'),
+    ]) {
+      testWidgets('“$title” is written down and read back', (tester) async {
+        await open(tester, samplesOpen: true);
+        prepared = heard(index);
+        await tap(tester, inCard(title, 'Write it down live'));
+        expect(sent(), isEmpty);
+        expect(find.textContaining('Bulbul'), findsOneWidget, reason: 'It approves that too.');
+        await tap(tester, find.text('Send once'));
+
+        final code = samples.recordings[index].code;
+        expect(sent(), ['/v1/samples/dictate', '/v1/samples/tts']);
+        expect(internet.sent[1].body, '{"sample":"$code"}');
+        // The gateway's tests accept exactly this sentence.
+        expect(jsonDecode(utf8.decode(last().bodyBytes)), {
+          'sample': code,
+          'text': said,
+          'language_code': index == 0 ? 'hi-IN' : 'en-IN',
+        });
+        expect(spoken.played, hasLength(1));
+        expect(find.text(said), findsOneWidget);
+        await tap(tester, find.text('Confirm 1'));
+        expect(ledger().data.entries.last.source, EntrySource.voice);
+      });
+    }
+
+    testWidgets('a list the gateway won’t say is still on the screen', (tester) async {
+      await open(tester, samplesOpen: true);
+      prepared = heard(1);
+      refuseReading = true;
+      await tap(tester, inCard('Café, in English', 'Write it down live'));
+      await tap(tester, find.text('Send once'));
+      expect(spoken.played, isEmpty);
+      expect(find.byTooltip('Play'), findsNothing);
+      expect(find.text('Confirm 1'), findsOneWidget);
+    });
+
+    testWidgets('a spent budget says so and offers the saved example', (tester) async {
+      await open(tester, samplesOpen: true);
+      final usual = internet.instead!;
+      internet.instead = (request) async => request.url.path == '/v1/samples/extract'
+          ? json({'error': 'samples_used'}, 429)
+          : usual(request);
+      await tap(tester, inCard('A receipt', 'Read it live'));
+      await tap(tester, find.text('Send once'));
+      expect(find.textContaining('live budget'), findsOneWidget);
+      await tap(tester, find.text('See the saved example instead'));
+      expect(find.text('Saved example, not live'), findsOneWidget);
+      await tap(tester, find.text('Add 1'));
+      expect(find.byType(SampleCard), findsWidgets, reason: 'Back on the page.');
+    });
+
+    testWidgets('nothing found is said, not shown as an empty list', (tester) async {
+      await open(tester, samplesOpen: true);
+      prepared = {'text': '', 'output': '{"expenses":[],"unclear":[]}', 'degraded': null};
+      await tap(tester, inCard('Metro, in Hindi', 'Write it down live'));
+      await tap(tester, find.text('Send once'));
+      expect(find.textContaining('didn’t find a payment'), findsOneWidget);
+      expect(find.text('See the saved example instead'), findsOneWidget);
+      expect(sent(), ['/v1/samples/dictate']);
+    });
+
+    testWidgets('saying no sends nothing', (tester) async {
+      await open(tester, samplesOpen: true);
+      await tap(tester, inCard('A receipt', 'Read it live'));
+      await tap(tester, find.text('Don’t send'));
+      expect(sent(), isEmpty);
+      expect(find.byType(SampleCard), findsWidgets);
+    });
+
+    testWidgets('someone’s own image or voice still needs one', (tester) async {
+      await open(tester, samplesOpen: true);
+      Finder button(String label) =>
+          find.ancestor(of: find.text(label), matching: find.bySubtype<ButtonStyleButton>());
+      for (final label in ['Choose images', 'Say what you spent']) {
+        expect(tester.widget<ButtonStyleButton>(button(label)).enabled, isFalse, reason: label);
+      }
+    });
+
+    testWidgets('a code is used for the images once there is one', (tester) async {
+      await open(tester, samplesOpen: true);
+      await connect(tester);
+      prepared = asAnswer(0);
+      await tap(tester, inCard('A receipt', 'Read it live'));
+      await tap(tester, find.text('Read with Sarvam'));
+      await tap(tester, find.text('Send once'));
+      expect(sent(), ['/v1/status', '/v1/extract']);
+    });
+  });
+
+  testWidgets('while the samples are closed, only a code makes them live', (tester) async {
+    await open(tester);
+    await tester.ensureVisible(find.text('A receipt'));
+    expect(find.text('Write it down live'), findsNothing);
+    final live = find.ancestor(
+      of: inCard('A receipt', 'Read it live'),
+      matching: find.bySubtype<ButtonStyleButton>(),
+    );
+    expect(tester.widget<ButtonStyleButton>(live).enabled, isFalse);
+    expect(find.textContaining('without a code'), findsNothing);
   });
 
   testWidgets('a wide window puts the ledger beside the samples', (tester) async {
