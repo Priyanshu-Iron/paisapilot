@@ -1,11 +1,71 @@
 import json
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import httpx
 import pytest
+from fastapi.testclient import TestClient
+
+from paisapilot_gateway.access import Access, entry_for
+from paisapilot_gateway.app import create_app
+from paisapilot_gateway.quota import Limits, Quota, SqliteStore
+from paisapilot_gateway.sarvam import SarvamClassifier
 
 SHARED = Path(__file__).resolve().parents[2] / "shared"
 FAKE_KEY = "test-key-not-real"
+CODE = "2222-3333-4444-5555-6666-7777-8888"
+TEXT_ONLY_CODE = "9999-3333-4444-5555-6666-7777-8888"
+EXPIRED_CODE = "aaaa-3333-4444-5555-6666-7777-8888"
+NOW = datetime(2026, 12, 26, 6, 30, tzinfo=UTC)
+ROOMY = Limits(total_paise=100_000, daily_paise=100_000, calls_per_day=1000, calls_per_minute=1000)
+
+
+def bearer(code: str) -> dict[str, str]:
+    return {"authorization": f"Bearer {code}"}
+
+
+def access() -> Access:
+    return Access.parse(
+        ",".join(
+            [
+                entry_for("demo", CODE, date(2026, 12, 31), {"text", "voice"}),
+                entry_for("phone", TEXT_ONLY_CODE, date(2026, 12, 31), {"text"}),
+                entry_for("old", EXPIRED_CODE, date(2026, 12, 25), {"text"}),
+            ]
+        )
+    )
+
+
+@pytest.fixture
+def ledger_of_calls(tmp_path) -> SqliteStore:
+    store = SqliteStore(tmp_path / "quota.db")
+    store.create()
+    return store
+
+
+@pytest.fixture
+def make_app(sarvam, ledger_of_calls):
+    """The real gateway with a stand-in for Sarvam behind it."""
+
+    def make(
+        limits: Limits = ROOMY,
+        *,
+        store=ledger_of_calls,
+        clock=lambda: NOW,
+        provider=sarvam,
+        **options,
+    ):
+        http = httpx.AsyncClient(transport=httpx.MockTransport(provider))
+        options.setdefault("access", access())
+        options.setdefault("quota", Quota(store, limits, clock) if store else None)
+        return create_app(SarvamClassifier(FAKE_KEY, http), clock=clock, **options)
+
+    return make
+
+
+@pytest.fixture
+def client(make_app) -> TestClient:
+    return TestClient(make_app(), headers=bearer(CODE))
 
 
 @pytest.fixture(scope="session")

@@ -14,7 +14,7 @@ from paisapilot_gateway.app import create_app
 from paisapilot_gateway.sarvam import ClassifierError, SarvamClassifier
 from paisapilot_gateway.strategy import StrategyRequest, every_request, read_result
 
-from .conftest import FAKE_KEY, SHARED
+from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
 
 CONTRACT = json.loads((SHARED / "golden" / "strategy_contract.json").read_text())
 QUESTION = CONTRACT["question"]
@@ -26,10 +26,9 @@ def cases(group: str) -> list:
 
 
 @pytest.fixture
-def client(sarvam):
+def client(sarvam, make_app):
     sarvam.content = json.dumps(ANSWER)
-    http = httpx.AsyncClient(transport=httpx.MockTransport(sarvam))
-    return TestClient(create_app(SarvamClassifier(FAKE_KEY, http)))
+    return TestClient(make_app(), headers=bearer(CODE))
 
 
 def suggest(fake, question=None):
@@ -147,7 +146,9 @@ def test_failures_are_not_retried(sarvam):
 
 
 def test_works_without_a_key_by_reporting_ai_disabled():
-    response = TestClient(create_app(None)).post("/v1/strategy", json=QUESTION)
+    response = TestClient(create_app(None, access=access())).post(
+        "/v1/strategy", json=QUESTION, headers=bearer(CODE)
+    )
     assert (response.status_code, response.json()) == (503, {"error": "ai_disabled"})
 
 

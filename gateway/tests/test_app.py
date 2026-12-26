@@ -1,20 +1,12 @@
 import json
 import logging
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from paisapilot_gateway.app import create_app
-from paisapilot_gateway.sarvam import SarvamClassifier
 
-from .conftest import FAKE_KEY, SHARED
-
-
-@pytest.fixture
-def client(sarvam):
-    http = httpx.AsyncClient(transport=httpx.MockTransport(sarvam))
-    return TestClient(create_app(SarvamClassifier(FAKE_KEY, http)))
+from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
 
 
 def invalid_requests() -> list:
@@ -83,7 +75,7 @@ def test_invalid_model_output_is_not_passed_on(client, sarvam):
 
 
 def test_works_without_a_key_by_reporting_ai_disabled():
-    client = TestClient(create_app(None))
+    client = TestClient(create_app(None, access=access()), headers=bearer(CODE))
     assert client.get("/healthz").json() == {"status": "ok", "ai": "disabled"}
     response = client.post("/v1/classify", json={"hints": ["print"]})
     assert response.status_code == 503

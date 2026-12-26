@@ -22,7 +22,7 @@ from paisapilot_gateway.voice import (
     read_transcript,
 )
 
-from .conftest import FAKE_KEY, SHARED
+from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
 
 CONTRACT = json.loads((SHARED / "golden" / "voice_contract.json").read_text())
 MP3 = b"\xff\xf3\xc0\xc4" + bytes(60)
@@ -65,9 +65,8 @@ def speech() -> FakeSpeech:
 
 
 @pytest.fixture
-def client(speech) -> TestClient:
-    http = httpx.AsyncClient(transport=httpx.MockTransport(speech))
-    return TestClient(create_app(SarvamClassifier(FAKE_KEY, http)))
+def client(speech, make_app) -> TestClient:
+    return TestClient(make_app(provider=speech), headers=bearer(CODE))
 
 
 def test_packaged_files_match_the_shared_ones():
@@ -194,7 +193,9 @@ def test_network_failures_become_codes_and_are_not_retried(
 
 @pytest.mark.parametrize(("path", "body"), CALLS)
 def test_works_without_a_key_by_reporting_ai_disabled(path, body):
-    response = TestClient(create_app(None)).post(f"/v1/voice/{path}", json=body)
+    response = TestClient(create_app(None, access=access())).post(
+        f"/v1/voice/{path}", json=body, headers=bearer(CODE)
+    )
     assert (response.status_code, response.json()) == (503, {"error": "ai_disabled"})
 
 

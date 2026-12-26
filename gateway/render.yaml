@@ -1,0 +1,48 @@
+# Render Blueprint for a free, private gateway. Nothing deploys from this file until someone
+# connects it in their own Render account. Read "Putting it online" in README.md first.
+#
+# Without a prepared budget in the database, the gateway starts and refuses every billed call.
+services:
+  - type: web
+    name: paisapilot-gateway
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: gateway
+    autoDeployTrigger: "off"
+    numInstances: 1
+    buildCommand: uv sync --locked --no-dev
+    startCommand: >-
+      uv run --no-sync uvicorn paisapilot_gateway.app:from_environment --factory
+      --host 0.0.0.0 --port $PORT --workers 1 --limit-concurrency 20 --timeout-keep-alive 5
+      --no-access-log --no-server-header
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: PAISAPILOT_TOTAL_PAISE
+        value: "2000"
+      - key: PAISAPILOT_DAILY_PAISE
+        value: "500"
+      # The phone app isn't a browser, so no web page needs access.
+      - key: PAISAPILOT_ALLOWED_ORIGINS
+        value: none
+      - key: PAISAPILOT_QUOTA
+        fromDatabase:
+          name: paisapilot-quota
+          property: connectionString
+      # Typed into Render's dashboard by the owner. Never written here.
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: PAISAPILOT_ACCESS
+        sync: false
+
+databases:
+  # Holds usage counters only. Free databases expire after 30 days, and the gateway then refuses
+  # billed calls until a new one is prepared.
+  - name: paisapilot-quota
+    plan: free
+    region: singapore
+    postgresMajorVersion: "18"
+    # Private network only. Add your own address for as long as prepare-budget takes.
+    ipAllowList: []
