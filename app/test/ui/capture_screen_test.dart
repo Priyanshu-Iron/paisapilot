@@ -212,6 +212,32 @@ void main() {
       expect(find.textContaining('Waking up the server'), findsNothing);
     });
 
+    testWidgets('a host that says 502 while it starts is still waking up', (tester) async {
+      await start(tester);
+      final statuses = [502, 503, 200];
+      internet.instead = (_) async => http.Response('starting', statuses.removeAt(0));
+      await intake.add([raw(pixel)]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Waking up the server'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Waking up the server'), findsNothing);
+      expect(statuses, isEmpty);
+      expect(internet.sent.map((r) => r.url.path).toSet(), {'/health'});
+    });
+
+    testWidgets('a host that keeps failing is given up on', (tester) async {
+      await start(tester);
+      internet.instead = (_) async => http.Response('down', 502);
+      await intake.add([raw(pixel)]);
+      await tester.pump();
+      for (var second = 0; second < 90; second++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(find.textContaining('Waking up the server'), findsNothing);
+    });
+
     testWidgets('offline, the files wait and nothing is asked', (tester) async {
       await start(tester, on: false);
       await share(tester, [raw(pixel)]);

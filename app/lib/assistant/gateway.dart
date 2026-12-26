@@ -134,20 +134,30 @@ class AssistantConnection extends Connection {
   }
 
   /// Wakes a free host that has gone to sleep, and says whether it answered. The request carries no
-  /// code and nothing about the person, and never reaches Sarvam.
+  /// code and nothing about the person, and never reaches Sarvam. The host can answer 502 at once
+  /// while it is still starting, so that is asked again until [checkTimeout].
   Future<bool> wake() async {
-    final client = spare();
-    try {
-      final (awake, _) = await Connection.sendOnce<bool>(
-        client,
-        http.Request('GET', _address.resolve('/health')),
-        timeout: checkTimeout,
-        read: (_) => true,
-        refusal: (_, _) => AiProblem.noAnswer,
-      );
-      return awake ?? false;
-    } finally {
-      client.close();
+    const pause = Duration(seconds: 3);
+    for (var waited = Duration.zero; ; waited += pause) {
+      final client = spare();
+      var starting = false;
+      try {
+        final (awake, _) = await Connection.sendOnce<bool>(
+          client,
+          http.Request('GET', _address.resolve('/health')),
+          timeout: checkTimeout,
+          read: (_) => true,
+          refusal: (status, _) {
+            starting = status >= 500;
+            return AiProblem.noAnswer;
+          },
+        );
+        if (awake ?? false) return true;
+      } finally {
+        client.close();
+      }
+      if (!starting || waited + pause >= checkTimeout) return false;
+      await Future<void>.delayed(pause);
     }
   }
 
