@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../domain/calendar.dart';
+import 'one_tap.dart';
 
 /// A clock time in India.
 typedef DayTime = ({int hour, int minute});
@@ -14,7 +15,7 @@ DateTime nextReminder(DateTime now, DayTime at) {
 }
 
 /// Asks once a day whether a payment is missing. Off until the person turns it on.
-abstract class EveningReminder extends ChangeNotifier {
+abstract class EveningReminder extends ChangeNotifier with OneTap {
   static const usual = (hour: 21, minute: 0);
 
   /// Null while it is off.
@@ -25,21 +26,6 @@ abstract class EveningReminder extends ChangeNotifier {
   set at(DayTime? time) {
     _at = time;
     notifyListeners();
-  }
-
-  var _tapped = false;
-
-  /// The person tapped the reminder.
-  void tapped() {
-    _tapped = true;
-    notifyListeners();
-  }
-
-  /// True once for each tap, so it opens the recorder once.
-  bool takeTap() {
-    final was = _tapped;
-    _tapped = false;
-    return was;
   }
 
   /// Finds out whether it is on. Asks for nothing.

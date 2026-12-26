@@ -12,6 +12,7 @@ import 'capture/device_player.dart';
 import 'capture/device_recorder.dart';
 import 'capture/device_reminder.dart';
 import 'capture/photo_picker.dart';
+import 'capture/recap_tile.dart';
 import 'capture/recorder.dart';
 import 'capture/shared_intake.dart';
 import 'capture/waiting_files.dart';
@@ -78,6 +79,7 @@ Future<void> launch() async {
       ),
       recap: listens ? RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()) : null,
       reminder: listens ? DeviceReminder(clock: DateTime.now) : null,
+      tile: listens && Platform.isAndroid ? RecapTile() : null,
     ),
   );
 }

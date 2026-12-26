@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/recap_tile.dart';
+import '../capture/one_tap.dart';
 import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../demo/pretending.dart';
@@ -26,6 +28,7 @@ class PaisaPilotApp extends StatelessWidget {
     this.intake,
     this.recap,
     this.reminder,
+    this.tile,
     super.key,
   });
 
@@ -46,8 +49,9 @@ class PaisaPilotApp extends StatelessWidget {
   /// Null where nothing can be recorded.
   final RecapTools? recap;
 
-  /// Set only together with [recap].
+  /// Set only together with [recap], like [tile]. A tap on either opens the recorder.
   final EveningReminder? reminder;
+  final RecapTile? tile;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -62,6 +66,7 @@ class PaisaPilotApp extends StatelessWidget {
       intake: intake,
       recap: recap,
       reminder: reminder,
+      tile: tile,
     ),
   );
 }
@@ -75,6 +80,7 @@ class _Home extends StatefulWidget {
     required this.intake,
     required this.recap,
     required this.reminder,
+    required this.tile,
   });
   final LedgerController controller;
   final VoiceDemo? voice;
@@ -83,6 +89,7 @@ class _Home extends StatefulWidget {
   final SharedIntake? intake;
   final RecapTools? recap;
   final EveningReminder? reminder;
+  final RecapTile? tile;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -97,6 +104,7 @@ class _HomeState extends State<_Home> {
   var _shown = 0;
   var _capturing = false;
   var _recapping = false;
+  late final List<OneTap> _ways = [?widget.reminder, ?widget.tile];
 
   @override
   void initState() {
@@ -104,16 +112,18 @@ class _HomeState extends State<_Home> {
     widget.intake?.addListener(_onArrival);
     // A share may be what opened the app.
     WidgetsBinding.instance.addPostFrameCallback((_) => _onArrival());
-    widget.reminder?.addListener(_onReminder);
-    if (widget.reminder != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _onReminder());
+    for (final way in _ways) {
+      way.addListener(_onTap);
     }
+    if (_ways.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _onTap());
   }
 
   @override
   void dispose() {
     widget.intake?.removeListener(_onArrival);
-    widget.reminder?.removeListener(_onReminder);
+    for (final way in _ways) {
+      way.removeListener(_onTap);
+    }
     super.dispose();
   }
 
@@ -138,8 +148,11 @@ class _HomeState extends State<_Home> {
     _capturing = false;
   }
 
-  void _onReminder() {
-    if (mounted && widget.reminder!.takeTap()) _openRecap();
+  void _onTap() {
+    if (!mounted) return;
+    for (final way in _ways) {
+      if (way.takeTap()) _openRecap();
+    }
   }
 
   Future<void> _openRecap() async {
@@ -172,6 +185,7 @@ class _HomeState extends State<_Home> {
                 openCapture: _openCapture,
                 openRecap: widget.recap == null ? null : _openRecap,
                 reminder: widget.reminder,
+                tile: widget.tile,
                 recap: widget.recap,
                 voice: widget.voice,
               ),

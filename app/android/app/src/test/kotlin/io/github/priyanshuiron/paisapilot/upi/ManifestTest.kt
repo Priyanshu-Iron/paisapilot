@@ -51,7 +51,7 @@ class ManifestTest {
     }
 
     @Test
-    fun `a release that can reach Sarvam adds internet, the microphone and the reminder`() {
+    fun `a release that can reach Sarvam adds internet, the microphone, the reminder and the tile`() {
         val added = read("online")
         assertEquals(
             listOf("android.permission.INTERNET") + forRecaps +
@@ -70,6 +70,7 @@ class ManifestTest {
             listOf(
                 "android.intent.action.BOOT_COMPLETED",
                 "android.intent.action.MY_PACKAGE_REPLACED",
+                "android.service.quicksettings.action.QS_TILE",
             ),
             added.all("action").map { it.getAttribute("android:name") },
         )

@@ -21,5 +21,17 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
+        <!-- A Quick Settings tile that opens the recorder. Only the system holds the permission to
+             connect to it, and nothing is there until the person adds it. -->
+        <service
+            android:name="io.github.priyanshuiron.paisapilot.tile.RecapTile"
+            android:exported="true"
+            android:icon="@drawable/ic_reminder"
+            android:label="Add by voice"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/recap_tile.dart';
 import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../demo/voice_demo.dart';
@@ -33,6 +34,7 @@ class TodayScreen extends StatefulWidget {
     this.openCapture,
     this.openRecap,
     this.reminder,
+    this.tile,
     this.recap,
     this.voice,
     super.key,
@@ -48,6 +50,7 @@ class TodayScreen extends StatefulWidget {
   /// Null where nothing can be recorded.
   final VoidCallback? openRecap;
   final EveningReminder? reminder;
+  final RecapTile? tile;
   final RecapTools? recap;
 
   /// Set only in the browser demo.
@@ -107,6 +110,7 @@ class _TodayScreenState extends State<TodayScreen> {
                     capture: widget.capture,
                     discovery: widget.discovery,
                     reminder: widget.reminder,
+                    tile: widget.tile,
                   ),
                 ),
               ),

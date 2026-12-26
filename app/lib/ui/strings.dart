@@ -220,6 +220,11 @@ abstract class Strings {
   String remindAt(String time);
   String get remindChange;
   String get remindBlocked;
+  String get tileTitle;
+  String get tileDetail;
+  String get tileAdd;
+  String get tileAdded;
+  String get tileByHand;
   String get coverageTitle;
   String get coverageNone;
   String get coverageHeld;
@@ -725,6 +730,17 @@ class _English extends Strings {
   String get remindChange => 'Change time';
   @override
   String get remindBlocked => 'Allow notifications for PaisaPilot in the phone’s settings first.';
+  @override
+  String get tileTitle => 'Quick Settings tile';
+  @override
+  String get tileDetail =>
+      'Open the recorder from the top of any screen. Nothing is recorded until you tap Start.';
+  @override
+  String get tileAdd => 'Add the tile';
+  @override
+  String get tileAdded => 'The tile is in Quick Settings.';
+  @override
+  String get tileByHand => 'Pull down Quick Settings, choose Edit, and drag “Add by voice” in.';
   @override
   String get coverageTitle => 'Recorded today';
   @override
@@ -1329,6 +1345,17 @@ class _Hindi extends Strings {
   String get remindChange => 'समय बदलें';
   @override
   String get remindBlocked => 'पहले फ़ोन की सेटिंग में PaisaPilot को नोटिफ़िकेशन की अनुमति दें।';
+  @override
+  String get tileTitle => 'क्विक सेटिंग टाइल';
+  @override
+  String get tileDetail =>
+      'किसी भी स्क्रीन के ऊपर से रिकॉर्डर खोलें। आपके शुरू करने तक कुछ रिकॉर्ड नहीं होता।';
+  @override
+  String get tileAdd => 'टाइल जोड़ें';
+  @override
+  String get tileAdded => 'टाइल क्विक सेटिंग में है।';
+  @override
+  String get tileByHand => 'क्विक सेटिंग खोलें, एडिट चुनें और “Add by voice” को अंदर खींचें।';
   @override
   String get coverageTitle => 'आज दर्ज हुआ';
   @override

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/recap_tile.dart';
 import '../demo/pretending.dart';
 import '../discovery/upi_discovery.dart';
 import 'ai_choice.dart';
@@ -62,6 +63,7 @@ class SettingsScreen extends StatelessWidget {
     this.capture,
     this.discovery,
     this.reminder,
+    this.tile,
     super.key,
   }) : assert(capture == null || discovery != null);
   final LedgerController controller;
@@ -72,6 +74,7 @@ class SettingsScreen extends StatelessWidget {
 
   /// Null where nothing can be recorded.
   final EveningReminder? reminder;
+  final RecapTile? tile;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -101,6 +104,7 @@ class SettingsScreen extends StatelessWidget {
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
               ],
               if (reminder case final reminder?) _ReminderPanel(reminder, s),
+              if (tile case final tile?) _TilePanel(tile, s),
               if (controller.offersAiChoice) ...[
                 Text(s.assistant, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
@@ -184,5 +188,36 @@ class _ReminderPanel extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _TilePanel extends StatelessWidget {
+  const _TilePanel(this.tile, this.strings);
+  final RecapTile tile;
+  final Strings strings;
+
+  Future<void> _add(BuildContext context) async {
+    final added = await tile.add();
+    // Someone who just said no to Android doesn't need to hear about it.
+    if (added == false || !context.mounted) return;
+    showMessage(context, added == null ? strings.tileByHand : strings.tileAdded);
+  }
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(strings.tileTitle, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(strings.tileDetail),
+        if (tile.canAdd)
+          TextButton(onPressed: () => _add(context), child: Text(strings.tileAdd))
+        else ...[
+          const SizedBox(height: 4),
+          Text(strings.tileByHand),
+        ],
+      ],
+    ),
   );
 }
