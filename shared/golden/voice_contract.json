@@ -1,0 +1,48 @@
+{
+  "about": "Made-up requests, answers and sentences for the voice demo. Both languages test against this file.",
+  "invalid_requests": [
+    {"name": "no code", "body": {}},
+    {"name": "unlisted sample", "body": {"sample": "my_voice"}},
+    {"name": "unlisted passage", "body": {"passage": "my_text"}},
+    {"name": "empty code", "body": {"sample": "", "passage": ""}},
+    {"name": "code as a list", "body": {"sample": ["cafe_english"], "passage": ["estimate_english"]}},
+    {"name": "a path", "body": {"sample": "../../.env", "passage": "../../.env"}},
+    {"name": "audio beside the code", "body": {"sample": "cafe_english", "passage": "estimate_english", "audio": "SUQz"}},
+    {"name": "text beside the code", "body": {"sample": "cafe_english", "passage": "estimate_english", "text": "Neem Café ₹250"}},
+    {"name": "a voice to copy", "body": {"sample": "cafe_english", "passage": "estimate_english", "speaker": "me"}},
+    {"name": "not an object", "body": "cafe_english"}
+  ],
+  "invalid_transcripts": [
+    {"name": "missing", "text": null},
+    {"name": "empty", "text": ""},
+    {"name": "only spaces", "text": "   "},
+    {"name": "two lines", "text": "I paid ₹240\nat Neem Café."},
+    {"name": "control character", "text": "I paid ₹240 at Neem Café.\u0007"},
+    {"name": "too long", "text": "I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café. I paid ₹240 at Neem Café."},
+    {"name": "a number", "text": 240}
+  ],
+  "drafts": [
+    {"heard": "I paid ₹240 at Neem Cafe.", "merchant": "Neem Café", "amount_paise": 24000, "category": "food"},
+    {"heard": "I paid ₹60 in Gulmohar Metro.", "merchant": "Gulmohar Metro", "amount_paise": 6000, "category": "travel"},
+    {"heard": "I spent 1,240 rupees at Banyan Basket", "merchant": "Banyan Basket", "amount_paise": 124000, "category": null},
+    {"heard": "Paid Rs. 99.50 at sri print point", "merchant": "Sri Print Point", "amount_paise": 9950, "category": null}
+  ],
+  "not_drafts": [
+    {"name": "not an expense", "heard": "Please remind me to water the plants tomorrow morning."},
+    {"name": "no amount", "heard": "I paid at Neem Café."},
+    {"name": "amount without a currency", "heard": "I paid 240 at Neem Café."},
+    {"name": "two amounts", "heard": "I paid ₹240 at Neem Café and ₹60 more."},
+    {"name": "another number", "heard": "I paid ₹240 at Neem Café for 2 coffees."},
+    {"name": "unknown place", "heard": "I paid ₹240 at Blue Lotus."},
+    {"name": "part of a longer word", "heard": "I paid ₹240 at Neem Cafeteria."},
+    {"name": "two places", "heard": "I paid ₹240 at Neem Café and Gulmohar Metro."},
+    {"name": "zero", "heard": "I paid ₹0 at Neem Café."},
+    {"name": "too large", "heard": "I paid ₹5,001 at Neem Café."},
+    {"name": "malformed amount", "heard": "I paid ₹2,4 at Neem Café."},
+    {"name": "too many decimals", "heard": "I paid ₹24.055 at Neem Café."},
+    {"name": "not paid", "heard": "I have not paid ₹240 at Neem Café."},
+    {"name": "didn't", "heard": "I didn’t spend, she spent ₹240 at Neem Café."},
+    {"name": "refund", "heard": "I paid ₹240 at Neem Café and it was refunded."},
+    {"name": "nobody paid", "heard": "Neem Café costs ₹240."}
+  ]
+}

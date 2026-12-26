@@ -14,6 +14,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from .contract import ClassifyRequest, ClassifyResult
 from .sarvam import ClassifierError, SarvamClassifier
 from .strategy import StrategyRequest, StrategyResult
+from .voice import SpeakRequest, Speech, TranscribeRequest, Transcript
 
 MAX_BODY_BYTES = 1024
 LOCAL_DEMO_ORIGINS = ("http://localhost:8080", "http://127.0.0.1:8080")
@@ -32,6 +33,8 @@ _log = logging.getLogger("paisapilot.gateway")
 class Classifier(Protocol):
     async def classify(self, hints: list[str]) -> ClassifyResult: ...
     async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
+    async def transcribe(self, sample: str) -> Transcript: ...
+    async def speak(self, passage: str) -> Speech: ...
 
 
 def _error(code: str, status: int) -> JSONResponse:
@@ -120,6 +123,24 @@ def create_app(
     ) -> StrategyResult:
         response.headers["cache-control"] = "no-store"
         return await ready.suggest(request)
+
+    @app.post("/v1/voice/transcribe")
+    async def transcribe(
+        request: TranscribeRequest,
+        response: Response,
+        ready: Annotated[Classifier, Depends(available)],
+    ) -> Transcript:
+        response.headers["cache-control"] = "no-store"
+        return await ready.transcribe(request.sample)
+
+    @app.post("/v1/voice/speak")
+    async def speak(
+        request: SpeakRequest,
+        response: Response,
+        ready: Annotated[Classifier, Depends(available)],
+    ) -> Speech:
+        response.headers["cache-control"] = "no-store"
+        return await ready.speak(request.passage)
 
     return app
 

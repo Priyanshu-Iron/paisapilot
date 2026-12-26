@@ -1,6 +1,6 @@
 # PaisaPilot gateway
 
-A small FastAPI service that keeps the Sarvam key off the phone. It has no database, stores nothing and does two jobs: suggest a category for generic purpose words, and suggest a strategy for a generic situation. A person approves each request.
+A small FastAPI service that keeps the Sarvam key off the phone. It has no database, stores nothing and does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request.
 
 ```bash
 uv sync
@@ -13,10 +13,11 @@ It starts without a key and reports `"ai": "disabled"`. To enable Sarvam, copy `
 ```bash
 uv run --env-file .env python scripts/live_check.py
 uv run --env-file .env python scripts/live_strategy_check.py
+uv run --env-file .env python scripts/live_voice_check.py
 uv run --env-file .env uvicorn paisapilot_gateway.app:from_environment --factory --no-access-log
 ```
 
-`live_check.py` sends three fictional examples and `live_strategy_check.py` sends four. Both use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
+`live_check.py` sends three fictional examples, `live_strategy_check.py` sends four and `live_voice_check.py` sends five. All use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
 
 ## What it accepts
 
@@ -46,7 +47,29 @@ The reply has two or three steps, best first:
 
 This request sets no `response_format`, because Sarvam 105B then answers without reasoning. The gateway checks the answer itself and drops the reasoning text.
 
-Anything else is refused before Sarvam is called: unlisted words or codes, amounts, names, payment addresses, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
+`POST /v1/voice/transcribe` with one sample code from [`voice.json`](../shared/voice/voice.json) returns what Saaras v4 heard, in English:
+
+```json
+{"sample": "metro_hindi"}
+```
+
+```json
+{"transcript": "I paid ₹60 in Gulmohar Metro."}
+```
+
+`POST /v1/voice/speak` with one passage code returns a reading by Bulbul v4 Flash, as base64:
+
+```json
+{"passage": "estimate_hindi"}
+```
+
+```json
+{"format": "mp3", "audio": "//PAxABV..."}
+```
+
+The recordings and text ship inside the gateway, so neither route can take audio, a file or text. `scripts/make_voice_recordings.py` made the recordings from the text in `voice.json`. To change one, delete its MP3 in `shared/voice`, run the script and then `tool/sync_shared.sh`.
+
+Anything else is refused before Sarvam is called: unlisted words or codes, amounts, names, payment addresses, uploads, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
 
 ## Before putting it online
 

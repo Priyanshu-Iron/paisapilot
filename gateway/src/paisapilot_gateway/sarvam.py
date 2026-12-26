@@ -1,15 +1,22 @@
-"""Two Sarvam 105B tasks: a category for generic words, and a strategy for a generic situation."""
+"""Every call to Sarvam.
+
+Sarvam 105B suggests a category or a strategy. Saaras transcribes a bundled sample recording and
+Bulbul reads a prepared passage aloud.
+"""
 
 import json
+from collections.abc import Awaitable
 from typing import Any
 
 import httpx
 from pydantic import ValidationError
 from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
+from sarvamai.core.request_options import RequestOptions
 
 from .contract import Category, ClassifyResult, Reason
 from .strategy import StrategyRequest, StrategyResult, instructions_for, read_result
+from .voice import PASSAGES, SAMPLES, Speech, Transcript, read_speech, read_transcript, recording
 
 MODEL = "sarvam-105b"
 TIMEOUT_SECONDS = 15
@@ -19,6 +26,12 @@ MAX_TOKENS = 200
 STRATEGY_EFFORT = "low"
 STRATEGY_TIMEOUT_SECONDS = 40
 STRATEGY_MAX_TOKENS = 8000
+
+SPEECH_TO_TEXT_MODEL = "saaras:v4"
+TEXT_TO_SPEECH_MODEL = "bulbul:v4-flash"
+VOICE_TIMEOUT_SECONDS = 30
+# Stock voices that come with the model.
+SPEAKERS = {"en-IN": "ishita_en_numbers", "hi-IN": "ishita_hi_numbers"}
 
 _INSTRUCTIONS = """\
 You sort everyday spending in India. The user message is JSON with a list of generic words \
@@ -62,6 +75,11 @@ _STATUS_CODES = {
     429: "rate_limited",
 }
 
+_VOICE_OPTIONS: RequestOptions = {
+    "max_retries": 0,
+    "timeout_in_seconds": VOICE_TIMEOUT_SECONDS,
+}
+
 
 class ClassifierError(Exception):
     """A failure the app can act on. Carries a code, never provider text or the request."""
@@ -69,6 +87,23 @@ class ClassifierError(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+async def _once[T](call: Awaitable[T]) -> T:
+    """Turns a failed call into a code, leaving the provider's text behind."""
+    try:
+        return await call
+    except ApiError as error:
+        raise ClassifierError(
+            _STATUS_CODES.get(error.status_code or 0, "upstream_failed")
+        ) from None
+    except httpx.TimeoutException:
+        raise ClassifierError("timeout") from None
+    except httpx.HTTPError:
+        raise ClassifierError("upstream_failed") from None
+    except ValidationError:
+        # The SDK couldn't read the reply. Its message would quote it.
+        raise ClassifierError("invalid_model_output") from None
 
 
 class SarvamClassifier:
@@ -106,6 +141,40 @@ class SarvamClassifier:
         except ValueError:
             raise ClassifierError("invalid_model_output") from None
 
+    async def transcribe(self, sample: str) -> Transcript:
+        """Sends the bundled recording. Hindi comes back in English, so one parser reads both."""
+        response = await _once(
+            self._client.speech_to_text.transcribe(
+                file=(SAMPLES[sample]["recording"], recording(sample), "audio/mpeg"),
+                model=SPEECH_TO_TEXT_MODEL,
+                mode="translate",
+                language_code=SAMPLES[sample]["language"],
+                request_options=_VOICE_OPTIONS,
+            )
+        )
+        try:
+            return read_transcript(response.transcript)
+        except ValueError:
+            raise ClassifierError("invalid_model_output") from None
+
+    async def speak(self, passage: str) -> Speech:
+        """Has the prepared passage read in a stock voice."""
+        language = PASSAGES[passage]["language"]
+        response = await _once(
+            self._client.text_to_speech.convert(
+                text=PASSAGES[passage]["text"],
+                language_code=language,
+                model=TEXT_TO_SPEECH_MODEL,
+                speaker=SPEAKERS[language],
+                output_audio_codec="mp3",
+                request_options=_VOICE_OPTIONS,
+            )
+        )
+        try:
+            return read_speech(response.audios)
+        except ValueError:
+            raise ClassifierError("invalid_model_output") from None
+
     async def _ask(
         self,
         instructions: str,
@@ -117,8 +186,8 @@ class SarvamClassifier:
         **options: Any,
     ) -> str:
         """Sends one approved message once. Returns the answer, never the model's reasoning."""
-        try:
-            response = await self._client.chat.completions_v2(
+        response = await _once(
+            self._client.chat.completions_v2(
                 model=MODEL,
                 messages=[
                     {"role": "system", "content": instructions},
@@ -131,14 +200,7 @@ class SarvamClassifier:
                 request_options={"max_retries": 0, "timeout_in_seconds": timeout},
                 **options,
             )
-        except ApiError as error:
-            raise ClassifierError(
-                _STATUS_CODES.get(error.status_code or 0, "upstream_failed")
-            ) from None
-        except httpx.TimeoutException:
-            raise ClassifierError("timeout") from None
-        except httpx.HTTPError:
-            raise ClassifierError("upstream_failed") from None
+        )
 
         choice = response.choices[0] if response.choices else None
         if choice is None or choice.finish_reason != "stop" or not choice.message.content:

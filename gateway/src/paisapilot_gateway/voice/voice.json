@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "about": "Everything the voice demo can send or say. The people, places and payments are made up. The app names a sample or a passage by its code, and the gateway sends Sarvam its own copy. The recordings are computer voices made with Bulbul by gateway/scripts/make_voice_recordings.py.",
+  "max_transcript": 200,
+  "max_rupees": 5000,
+  "samples": [
+    {
+      "code": "cafe_english",
+      "label": "Café, in English",
+      "language": "en-IN",
+      "spoken": "I paid two hundred and forty rupees at Neem Café.",
+      "written": "I paid ₹240 at Neem Café.",
+      "recording": "sample_cafe_english.mp3"
+    },
+    {
+      "code": "metro_hindi",
+      "label": "Metro, in Hindi",
+      "language": "hi-IN",
+      "spoken": "मैंने गुलमोहर मेट्रो में साठ रुपये दिए।",
+      "written": "I paid ₹60 at Gulmohar Metro.",
+      "recording": "sample_metro_hindi.mp3"
+    },
+    {
+      "code": "not_an_expense",
+      "label": "Not an expense",
+      "language": "en-IN",
+      "spoken": "Please remind me to water the plants tomorrow morning.",
+      "written": "Please remind me to water the plants tomorrow morning.",
+      "recording": "sample_not_an_expense.mp3"
+    }
+  ],
+  "places": ["Neem Café", "Gulmohar Metro", "Amaltas Kitchen", "Kadam Canteen", "Banyan Basket", "Sri Print Point"],
+  "passages": [
+    {
+      "code": "estimate_english",
+      "label": "English",
+      "language": "en-IN",
+      "text": "Here is a made-up example. Someone visits the same café four times in a month and spends about 250 rupees each time. With a cap of 200 rupees, each visit costs 50 rupees less. Over four visits, that is 200 rupees. This is only an estimate. It becomes a saving when they put the money aside.",
+      "recording": "passage_estimate_english.mp3"
+    },
+    {
+      "code": "estimate_hindi",
+      "label": "हिन्दी",
+      "language": "hi-IN",
+      "text": "यह एक काल्पनिक उदाहरण है। कोई व्यक्ति महीने में चार बार एक ही कैफ़े जाता है और हर बार लगभग 250 रुपये खर्च करता है। अगर वह 200 रुपये की सीमा रखे, तो हर बार 50 रुपये कम खर्च होंगे। चार बार में यह 200 रुपये होते हैं। यह सिर्फ़ एक अनुमान है। बचत तभी होगी जब वह पैसे अलग रखे।",
+      "recording": "passage_estimate_hindi.mp3"
+    }
+  ]
+}
