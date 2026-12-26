@@ -2,7 +2,7 @@
 
 **Know where your money went. Decide what to save next.**
 
-**[Download the Android beta, v0.1.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/paisapilot-v0.1.0.apk)** (APK, 60.2 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/SHA256SUMS) · [Read this before installing](#android-beta-v010)
+**[Download the Android beta, v0.2.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/paisapilot-v0.2.0.apk)** (APK, 60.1 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/SHA256SUMS) · [Read this before installing](#android-beta-v020)
 
 [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
 
@@ -98,21 +98,22 @@ These are live answers in the browser demo on 26 December, through a gateway on 
 
 <br clear="right">
 
-## Android beta, v0.1.0
+## Android beta, v0.2.0
 
-The first APK is a test build. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
+This is a test build. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
 
 | | |
 | --- | --- |
-| Download | [`paisapilot-v0.1.0.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/paisapilot-v0.1.0.apk), 60.2 MB (57 MiB) |
+| Download | [`paisapilot-v0.2.0.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/paisapilot-v0.2.0.apk), 60.1 MB (57 MiB) |
 | Needs | Android 7.0 (API 24) or later, on arm64-v8a, armeabi-v7a or x86_64 |
-| Version | 0.1.0, version code 1 |
-| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.1.0/SHA256SUMS) |
+| Version | 0.2.0, version code 2 |
+| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/SHA256SUMS) |
 
-To check the download, run `shasum -a 256 paisapilot-v0.1.0.apk` and compare the result with `SHA256SUMS`.
+To check the download, run `shasum -a 256 paisapilot-v0.2.0.apk` and compare the result with `SHA256SUMS`. It should be `73d6ef36b1aeef6d718dd82ae0f7237f916f5670c2cff969247bdd047bf758ee`.
 
-- **It has the old savings estimate.** v0.1.0 can suggest a cap from a single purchase and assumes four visits. That's fixed in the source and the web demo, but not in this APK.
-- **Sarvam isn't connected in this APK**, or in the web demo. Both are built without a gateway address, so uncategorised entries are yours to sort by hand.
+- **Savings estimates are fixed.** v0.1.0 could suggest a cap from a single purchase and assumed four visits. A suggestion now needs the same habit on three or more separate days. A plan saved in v0.1.0 shows no estimate until you confirm its visits.
+- **Update by installing over v0.1.0.** Both have the same signing key. Don't uninstall first, because that deletes your ledger.
+- **Sarvam isn't connected in this APK**, or in the web demo. Both are built without a gateway address, so uncategorised entries are yours to sort by hand. The APK also has no internet permission, and no voice features or recordings.
 - **It can't update a debug build.** The APK is signed with a separate release key, so Android will refuse to install it over a debug build of PaisaPilot. Uninstalling an app risks losing the ledger stored in it.
 
 ## Current progress
@@ -128,6 +129,7 @@ Working now:
 - [x] Android debug APK built and launched on a physical Moto Edge 70 (25 December 2026)
 - [x] Native Android notification capture, permission controls, local parsing, deduplication and review queue; verified with fictional fixtures and local build
 - [x] First signed Android release APK, v0.1.0, built, checksum-verified, installed fresh and launched on a physical Moto Edge 70 on 25 December
+- [x] Second signed Android release APK, v0.2.0, with the new savings estimates and no internet permission. Built from a green commit, downloaded again from GitHub and checked against v0.1.0's certificate on 26 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
 Implemented and locally verified (558 Flutter tests, 190 gateway tests; the 45 Kotlin tests are unchanged; native iOS build and device verification pending):
@@ -144,6 +146,7 @@ Implemented and locally verified (558 Flutter tests, 190 gateway tests; the 45 K
 
 Not yet:
 
+- [ ] Update a phone from v0.1.0 to v0.2.0 and check that it opens
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)

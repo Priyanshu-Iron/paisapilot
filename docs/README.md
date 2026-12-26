@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Preview, approval and answer checks | Tested against a stand-in. The strategy flow and the voice samples also ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. Debug APK and [v0.1.0 signed beta](../README.md#android-beta-v010) both launched on Moto Edge 70 |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.2.0](../README.md#android-beta-v020) is published but not yet run on a phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
@@ -78,11 +78,17 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 
 ### 25 Dec · First release, v0.1.0
 
-- [x] Android beta APK built with a release key, signed and checked. Download, requirements and warnings are in the [main README](../README.md#android-beta-v010)
+- [x] Android beta APK built with a release key, signed and checked. Replaced by v0.2.0
 - [x] Built without a gateway address, so Sarvam is disconnected in the APK and in the web demo
 - [x] Combined website and demo check passed
 
 The beta is for made-up entries only. Alerts from real payment and bank apps haven't been tested, and there is no iOS build.
+
+### 26 Dec · Second release, v0.2.0
+
+- [x] Android beta APK with the new savings estimates and no internet permission, signed with the v0.1.0 key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v020)
+- [x] Built without a gateway address, voice features or recordings
+- [ ] Update from v0.1.0 on a physical phone
 
 ### 26–29 Dec · What's next
 

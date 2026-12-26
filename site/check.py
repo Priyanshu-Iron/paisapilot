@@ -12,8 +12,8 @@ import xml.etree.ElementTree as ET
 HOME = "https://priyanshu-iron.github.io/paisapilot/"
 DEMO = HOME + "demo/"
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
-RELEASE = REPO + "/releases/download/v0.1.0/"
-DOWNLOADS = (RELEASE + "paisapilot-v0.1.0.apk", RELEASE + "SHA256SUMS")
+RELEASE = REPO + "/releases/download/v0.2.0/"
+DOWNLOADS = (RELEASE + "paisapilot-v0.2.0.apk", RELEASE + "SHA256SUMS")
 
 
 def require(ok, message):
