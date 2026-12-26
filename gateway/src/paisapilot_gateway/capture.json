@@ -201,7 +201,7 @@
   },
   "decide": {
     "model": "sarvam-prism",
-    "instructions": "Look only at pair {n}. Do records a and b describe the same single payment?",
+    "instructions": "Look only at {n}. Do its records a and b describe the same single payment?",
     "criteria": {
       "true": "Both records describe the same single payment",
       "false": "They are two different payments"

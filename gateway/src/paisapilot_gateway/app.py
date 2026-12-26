@@ -7,6 +7,7 @@ and the spending cap. Only then is Sarvam called, once.
 import asyncio
 import logging
 import os
+from collections import deque
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Protocol
@@ -20,23 +21,62 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .access import Access, Pass, new_trial, trial_in
+from .capture import (
+    KINDS,
+    LANGUAGES,
+    LIMITS,
+    RULES,
+    Decided,
+    DecideRequest,
+    Dictation,
+    Extracted,
+    ReadAloud,
+)
 from .contract import ClassifyRequest, ClassifyResult
+from .errors import ClassifierError
+from .ip_limit import IpLimit
 from .quota import INDIA, TRIAL_CALLS, Limits, Quota, store_from
-from .sarvam import ClassifierError, SarvamClassifier
+from .sarvam import SarvamClassifier
 from .strategy import StrategyRequest, StrategyResult
+from .uploads import AUDIO, IMAGES_AND_PDF, Upload, pages_in, read_upload
 from .voice import SpeakRequest, Speech, TranscribeRequest, Transcript
 
 MAX_BODY_BYTES = 1024
 BODY_SECONDS = 10
+# Bytes and seconds for the routes that need more. The extra 64 KB is for the multipart wrapping.
+BODY_LIMITS = {
+    "/v1/extract": (LIMITS["max_upload_bytes"] + 65_536, 60),
+    "/v1/dictate": (LIMITS["max_audio_bytes"] + 65_536, 20),
+    "/v1/tts": (8_192, BODY_SECONDS),
+    "/v1/decide": (16_384, BODY_SECONDS),
+}
+# Each can hold 20 MB or more, and the free host has 512 MB.
+MAX_LARGE_BODIES = 3
 MAX_CALLS_AT_ONCE = 2
+CAPTURE_PATHS = frozenset(BODY_LIMITS)
+OPEN_PATHS = frozenset({"/healthz", "/health"})
 # Whole calls, a little above the timeouts in sarvam.py. Those restart with each byte received.
-CALL_SECONDS = {"classify": 18, "strategy": 43, "transcribe": 33, "speak": 33}
+CALL_SECONDS = {
+    "classify": 18,
+    "strategy": 43,
+    "transcribe": 33,
+    "speak": 33,
+    "extract": 180,
+    "dictate": 73,
+    "tts": 73,
+    "decide": 43,
+}
 LOCAL_DEMO_ORIGINS = ("http://localhost:8080", "http://127.0.0.1:8080")
 
 _HTTP_STATUS = {
     "ai_disabled": 503,
     "budget_reached": 429,
     "busy": 429,
+    "invalid_request": 422,
+    "locked_pdf": 422,
+    "too_large": 413,
+    "too_many_pages": 422,
+    "unsupported_file": 415,
     "quota_unavailable": 503,
     "ai_unavailable": 503,
     "credits_exhausted": 503,
@@ -58,6 +98,10 @@ class Classifier(Protocol):
     async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
     async def transcribe(self, sample: str) -> Transcript: ...
     async def speak(self, passage: str) -> Speech: ...
+    async def extract(self, kind: str, files: list[Upload]) -> Extracted: ...
+    async def dictate(self, recap: Upload, language: str) -> Dictation: ...
+    async def read_aloud(self, approved: ReadAloud) -> Speech: ...
+    async def decide(self, approved: DecideRequest) -> Decided: ...
 
 
 class TrialRequest(BaseModel):
@@ -73,7 +117,16 @@ class Trial(BaseModel):
 
 
 def _error(code: str, status: int) -> JSONResponse:
-    return JSONResponse({"error": code}, status_code=status)
+    body = {"error": code}
+    if code == "budget_reached":
+        body["message"] = "Trial budget used. Add your own key."
+    return JSONResponse(body, status_code=status)
+
+
+def _address_of(request: Request) -> str:
+    """Render's edge sets the header itself, so a caller can't choose it there."""
+    direct = request.client.host if request.client else "unknown"
+    return request.headers.get("cf-connecting-ip", direct)
 
 
 _REPLY_HEADERS = {
@@ -119,7 +172,7 @@ class AccessGate:
             await self._app(scope, receive, send)
             return
         asking = self._trials and (scope["method"], scope["path"]) == ("POST", TRIAL_PATH)
-        if scope["path"] != "/healthz" and not asking:
+        if scope["path"] not in OPEN_PATHS and not asking:
             header = Headers(scope=scope).get("authorization", "")
             today = self._clock().astimezone(INDIA).date()
             holder = self._access.check(header, today)
@@ -142,7 +195,11 @@ class AccessGate:
                 refusal.headers["www-authenticate"] = "Bearer"
                 await refusal(scope, receive, send)
                 return
-            needed = "voice" if scope["path"].startswith("/v1/voice/") else "text"
+            needed = "text"
+            if scope["path"].startswith("/v1/voice/"):
+                needed = "voice"
+            elif scope["path"] in CAPTURE_PATHS:
+                needed = "capture"
             if needed not in holder.scopes:
                 await _error("not_allowed", 403)(scope, receive, send)
                 return
@@ -160,42 +217,57 @@ class AccessGate:
 
 
 class BodyLimit:
-    """Reads at most MAX_BODY_BYTES, whatever Content-Length claims."""
+    """Reads at most what the route allows, whatever Content-Length claims."""
 
     def __init__(self, app: ASGIApp) -> None:
         self._app = app
+        self._large = 0
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self._app(scope, receive, send)
             return
-        body = b""
+        if scope["path"] != "/v1/extract":
+            await self._limited(scope, receive, send)
+        elif self._large >= MAX_LARGE_BODIES:
+            await _error("busy", 429)(scope, receive, send)
+        else:
+            self._large += 1
+            try:
+                await self._limited(scope, receive, send)
+            finally:
+                self._large -= 1
+
+    async def _limited(self, scope: Scope, receive: Receive, send: Send) -> None:
+        most, seconds = BODY_LIMITS.get(scope["path"], (MAX_BODY_BYTES, BODY_SECONDS))
+        parts: deque[bytes] = deque()
+        size = 0
         more = True
         try:
-            async with asyncio.timeout(BODY_SECONDS):
+            async with asyncio.timeout(seconds):
                 while more:
                     message = await receive()
                     if message["type"] == "http.disconnect":
                         return
-                    body += message.get("body", b"")
+                    part = message.get("body", b"")
                     more = message.get("more_body", False)
-                    if len(body) > MAX_BODY_BYTES:
+                    size += len(part)
+                    if size > most:
                         break
+                    parts.append(part)
         except TimeoutError:
             await _error("too_slow", 408)(scope, receive, send)
             return
-        if len(body) > MAX_BODY_BYTES:
+        if size > most:
             await _error("too_large", 413)(scope, receive, send)
             return
 
-        delivered = False
-
         async def replay() -> Message:
-            nonlocal delivered
-            if delivered:
+            # Hands each part over and forgets it, so an upload isn't held twice.
+            if not parts:
                 return await receive()
-            delivered = True
-            return {"type": "http.request", "body": body, "more_body": False}
+            part = parts.popleft()
+            return {"type": "http.request", "body": part, "more_body": bool(parts)}
 
         await self._app(scope, replay, send)
 
@@ -223,9 +295,13 @@ def create_app(
         allow_origins=list(allowed_origins),
         allow_methods=["GET", "POST"],
         allow_headers=["authorization", "content-type"],
+        expose_headers=[TRIAL_LEFT],
     )
     app.add_middleware(ReplyHeaders)
     slots = asyncio.Semaphore(MAX_CALLS_AT_ONCE)
+    # Reading pages can take over a minute, so it has its own.
+    page_slots = asyncio.Semaphore(MAX_CALLS_AT_ONCE)
+    addresses = IpLimit(clock=clock)
     starting = asyncio.Semaphore(1)
 
     @app.exception_handler(RequestValidationError)
@@ -246,16 +322,22 @@ def create_app(
         return classifier, quota
 
     async def billed[T](
-        operation: str, request: Request, call: Callable[[Classifier], Awaitable[T]]
+        operation: str,
+        request: Request,
+        call: Callable[[Classifier], Awaitable[T]],
+        pages: int = 1,
     ) -> T:
         """The only way to Sarvam. Never waits in line, and pays before it calls."""
         assistant, budget = ready()
         holder: Pass = request.state.holder
-        if slots.locked():
+        free = page_slots if operation == "extract" else slots
+        if free.locked():
             raise ClassifierError("busy")
-        async with slots:
+        async with free:
+            if not addresses.allow(operation, _address_of(request)):
+                raise ClassifierError("rate_limited")
             left = await budget.reserve(
-                operation, holder.name, holder.digest if holder.is_trial else None
+                operation, holder.name, holder.digest if holder.is_trial else None, pages
             )
             if left is not None:
                 request.state.trial_left = left
@@ -265,6 +347,7 @@ def create_app(
             except TimeoutError:
                 raise ClassifierError("timeout") from None
 
+    @app.get("/health")
     @app.get("/healthz")
     async def health() -> dict[str, str]:
         able = classifier is not None and quota is not None and (access or trials)
@@ -304,6 +387,45 @@ def create_app(
     @app.post("/v1/voice/speak")
     async def speak(approved: SpeakRequest, request: Request) -> Speech:
         return await billed("speak", request, lambda ai: ai.speak(approved.passage))
+
+    @app.post("/v1/extract")
+    async def extract(request: Request) -> Extracted:
+        files, fields = await read_upload(
+            request,
+            kinds=IMAGES_AND_PDF,
+            fields={"kind"},
+            max_bytes_each=LIMITS["max_file_bytes"],
+        )
+        kind = fields.get("kind")
+        if kind not in KINDS:
+            raise ClassifierError("invalid_request")
+        if len(files) > LIMITS["max_pages"]:
+            raise ClassifierError("too_many_pages")
+        pages = await pages_in(files)
+        if not 0 < pages <= LIMITS["max_pages"]:
+            raise ClassifierError("too_many_pages" if pages else "unsupported_file")
+        return await billed("extract", request, lambda ai: ai.extract(kind, files), pages)
+
+    @app.post("/v1/dictate")
+    async def dictate(request: Request) -> Dictation:
+        files, fields = await read_upload(
+            request,
+            kinds=AUDIO,
+            fields={"language_code"},
+            max_bytes_each=LIMITS["max_audio_bytes"],
+        )
+        language = fields.get("language_code", RULES["dictate"]["language_code"])
+        if len(files) != 1 or language not in LANGUAGES:
+            raise ClassifierError("invalid_request")
+        return await billed("dictate", request, lambda ai: ai.dictate(files[0], language))
+
+    @app.post("/v1/tts")
+    async def read_aloud(approved: ReadAloud, request: Request) -> Speech:
+        return await billed("tts", request, lambda ai: ai.read_aloud(approved))
+
+    @app.post("/v1/decide")
+    async def decide(approved: DecideRequest, request: Request) -> Decided:
+        return await billed("decide", request, lambda ai: ai.decide(approved))
 
     return app
 

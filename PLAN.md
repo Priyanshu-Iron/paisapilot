@@ -162,6 +162,29 @@ Reserved cost in paise, including GST: extract 120 a page, dictate 30, tts 120, 
 - [ ] Run the tests. Commit.
 - [ ] Write `scripts/live_capture_check.py`: one made-up image, one computer-voice clip, one read-back and one pair. Run it once. Record latency and usage in `gateway/README.md`. Commit.
 
+## W6. Bank app alerts. Required before release, straight after W1
+
+**Why.** A Kotak811 debit alert was missed on a real phone. `supportedSources` in Kotlin, `AlertParser.platforms` in Dart and `<queries>` in the manifest list only four UPI apps. The app list in Setup comes from a separate lookup of apps that open UPI links, so a bank app can be shown there while its alerts are never read.
+
+**Limits set by the owner on 26 December**
+
+- Only package IDs confirmed on the bank's own Google Play listing. Leave out any that can't be confirmed.
+- Each bank app has its own switch, off by default, with its own explanation of what is read.
+- No Messages or Gmail reading. The Gmail part of this workstream is dropped.
+- No real person's information in tests or in any request. Tests use the title `₹73.00 paid to MIRA FERN` and body `Amount debited from XX1234. Check out details.`
+- Real receipt data stays on the phone unless the owner says otherwise.
+
+- [ ] Failing tests, then code:
+  - Kotlin, Dart and the manifest hold the same list of packages. A package added to only one of them fails.
+  - A bank app is off until the person turns on that app. Turning on one doesn't turn on another. An update keeps earlier choices and adds none.
+  - The synthetic debit goes from the listener to the ledger as one ₹73 payment to Mira Fern, with no account digits kept.
+  - Bank marketing, loan offers, balance alerts, passwords, collect requests and future debits create nothing.
+  - The same payment seen from a bank app and a UPI app is not counted twice. A repeated or updated bank notification stays one entry.
+  - Alerts that arrive while the app is closed wait in the queue. If the queue drops one, the count of missed alerts says so.
+- [ ] Run the Kotlin, Flutter and gateway tests. Commit.
+
+---
+
 ## W2. Share, approve, read
 
 **Consumes:** the W1 routes. **Produces:**
@@ -271,7 +294,7 @@ Rules, in order. Each ledger entry matches at most one candidate, nearest in tim
 
 ## W9. Web, for judges
 
-Comes before W6–W8, as the brief ranks it above them.
+Comes before W7–W8, as the brief ranks it above them.
 
 - [ ] Make four images with invented apps and names, each marked **Sample, not real**, plus a saved result for each, labelled **Saved example, not live**.
 - [ ] Write failing tests: a sample goes from picker to saved entry, the microphone recap does too, a sleeping server shows "Waking up the server (up to a minute)", and a spent budget offers the saved example.
@@ -279,9 +302,8 @@ Comes before W6–W8, as the brief ranks it above them.
 - [ ] Extend `site/build.sh` to build `/live/`. Its CSP allows the page itself and `https://paisapilot-gateway.onrender.com`. `site/check.py` fails on any other address or anything shaped like a key.
 - [ ] Time one run in Chrome after warm-up. The target is under a minute. Commit.
 
-## W6–W8. If time allows
+## W7–W8. If time allows
 
-- [ ] **W6, Gmail and bank apps.** A separate switch, off by default. Confirm each package name on Google Play before adding it, and leave out any that can't be confirmed. Kotlin tests: a personal email with ₹ in it is dropped, and nothing is read with the switch off. Call `requestRebind` when the app opens with access on but no connection.
 - [ ] **W7, Quick Settings tile.** A `TileService` that opens the recorder, with a manifest test. The home widget only after that.
 - [ ] **W8, iOS.** Microphone text in `Info.plist`, the in-app picker and recap, a macOS job running `flutter build ios --no-codesign`, and README steps for the Shortcuts automation, marked unverified.
 

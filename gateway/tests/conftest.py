@@ -32,7 +32,7 @@ def access() -> Access:
     return Access.parse(
         ",".join(
             [
-                entry_for("demo", CODE, date(2026, 12, 31), {"text", "voice"}),
+                entry_for("demo", CODE, date(2026, 12, 31), {"text", "voice", "capture"}),
                 entry_for("phone", TEXT_ONLY_CODE, date(2026, 12, 31), {"text"}),
                 entry_for("old", EXPIRED_CODE, date(2026, 12, 25), {"text"}),
             ]

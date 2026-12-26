@@ -20,6 +20,11 @@ BILLED = {
     },
     "/v1/voice/transcribe": {"sample": "metro_hindi"},
     "/v1/voice/speak": {"passage": "estimate_hindi"},
+    # Refused before the body is read, so what's in it doesn't matter here.
+    "/v1/extract": {},
+    "/v1/dictate": {},
+    "/v1/tts": {"text": "Chai", "language_code": "hi-IN"},
+    "/v1/decide": {},
 }
 BAD_HEADERS = {
     "missing": {},
@@ -50,7 +55,7 @@ def test_without_a_valid_code_nothing_reaches_sarvam_or_the_budget(
 def test_every_route_under_v1_needs_a_code(make_app):
     app = make_app()
     client = TestClient(app)
-    routes = [r for r in app.routes if r.path != "/healthz"]
+    routes = [r for r in app.routes if r.path not in ("/healthz", "/health")]
     assert {r.path for r in routes} == {*BILLED, "/v1/status"}
     for route in routes:
         for method in route.methods:

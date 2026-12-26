@@ -19,7 +19,7 @@ from typing import Any, Protocol
 
 import psycopg
 
-from .sarvam import ClassifierError
+from .errors import ClassifierError
 
 INDIA = timezone(timedelta(hours=5, minutes=30))
 
