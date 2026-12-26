@@ -1,3 +1,5 @@
+import 'candidate.dart';
+
 const unknownPayee = 'Unknown payee';
 
 enum Category {
@@ -224,6 +226,39 @@ class Entry {
     duplicateDecision: duplicateDecision,
     userOneOff: userOneOff,
   );
+
+  /// This entry after another record of the same payment. Only gaps are filled in: what was
+  /// recorded first stays.
+  Entry alsoSeen(Candidate other) {
+    final timed = !timeKnown && other.timeKnown;
+    return Entry(
+      id: id,
+      source: source,
+      paymentPlatform: paymentPlatform == PaymentPlatform.unknown
+          ? other.platform
+          : paymentPlatform,
+      paymentApp: paymentApp,
+      at: timed ? other.at : at,
+      merchant: merchant == unknownPayee ? other.payee : merchant,
+      amountPaise: amountPaise,
+      kind: kind,
+      status: status.isFinal || other.shaky ? status : other.status,
+      reference: reference ?? other.reference,
+      direction: direction == PaymentDirection.unknown ? other.direction : direction,
+      updatedAt: updatedAt,
+      maybeSameAs: maybeSameAs,
+      conflicting: conflicting,
+      timeKnown: timeKnown || timed,
+      needsCheck: needsCheck && (other.shaky || other.amountPaise != amountPaise),
+      batch: batch,
+      alsoFrom: {...alsoFrom, if (other.source != source) other.source},
+      userCategory: userCategory,
+      userKind: userKind,
+      userStatus: userStatus,
+      duplicateDecision: duplicateDecision,
+      userOneOff: userOneOff,
+    );
+  }
 
   /// What this entry records, with exactly the decisions made on [other].
   Entry withDecisionsOf(Entry other) => _decided(

@@ -353,6 +353,61 @@ void main() {
     });
   });
 
+  group('payments that are already known', () {
+    Entry alert(String merchant) => Entry(
+      id: 'k',
+      source: EntrySource.alert,
+      at: DateTime.parse('2026-12-26T09:03:00+05:30'),
+      merchant: merchant,
+      amountPaise: 2000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      paymentPlatform: PaymentPlatform.phonePe,
+    );
+
+    testWidgets('start unticked, and Done adds nothing', (tester) async {
+      await start(tester, entries: [alert('Fern Tea')]);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1)]);
+      expect(find.text('Already added, from a payment alert'), findsOneWidget);
+      await tap(tester, 'Done');
+      expect(controller.data.entries.single.alsoFrom, {EntrySource.screenshot});
+    });
+
+    testWidgets('an unclear pair shows the exact message before Sarvam is asked', (tester) async {
+      await start(tester, entries: [alert('Neem Books')]);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1)]);
+      expect(find.text('May be the same as Neem Books, 26 Dec 09:03'), findsOneWidget);
+      expect(find.text('1 will wait in Review until you check it.'), findsOneWidget);
+      internet.sent.clear();
+      await tap(tester, 'Ask Sarvam about 1 unclear pair');
+      expect(find.textContaining('"payee":"Fern Tea"'), findsOneWidget);
+      expect(internet.sent, isEmpty);
+      internet.instead = (_) async => http.Response('{"same":[0.95]}', 200);
+      await tap(tester, 'Send once');
+      expect(internet.sent, hasLength(1));
+      expect(find.text('Already added, from a payment alert'), findsOneWidget);
+      await tap(tester, 'Done');
+      expect(controller.data.entries, hasLength(1));
+      await tap(tester, 'Undo');
+      expect(controller.data.entries.single.alsoFrom, isEmpty);
+    });
+
+    testWidgets('an unsure answer leaves it for Review', (tester) async {
+      await start(tester, entries: [alert('Neem Books')]);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1)]);
+      internet.instead = (_) async => http.Response('{"same":[0.89]}', 200);
+      await tap(tester, 'Ask Sarvam about 1 unclear pair');
+      await tap(tester, 'Send once');
+      expect(find.textContaining('Ask Sarvam about'), findsNothing);
+      expect(find.textContaining('Sarvam couldn’t tell'), findsOneWidget);
+      await tap(tester, 'Add 1');
+      expect(controller.ledger.needsReview.first.review, ReviewReason.possibleDuplicate);
+    });
+  });
+
   group('Today', () {
     testWidgets('Add from screenshot opens the picker, then the screen', (tester) async {
       await start(tester);

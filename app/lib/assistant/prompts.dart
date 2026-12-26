@@ -24,17 +24,39 @@ final class SarvamPrompts {
     };
   }
 
+  /// The question for Sarvam Prism about [approved] pairs, each under a name of its own.
+  Map<String, dynamic> _decide(String approved) {
+    final rules = _capture['decide'] as Map<String, dynamic>;
+    final pairs = (jsonDecode(approved) as Map<String, dynamic>)['pairs'] as List<dynamic>;
+    return {
+      'model': rules['model'],
+      'state': {for (final (i, pair) in pairs.indexed) pairName(i): pair},
+      'questions': {
+        for (var i = 0; i < pairs.length; i++)
+          pairName(i): {
+            'type': 'noul',
+            'instructions': (rules['instructions'] as String).replaceAll('{n}', pairName(i)),
+            'criteria': rules['criteria'],
+          },
+      },
+    };
+  }
+
+  static String pairName(int index) => 'pair_${index + 1}';
+
   /// What Sarvam is told to do with [approved], the previewed message. For files that is their kind.
   String instructions(String path, String approved) => switch (path) {
     '/v1/classify' => _part('classify')['instructions'] as String,
     '/v1/strategy' => _strategy((jsonDecode(approved) as Map<String, dynamic>)['situation']),
     '/v1/extract' =>
       '${extractForm(approved)['instructions']}\n\n${extractForm(approved)['schema']}',
+    '/v1/decide' => jsonEncode(_decide(approved)['questions']),
     _ => throw ArgumentError.value(path, 'path', 'Sarvam isn’t asked this'),
   };
 
-  /// The whole request body. [approved] goes in it character for character.
+  /// The whole request body. [approved] goes in it as it was previewed.
   String body(String path, String approved) {
+    if (path == '/v1/decide') return jsonEncode(_decide(approved));
     final part = _part(path == '/v1/classify' ? 'classify' : 'strategy');
     return jsonEncode({
       'model': _prompts['model'],

@@ -73,8 +73,8 @@ class Candidate {
     page: page,
   );
 
-  /// Only for a candidate with an amount.
-  Entry toEntry(String id) => Entry(
+  /// Only for a candidate with an amount. With [maybeSameAs] it waits in Review.
+  Entry toEntry(String id, {String? maybeSameAs, DuplicateDecision? duplicate}) => Entry(
     id: id,
     source: source,
     paymentPlatform: platform,
@@ -92,5 +92,7 @@ class Candidate {
     timeKnown: timeKnown,
     needsCheck: shaky,
     batch: batch,
+    maybeSameAs: maybeSameAs,
+    duplicateDecision: duplicate,
   );
 }

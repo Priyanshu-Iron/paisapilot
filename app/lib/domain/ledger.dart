@@ -281,8 +281,10 @@ class _Resolver {
   Entry? _earlierRecordOf(Entry entry, EntryKind kind) {
     // A reused slot can also point to a still-pending or out-of-order payment.
     final named = _entries[entry.maybeSameAs];
+    final namedKind = named?.userKind ?? named?.kind;
     if (named != null &&
-        (named.userKind ?? named.kind) == kind &&
+        // Nobody may have said yet what a bank's debit was for.
+        (namedKind == kind || namedKind == EntryKind.unknown) &&
         (named.userStatus ?? named.status) != EntryStatus.failed &&
         (named.reference == null ||
             entry.reference == null ||
@@ -300,6 +302,8 @@ class _Resolver {
                   other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
                   entry.duplicateDecision == DuplicateDecision.duplicate) &&
               other.amountPaise == entry.amountPaise &&
+              // One list or recap shows each payment once, so two there are two.
+              (entry.batch == null || other.batch != entry.batch) &&
               (other.reference == null || entry.reference == null) &&
               entry.at.difference(other.at) <= duplicateWindow,
         )

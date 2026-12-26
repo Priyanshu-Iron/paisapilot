@@ -1,4 +1,10 @@
+import 'dart:convert';
+
 import '../capture/extract_reader.dart';
+import '../domain/calendar.dart';
+import '../domain/candidate.dart';
+import '../domain/entry.dart';
+import '../domain/matching.dart';
 import '../domain/media.dart';
 import 'connection.dart';
 
@@ -21,6 +27,50 @@ class CaptureFailed<T> extends CaptureOutcome<T> {
 class CaptureStale<T> extends CaptureOutcome<T> {
   const CaptureStale();
 }
+
+/// The complete request about [pairs], character for character: only what helps to tell whether
+/// each is one payment. Payment addresses, references and accounts have no place in it.
+String pairsBody(List<(Candidate, Object)> pairs) => jsonEncode({
+  'pairs': [
+    for (final (found, other) in pairs)
+      {
+        'a': _record(found),
+        'b': switch (other) {
+          final Candidate c => _record(c),
+          _ => _entryRecord(other as Entry),
+        },
+      },
+  ],
+});
+
+Map<String, Object?> _record(Candidate c) =>
+    _fields(c.amountPaise!, c.direction, c.at, c.timeKnown, c.payee, c.source);
+
+Map<String, Object?> _entryRecord(Entry e) =>
+    _fields(e.amountPaise, directionOf(e), e.at, e.timeKnown, e.merchant, e.source);
+
+Map<String, Object?> _fields(
+  int paise,
+  PaymentDirection direction,
+  DateTime at,
+  bool timeKnown,
+  String payee,
+  EntrySource source,
+) => {
+  'amount_inr': paise % 100 == 0
+      ? '${paise ~/ 100}'
+      : '${paise ~/ 100}.${'${paise % 100}'.padLeft(2, '0')}',
+  'direction': switch (direction) {
+    PaymentDirection.outgoing => 'debit',
+    PaymentDirection.incoming => 'credit',
+    PaymentDirection.unknown => null,
+  },
+  'date': '${IstDay.of(at)}',
+  'time': timeKnown ? istTime(at) : null,
+  // Four digits in a row could be part of an account or phone number.
+  'payee': payee == unknownPayee || payee.contains(RegExp(r'\d{4}|@')) ? null : payee,
+  'source': source == EntrySource.import ? 'manual' : source.name,
+};
 
 /// Sends files the person has just approved, by whichever route they chose.
 class CaptureClient {
@@ -63,6 +113,24 @@ class CaptureClient {
           CaptureAnswer(
             Extracted(kind: kind, result: result, annotations: annotations, pages: pages),
           ),
+        _ => null,
+      },
+      failed: CaptureFailed.new,
+    );
+    return identical(started, _route.session) ? outcome : const CaptureStale();
+  }
+
+  /// How likely it is that each of the [count] pairs in [body] is one payment, from 0 to 1.
+  Future<CaptureOutcome<List<double>>> decide(String body, int count) async {
+    final started = _route.session;
+    final outcome = await _route.post<CaptureOutcome<List<double>>>(
+      '/v1/decide',
+      body,
+      timeout: const Duration(seconds: 90),
+      read: (answer) => switch (answer) {
+        {'same': final List<Object?> same}
+            when same.length == count && same.every((s) => s is num && s >= 0 && s <= 1) =>
+          CaptureAnswer([for (final sure in same) (sure! as num).toDouble()]),
         _ => null,
       },
       failed: CaptureFailed.new,

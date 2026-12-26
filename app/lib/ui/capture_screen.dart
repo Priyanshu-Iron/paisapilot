@@ -13,6 +13,7 @@ import '../domain/ai_route.dart';
 import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
+import '../domain/matching.dart';
 import '../domain/media.dart';
 import '../domain/money.dart';
 import 'add_expense_sheet.dart';
@@ -48,6 +49,9 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
   List<WaitingFile> _read = const [];
   final _fixes = <int, ReadingFix>{};
   final _ticks = <int, bool>{};
+
+  /// Rows that Sarvam was asked about, and whether it was sure they repeat a payment.
+  final _asked = <int, bool>{};
 
   @override
   void initState() {
@@ -111,14 +115,71 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
     });
   }
 
-  List<Candidate> get _found => [
-    for (final (i, found) in _reading!.candidates.indexed)
-      if (_fixes[i] case final fix?) found.fixed(fix) else found,
-  ];
+  /// What was found, compared with the ledger as it is now.
+  List<(Candidate, Match)> get _found {
+    final found = [
+      for (final (i, found) in _reading!.candidates.indexed)
+        if (_fixes[i] case final fix?) found.fixed(fix) else found,
+    ];
+    return [
+      for (final (i, (c, match)) in matchCandidates(found, _controller.data.entries).indexed)
+        (
+          c,
+          switch (match) {
+            MaybeSame(:final known) when _asked[i] ?? false => SamePayment(known),
+            Repeat(:final of) when _asked[i] ?? false => Repeat(of, sure: true),
+            _ => match,
+          },
+        ),
+    ];
+  }
 
-  /// Everything readable starts ticked, except what didn't go through.
-  bool _ticked(int i, Candidate found) =>
-      found.amountPaise != null && (_ticks[i] ?? found.status != EntryStatus.failed);
+  /// Everything readable starts ticked, except what is already there or didn't go through.
+  bool _ticked(int i, Candidate found, Match match) =>
+      found.amountPaise != null &&
+      (_ticks[i] ??
+          switch (match) {
+            NewPayment() || MaybeSame() || Repeat(sure: false) => true,
+            SamePayment() || Repeat() || Excluded() => false,
+          });
+
+  Future<void> _ask(PairsPreview preview) async {
+    final many = preview.count == 1 ? 'this pair' : 'each of these ${preview.count} pairs';
+    final approved = await confirmSend(
+      context,
+      title: 'Ask about ${preview.count} unclear ${preview.count == 1 ? 'pair' : 'pairs'}?',
+      body: preview.body,
+      purpose:
+          'It goes ${Journey.now(_controller, '/v1/decide', preview.body).via} to Sarvam Prism, '
+          'which says how likely it is that $many is one payment.',
+      journey: Journey.now(_controller, '/v1/decide', preview.body),
+    );
+    if (!approved || !mounted) return;
+    setState(() {
+      _sending = true;
+      _problem = null;
+    });
+    CaptureOutcome<Set<int>> outcome;
+    try {
+      outcome = await _controller.askSame(preview);
+    } on StateError {
+      outcome = const CaptureStale();
+    }
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      switch (outcome) {
+        case CaptureAnswer(value: final same):
+          for (final row in preview.rows) {
+            _asked[row] = same.contains(row);
+          }
+        case CaptureFailed(:final problem):
+          _problem = problem;
+        case CaptureStale():
+          _problem = AiProblem.notConnected;
+      }
+    });
+  }
 
   Future<void> _edit(int i, Candidate found) async {
     final fix = await editReading(
@@ -129,7 +190,12 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
       timeKnown: found.timeKnown,
       now: _controller.clock(),
     );
-    if (fix != null && mounted) setState(() => _fixes[i] = fix);
+    if (fix == null || !mounted) return;
+    setState(() {
+      _fixes[i] = fix;
+      // It may be another payment now, so the rows it was compared with start over too.
+      _asked.clear();
+    });
   }
 
   Future<void> _changeDay(int page) async {
@@ -138,13 +204,21 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
       IstDay.of(_reading!.takenAt[page]),
       now: _controller.clock(),
     );
-    if (day != null && mounted) setState(() => _reading = _reading!.takenOn(page, day));
+    if (day == null || !mounted) return;
+    setState(() {
+      _reading = _reading!.takenOn(page, day);
+      _asked.clear();
+    });
   }
 
-  Future<void> _add(List<Candidate> chosen) async {
-    if (!await store(() => _controller.addFound(chosen)) || !mounted) return;
-    final count = chosen.length;
-    showUndo(context, 'Added $count ${count == 1 ? 'payment' : 'payments'}.', _controller);
+  Future<void> _add(List<FoundRow> rows) async {
+    if (!await store(() => _controller.addFound(rows)) || !mounted) return;
+    final count = rows.where((r) => r.add).length;
+    showUndo(
+      context,
+      count == 0 ? 'Nothing new to add.' : 'Added $count ${count == 1 ? 'payment' : 'payments'}.',
+      _controller,
+    );
     Navigator.of(context).pop();
   }
 
@@ -303,11 +377,24 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
       );
     }
     final reading = _reading!;
-    final chosen = [
-      for (final (i, c) in found.indexed)
-        if (_ticked(i, c)) c,
+    final rows = <FoundRow>[
+      for (final (i, (c, match)) in found.indexed)
+        (found: c, match: match, add: _ticked(i, c, match)),
     ];
-    final unclear = chosen.where((c) => c.shaky).length;
+    final chosen = rows.where((r) => r.add).length;
+    final unclear = rows
+        .where(
+          (r) =>
+              r.add &&
+              (r.found.shaky ||
+                  switch (r.match) {
+                    MaybeSame() || Repeat(sure: false) => true,
+                    _ => false,
+                  }),
+        )
+        .length;
+    final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
+    final pairs = _asked.isEmpty ? _controller.previewPairs(found) : null;
     return guardSave(
       ActionPage(
         action: [
@@ -318,8 +405,8 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
               child: Text('$unclear will wait in Review until you check it.'),
             ),
           FilledButton(
-            onPressed: chosen.isEmpty ? null : () => _add(chosen),
-            child: Text('Add ${chosen.length}'),
+            onPressed: chosen == 0 && !onlyKnown ? null : () => _add(rows),
+            child: Text(onlyKnown ? 'Done' : 'Add $chosen'),
           ),
         ],
         children: [
@@ -340,11 +427,25 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
                   label: Text('Screenshot from ${IstDay.of(at).shortDate}'),
                 ),
               ),
-          for (final (i, c) in found.indexed)
+          if (_problem case final problem?)
+            SaveFailed(Strings.of(_controller.data.language).assistantProblem(problem)),
+          if (pairs != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _ask(pairs),
+                icon: const Icon(Icons.compare_arrows),
+                label: Text(
+                  'Ask Sarvam about ${pairs.count} unclear ${pairs.count == 1 ? 'pair' : 'pairs'}',
+                ),
+              ),
+            ),
+          for (final (i, (c, match)) in found.indexed)
             _FoundRow(
               c,
+              about: _about(match, asked: _asked.containsKey(i)),
               file: c.page < _read.length ? _read[c.page].file : null,
-              ticked: _ticked(i, c),
+              ticked: _ticked(i, c, match),
               onTick: c.amountPaise == null ? null : (on) => setState(() => _ticks[i] = on),
               onEdit: () => _edit(i, c),
             ),
@@ -352,6 +453,27 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
       ),
     );
   }
+}
+
+/// How a found payment relates to one that is already there, or null if it doesn't.
+String? _about(Match match, {required bool asked}) {
+  final unsure = asked ? ' Sarvam couldn’t tell.' : '';
+  return switch (match) {
+    SamePayment(:final known) =>
+      'Already added, ${switch (known.source) {
+        EntrySource.alert => 'from a payment alert',
+        EntrySource.screenshot => 'from a screenshot',
+        EntrySource.statement => 'from a statement',
+        EntrySource.voice => 'from a voice recap',
+        EntrySource.manual || EntrySource.import => 'by you',
+      }}',
+    MaybeSame(:final known) =>
+      'May be the same as ${known.merchant}, ${IstDay.of(known.at).shortDate}'
+          '${known.timeKnown ? ' ${istTime(known.at)}' : ''}${asked ? '.' : ''}$unsure',
+    Repeat(sure: true) => 'On another screenshot too',
+    Repeat() => 'May be on another screenshot too${asked ? '.' : ''}$unsure',
+    NewPayment() || Excluded() => null,
+  };
 }
 
 class _Reading extends StatelessWidget {
@@ -377,6 +499,7 @@ class _Reading extends StatelessWidget {
 class _FoundRow extends StatelessWidget {
   const _FoundRow(
     this.found, {
+    required this.about,
     required this.file,
     required this.ticked,
     required this.onTick,
@@ -384,6 +507,9 @@ class _FoundRow extends StatelessWidget {
   });
 
   final Candidate found;
+
+  /// See [_about].
+  final String? about;
   final MediaFile? file;
   final bool ticked;
   final void Function(bool on)? onTick;
@@ -430,6 +556,8 @@ class _FoundRow extends StatelessWidget {
               Text(missing ? '₹ ?' : formatPaise(found.amountPaise!), style: amountStyle),
             ],
           ),
+          if (about case final about?)
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text(about)),
           if (warn) ...[
             if (file != null && file!.kind != MediaKind.pdf && box != null)
               Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: _Spot(file!, box)),

@@ -398,4 +398,45 @@ void main() {
       expect(resolve([fixed])['a']!.state, EntryState.counted);
     });
   });
+
+  group('one batch', () {
+    Entry read(String id, String at, {String? batch = 'b', String? maybe}) => Entry(
+      id: id,
+      source: EntrySource.screenshot,
+      at: DateTime.parse('2026-11-22T$at:00+05:30'),
+      merchant: 'Fern Tea',
+      amountPaise: 2000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      batch: batch,
+      maybeSameAs: maybe,
+    );
+
+    test('two teas in one list aren’t questioned, because the list showed both', () {
+      expect(week(resolve([read('a', '09:00'), read('b', '09:05')])).netPaise, 4000);
+      final apart = resolve([read('a', '09:00'), read('b', '09:05', batch: 'c')]);
+      expect(apart['b']!.review, ReviewReason.possibleDuplicate);
+    });
+
+    test('a marked one still is', () {
+      final ledger = resolve([read('a', '09:00'), read('b', '09:00', maybe: 'a')]);
+      expect(ledger['b']!.review, ReviewReason.possibleDuplicate);
+    });
+
+    test('a possible copy of a debit nobody has sorted waits too', () {
+      final bank = Entry(
+        id: 'bank',
+        source: EntrySource.alert,
+        at: DateTime.parse('2026-11-22T09:00:00+05:30'),
+        merchant: unknownPayee,
+        amountPaise: 2000,
+        kind: EntryKind.unknown,
+        direction: PaymentDirection.outgoing,
+        status: EntryStatus.settled,
+      );
+      final ledger = resolve([bank, read('a', '12:00', maybe: 'bank')]);
+      expect(ledger['a']!.review, ReviewReason.possibleDuplicate);
+      expect(ledger['a']!.relatedId, 'bank');
+    });
+  });
 }

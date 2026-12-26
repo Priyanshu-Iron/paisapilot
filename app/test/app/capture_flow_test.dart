@@ -10,8 +10,11 @@ import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/capture/extract_reader.dart';
 import 'package:paisapilot/capture/waiting_files.dart';
 import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/ai_route.dart';
 import 'package:paisapilot/domain/candidate.dart';
+import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
+import 'package:paisapilot/domain/matching.dart';
 import 'package:paisapilot/domain/media.dart';
 
 import '../ai_doubles.dart';
@@ -81,6 +84,12 @@ void main() {
     return ((await controller.sendCapture(preview)) as CaptureAnswer<Reading>).value.candidates;
   }
 
+  /// Ticks everything the way the screen does.
+  List<FoundRow> all(List<Candidate> found) => [
+    for (final (c, match) in matchCandidates(found, controller.data.entries))
+      (found: c, match: match, add: match is NewPayment || match is MaybeSame),
+  ];
+
   test('a preview sends nothing, and an approval is used once', () async {
     final preview = controller.previewCapture(ExtractKind.history, waiting.files)!;
     expect(internet.sent, isEmpty);
@@ -105,7 +114,7 @@ void main() {
     await controller.addExpense(merchant: 'Bus', amountPaise: 1500, at: taken);
     final found = await read();
     expect(controller.data.entries, hasLength(1));
-    await controller.addFound(found);
+    await controller.addFound(all(found));
     expect(controller.data.entries, hasLength(3));
     expect(controller.data.entries.map((e) => e.batch).toSet(), {null, found.first.batch});
     await controller.undo();
@@ -134,7 +143,7 @@ void main() {
 
   test('an unclear reading waits in Review, and can be confirmed, corrected or removed', () async {
     internet.instead = (_) async => reading([tea, tea, tea], confidence: 0.5);
-    await controller.addFound(await read());
+    await controller.addFound(all(await read()));
     final ids = controller.data.entries.map((e) => e.id).toList();
     expect(
       controller.ledger.needsReview.map((r) => r.review),
@@ -153,6 +162,226 @@ void main() {
     expect(controller.ledger[ids[2]], isNull);
     await controller.undo();
     expect(controller.data.entries.map((e) => e.id), ids, reason: 'back in its place');
+  });
+
+  group('matches', () {
+    Entry alert({String at = '09:03', String merchant = 'Fern Tea', String id = 'alert'}) => Entry(
+      id: id,
+      source: EntrySource.alert,
+      at: DateTime.parse('2026-12-26T$at:00+05:30'),
+      merchant: merchant,
+      amountPaise: 2000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      paymentPlatform: PaymentPlatform.phonePe,
+    );
+
+    Future<void> ledgerOf(List<Entry> entries) async {
+      controller = LedgerController(
+        store: MemoryLedgerStore(LedgerData(aiEnabled: true, entries: entries)),
+        hints: hints,
+        strategies: strategies,
+        clock: () => taken,
+        newId: () => 'e${++ids}',
+        assistant: internet.gateway(FakeCodeStore(accessCode)),
+        ownKey: internet.ownKey(FakeCodeStore(fakeKey)),
+        waiting: waiting,
+      );
+      await controller.load();
+      await waiting.add([(file: png, takenAt: taken)]);
+    }
+
+    test('a merge can be undone and records both sources', () async {
+      await ledgerOf([alert()]);
+      internet.instead = (_) async => reading([tea]);
+      final rows = all(await read());
+      expect(rows.single.match, isA<SamePayment>());
+      await controller.addFound(rows);
+      final merged = controller.data.entries.single;
+      expect(merged.source, EntrySource.alert);
+      expect(merged.alsoFrom, {EntrySource.screenshot});
+      expect(controller.ledger['alert']!.contributionPaise, 2000);
+      await controller.undo();
+      expect(controller.data.entries.single.alsoFrom, isEmpty);
+    });
+
+    test('a match the person ticks anyway counts as another payment', () async {
+      await ledgerOf([alert()]);
+      internet.instead = (_) async => reading([tea]);
+      final row = all(await read()).single;
+      await controller.addFound([(found: row.found, match: row.match, add: true)]);
+      expect(controller.ledger.all.map((r) => r.contributionPaise), [2000, 2000]);
+      expect(controller.data.entries.first.alsoFrom, isEmpty);
+    });
+
+    test('a possible match waits in Review beside the entry it may repeat', () async {
+      await ledgerOf([alert(merchant: 'Neem Books')]);
+      internet.instead = (_) async => reading([tea]);
+      await controller.addFound(all(await read()));
+      final held = controller.ledger.needsReview.firstWhere(
+        (r) => r.review == ReviewReason.possibleDuplicate,
+      );
+      expect((held.relatedId, held.contributionPaise), ('alert', 0));
+    });
+
+    test('a possible repeat in one share points at the row it may repeat', () async {
+      final day = {...tea, 'time': null};
+      await waiting.add([(file: png, takenAt: taken)]);
+      internet.instead = (_) async => http.Response.bytes(
+        utf8.encode(
+          jsonEncode({
+            'result': {
+              'rows': [day, day],
+            },
+            'annotations': {
+              'rows': [
+                for (final n in [1, 2])
+                  {
+                    for (final name in ['amount_inr', 'date'])
+                      name: {
+                        'confidence': 1,
+                        'sources': [
+                          {'filename': '$n.png'},
+                        ],
+                      },
+                  },
+              ],
+            },
+            'pages': 2,
+          }),
+        ),
+        200,
+      );
+      final rows = [
+        for (final row in all(await read())) (found: row.found, match: row.match, add: true),
+      ];
+      expect(rows.last.match, isA<Repeat>());
+      await controller.addFound(rows);
+      final [first, second] = controller.data.entries;
+      expect(second.maybeSameAs, first.id);
+      expect(controller.ledger[second.id]!.review, ReviewReason.possibleDuplicate);
+    });
+
+    http.Response same(List<double> sure) => http.Response(jsonEncode({'same': sure}), 200);
+
+    Future<(PairsPreview, List<(Candidate, Match)>)> unclear() async {
+      await ledgerOf([
+        alert(merchant: 'Neem Books UPI 1234'),
+        alert(at: '18:00', id: 'evening', merchant: unknownPayee),
+      ]);
+      internet.instead = (_) async => reading([
+        tea,
+        {...tea, 'time': null, 'payee_name': 'Gulmohar'},
+      ]);
+      final found = matchCandidates(await read(), controller.data.entries);
+      internet.sent.clear();
+      return (controller.previewPairs(found)!, found);
+    }
+
+    test('asks once for all pairs, with nothing but what is needed to tell', () async {
+      final (preview, _) = await unclear();
+      expect(jsonDecode(preview.body), {
+        'pairs': [
+          {
+            'a': {
+              'amount_inr': '20',
+              'direction': 'debit',
+              'date': '2026-12-26',
+              'time': '09:05',
+              'payee': 'Fern Tea',
+              'source': 'screenshot',
+            },
+            'b': {
+              'amount_inr': '20',
+              'direction': 'debit',
+              'date': '2026-12-26',
+              'time': '09:03',
+              // Four digits could be part of an account number.
+              'payee': null,
+              'source': 'alert',
+            },
+          },
+          {
+            'a': {
+              'amount_inr': '20',
+              'direction': 'debit',
+              'date': '2026-12-26',
+              'time': null,
+              'payee': 'Gulmohar',
+              'source': 'screenshot',
+            },
+            'b': {
+              'amount_inr': '20',
+              'direction': 'debit',
+              'date': '2026-12-26',
+              'time': '18:00',
+              'payee': null,
+              'source': 'alert',
+            },
+          },
+        ],
+      });
+      expect(internet.sent, isEmpty);
+      internet.instead = (_) async => same([0.9, 0.89]);
+      final answer = await controller.askSame(preview) as CaptureAnswer<Set<int>>;
+      expect(answer.value, {0}, reason: '0.90 merges and 0.89 goes to Review');
+      expect(internet.sent.single.url.path, '/v1/decide');
+      expect(internet.sent.single.body, preview.body);
+      await expectLater(controller.askSame(preview), throwsStateError);
+    });
+
+    test('a straight answer from Prism reads the same', () async {
+      final (_, found) = await unclear();
+      await controller.useRoute(AiRoute.ownKey);
+      final preview = controller.previewPairs(found)!;
+      internet.instead = (_) async => http.Response(
+        jsonEncode({
+          'model': 'sarvam-prism',
+          'answers': {
+            'pair_2': {'type': 'noul', 'noul': 0.95},
+            'pair_1': {'type': 'noul', 'noul': 0.2},
+          },
+        }),
+        200,
+      );
+      final answer = await controller.askSame(preview) as CaptureAnswer<Set<int>>;
+      expect(answer.value, {1});
+      final sent = internet.toSarvam.single;
+      expect(sent.url.toString(), 'https://api.sarvam.ai/v2/systemone');
+      final rules = readShared('capture.json')['decide'] as Map<String, dynamic>;
+      final body = jsonDecode(sent.body) as Map<String, dynamic>;
+      expect(body['model'], rules['model']);
+      expect(body['state'], {
+        for (final (i, pair) in ((jsonDecode(preview.body) as Map)['pairs'] as List).indexed)
+          'pair_${i + 1}': pair,
+      });
+      expect((body['questions'] as Map)['pair_2'], {
+        'type': 'noul',
+        'instructions':
+            'Look only at pair_2. Do its records a and b describe the same single payment?',
+        'criteria': rules['criteria'],
+      });
+    });
+
+    test('an answer that doesn’t fit is refused', () async {
+      for (final body in [
+        same([0.9]),
+        same([0.9, 1.1]),
+        http.Response('{"same":"yes"}', 200),
+      ]) {
+        final (preview, _) = await unclear();
+        internet.instead = (_) async => body;
+        final answer = await controller.askSame(preview) as CaptureFailed<Set<int>>;
+        expect(answer.problem, AiProblem.invalidAnswer);
+      }
+    });
+
+    test('offline there is nothing to ask, so everything unclear goes to Review', () async {
+      final (_, found) = await unclear();
+      await controller.setAiEnabled(false);
+      expect(controller.previewPairs(found), isNull);
+      expect(controller.previewPairs(const []), isNull);
+    });
   });
 
   test('erasing everything deletes the files too', () async {

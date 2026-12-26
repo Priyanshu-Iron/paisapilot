@@ -14,6 +14,7 @@ import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/ledger.dart';
+import '../domain/matching.dart';
 import '../domain/payment_app.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
@@ -52,6 +53,22 @@ final class CapturePreview {
   final Object _consent;
   final ExtractKind kind;
   final List<WaitingFile> files;
+  bool _used = false;
+}
+
+/// Exactly what would be sent to ask whether unclear pairs are one payment. Creating one sends
+/// nothing.
+final class PairsPreview {
+  PairsPreview._(this._consent, this.rows, this.body);
+
+  final Object _consent;
+
+  /// The places of the payments that are asked about.
+  final List<int> rows;
+  int get count => rows.length;
+
+  /// The complete request body, character for character.
+  final String body;
   bool _used = false;
 }
 
@@ -555,22 +572,98 @@ class LedgerController extends ChangeNotifier {
     }
   }
 
-  /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review.
-  Future<void> addFound(List<Candidate> chosen) {
-    final entries = [for (final found in chosen) found.toEntry(newId())];
-    final added = {for (final entry in entries) entry.id};
-    return _write(
-      () => _commit(
-        _data.copyWith(entries: [..._data.entries, ...entries]),
-        undo: (d) => d.copyWith(
-          entries: [
-            for (final e in d.entries)
-              if (!added.contains(e.id)) e,
-          ],
+  /// Null unless the assistant is on and something in [found] is unclear. Asks about up to 10.
+  PairsPreview? previewPairs(List<(Candidate, Match)> found) {
+    final consent = assistantConsent;
+    if (consent == null || trialOver) return null;
+    final rows = <int>[];
+    final pairs = <(Candidate, Object)>[];
+    for (final (i, (candidate, match)) in found.indexed) {
+      final other = switch (match) {
+        MaybeSame(:final known) => known,
+        Repeat(:final of, sure: false) => found[of].$1,
+        _ => null,
+      };
+      if (other == null || candidate.amountPaise == null || rows.length == 10) continue;
+      rows.add(i);
+      pairs.add((candidate, other));
+    }
+    return rows.isEmpty ? null : PairsPreview._(consent, rows, pairsBody(pairs));
+  }
+
+  /// Asks Sarvam Prism once about every approved pair. Returns the places of those it is sure
+  /// are one payment. Nothing in the ledger changes.
+  Future<CaptureOutcome<Set<int>>> askSame(PairsPreview approved) async {
+    bool current() => identical(approved._consent, assistantConsent);
+    await _queue;
+    final route = _route;
+    if (approved._used || route == null || !current()) {
+      throw StateError('This approval is no longer valid.');
+    }
+    approved._used = true;
+    final outcome = await CaptureClient(route).decide(approved.body, approved.count);
+    await _queue;
+    if (!current()) return const CaptureStale();
+    return switch (outcome) {
+      CaptureStale() => const CaptureStale(),
+      CaptureFailed(:final problem) => CaptureFailed(problem),
+      CaptureAnswer(value: final sure) => CaptureAnswer({
+        for (final (i, row) in approved.rows.indexed)
+          if (sure[i] >= sameAtLeast) row,
+      }),
+    };
+  }
+
+  /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review, and a
+  /// payment that was already here only learns where else it was seen.
+  Future<void> addFound(List<FoundRow> rows) => _write(() {
+    final ids = [for (final row in rows) row.add ? newId() : null];
+    final added = <Entry>[];
+    final seen = <String, Entry>{};
+    for (final (i, (:found, :match, :add)) in rows.indexed) {
+      if (!add) {
+        if (match case SamePayment(:final known)) {
+          final now = seen[known.id] ?? _data.entries.where((e) => e.id == known.id).firstOrNull;
+          if (now != null) seen[known.id] = now.alsoSeen(found);
+        }
+        continue;
+      }
+      added.add(
+        found.toEntry(
+          ids[i]!,
+          maybeSameAs: switch (match) {
+            MaybeSame(:final known) => known.id,
+            Repeat(:final of, sure: false) => ids[of] ?? _knownAs(rows[of].match),
+            _ => null,
+          },
+          // The person ticked it although it looked the same.
+          duplicate: switch (match) {
+            SamePayment() || Repeat(sure: true) => DuplicateDecision.separate,
+            _ => null,
+          },
         ),
+      );
+    }
+    final before = {
+      for (final e in _data.entries)
+        if (seen.containsKey(e.id)) e.id: e,
+    };
+    final fresh = {for (final entry in added) entry.id};
+    return _commit(
+      _data.copyWith(entries: [for (final e in _data.entries) seen[e.id] ?? e, ...added]),
+      undo: (d) => d.copyWith(
+        entries: [
+          for (final e in d.entries)
+            if (!fresh.contains(e.id)) before[e.id] ?? e,
+        ],
       ),
     );
-  }
+  });
+
+  static String? _knownAs(Match match) => switch (match) {
+    SamePayment(:final known) || MaybeSame(:final known) => known.id,
+    _ => null,
+  };
 
   /// The person has checked an unclear reading, and corrected whatever is given here.
   Future<void> confirmReading(

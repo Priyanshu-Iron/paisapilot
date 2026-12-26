@@ -24,6 +24,9 @@ class OwnKeyConnection extends Connection {
   /// Sarvam's own documentation: https://docs.sarvam.ai/api-reference/chat/chat-completions-v2
   static final address = Uri.parse('https://api.sarvam.ai/v2/chat/completions');
 
+  /// https://docs.sarvam.ai/api-reference/decisions/systemone
+  static final _decisions = Uri.parse('https://api.sarvam.ai/v2/systemone');
+
   /// https://docs.sarvam.ai/api-reference/doc-ai/job/extract
   static final _jobs = Uri.parse('https://api.sarvam.ai/doc-ai/v1/job/');
 
@@ -73,7 +76,8 @@ class OwnKeyConnection extends Connection {
     final (client, key) = live ?? (null, null);
     if (client == null || key == null) return failed(AiProblem.notConnected);
     final started = session;
-    final request = http.Request('POST', address)
+    final deciding = path == '/v1/decide';
+    final request = http.Request('POST', deciding ? _decisions : address)
       ..headers['content-type'] = 'application/json'
       ..headers['api-subscription-key'] = key
       ..body = prompts.body(path, body);
@@ -81,10 +85,12 @@ class OwnKeyConnection extends Connection {
       client,
       request,
       timeout: timeout,
-      read: (reply) => switch (_content(reply)) {
-        final content? => read(jsonDecode(content)),
-        null => null,
-      },
+      read: (reply) => deciding
+          ? read({'same': _decided(reply)})
+          : switch (_content(reply)) {
+              final content? => read(jsonDecode(content)),
+              null => null,
+            },
       refusal: (status, _) => _refusal(status),
     );
     if (identical(started, session)) record(problem == AiProblem.invalidAnswer ? null : problem);
@@ -207,6 +213,21 @@ class OwnKeyConnection extends Connection {
     final random = Random.secure();
     return [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')]
         .join();
+  }
+
+  /// Prism's answers in the order of the pairs. One that is missing stops the list, so it is refused.
+  static List<Object?> _decided(Object? reply) {
+    final answers = switch (reply) {
+      {'answers': final Map<String, Object?> answers} => answers,
+      _ => const <String, Object?>{},
+    };
+    return [
+      for (var i = 0; i < answers.length; i++)
+        switch (answers[SarvamPrompts.pairName(i)]) {
+          {'noul': final num sure} => sure,
+          _ => null,
+        },
+    ];
   }
 
   /// The model's finished answer. Its reasoning is ignored, and a cut-off answer is refused.
