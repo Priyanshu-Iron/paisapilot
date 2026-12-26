@@ -1,0 +1,66 @@
+import 'dart:convert';
+
+/// The fixed part of each request to Sarvam 105B, for a phone that sends its own.
+///
+/// The gateway holds the same files, and tests on both sides compare whole requests with the same
+/// examples. Nothing here comes from the person.
+final class SarvamPrompts {
+  SarvamPrompts({required this._prompts, required this._strategies});
+
+  /// `prompts.json` and `strategies.json`, as they are.
+  final Map<String, dynamic> _prompts;
+  final Map<String, dynamic> _strategies;
+
+  /// What Sarvam is told to do with [approved], the previewed message.
+  String instructions(String path, String approved) => switch (path) {
+    '/v1/classify' => _part('classify')['instructions'] as String,
+    '/v1/strategy' => _strategy((jsonDecode(approved) as Map<String, dynamic>)['situation']),
+    _ => throw ArgumentError.value(path, 'path', 'Sarvam 105B isn’t asked this'),
+  };
+
+  /// The whole request body. [approved] goes in it character for character.
+  String body(String path, String approved) {
+    final part = _part(path == '/v1/classify' ? 'classify' : 'strategy');
+    return jsonEncode({
+      'model': _prompts['model'],
+      'messages': [
+        {'role': 'system', 'content': instructions(path, approved)},
+        {'role': 'user', 'content': approved},
+      ],
+      'temperature': 0,
+      'reasoning_effort': part['reasoning_effort'],
+      'max_tokens': part['max_tokens'],
+      'response_format': ?part['response_format'],
+    });
+  }
+
+  Map<String, dynamic> _part(String name) => _prompts[name] as Map<String, dynamic>;
+
+  List<Map<String, dynamic>> _items(String group) =>
+      (_strategies[group] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  String _strategy(Object? situation) {
+    String describe(Iterable<Map<String, dynamic>> items, String text) =>
+        [for (final item in items) '- ${item['code']}: ${item[text]}'].join('\n');
+    final fitting =
+        _items('situations').firstWhere((s) => s['code'] == situation)['strategies']
+            as List<dynamic>;
+    final filled = {
+      'min_steps': '${_strategies['min_steps']}',
+      'max_steps': '${_strategies['max_steps']}',
+      'situations': describe(_items('situations'), 'label'),
+      'obstacles': describe(_items('obstacles'), 'label'),
+      'priorities': describe(_items('priorities'), 'label'),
+      'reasons': describe(_items('reasons'), 'text'),
+      'tradeoffs': describe(_items('tradeoffs'), 'text'),
+      'strategies': describe(
+        _items('strategies').where((s) => fitting.contains(s['code'])),
+        'title',
+      ),
+    };
+    return filled.entries.fold(
+      _part('strategy')['instructions'] as String,
+      (text, part) => text.replaceAll('{${part.key}}', part.value),
+    );
+  }
+}

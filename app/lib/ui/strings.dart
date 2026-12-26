@@ -61,6 +61,37 @@ abstract class Strings {
   String get disconnectTitle;
   String get disconnectDetail;
   String get keepConnected;
+  String get aiTitle;
+  String get aiBody;
+  String get aiPromise;
+  String get trialTitle;
+  String trialDetail(String host);
+  String trialLeft(int left);
+  String get trialUnchecked;
+  String get trialCheck;
+  String get trialOver;
+  String get trialOverOffline;
+  String get trialStart;
+  String trialAsks(String host);
+  String get trialLimits;
+  String get trialGet;
+  String get keyTitle;
+  String get keyDetail;
+  String get keySaved;
+  String get keyWorking;
+  String get keySource;
+  String get keyKept;
+  String get keyUntested;
+  String get keyCaution;
+  String get keyLabel;
+  String get keySave;
+  String get keyErase;
+  String get keyEraseTitle;
+  String get keyEraseDetail;
+  String get keyKeep;
+  String get offlineMode;
+  String get offlineModeDetail;
+  String get aiContinue;
   String get cancel;
   String get yourData;
   String get iosBackup;
@@ -231,6 +262,83 @@ class _English extends Strings {
   @override
   String get keepConnected => 'Keep connected';
   @override
+  String get aiTitle => 'How should Sarvam help?';
+  @override
+  String get aiBody =>
+      'Sarvam can suggest a category or ways to spend less. It’s optional, and you can change this any time in Settings.';
+  @override
+  String get aiPromise =>
+      'Whichever you choose, you pick words from a list and approve each message before it’s sent. Shop names, amounts, dates and alerts are never sent.';
+  @override
+  String get trialTitle => 'Try it free';
+  @override
+  String trialDetail(String host) =>
+      'Up to 10 requests, paid for by PaisaPilot. They go through our server at $host. No account needed.';
+  @override
+  String trialLeft(int left) => '$left of 10 free requests left.';
+  @override
+  String get trialUnchecked =>
+      'Your free trial is saved. We haven’t checked how many requests are left.';
+  @override
+  String get trialCheck => 'See what’s left';
+  @override
+  String get trialOver =>
+      'Your free trial is over. Use your own Sarvam key, or stay offline. The built-in guide still works.';
+  @override
+  String get trialOverOffline => 'Your free trial is over. The built-in guide still works.';
+  @override
+  String get trialStart => 'Start a free trial';
+  @override
+  String trialAsks(String host) =>
+      'This asks $host for a trial pass, once. Nothing about you, your phone or your ledger is sent, and Sarvam isn’t contacted.';
+  @override
+  String get trialLimits =>
+      'Each message you send uses one request, even if no answer comes back. The trial lasts 30 days, and there are only a few. If our shared budget runs out, it can stop sooner.';
+  @override
+  String get trialGet => 'Get 10 free requests';
+  @override
+  String get keyTitle => 'Use my own Sarvam key';
+  @override
+  String get keyDetail =>
+      'Messages go straight from this phone to Sarvam, not through us. Sarvam charges your account.';
+  @override
+  String get keySaved =>
+      'Your key is saved on this phone. It hasn’t been tried since the app opened.';
+  @override
+  String get keyWorking => 'Your key is saved on this phone. It worked last time.';
+  @override
+  String get keySource =>
+      'Create an API key in your dashboard at indus.sarvam.ai and paste it here.';
+  @override
+  String get keyKept =>
+      'It’s kept in this phone’s secure storage and sent only to api.sarvam.ai, with messages you approve. We never receive it.';
+  @override
+  String get keyUntested =>
+      'Saving it sends nothing, so we can’t tell yet if it works. Your first approved message will show that.';
+  @override
+  String get keyCaution =>
+      'Sarvam can’t limit spending for one key. Use a separate key for this app, so you can delete it in the dashboard if you lose this phone.';
+  @override
+  String get keyLabel => 'Sarvam API key';
+  @override
+  String get keySave => 'Save key';
+  @override
+  String get keyErase => 'Erase key';
+  @override
+  String get keyEraseTitle => 'Erase your Sarvam key?';
+  @override
+  String get keyEraseDetail =>
+      'This deletes the key from this phone and stops using it. The key still exists in your Sarvam dashboard until you delete it there.';
+  @override
+  String get keyKeep => 'Keep key';
+  @override
+  String get offlineMode => 'Stay offline';
+  @override
+  String get offlineModeDetail =>
+      'Nothing is sent to anyone. Your ledger, savings ideas and the built-in guide work the same.';
+  @override
+  String get aiContinue => 'Continue';
+  @override
   String get cancel => 'Cancel';
   @override
   String get assistant => 'Sarvam assistant';
@@ -269,7 +377,7 @@ class _English extends Strings {
       'Payment alerts will be disabled. Remove notification access separately in Android Settings.';
   @override
   String get eraseDetail =>
-      'This deletes the ledger, goal, plan, remembered shops and settings on this phone. This can’t be undone. Messages already sent to Sarvam can’t be recalled.';
+      'This deletes the ledger, goal, plan, remembered shops and settings on this phone, and any Sarvam key or trial pass. This can’t be undone. Messages already sent to Sarvam can’t be recalled.';
   @override
   String get keep => 'Keep my data';
   @override
@@ -558,6 +666,16 @@ class _Hindi extends Strings {
     AiProblem.codeUnreadable =>
       'सेव किया हुआ एक्सेस कोड पढ़ा नहीं जा सका। डिसकनेक्ट करके उसे फिर से डालें।',
     AiProblem.codeStuck => 'एक्सेस कोड इस डिवाइस से हटाया नहीं जा सका। फिर कोशिश करें।',
+    AiProblem.trialUsed => 'आपके 10 मुफ़्त अनुरोध पूरे हो गए हैं।',
+    AiProblem.trialEnded => 'यह मुफ़्त ट्रायल खत्म हो गया है।',
+    AiProblem.trialClosed => 'अभी कोई मुफ़्त ट्रायल उपलब्ध नहीं है।',
+    AiProblem.keyShape => 'यह Sarvam API key नहीं लगती। पूरी key कॉपी करके यहाँ पेस्ट करें।',
+    AiProblem.keyRefused =>
+      'Sarvam ने आपकी key स्वीकार नहीं की। इसे अपने Sarvam डैशबोर्ड में जाँचें।',
+    AiProblem.noCredits => 'आपके Sarvam अकाउंट में क्रेडिट नहीं बचे हैं।',
+    AiProblem.keyNotSaved => 'Key इस डिवाइस पर सुरक्षित नहीं रखी जा सकी, इसलिए सेव नहीं हुई।',
+    AiProblem.keyUnreadable => 'सेव की हुई key पढ़ी नहीं जा सकी। उसे मिटाकर फिर से डालें।',
+    AiProblem.keyStuck => 'Key इस डिवाइस से मिटाई नहीं जा सकी। फिर कोशिश करें।',
   };
   @override
   String get connect => 'Sarvam कनेक्ट करें';
@@ -589,6 +707,82 @@ class _Hindi extends Strings {
       'डालना होगा।';
   @override
   String get keepConnected => 'कनेक्ट रहने दें';
+  @override
+  String get aiTitle => 'Sarvam की मदद कैसे लेंगे?';
+  @override
+  String get aiBody =>
+      'Sarvam कैटेगरी या कम खर्च करने के तरीके सुझा सकता है। यह ज़रूरी नहीं है, और इसे सेटिंग में कभी भी बदल सकते हैं।';
+  @override
+  String get aiPromise =>
+      'कुछ भी चुनें, शब्द आप एक सूची से चुनते हैं और भेजने से पहले हर संदेश को मंज़ूरी देते हैं। दुकान का नाम, रकम, तारीख़ और अलर्ट कभी नहीं भेजे जाते।';
+  @override
+  String get trialTitle => 'मुफ़्त आज़माएँ';
+  @override
+  String trialDetail(String host) =>
+      '10 तक अनुरोध, जिनका खर्च PaisaPilot उठाता है। ये $host पर हमारे सर्वर से होकर जाते हैं। अकाउंट नहीं चाहिए।';
+  @override
+  String trialLeft(int left) => '10 में से $left मुफ़्त अनुरोध बचे हैं।';
+  @override
+  String get trialUnchecked =>
+      'आपका मुफ़्त ट्रायल सेव है। कितने अनुरोध बचे हैं, यह अभी नहीं देखा गया।';
+  @override
+  String get trialCheck => 'देखें कितने बचे हैं';
+  @override
+  String get trialOver =>
+      'आपका मुफ़्त ट्रायल खत्म हो गया है। अपनी Sarvam key इस्तेमाल करें या ऑफ़लाइन रहें। ऐप की अपनी गाइड चलती रहेगी।';
+  @override
+  String get trialOverOffline => 'आपका मुफ़्त ट्रायल खत्म हो गया है। ऐप की अपनी गाइड चलती रहेगी।';
+  @override
+  String get trialStart => 'मुफ़्त ट्रायल शुरू करें';
+  @override
+  String trialAsks(String host) =>
+      'इससे $host से एक बार ट्रायल पास माँगा जाता है। आपके, आपके फ़ोन या आपके हिसाब के बारे में कुछ नहीं भेजा जाता, और Sarvam से संपर्क नहीं होता।';
+  @override
+  String get trialLimits =>
+      'आपका भेजा हर संदेश एक अनुरोध गिना जाता है, चाहे जवाब न आए। ट्रायल 30 दिन चलता है और गिने-चुने ही हैं। हमारा साझा बजट खत्म हो जाए, तो यह पहले भी रुक सकता है।';
+  @override
+  String get trialGet => '10 मुफ़्त अनुरोध लें';
+  @override
+  String get keyTitle => 'अपनी Sarvam key इस्तेमाल करें';
+  @override
+  String get keyDetail =>
+      'संदेश इस फ़ोन से सीधे Sarvam को जाते हैं, हमारे ज़रिए नहीं। खर्च आपके Sarvam अकाउंट से कटता है।';
+  @override
+  String get keySaved =>
+      'आपकी key इस फ़ोन पर सेव है। ऐप खुलने के बाद इसे अभी इस्तेमाल नहीं किया गया।';
+  @override
+  String get keyWorking => 'आपकी key इस फ़ोन पर सेव है। पिछली बार इसने काम किया था।';
+  @override
+  String get keySource => 'indus.sarvam.ai के अपने डैशबोर्ड में API key बनाएँ और यहाँ पेस्ट करें।';
+  @override
+  String get keyKept =>
+      'यह इस फ़ोन के सुरक्षित स्टोरेज में रहती है और सिर्फ़ api.sarvam.ai को, आपके मंज़ूर किए संदेशों के साथ भेजी जाती है। यह हमें कभी नहीं मिलती।';
+  @override
+  String get keyUntested =>
+      'सेव करने पर कुछ नहीं भेजा जाता, इसलिए अभी पता नहीं चलेगा कि यह चलती है या नहीं। यह आपके पहले मंज़ूर किए संदेश से पता चलेगा।';
+  @override
+  String get keyCaution =>
+      'Sarvam में किसी एक key के खर्च की सीमा तय नहीं की जा सकती। इस ऐप के लिए अलग key बनाएँ, ताकि फ़ोन खो जाए तो उसे डैशबोर्ड से हटा सकें।';
+  @override
+  String get keyLabel => 'Sarvam API key';
+  @override
+  String get keySave => 'Key सेव करें';
+  @override
+  String get keyErase => 'Key मिटाएँ';
+  @override
+  String get keyEraseTitle => 'अपनी Sarvam key मिटाएँ?';
+  @override
+  String get keyEraseDetail =>
+      'इससे key इस फ़ोन से मिट जाएगी और उसका इस्तेमाल बंद हो जाएगा। Sarvam डैशबोर्ड में key तब तक रहेगी जब तक आप उसे वहाँ से न हटाएँ।';
+  @override
+  String get keyKeep => 'Key रहने दें';
+  @override
+  String get offlineMode => 'ऑफ़लाइन रहें';
+  @override
+  String get offlineModeDetail =>
+      'किसी को कुछ नहीं भेजा जाता। आपका हिसाब, बचत के सुझाव और ऐप की अपनी गाइड वैसे ही चलते हैं।';
+  @override
+  String get aiContinue => 'आगे बढ़ें';
   @override
   String get cancel => 'रद्द करें';
   @override
@@ -628,7 +822,7 @@ class _Hindi extends Strings {
       'पेमेंट अलर्ट बंद हो जाएँगे। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
   @override
   String get eraseDetail =>
-      'इस फ़ोन से आपका हिसाब, लक्ष्य, योजना, याद रखी गई दुकानें और सेटिंग मिट जाएँगी। इन्हें वापस नहीं लाया जा सकता। Sarvam को भेजे गए संदेश वापस नहीं लिए जा सकते।';
+      'इस फ़ोन से आपका हिसाब, लक्ष्य, योजना, याद रखी गई दुकानें, सेटिंग और सेव की हुई Sarvam key या ट्रायल पास मिट जाएँगे। इन्हें वापस नहीं लाया जा सकता। Sarvam को भेजे गए संदेश वापस नहीं लिए जा सकते।';
   @override
   String get keep => 'मेरा डेटा रखें';
   @override

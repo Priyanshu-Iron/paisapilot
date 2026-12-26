@@ -7,6 +7,7 @@ import '../domain/entry.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
+import 'ai_choice.dart';
 import 'send_sheet.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -295,12 +296,14 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
     if (!mounted || selected == null || revision != controller.assistantRevision(id)) return;
     final preview = controller.previewFor(id, selected);
     if (preview == null) return;
+    final journey = Journey.now(controller, '/v1/classify', preview.body);
     final approved = await confirmSend(
       context,
       title: preview.hints.length == 1 ? 'Send this word?' : 'Send these words?',
       body: preview.body,
+      journey: journey,
       purpose:
-          'It goes through the PaisaPilot gateway to Sarvam 105B, which suggests a category. '
+          'It goes ${journey.via} to Sarvam 105B, which suggests a category. '
           'Only the words you picked are sent. Your ledger and alerts stay on this phone.',
     );
     if (!approved || !mounted) return;
@@ -380,7 +383,10 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           onPressed: _choice == null || _asking ? null : _save,
           child: const Text('Save category'),
         ),
-        if (widget.controller.assistantRevision(widget.item.entry.id) != null) ...[
+        if (unknown && widget.controller.trialOver) ...[
+          const SizedBox(height: 18),
+          TrialOverPanel(controller: widget.controller),
+        ] else if (widget.controller.assistantRevision(widget.item.entry.id) != null) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: _asking ? null : _ask,

@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- No internet permission. The debug and profile manifests add it for development, and
-         src/gateway adds it to a release that is given a gateway address. -->
+         src/online adds it to a release that is given a gateway address or lets people use their
+         own Sarvam key. -->
     <application
         android:label="PaisaPilot"
         android:allowBackup="false"

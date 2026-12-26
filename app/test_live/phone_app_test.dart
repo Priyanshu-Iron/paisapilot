@@ -1,7 +1,7 @@
 // Runs the real phone app, from its entry point, against a gateway that is running on this
-// computer. Costs one real Sarvam 105B strategy call. Only `flutter test` in this folder runs it.
+// computer. Costs one real Sarvam 105B strategy call. `flutter test` leaves this folder out.
 //
-//   PAISAPILOT_CODE=<access code> flutter test test_live \
+//   PAISAPILOT_CODE=<access code> flutter test test_live/phone_app_test.dart \
 //     --dart-define=PAISAPILOT_GATEWAY=http://127.0.0.1:8000
 //
 // Secure storage and the private folder are stand-ins, because a computer has neither. The

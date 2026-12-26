@@ -6,6 +6,7 @@ import '../discovery/upi_discovery.dart';
 import '../domain/goal.dart';
 import '../domain/money.dart';
 import '../domain/setup.dart';
+import 'ai_choice.dart';
 import 'brand.dart';
 import 'capture_settings.dart';
 import 'goal.dart';
@@ -14,9 +15,10 @@ import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-enum _Step { welcome, capture, alerts, goal }
+enum _Step { welcome, capture, alerts, ai, goal }
 
-/// Three short pages for a ledger nobody has used yet. Only the first has to be read: manual
+/// A few short pages for a ledger nobody has used yet. One of them asks how to use Sarvam, in a
+/// build that can. Only the first has to be read: manual
 /// entry is always one tap away, and nothing asks for permission by itself.
 class SetupScreen extends StatefulWidget {
   const SetupScreen({
@@ -53,7 +55,10 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
       : _Step.capture;
   late bool _showErased = widget.startedOver;
   var _manualFailed = false;
-  var _goalBack = _Step.capture;
+  var _captureStep = _Step.capture;
+
+  bool get _asksAboutAi => widget.controller.offersAiChoice;
+  _Step get _afterCapture => _asksAboutAi ? _Step.ai : _Step.goal;
 
   bool get _busy =>
       saving ||
@@ -64,7 +69,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
   void _open(_Step step) {
     if (!mounted || _busy) return;
     setState(() {
-      if (step == _Step.goal) _goalBack = _step;
+      if (_step == _Step.capture || _step == _Step.alerts) _captureStep = _step;
       if (step != _Step.welcome) _showErased = false;
       _step = step;
       _manualFailed = false;
@@ -74,7 +79,8 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
 
   void _back() => _open(switch (_step) {
     _Step.alerts => _Step.capture,
-    _Step.goal => _goalBack,
+    _Step.ai => _captureStep,
+    _Step.goal => _asksAboutAi ? _Step.ai : _captureStep,
     _ => _Step.welcome,
   });
 
@@ -92,7 +98,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
         return;
       }
     }
-    _open(_Step.goal);
+    _open(_afterCapture);
   }
 
   Future<void> _start() async {
@@ -116,6 +122,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
       final (name, page) = switch (_step) {
         _Step.welcome => ('${s.welcomeFirst} ${s.welcomeSecond}', _welcome(s)),
         _Step.capture || _Step.alerts => (s.captureTitle, _capture(s)),
+        _Step.ai => (s.aiTitle, _ai(s)),
         _Step.goal => (s.setGoal, _goal(s)),
       };
       return PopScope<Object?>(
@@ -149,14 +156,12 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
     },
   );
 
-  String _progress(Strings s) => s.step(
-    _step == _Step.welcome
-        ? 1
-        : _step == _Step.goal
-        ? 3
-        : 2,
-    3,
-  );
+  String _progress(Strings s) => s.step(switch (_step) {
+    _Step.welcome => 1,
+    _Step.capture || _Step.alerts => 2,
+    _Step.ai => 3,
+    _Step.goal => _asksAboutAi ? 4 : 3,
+  }, _asksAboutAi ? 4 : 3);
 
   Widget _welcome(Strings s) => ActionPage(
     action: [
@@ -212,7 +217,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
           if (capture.busy)
             Text(s.checking)
           else if (on)
-            FilledButton(onPressed: () => _open(_Step.goal), child: Text(s.continueWithAlerts))
+            FilledButton(onPressed: () => _open(_afterCapture), child: Text(s.continueWithAlerts))
           else
             FilledButton(onPressed: _busy ? null : _manual, child: Text(s.continueManually)),
         ],
@@ -267,9 +272,23 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
   List<Widget> _fallback(Strings s) => [
     if (_manualFailed) ...[
       SaveFailed(s.manualFailed),
-      TextButton(onPressed: () => _open(_Step.goal), child: Text(s.keepAlerts)),
+      TextButton(onPressed: () => _open(_afterCapture), child: Text(s.keepAlerts)),
     ],
   ];
+
+  Widget _ai(Strings s) => ActionPage(
+    action: [
+      FilledButton(onPressed: _busy ? null : () => _open(_Step.goal), child: Text(s.aiContinue)),
+    ],
+    children: [
+      _TopBar(back: s.back, progress: _progress(s), onBack: _back),
+      _Heading(s.aiTitle),
+      const SizedBox(height: 8),
+      Text(s.aiBody, style: Theme.of(context).textTheme.bodyLarge),
+      const SizedBox(height: 18),
+      AiChoice(controller: widget.controller),
+    ],
+  );
 
   Widget _goal(Strings s) => ScreenBody(
     children: [

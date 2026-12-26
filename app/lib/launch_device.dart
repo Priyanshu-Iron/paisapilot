@@ -40,7 +40,8 @@ Future<void> launch() async {
     parser: readsAlerts
         ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
         : null,
-    assistant: assistantFor(const DeviceCodeStore()),
+    assistant: assistantFor(const DeviceCodeStore.gateway(), offersTrial: buildOffersTrial),
+    ownKey: buildOffersOwnKey ? await ownKeyConnection(const DeviceCodeStore.ownKey()) : null,
   );
   runApp(
     DeviceApp(

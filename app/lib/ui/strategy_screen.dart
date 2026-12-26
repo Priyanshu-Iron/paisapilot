@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../assistant/strategy_client.dart';
 import '../domain/strategy.dart';
+import 'ai_choice.dart';
 import 'send_sheet.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -49,12 +50,14 @@ class _StrategyScreenState extends State<StrategyScreen> {
     final controller = widget.controller;
     final preview = controller.previewStrategy(question);
     if (preview == null) return;
+    final journey = Journey.now(controller, '/v1/strategy', preview.body);
     final approved = await confirmSend(
       context,
       title: 'Send these choices?',
       body: preview.body,
+      journey: journey,
       purpose:
-          'It goes through the PaisaPilot gateway to Sarvam 105B, which suggests steps. Only the '
+          'It goes ${journey.via} to Sarvam 105B, which suggests steps. Only the '
           'three choices you made are sent. Your ledger, amounts, shops and goal stay on this '
           'device.',
     );
@@ -172,9 +175,13 @@ class _StrategyScreenState extends State<StrategyScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(color: Quiet.muted),
         ),
-      ] else
+      ] else if (controller.trialOver)
+        TrialOverPanel(controller: controller)
+      else
         Text(
-          controller.assistant == null
+          controller.offersAiChoice
+              ? 'You’re offline. To ask Sarvam for a plan too, choose how in Settings.'
+              : controller.assistant == null
               ? 'Sarvam isn’t connected in this version.'
               : controller.hasAssistant
               ? 'Turn on the Sarvam assistant in Settings to ask it for a plan too.'

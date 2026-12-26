@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
 import '../assistant/classify_client.dart';
 import '../assistant/gateway.dart';
+import '../assistant/own_key.dart';
 import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
+import '../domain/ai_route.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/ledger.dart';
@@ -50,11 +52,14 @@ class LedgerController extends ChangeNotifier {
     required this.newId,
     this.parser,
     this.assistant,
+    this.ownKey,
   }) {
     // Consent can't outlive the connection it was given for.
-    assistant?.addListener(() {
-      if (!_erasing) _show(_data);
-    });
+    for (final connection in _connections) {
+      connection.addListener(() {
+        if (!_erasing) _show(_data);
+      });
+    }
   }
 
   final LedgerStore _store;
@@ -66,17 +71,28 @@ class LedgerController extends ChangeNotifier {
 
   /// Null when this build has no gateway.
   final AssistantConnection? assistant;
-  late final _ai = switch (assistant) {
-    final connection? => ClassifyClient(connection, catalog: hints),
-    null => null,
-  };
-  late final _strategist = switch (assistant) {
-    final connection? => StrategyClient(connection, catalog: strategies),
-    null => null,
+
+  /// Null when this build doesn't let people use their own Sarvam key.
+  final OwnKeyConnection? ownKey;
+  late final _connections = <Connection>[?assistant, ?ownKey];
+
+  /// The connection for the route the person chose, whether or not it is on.
+  Connection? get _route => switch (_data.aiRoute) {
+    AiRoute.gateway => assistant,
+    AiRoute.ownKey => ownKey,
   };
 
-  /// Whether an access code is ready to use. Asking also needs [setAiEnabled].
-  bool get hasAssistant => assistant?.hasCode ?? false;
+  /// Whether this build asks how to use Sarvam: a free trial, a key of one's own, or not at all.
+  bool get offersAiChoice => ownKey != null || (assistant?.offersTrial ?? false);
+
+  /// The route in use, or null while offline.
+  AiRoute? get activeRoute => _data.aiEnabled && hasAssistant ? _data.aiRoute : null;
+
+  /// The free trial is chosen but has nothing left, so the person has to pick something else.
+  bool get trialOver => activeRoute == AiRoute.gateway && assistant!.trialOver;
+
+  /// Whether the chosen route has what it needs. Asking also needs [setAiEnabled].
+  bool get hasAssistant => _route?.hasSecret ?? false;
 
   LedgerData _data = const LedgerData();
   late Ledger _ledger = _resolve(_data);
@@ -108,7 +124,9 @@ class LedgerController extends ChangeNotifier {
     _loaded = false;
     _forgetApprovals();
     final stored = await _store.load();
-    await assistant?.load();
+    for (final connection in _connections) {
+      await connection.load();
+    }
     _loaded = true;
     _undo = null;
     _show(stored);
@@ -267,7 +285,9 @@ class LedgerController extends ChangeNotifier {
   /// [setAiEnabled], even if it was on during an earlier connection.
   Future<AiProblem?> connectAssistant(String code) async {
     final session = assistant!.session;
-    if (_data.aiEnabled) await setAiEnabled(false);
+    if (_data.aiEnabled || _data.aiRoute != AiRoute.gateway) {
+      await _change((d) => d.copyWith(aiEnabled: false, aiRoute: AiRoute.gateway));
+    }
     // It may have been cancelled during that write.
     if (erasing || !identical(session, assistant!.session)) return AiProblem.notConnected;
     return assistant!.connect(code);
@@ -275,11 +295,43 @@ class LedgerController extends ChangeNotifier {
 
   /// Ends every approval at once, then switches the assistant off and deletes the access code.
   Future<void> disconnectAssistant() async {
-    assistant!.release();
+    await _forget(assistant!, AiRoute.gateway);
+  }
+
+  /// Starts using [route], which must already have its code or key. Sends nothing. Approvals
+  /// given for the other route end here.
+  Future<void> useRoute(AiRoute route) => _change((d) {
+    final chosen = switch (route) {
+      AiRoute.gateway => assistant,
+      AiRoute.ownKey => ownKey,
+    };
+    if (!(chosen?.hasSecret ?? false)) throw StateError('Nothing to connect with.');
+    return d.copyWith(aiEnabled: true, aiRoute: route);
+  });
+
+  /// Asks the gateway for a free trial and switches to it.
+  Future<AiProblem?> startTrial() async {
+    final problem = await assistant!.startTrial();
+    if (problem == null) await useRoute(AiRoute.gateway);
+    return problem;
+  }
+
+  /// Keeps the person's own key on this phone and switches to it. Sends nothing.
+  Future<AiProblem?> saveOwnKey(String key) async {
+    final problem = await ownKey!.save(key);
+    if (problem == null) await useRoute(AiRoute.ownKey);
+    return problem;
+  }
+
+  /// Stops any request with the key at once, then deletes it from this phone.
+  Future<void> eraseOwnKey() => _forget(ownKey!, AiRoute.ownKey);
+
+  Future<void> _forget(Connection connection, AiRoute route) async {
+    connection.release();
     try {
-      await setAiEnabled(false);
+      if (_data.aiRoute == route) await setAiEnabled(false);
     } finally {
-      await assistant!.disconnect();
+      await connection.disconnect();
     }
   }
 
@@ -334,12 +386,14 @@ class LedgerController extends ChangeNotifier {
     _eraseFailure = null;
     _undo = null;
     _forgetApprovals();
-    assistant?.release();
+    for (final connection in _connections) {
+      connection.release();
+    }
     notifyListeners();
     try {
       await _inOrder(() async {
-        // First, so the code is gone even if the rest fails.
-        await assistant?.disconnect();
+        // First, so the code and key are gone even if the rest fails. Both are tried.
+        await [for (final connection in _connections) connection.disconnect()].wait;
         await clearCapture?.call();
         _loaded = false;
         try {
@@ -383,7 +437,10 @@ class LedgerController extends ChangeNotifier {
   Future<AiOutcome> send(HintPreview approved) async {
     bool current() => identical(approved._revision, assistantRevision(approved.entryId));
     await _queue;
-    final client = _ai;
+    final client = switch (_route) {
+      final route? => ClassifyClient(route, catalog: hints),
+      null => null,
+    };
     if (approved._used || client == null || !current()) {
       throw StateError('This approval is no longer valid.');
     }
@@ -393,11 +450,11 @@ class LedgerController extends ChangeNotifier {
     return current() ? outcome : const AiStale();
   }
 
-  /// False unless the assistant is connected and on.
-  bool get canAskStrategy => _strategist != null && assistantConsent != null;
+  /// False unless the assistant is connected, on and has something left to ask with.
+  bool get canAskStrategy => assistantConsent != null && !trialOver;
 
   StrategyPreview? previewStrategy(StrategyQuestion question) => switch (assistantConsent) {
-    final consent? when _strategist != null => StrategyPreview._(consent, question),
+    final consent? => StrategyPreview._(consent, question),
     _ => null,
   };
 
@@ -406,7 +463,10 @@ class LedgerController extends ChangeNotifier {
   Future<StrategyOutcome> sendStrategy(StrategyPreview approved) async {
     bool current() => identical(approved._consent, assistantConsent);
     await _queue;
-    final client = _strategist;
+    final client = switch (_route) {
+      final route? => StrategyClient(route, catalog: strategies),
+      null => null,
+    };
     if (approved._used || client == null || !current()) {
       throw StateError('This approval is no longer valid.');
     }
@@ -449,8 +509,15 @@ class LedgerController extends ChangeNotifier {
 
   void _show(LedgerData data) {
     final next = _resolve(data);
-    _consent = data.aiEnabled && hasAssistant ? _consent ?? Object() : null;
-    if (!data.aiEnabled || !hasAssistant) {
+    // An approval names who gets the message, so it can't be used for another route.
+    if (data.aiRoute != _data.aiRoute) _forgetApprovals();
+    final connected = switch (data.aiRoute) {
+      AiRoute.gateway => assistant?.hasSecret,
+      AiRoute.ownKey => ownKey?.hasSecret,
+    };
+    final on = data.aiEnabled && connected == true;
+    _consent = on ? _consent ?? Object() : null;
+    if (!on) {
       _revisions.clear();
     } else {
       // Entries are immutable. Replacing any contributing record revises the payment,

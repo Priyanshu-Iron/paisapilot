@@ -75,7 +75,12 @@ def kill(server: subprocess.Popen) -> None:
 
 def run_app(code: str) -> bool:
     outcome = subprocess.run(  # noqa: S603
-        ["flutter", "test", "test_live", f"--dart-define=PAISAPILOT_GATEWAY={URL}"],  # noqa: S607
+        [  # noqa: S607
+            "flutter",
+            "test",
+            "test_live/phone_app_test.dart",
+            f"--dart-define=PAISAPILOT_GATEWAY={URL}",
+        ],
         cwd=Path(__file__).parents[2] / "app",
         env={**os.environ, "PAISAPILOT_CODE": code, "SARVAM_API_KEY": ""},
         capture_output=True,

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/ledger_controller.dart';
+import '../domain/ai_route.dart';
 import '../domain/purpose_hints.dart';
 import 'theme.dart';
 
@@ -71,6 +73,43 @@ Future<List<String>?> choosePurpose(BuildContext context, PurposeHints hints) {
   );
 }
 
+/// Which way an approved message goes, and what goes with it.
+final class Journey {
+  const Journey._(this.via, this.note, [this.instructions]);
+
+  /// Through the gateway, with an access code.
+  static const gateway = Journey._(
+    'through the PaisaPilot gateway',
+    'Your access code goes with it, to the gateway only.',
+  );
+
+  /// For the route in use now. [path] and [body] say what is being asked.
+  factory Journey.now(LedgerController controller, String path, String body) {
+    if (controller.activeRoute == AiRoute.ownKey) {
+      return Journey._(
+        'straight from this phone, not through PaisaPilot,',
+        'Your key goes with it, to Sarvam only. Sarvam charges your account.',
+        controller.ownKey!.prompts.instructions(path, body),
+      );
+    }
+    final assistant = controller.assistant!;
+    if (!assistant.isTrial) return gateway;
+    final left = assistant.trialLeft;
+    return Journey._(
+      gateway.via,
+      'Your trial pass goes with it, to the gateway only. This uses one of your free requests, '
+      'even if no answer comes back.${left == null ? '' : ' You have $left left.'}',
+    );
+  }
+
+  /// Fits after "It goes" and before "to Sarvam".
+  final String via;
+  final String note;
+
+  /// The fixed text this phone adds for Sarvam. Null if the gateway adds it.
+  final String? instructions;
+}
+
 /// Shows exactly what would leave the phone. Returns true only for an explicit "Send once".
 ///
 /// [body] is the complete request, and [purpose] says who gets it and what for. If [body] is a
@@ -80,6 +119,7 @@ Future<bool> confirmSend(
   required String title,
   required String body,
   required String purpose,
+  required Journey journey,
   ({String label, Widget content})? passedOn,
 }) async =>
     await showModalBottomSheet<bool>(
@@ -112,10 +152,17 @@ Future<bool> confirmSend(
               const SizedBox(height: 14),
               Text(purpose),
               const SizedBox(height: 8),
-              const Text(
-                'Your access code goes with it, to the gateway only. '
-                'Sarvam may keep what it receives. It can’t be taken back after sending.',
-                style: TextStyle(color: Quiet.muted),
+              if (journey.instructions case final text?)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Fixed instructions sent with it'),
+                  subtitle: const Text('The same for everyone. Nothing about you.'),
+                  children: [_Sent(child: Text(text))],
+                ),
+              Text(
+                '${journey.note} Sarvam may keep what it receives. It can’t be taken back after '
+                'sending.',
+                style: const TextStyle(color: Quiet.muted),
               ),
               const SizedBox(height: 18),
               FilledButton(

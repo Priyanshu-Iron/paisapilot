@@ -7,6 +7,7 @@ import 'package:paisapilot/data/ios_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/ai_route.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/goal.dart';
@@ -96,6 +97,7 @@ void main() {
         visits: 4,
         month: Period.month(DateTime.parse('2026-12-01T00:00:00+05:30')),
       ),
+      aiRoute: AiRoute.ownKey,
       goal: () => const SavingsGoal(name: 'Goa trip', targetPaise: 1200000),
       unreadDeliveries: {'delivery-1', 'delivery-2'},
       paymentApps: [PaymentApp.of('com.example.kotak', 'Kotak Bank')!],

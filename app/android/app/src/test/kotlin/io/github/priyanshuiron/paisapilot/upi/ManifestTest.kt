@@ -27,7 +27,7 @@ class ManifestTest {
     private val queries = manifest.all("queries").single()
 
     @Test
-    fun `a release without a gateway asks for no permissions, not even internet`() {
+    fun `a release without Sarvam asks for no permissions, not even internet`() {
         assertEquals(
             emptyList<String>(),
             manifest.all("uses-permission").map { it.getAttribute("android:name") },
@@ -35,8 +35,8 @@ class ManifestTest {
     }
 
     @Test
-    fun `a release with a gateway adds internet access and nothing else`() {
-        val added = read("gateway")
+    fun `a release that can reach Sarvam adds internet access and nothing else`() {
+        val added = read("online")
         assertEquals(1, added.all("*").size)
         assertEquals(
             listOf("android.permission.INTERNET"),

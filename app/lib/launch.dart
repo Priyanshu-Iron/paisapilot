@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import 'assistant/gateway.dart';
+import 'assistant/own_key.dart';
+import 'assistant/prompts.dart';
 import 'domain/purpose_hints.dart';
 import 'domain/strategy.dart';
 
@@ -13,6 +15,7 @@ import 'domain/strategy.dart';
 AssistantConnection? assistantFor(
   CodeStore store, {
   String address = const String.fromEnvironment('PAISAPILOT_GATEWAY'),
+  bool offersTrial = false,
 }) {
   if (address.isEmpty) return null;
   try {
@@ -20,12 +23,27 @@ AssistantConnection? assistantFor(
       address: Uri.parse(address),
       newClient: http.Client.new,
       store: store,
+      offersTrial: offersTrial,
     );
   } on Object {
     debugPrint('PAISAPILOT_GATEWAY isn’t allowed in this build, so the assistant is left out.');
     return null;
   }
 }
+
+/// Whether a person may start a free trial or use their own key is decided by the build too, and
+/// only phones have either.
+const buildOffersTrial = bool.fromEnvironment('PAISAPILOT_TRIAL');
+const buildOffersOwnKey = bool.fromEnvironment('PAISAPILOT_BYOK');
+
+Future<OwnKeyConnection> ownKeyConnection(CodeStore store) async => OwnKeyConnection(
+  newClient: http.Client.new,
+  store: store,
+  prompts: SarvamPrompts(
+    prompts: await bundledJson('prompts.json'),
+    strategies: await bundledJson('strategies.json'),
+  ),
+);
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

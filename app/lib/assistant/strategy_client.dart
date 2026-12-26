@@ -1,5 +1,5 @@
 import '../domain/strategy.dart';
-import 'gateway.dart';
+import 'connection.dart';
 
 sealed class StrategyOutcome {
   const StrategyOutcome();
@@ -21,20 +21,20 @@ class StrategyStale extends StrategyOutcome {
   const StrategyStale();
 }
 
-/// Asks Sarvam, through the gateway, how to approach a general situation.
+/// Asks Sarvam, through whichever route the person chose, how to approach a general situation.
 class StrategyClient {
   StrategyClient(
-    this._gateway, {
+    this._route, {
     required this._catalog,
     // The model reasons before it answers, which takes several seconds.
     this.timeout = const Duration(seconds: 45),
   });
 
-  final AssistantConnection _gateway;
+  final Connection _route;
   final StrategyCatalog _catalog;
   final Duration timeout;
 
-  Future<StrategyOutcome> ask(StrategyQuestion question) => _gateway.post<StrategyOutcome>(
+  Future<StrategyOutcome> ask(StrategyQuestion question) => _route.post<StrategyOutcome>(
     '/v1/strategy',
     question.body,
     timeout: timeout,

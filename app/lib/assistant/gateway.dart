@@ -1,59 +1,26 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show ChangeNotifier, kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
 
-enum AiProblem {
-  invalidHints('Choose one or more distinct words from the list.'),
-  offline('You appear to be offline. Nothing changed.'),
-  notConnected('The assistant isn’t connected.'),
-  limitReached('The assistant has reached its limit for now.'),
-  noAnswer('No answer came back. Your message may have been received.'),
-  invalidAnswer('The answer didn’t pass our checks, so it was ignored.'),
-  paused('The gateway isn’t taking requests right now.'),
-  codeShape('That isn’t an access code. It has seven groups of four letters and digits.'),
-  codeRefused('The gateway didn’t accept the access code. It may have expired or been removed.'),
-  codeNotSaved('This device couldn’t store the code safely, so it isn’t connected.'),
-  codeUnreadable('The saved access code couldn’t be read. Disconnect and enter it again.'),
-  codeStuck('The access code couldn’t be removed from this device. Try again.');
+import 'connection.dart';
 
-  const AiProblem(this.text);
-  final String text;
-}
-
-/// Where the access code is kept.
-abstract interface class CodeStore {
-  Future<String?> read();
-  Future<void> write(String code);
-  Future<void> delete();
-}
-
-/// Forgets the code when the page closes. For the browser demo.
-class MemoryCodeStore implements CodeStore {
-  String? _code;
-  @override
-  Future<String?> read() async => _code;
-  @override
-  Future<void> write(String code) async => _code = code;
-  @override
-  Future<void> delete() async => _code = null;
-}
+export 'connection.dart';
 
 /// The one way to reach the PaisaPilot gateway.
 ///
 /// The address is fixed when the app is built and can't be changed in it. A person connects with
-/// an access code, and nothing can be sent without one. Each call makes one request, never
-/// follows a redirect and never retries. Nothing here runs by itself.
-class AssistantConnection extends ChangeNotifier {
+/// an access code or, in a build that offers one, a free trial.
+class AssistantConnection extends Connection {
   /// Throws [ArgumentError] unless [address] is https with nothing after the host. While
   /// developing, this computer may also be used without https.
   AssistantConnection({
     required this._address,
-    required this._newClient,
-    required this._store,
+    required http.Client Function() newClient,
+    required CodeStore store,
+    this.offersTrial = false,
     bool allowLocal = !kReleaseMode,
-  }) {
+  }) : super(newClient, store) {
     final local = allowLocal && const {'localhost', '127.0.0.1'}.contains(_address.host);
     if (!RegExp(r'^[a-z0-9.-]+$').hasMatch(_address.host) ||
         !(_address.scheme == 'https' || local && _address.scheme == 'http') ||
@@ -66,115 +33,106 @@ class AssistantConnection extends ChangeNotifier {
   }
 
   final Uri _address;
-  final http.Client Function() _newClient;
-  final CodeStore _store;
+
+  /// Whether this build lets a person ask the gateway for a free trial.
+  final bool offersTrial;
 
   /// A free host that has gone to sleep takes about a minute to answer.
   static const checkTimeout = Duration(seconds: 75);
 
-  static final _shape = RegExp(r'^[2-9a-km-np-z]{4}(-[2-9a-km-np-z]{4}){6}$');
+  /// What a trial starts with. The gateway decides, and says what is left with each answer.
+  static const trialRequests = 10;
 
-  http.Client? _client;
-  String? _code;
+  static const _trialPrefix = 'trial-';
+  static const _code = r'[2-9a-km-np-z]{4}(-[2-9a-km-np-z]{4}){6}';
+  static final _codeShape = RegExp('^$_code\$');
+  static final _trialShape = RegExp('^$_trialPrefix$_code\$');
 
-  /// Changes whenever the connection ends, so late answers can be told apart.
-  Object get session => _session;
-  var _session = Object();
+  /// Whether [text] is meant for a gateway, so that it is never sent anywhere else.
+  static bool belongsHere(String text) =>
+      _codeShape.hasMatch(text.toLowerCase()) || _trialShape.hasMatch(text.toLowerCase());
 
   String get host => _address.host;
-  bool get hasCode => _code != null;
+  bool get hasCode => hasSecret;
+  bool get isTrial => secret?.startsWith(_trialPrefix) ?? false;
 
-  /// What went wrong last time, or null.
-  AiProblem? get problem => _problem;
-  AiProblem? _problem;
+  /// How many free requests the gateway last said are left. Null until it has said so.
+  int? get trialLeft => isTrial ? _left : null;
+  int? _left;
 
-  /// The gateway has accepted the code since the app opened.
-  bool get answered => _answered;
-  var _answered = false;
+  /// Nothing more can be asked with this trial.
+  bool get trialOver => isTrial && (_left == 0 || problem == AiProblem.trialEnded);
 
-  /// Reads the saved code. Sends nothing.
-  Future<void> load() async {
-    _end();
-    final session = _session;
-    AiProblem? problem;
-    String? saved;
-    try {
-      saved = await _store.read();
-    } on Object {
-      problem = AiProblem.codeUnreadable;
-    }
-    if (!identical(session, _session)) return;
-    if (saved != null && _shape.hasMatch(saved)) {
-      _code = saved;
-      _client = _newClient();
-    }
-    _problem = problem;
-    notifyListeners();
-  }
+  @override
+  get storeProblems => (
+    unreadable: AiProblem.codeUnreadable,
+    notSaved: AiProblem.codeNotSaved,
+    stuck: AiProblem.codeStuck,
+  );
+
+  @override
+  bool isSecret(String text) => _codeShape.hasMatch(text) || _trialShape.hasMatch(text);
 
   /// Sends the typed code to the gateway once, to check it, and keeps it only if it works.
   /// Returns what went wrong, or null.
   Future<AiProblem?> connect(String typed) async {
     if (hasCode) throw StateError('Disconnect first.');
     final code = typed.trim().toLowerCase();
-    if (!_shape.hasMatch(code)) return AiProblem.codeShape;
-    _end();
-    final session = _session;
-    final client = _client = _newClient();
+    if (!_codeShape.hasMatch(code)) return AiProblem.codeShape;
+    final client = begin();
+    final started = session;
     var problem = await _check(client, code);
-    if (!identical(session, _session)) return AiProblem.notConnected;
-    if (problem == null) {
-      try {
-        await _store.write(code);
-      } on Object {
-        problem = AiProblem.codeNotSaved;
-      }
-      if (!identical(session, _session)) {
-        // It was disconnected while the code was being saved.
-        await _store.delete();
-        return AiProblem.notConnected;
-      }
+    if (!identical(started, session)) return AiProblem.notConnected;
+    problem ??= await keep(code);
+    if (!identical(started, session)) return AiProblem.notConnected;
+    return settle(problem, answered: true);
+  }
+
+  /// Asks the gateway once for a free trial and keeps its token. The request says nothing about
+  /// the person or the phone, and never reaches Sarvam.
+  Future<AiProblem?> startTrial() async {
+    if (hasCode) throw StateError('Disconnect first.');
+    if (!offersTrial) return AiProblem.trialClosed;
+    final client = begin();
+    final started = session;
+    var (trial, problem) = await Connection.sendOnce<(String, int)>(
+      client,
+      http.Request('POST', _address.resolve('/v1/trial'))
+        ..headers['content-type'] = 'application/json'
+        ..body = '{}',
+      timeout: checkTimeout,
+      read: (answer) => switch (answer) {
+        {'token': final String token, 'left': final int left}
+            when _trialShape.hasMatch(token) && left > 0 && left <= trialRequests =>
+          (token, left),
+        _ => null,
+      },
+      refusal: (_, body) => switch (body()) {
+        {'error': 'unauthorised' || 'trials_gone'} => AiProblem.trialClosed,
+        final other => _problemIn(other),
+      },
+    );
+    if (!identical(started, session)) return AiProblem.notConnected;
+    if (trial != null) {
+      problem = await keep(trial.$1);
+      if (!identical(started, session)) return AiProblem.notConnected;
+      _left = trial.$2;
     }
-    if (problem == null) {
-      _code = code;
-      _answered = true;
-    } else {
-      _end();
-    }
-    _problem = problem;
-    notifyListeners();
-    return problem;
+    return settle(problem, answered: true);
   }
 
   /// Asks the gateway whether the saved code still works. Only when a person asks for it.
   Future<AiProblem?> check() async {
-    final (client, code, session) = (_client, _code, _session);
+    final (client, code) = live ?? (null, null);
     if (client == null || code == null) return AiProblem.notConnected;
+    final started = session;
     final problem = await _check(client, code);
-    if (!identical(session, _session)) return AiProblem.notConnected;
-    _record(problem);
+    if (!identical(started, session)) return AiProblem.notConnected;
+    record(problem);
     return problem;
   }
 
-  /// Ends the connection at once, including any request still waiting. The saved code stays.
-  void release() {
-    _end();
-    notifyListeners();
-  }
-
-  /// Ends the connection and deletes the code. Throws if it couldn't be deleted.
-  Future<void> disconnect() async {
-    release();
-    try {
-      await _store.delete();
-    } on Object {
-      _problem = AiProblem.codeStuck;
-      notifyListeners();
-      rethrow;
-    }
-  }
-
-  /// Sends [body] exactly as it is. [read] checks the answer and returns null to refuse it.
+  @override
   Future<T> post<T extends Object>(
     String path,
     String body, {
@@ -182,15 +140,22 @@ class AssistantConnection extends ChangeNotifier {
     required T? Function(Object? answer) read,
     required T Function(AiProblem problem) failed,
   }) async {
-    final (client, code, session) = (_client, _code, _session);
+    final (client, code) = live ?? (null, null);
     if (client == null || code == null) return failed(AiProblem.notConnected);
-    final request = http.Request('POST', _address.resolve(path))
-      ..headers['content-type'] = 'application/json'
-      ..bodyBytes = utf8.encode(body);
-    final (answer, problem) = await _send(client, code, request, timeout, read);
-    if (identical(session, _session)) {
+    if (trialOver) return failed(_left == 0 ? AiProblem.trialUsed : AiProblem.trialEnded);
+    final started = session;
+    final (answer, problem) = await _send(
+      client,
+      code,
+      http.Request('POST', _address.resolve(path))
+        ..headers['content-type'] = 'application/json'
+        ..body = body,
+      timeout,
+      read,
+    );
+    if (identical(started, session)) {
       // A bad answer from the model says nothing about the connection.
-      _record(problem == AiProblem.invalidAnswer ? null : problem);
+      record(problem == AiProblem.invalidAnswer ? null : problem);
     }
     return answer ?? failed(problem!);
   }
@@ -209,49 +174,37 @@ class AssistantConnection extends ChangeNotifier {
     return problem;
   }
 
-  void _record(AiProblem? problem) {
-    _problem = problem;
-    _answered = problem == null;
-    notifyListeners();
+  @override
+  void end() {
+    super.end();
+    _left = null;
   }
 
-  void _end() {
-    _session = Object();
-    _client?.close();
-    _client = null;
-    _code = null;
-    _problem = null;
-    _answered = false;
-  }
-
-  /// Exactly one of the two results is null.
-  static Future<(T?, AiProblem?)> _send<T extends Object>(
+  Future<(T?, AiProblem?)> _send<T extends Object>(
     http.Client client,
     String code,
     http.Request request,
     Duration timeout,
     T? Function(Object? answer) read,
-  ) async {
-    request
-      ..followRedirects = false
-      ..headers['authorization'] = 'Bearer $code';
-    try {
-      final response = await client.send(request).then(http.Response.fromStream).timeout(timeout);
-      // JSON is always UTF-8, whatever the headers say.
-      final Object? answer = jsonDecode(utf8.decode(response.bodyBytes));
-      if (response.statusCode != 200) return (null, _problemIn(answer));
-      final result = read(answer);
-      return (result, result == null ? AiProblem.invalidAnswer : null);
-    } on TimeoutException {
-      return (null, AiProblem.noAnswer);
-    } on http.ClientException {
-      return (null, AiProblem.offline);
-    } on FormatException {
-      return (null, AiProblem.invalidAnswer);
-    } on Object {
-      // Such as a certificate that can't be trusted, which package:http doesn't wrap.
-      return (null, AiProblem.noAnswer);
-    }
+  ) {
+    final started = session;
+    final trial = code.startsWith(_trialPrefix);
+    return Connection.sendOnce(
+      client,
+      request..headers['authorization'] = 'Bearer $code',
+      timeout: timeout,
+      read: read,
+      refusal: (_, body) => switch (body()) {
+        // Such as after the gateway's records were lost.
+        {'error': 'unauthorised'} when trial => AiProblem.trialEnded,
+        final other => _problemIn(other),
+      },
+      onHeaders: (headers) {
+        final left = int.tryParse(headers['x-trial-left'] ?? '');
+        if (!trial || left == null || !identical(started, session)) return;
+        _left = left.clamp(0, trialRequests);
+      },
+    );
   }
 
   static AiProblem _problemIn(Object? body) => switch (body) {
@@ -261,6 +214,8 @@ class AssistantConnection extends ChangeNotifier {
       AiProblem.limitReached,
     {'error': 'quota_unavailable'} => AiProblem.paused,
     {'error': 'invalid_model_output'} => AiProblem.invalidAnswer,
+    {'error': 'trial_used'} => AiProblem.trialUsed,
+    {'error': 'trial_ended'} => AiProblem.trialEnded,
     _ => AiProblem.noAnswer,
   };
 }

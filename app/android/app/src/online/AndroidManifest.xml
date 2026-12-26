@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Added to a release build only when it is given a gateway address or lets people use their
+         own Sarvam key. See build.gradle.kts. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+</manifest>

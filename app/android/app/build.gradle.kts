@@ -6,12 +6,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-/** The --dart-define for the assistant's gateway, which Flutter passes on in base64. */
-val gateway: String = (findProperty("dart-defines") as String?).orEmpty()
+/** The --dart-defines for the assistant, which Flutter passes on in base64. */
+val defines: Map<String, String> = (findProperty("dart-defines") as String?).orEmpty()
     .split(",").filter { it.isNotEmpty() }
     .map { String(Base64.getDecoder().decode(it)) }
-    .firstOrNull { it.startsWith("PAISAPILOT_GATEWAY=") }
-    ?.substringAfter("=").orEmpty()
+    .associate { it.substringBefore("=") to it.substringAfter("=", "") }
+val gateway = defines["PAISAPILOT_GATEWAY"].orEmpty()
+// Dart reads anything but "true" as false.
+val trial = defines["PAISAPILOT_TRIAL"] == "true"
+val ownKey = defines["PAISAPILOT_BYOK"] == "true"
 
 android {
     namespace = "io.github.priyanshuiron.paisapilot"
@@ -38,9 +41,10 @@ android {
         versionName = flutter.versionName
     }
 
-    // Without a gateway there is nothing to contact, so the release can't use the internet at all.
-    if (gateway.isNotEmpty()) {
-        sourceSets.getByName("release").manifest.srcFile("src/gateway/AndroidManifest.xml")
+    // Without a gateway or people's own keys there is nothing to contact, so the release can't use
+    // the internet at all.
+    if (gateway.isNotEmpty() || ownKey) {
+        sourceSets.getByName("release").manifest.srcFile("src/online/AndroidManifest.xml")
     }
 
     buildTypes {
@@ -67,6 +71,9 @@ gradle.taskGraph.whenReady {
     val releasing = allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }
     if (releasing && gateway.isNotEmpty() && !Regex("https://[a-z0-9.-]+/?").matches(gateway)) {
         throw GradleException("PAISAPILOT_GATEWAY must be https with nothing after the host.")
+    }
+    if (releasing && trial && gateway.isEmpty()) {
+        throw GradleException("PAISAPILOT_TRIAL needs a PAISAPILOT_GATEWAY to ask for trials.")
     }
 }
 

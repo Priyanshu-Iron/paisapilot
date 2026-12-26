@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../discovery/upi_discovery.dart';
+import 'ai_choice.dart';
 import 'assistant_settings.dart';
 import 'capture_settings.dart';
 import 'language_picker.dart';
@@ -88,7 +89,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
               if (capture case final capture?)
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
-              AssistantSettings(controller: controller),
+              if (controller.offersAiChoice) ...[
+                Text(s.assistant, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 10),
+                AiChoice(controller: controller),
+                const SizedBox(height: 18),
+              ] else
+                AssistantSettings(controller: controller),
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -280,6 +280,7 @@ mixin _AsksOnce<W extends StatefulWidget, C extends VoiceClip, T> on State<W> {
     voice.player.stop();
     final approved = await confirmSend(
       context,
+      journey: Journey.gateway,
       title: title,
       body: preview.body,
       passedOn: (label: passedOn, content: _Words(chosen)),

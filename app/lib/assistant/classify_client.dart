@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import '../domain/entry.dart';
 import '../domain/purpose_hints.dart';
-import 'gateway.dart';
+import 'connection.dart';
 
-export 'gateway.dart' show AiProblem;
+export 'connection.dart' show AiProblem;
 
 enum AiReason {
   clearPurpose('clear_purpose', 'These words name the category.'),
@@ -48,22 +48,18 @@ class AiStale extends AiOutcome {
 /// The full request body. What is previewed is this string, and this string is what is sent.
 String requestBody(List<String> hints) => jsonEncode({'hints': hints});
 
-/// Asks Sarvam, through the gateway, for a category.
+/// Asks Sarvam, through whichever route the person chose, for a category.
 class ClassifyClient {
-  ClassifyClient(
-    this._gateway, {
-    required this._catalog,
-    this.timeout = const Duration(seconds: 20),
-  });
+  ClassifyClient(this._route, {required this._catalog, this.timeout = const Duration(seconds: 20)});
 
   final PurposeHints _catalog;
-  final AssistantConnection _gateway;
+  final Connection _route;
   final Duration timeout;
 
   Future<AiOutcome> classify(List<String> hints) async {
     final words = List<String>.unmodifiable(hints);
     if (!_catalog.accepts(words)) return const AiFailed(AiProblem.invalidHints);
-    return _gateway.post<AiOutcome>(
+    return _route.post<AiOutcome>(
       '/v1/classify',
       requestBody(words),
       timeout: timeout,

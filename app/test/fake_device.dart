@@ -62,7 +62,8 @@ class FakeDevice {
     await settle(tester, until: until);
   }
 
-  Future<void> passSetup(WidgetTester tester) async {
+  /// [onAiPage] runs on the page that asks how to use Sarvam, if this build has one.
+  Future<void> passSetup(WidgetTester tester, {Future<void> Function()? onAiPage}) async {
     await settle(tester, until: () => find.text(_s.getStarted).evaluate().isNotEmpty);
     await tap(tester, find.text(_s.getStarted));
     while (find.byTooltip(_s.settings).evaluate().isEmpty) {
@@ -70,8 +71,10 @@ class FakeDevice {
         _s.useManual,
         _s.manualOnly,
         _s.continueManually,
+        _s.aiContinue,
         _s.skipGoal,
       ].map(find.text).firstWhere((f) => f.evaluate().isNotEmpty);
+      if (find.text(_s.aiTitle).evaluate().isNotEmpty) await onAiPage?.call();
       await tap(tester, next);
     }
   }

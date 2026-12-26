@@ -2,12 +2,16 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../assistant/gateway.dart';
 
-/// Keeps the gateway access code in Android Keystore-backed storage or the iOS Keychain, on this
+/// Keeps one secret for the assistant in Android Keystore-backed storage or the iOS Keychain, on this
 /// device only. It is separate from the ledger and from the ledger's key.
 class DeviceCodeStore implements CodeStore {
-  const DeviceCodeStore();
+  /// A gateway access code or trial token.
+  const DeviceCodeStore.gateway() : _name = 'assistant_code_v1';
 
-  static const _name = 'assistant_code_v1';
+  /// The person's own Sarvam key.
+  const DeviceCodeStore.ownKey() : _name = 'sarvam_key_v1';
+
+  final String _name;
   static const _storage = FlutterSecureStorage(
     // The ledger's key is kept by the same plugin. Its default would delete that too after a
     // read error.

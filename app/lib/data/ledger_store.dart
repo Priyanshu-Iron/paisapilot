@@ -1,3 +1,4 @@
+import '../domain/ai_route.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/payment_app.dart';
@@ -13,6 +14,7 @@ class LedgerData {
     this.goal,
     this.invalidGoal,
     this.aiEnabled = false,
+    this.aiRoute = AiRoute.gateway,
     this.unreadDeliveries = const {},
     this.paymentApps = const [],
     this.language = AppLanguage.english,
@@ -36,7 +38,11 @@ class LedgerData {
       },
       goal: goal,
       invalidGoal: goal == null ? json['goal'] : null,
-      aiEnabled: json['ai_enabled'] == true,
+      // Off if it names a route this version doesn't know.
+      aiEnabled:
+          json['ai_enabled'] == true &&
+          (json['ai_route'] == null || AiRoute.values.asNameMap().containsKey(json['ai_route'])),
+      aiRoute: AiRoute.values.asNameMap()[json['ai_route']] ?? AiRoute.gateway,
       unreadDeliveries: {
         for (final id in json['unread_deliveries'] as List<dynamic>? ?? const []) id as String,
       },
@@ -69,6 +75,9 @@ class LedgerData {
   final Object? invalidGoal;
   final bool aiEnabled;
 
+  /// Which way messages go while [aiEnabled]. Never the key or code itself.
+  final AiRoute aiRoute;
+
   /// Meaningless IDs of payment alerts that couldn't be read, so that a repeat is not counted
   /// twice. Nothing the alert said is kept.
   final Set<String> unreadDeliveries;
@@ -99,6 +108,7 @@ class LedgerData {
     SavingsPlan? Function()? plan,
     SavingsGoal? Function()? goal,
     bool? aiEnabled,
+    AiRoute? aiRoute,
     Set<String>? unreadDeliveries,
     List<PaymentApp>? paymentApps,
     AppLanguage? language,
@@ -110,6 +120,7 @@ class LedgerData {
     goal: goal == null ? this.goal : goal(),
     invalidGoal: goal == null ? invalidGoal : null,
     aiEnabled: aiEnabled ?? this.aiEnabled,
+    aiRoute: aiRoute ?? this.aiRoute,
     unreadDeliveries: unreadDeliveries ?? this.unreadDeliveries,
     paymentApps: paymentApps ?? this.paymentApps,
     language: language ?? this.language,
@@ -122,6 +133,7 @@ class LedgerData {
     'plan': plan?.toJson(),
     'goal': goal?.toJson() ?? invalidGoal,
     'ai_enabled': aiEnabled,
+    'ai_route': aiRoute.name,
     'unread_deliveries': unreadDeliveries.toList(),
     'payment_apps': [for (final app in paymentApps) app.toJson()],
     'language': language.name,
