@@ -691,8 +691,9 @@ class _English extends Strings {
   String get accessHint => 'We couldn’t open it. Look for “notification access” in Settings.';
   @override
   String get queueNote =>
-      'Up to 50 alerts, including their text, can wait in memory for up to 30 seconds for an '
-      'open ledger. Any that are dropped are counted here, without their text. Pausing or losing '
+      'While PaisaPilot is closed, up to 50 alerts, including their text, can wait in this phone’s '
+      'memory for up to 24 hours. They’re never saved to storage, so they’re lost if Android stops '
+      'the app. Any that are dropped are counted here, without their text. Pausing or losing '
       'access clears the queue. After a restart or disconnect we only read new alerts. Add missed '
       'payments by hand.';
 
@@ -1204,8 +1205,8 @@ class _Hindi extends Strings {
   String get accessHint => 'सेटिंग नहीं खुल पाई। फ़ोन की Settings में “notification access” खोजें।';
   @override
   String get queueNote =>
-      'ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 30 सेकंड तक मेमोरी में रुक सकते हैं ताकि हिसाब '
-      'खुलने पर दर्ज हों। जो छूट जाएँ, उनकी सिर्फ़ गिनती यहाँ दिखती है। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
+      'PaisaPilot बंद हो, तो ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 24 घंटे तक इस फ़ोन की '
+      'मेमोरी में रुक सकते हैं। ये स्टोरेज में सेव नहीं होते, इसलिए Android ऐप को रोक दे तो मिट जाते हैं। जो छूट जाएँ, उनकी सिर्फ़ गिनती यहाँ दिखती है। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
       'के बाद हम सिर्फ़ नए अलर्ट पढ़ते हैं। छूटे हुए पेमेंट खुद जोड़ें।';
 
   @override

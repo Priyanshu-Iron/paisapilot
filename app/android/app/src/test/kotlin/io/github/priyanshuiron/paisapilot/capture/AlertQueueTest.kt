@@ -3,6 +3,8 @@ package io.github.priyanshuiron.paisapilot.capture
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+private const val DAY = 86_400_000L
+
 class AlertQueueTest {
     private var time = 0L
     private var allowed = true
@@ -139,7 +141,7 @@ class AlertQueueTest {
     @Test
     fun `idle queue expires and rejected items are never retried`() {
         add("old")
-        advance(30000)
+        advance(DAY)
         val screen = Screen()
         queue.connect(screen)
         add("bad", "good")
@@ -190,7 +192,7 @@ class AlertQueueTest {
     @Test
     fun `an alert that no screen takes in time is lost, and that is remembered`() {
         add("bank debit", source = KOTAK811)
-        advance(29_999)
+        advance(DAY - 1)
         assertEquals(0, queue.missed)
         advance(1)
         assertEquals(1, queue.missed)
@@ -198,6 +200,20 @@ class AlertQueueTest {
         queue.connect(screen)
         assertEquals("it is never delivered late", emptyList<String>(), screen.seen)
         assertEquals("the count outlives the process", 1, createQueue().missed)
+    }
+
+    @Test
+    fun `a payment made hours before the app is opened still arrives, in order`() {
+        add("morning", source = KOTAK811)
+        advance(9 * 3_600_000L)
+        add("evening", source = KOTAK811)
+        advance(3 * 3_600_000L)
+        val screen = Screen()
+        queue.connect(screen)
+        screen.replies[0](Delivery.SAVED)
+        screen.replies[1](Delivery.SAVED)
+        assertEquals(listOf("morning", "evening"), screen.seen)
+        assertEquals(0, queue.missed)
     }
 
     @Test

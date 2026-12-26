@@ -9,7 +9,7 @@ interface AlertReceiver {
 /**
  * Main thread only. The timer and acknowledgement closures never capture an alert.
  *
- * Alerts live in memory. [store] gets one number, so a loss still shows after Android has stopped
+ * Alerts live in memory, for up to a day, and are never written to storage. [store] gets one number, so a loss still shows after Android has stopped
  * the app: how many were missed, counting those that were waiting at the time.
  */
 class AlertQueue(
@@ -157,7 +157,8 @@ class AlertQueue(
     }
 
     private companion object {
-        const val LIFETIME = 30_000L
+        // Long enough for someone who opens the app once a day.
+        const val LIFETIME = 24 * 3_600_000L
         const val TIMEOUT = 5_000L
         const val MAX_TRIES = 3
         const val MISSED = "missed"
