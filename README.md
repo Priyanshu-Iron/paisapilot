@@ -46,6 +46,16 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## Ask Sarvam, on your terms
 
+PaisaPilot uses three Sarvam products. All three have answered live through our local gateway, with made-up content only.
+
+| Product | What it does here | Evidence |
+| --- | --- | --- |
+| **Sarvam 105B** | Suggests a category, or steps to spend less | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026) |
+| **Saaras v4** | Turns a sample recording into an expense draft | [26 December](#live-voice-evidence-26-december-2026) |
+| **Bulbul v4 Flash** | Reads an explanation of the savings estimate aloud | [26 December](#live-voice-evidence-26-december-2026) |
+
+The app works without any of them.
+
 <img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
 
 If a purchase is still Uncategorised, you can choose a category yourself. With the optional assistant connected and switched on, you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
@@ -146,7 +156,7 @@ Android grants broad notification access only after user approval. PaisaPilot fi
 
 ### Live Sarvam evidence (25 December 2026)
 
-The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the gateway's connection to the actual Sarvam 105B API (one product integrated), not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
+The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the gateway's connection to the actual Sarvam 105B API, not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
 
 ### Live strategy evidence (26 December 2026)
 
