@@ -53,6 +53,7 @@ class LedgerController extends ChangeNotifier {
     this.parser,
     this.assistant,
     this.ownKey,
+    this.inactiveStores = const [],
   }) {
     // Consent can't outlive the connection it was given for.
     for (final connection in _connections) {
@@ -74,6 +75,9 @@ class LedgerController extends ChangeNotifier {
 
   /// Null when this build doesn't let people use their own Sarvam key.
   final OwnKeyConnection? ownKey;
+
+  /// Slots left by other builds. Never load them, but include them in device erase.
+  final List<CodeStore> inactiveStores;
   late final _connections = <Connection>[?assistant, ?ownKey];
 
   /// The connection for the route the person chose, whether or not it is on.
@@ -313,12 +317,7 @@ class LedgerController extends ChangeNotifier {
   Future<void> eraseOwnKey() => _forget(ownKey!, AiRoute.ownKey);
 
   Future<void> _forget(Connection connection, AiRoute route) async {
-    connection.release();
-    try {
-      if (_data.aiRoute == route) await setAiEnabled(false);
-    } finally {
-      await connection.disconnect();
-    }
+    await Future.wait([connection.disconnect(), if (_data.aiRoute == route) setAiEnabled(false)]);
   }
 
   /// Adds or removes an app that Paid via offers even when it isn't found on the phone. Entries
@@ -379,7 +378,10 @@ class LedgerController extends ChangeNotifier {
     try {
       await _inOrder(() async {
         // First, so the code and key are gone even if the rest fails. Both are tried.
-        await [for (final connection in _connections) connection.disconnect()].wait;
+        await [
+          for (final connection in _connections) connection.disconnect(),
+          for (final slot in inactiveStores) slot.inOrder(slot.delete),
+        ].wait;
         await clearCapture?.call();
         _loaded = false;
         try {

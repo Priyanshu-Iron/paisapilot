@@ -2,27 +2,50 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/assistant/gateway.dart';
+import 'package:paisapilot/data/device_code_store.dart';
 import 'package:paisapilot/launch.dart';
+import 'package:paisapilot/ui/device_app.dart';
 import 'package:paisapilot/launch_device.dart';
 import 'package:paisapilot/ui/strings.dart';
 
+import 'ai_doubles.dart';
 import 'fake_device.dart';
 
 void main() {
   const s = Strings.english;
 
-  testWidgets('the phone app starts offline, with the encrypted ledger and no gateway', (
-    tester,
-  ) async {
-    final device = FakeDevice.install(tester);
-    await tester.runAsync(launch);
-    await device.passSetup(tester);
-    await device.openSettings(tester);
-    expect(find.text(s.assistantOff), findsOneWidget);
-    expect(find.text(s.connect), findsNothing);
-    expect(device.secrets.keys, ['ledger_key_v1']);
-    expect(File('${device.folder.path}/ledger/ledger.db').existsSync(), isTrue);
-  });
+  testWidgets(
+    'the phone starts offline with encrypted storage and erases both slots from an enabled build',
+    (tester) async {
+      final device = FakeDevice.install(tester);
+      const pass = DeviceCodeStore.gateway();
+      const key = DeviceCodeStore.ownKey();
+      final gateway = assistantFor(pass, address: 'https://gateway.example', offersTrial: true)!;
+      final own = await tester.runAsync(() => ownKeyConnection(key));
+      await pass.write(trialToken);
+      await own!.save(fakeKey);
+      await gateway.load();
+      expect((gateway.isTrial, own.hasKey), (true, true));
+
+      await tester.runAsync(launch);
+      await device.passSetup(tester);
+      await device.openSettings(tester);
+      expect(find.text(s.assistantOff), findsOneWidget);
+      expect(find.text(s.connect), findsNothing);
+      expect(device.secrets.keys, contains('ledger_key_v1'));
+      expect(File('${device.folder.path}/ledger/ledger.db').existsSync(), isTrue);
+      final offline = tester.widget<DeviceApp>(find.byType(DeviceApp)).controller;
+      expect(offline.offersAiChoice, isFalse);
+      expect(device.secrets.length, 3);
+      final erase = offline.eraseAll();
+      await FakeDevice.settle(tester, until: () => !offline.erasing);
+      await erase;
+      await gateway.load();
+      await own.load();
+      expect((gateway.hasCode, own.hasKey), (false, false));
+      expect((await pass.read(), await key.read()), (null, null));
+    },
+  );
 
   test('a gateway address that isn’t allowed leaves the assistant out', () {
     expect(assistantFor(MemoryCodeStore(), address: ''), isNull);

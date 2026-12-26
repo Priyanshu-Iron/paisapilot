@@ -281,10 +281,28 @@ class _Resolver {
         .firstOrNull;
   }
 
-  ResolvedEntry? _purchaseFor(Entry refund) => _countedPurchases
-      .where((e) => e.merchantKey == refund.merchantKey && _refundable[e.id]! >= refund.amountPaise)
-      .map((e) => _done[e.id]!)
-      .lastOrNull;
+  ResolvedEntry? _purchaseFor(Entry refund) {
+    // Some refunds quote the purchase, others carry a new transaction reference.
+    // Never redirect a known reference, even if another purchase could cover more.
+    if (refund.reference != null &&
+        _entries.values.any((e) => e.kind != EntryKind.refund && e.reference == refund.reference)) {
+      final purchase = _countedPurchases.where((e) => e.reference == refund.reference).singleOrNull;
+      if (purchase == null || _refundable[purchase.id]! < refund.amountPaise) return null;
+      if (refund.merchant != unknownPayee &&
+          purchase.merchant != unknownPayee &&
+          purchase.merchantKey != refund.merchantKey) {
+        return null;
+      }
+      return _done[purchase.id];
+    }
+    if (refund.merchant == unknownPayee) return null;
+    return _countedPurchases
+        .where(
+          (e) => e.merchantKey == refund.merchantKey && _refundable[e.id]! >= refund.amountPaise,
+        )
+        .map((e) => _done[e.id]!)
+        .singleOrNull;
+  }
 }
 
 T? _firstSet<T extends Object>(List<Entry> records, T? Function(Entry) read) =>

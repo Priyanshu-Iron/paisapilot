@@ -104,6 +104,44 @@ void main() {
       expect(internet.sent, hasLength(1));
     });
 
+    test('reversed replies cannot increase the count or revive a spent trial', () async {
+      await controller.startTrial();
+      for (final remaining in [4, 0]) {
+        final first = Completer<http.Response>();
+        final started = Completer<void>();
+        internet.instead = (_) {
+          started.complete();
+          return first.future;
+        };
+        final slow = ask();
+        await started.future;
+        internet.instead = null;
+        internet.left = remaining + 1;
+        expect(await ask(), isA<StrategyAnswer>());
+        first.complete(http.Response(planJson, 200, headers: {'x-trial-left': '9'}));
+        expect(await slow, isA<StrategyAnswer>());
+        expect(gateway.trialLeft, remaining);
+      }
+      expect(controller.canAskStrategy, isFalse);
+    });
+
+    test('trial_used without a count survives a delayed status reply', () async {
+      await controller.startTrial();
+      final status = Completer<http.Response>();
+      internet.instead = (request) => request.method == 'GET'
+          ? status.future
+          : Future.value(http.Response('{"error":"trial_used"}', 403));
+      final checking = gateway.check();
+      await ask();
+      status.complete(internet.counted('{"assistant":"ready"}'));
+      await checking;
+      expect((gateway.problem, gateway.trialLeft), (AiProblem.trialUsed, 0));
+      expect(controller.canAskStrategy, isFalse);
+      internet.sent.clear();
+      await ask();
+      expect(internet.sent, isEmpty);
+    });
+
     test('checking shows what is left without using any', () async {
       await controller.startTrial();
       internet.left = 4;
@@ -256,6 +294,26 @@ void main() {
       await expectLater(controller.sendStrategy(held), throwsStateError);
       expect(internet.sent, isEmpty);
     });
+  });
+
+  test('cancelled write finishes cleanup before the replacement key is stored', () async {
+    final slot = SlowCodeStore();
+    final connection = internet.ownKey(slot);
+    final first = connection.save(fakeKey);
+    await slot.writing;
+    connection.release();
+    const replacement = '${fakeKey}B';
+    final second = connection.save(replacement);
+    await Future<void>.delayed(Duration.zero);
+    expect(slot.code, isNull);
+    slot.finish();
+    expect(await first, AiProblem.notConnected);
+    expect(await second, isNull);
+    final restarted = internet.ownKey(slot);
+    await restarted.load();
+    expect(restarted.hasKey, isTrue);
+    expect(slot.code == replacement, isTrue);
+    expect(internet.sent, isEmpty);
   });
 
   group('erasing', () {

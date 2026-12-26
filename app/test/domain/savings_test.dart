@@ -118,11 +118,38 @@ void main() {
 
     test('a partial refund lowers the cost before any saving is worked out', () {
       final plan = look([
-        ...visits('Neem Café', {10: 25000, 15: 25000, 20: 25000}),
-        refund('r', 'Neem Café', 7500),
+        ...visits('Neem Café', {10: 25000, 15: 25000}),
+        entry('original', paise: 25000, at: '2026-11-20T10:00:00+05:30', reference: '123456'),
+        entry(
+          'r',
+          paise: 7500,
+          at: '2026-11-21T10:00:00+05:30',
+          kind: EntryKind.refund,
+          reference: '123456',
+        ),
       ]).ideas.single;
       expect(plan.costPaise, 22500);
       expect(plan.visits, 3);
+    });
+
+    test('a refund of an older one-off never reduces the cost of a regular visit', () {
+      final plan = look([
+        entry(
+          'original',
+          paise: 25000,
+          at: '2026-11-05T10:00:00+05:30',
+          reference: '123456',
+        ).withDecision(oneOff: true),
+        ...visits('Neem Café', {10: 25000, 15: 25000, 20: 25000}),
+        entry(
+          'r',
+          paise: 7500,
+          at: '2026-11-21T10:00:00+05:30',
+          kind: EntryKind.refund,
+          reference: '123456',
+        ),
+      ]).ideas.single;
+      expect((plan.costPaise, plan.visits, plan.projectedPaise), (25000, 3, 15000));
     });
 
     test('failed, pending, held and duplicate records add no visits', () {

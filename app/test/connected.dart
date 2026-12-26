@@ -32,7 +32,7 @@ class SlowCodeStore extends FakeCodeStore {
 
   @override
   Future<void> write(String value) async {
-    _writing.complete();
+    if (!_writing.isCompleted) _writing.complete();
     await _finish.future;
     await super.write(value);
   }

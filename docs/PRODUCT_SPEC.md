@@ -57,7 +57,7 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Same reliable reference or updated source event | Reconcile evidence, retaining one transaction. Conflicting fields require review. |
 | Distinct reliable references, equal amounts | Keep distinct purchases. Amount alone never merges them. |
 | Same merchant, amount and close timing without a reliable reference | Keep the existing record counted. Put the candidate in Review with zero contribution. Reevaluate after editing. |
-| Confirmed refund or reversal | Subtract on its posting date in the original category. Cap cumulative credits at the original expense, avoid duplicate reversal credit and flag unmatched or excess amounts. |
+| Confirmed refund or reversal | A refund needs confirmation that the money arrived. Match an original reference first, even in a reused notification slot. Otherwise require one eligible purchase at the same known merchant. Hold ambiguous matches and amounts the original cannot cover for review. Subtract on the refund posting date in the original category. Cap cumulative credits at the original expense, avoid duplicate reversal credit and flag unmatched or excess amounts. |
 | Income, internal transfer or wallet top-up | Exclude from expenses. Review ambiguous person-to-person payments. |
 | Unknown shop, settled expense | Count it once in Uncategorised and ask for a category. The person's choice wins, then a remembered shop, then the word list. |
 | Unclear type or status | Keep it out of the total and in Review until the person decides. |
@@ -107,7 +107,7 @@ Suggestions come from Food, Shopping and Entertainment only. Travel, groceries, 
 |---|---|
 | Evidence | A cap needs one named shop on at least **3 separate IST days** in the last 30, counting today. Payments on the same day are one visit. |
 | What counts | Settled, counted purchases only. Held, duplicate, pending and failed records add nothing. Refunds come off first, and a fully refunded visit doesn't count. |
-| One-offs | Left out if the shop's name is on the `durable` list, if the purchase cost more than three times the shop's middle price, or if the person marked it. The person's choice always wins. One-offs still count as spending. |
+| One-offs | Left out if the shop's name is on the `durable` list, if the purchase cost more than three times the shop's middle price, or if the person marked it. Show the automatic reason on the entry and let the person override it. The person's choice always wins. One-offs still count as spending. |
 | Cost | The average per visit day, rounded down. This keeps a projection at or below what the same cap would have saved on the recorded visits. |
 | Cap | A fifth lower, in ₹10 steps. |
 | Visits | The number of recorded visit days, never more. The screen says the estimate assumes the same number again. |
@@ -161,11 +161,12 @@ The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarva
 |---|---|---|
 | Starting | One request to the gateway, after a sheet that says so. It carries nothing about the person or phone | The key is typed in once and kept in secure storage. Nothing is sent, because Sarvam has no free way to check a key |
 | Sending | To the gateway, with the pass | To `https://api.sarvam.ai/v2/chat/completions` only, with the key in one header. The address is a constant |
-| Limits | 10 paid attempts and 30 days, counted by the gateway. The app shows the count the gateway last gave | One request for each approval, 20 or 45 seconds, and a fixed answer length. Sarvam sets the rest |
+| Limits | 10 paid attempts through the end of the 30th calendar day after the issue date (IST). The app keeps the lowest remaining count reported during a session | One request for each approval, 20 or 45 seconds, and a fixed answer length. Sarvam sets the rest |
 | Preview | Says it uses one free request and how many are left | Says Sarvam charges the person's account. The fixed instructions the app adds can be opened and read |
 | Checks | Gateway, then app | App. Each request matches the same [examples](../shared/golden/sarvam_requests.json) as the gateway's |
 | Ending | When none are left, offer the person's own key or offline in place of the Ask button. Send nothing more. A used-up pass can't be swapped for a new one in Settings. One that has expired, or that the gateway no longer knows, can be removed with **Disconnect** | **Erase key** cancels anything waiting and deletes it |
 
+- **Going offline** keeps saved credentials in secure storage. **Erase everything** clears both slots even if the current build offers neither option. Switching trials off at the gateway suspends them. Re-enabling with the same store preserves usage and expiry.
 - **Never mix them.** An approval names one way and can't be used for the other. The key never goes to the gateway, and the pass never goes to Sarvam.
 - **Same closed lists for both.** Paying for it yourself doesn't allow free text, amounts, shops, dates, voice or history.
 - **Don't identify people to stop reuse.** No account, phone details or fingerprint. The number of trials and the budget are the limits.

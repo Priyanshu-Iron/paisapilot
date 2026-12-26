@@ -210,6 +210,30 @@ void main() {
       expect(onPage('only if you put it aside'), findsOneWidget);
     });
 
+    testWidgets('an automatic price exclusion is visible and can be overridden', (tester) async {
+      final visits = [
+        for (final day in [16, 17, 18, 20])
+          entry('v$day', at: '2026-11-${day}T10:00:00+05:30', paise: day == 20 ? 30001 : 10000),
+      ];
+      await start(tester, data: LedgerData(entries: visits));
+      SavingsOutlook current() => savingsOutlook(controller.ledger, now: now);
+      expect(current().outlierIds, {'v20'});
+      expect(current().ideas.single.projectedPaise, 6000);
+      await tapText(tester, 'Transactions');
+      await tap(tester, find.text('Neem Café').first);
+      expect(find.textContaining('Automatically left out'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+      await tapText(tester, 'One-off purchase');
+      expect(controller.ledger['v20']!.entry.userOneOff, isFalse);
+      expect(find.textContaining('Automatically left out'), findsNothing);
+      expect(current().oneOffs, 0);
+      final plan = current().ideas.single;
+      expect((plan.costPaise, plan.capPaise, plan.projectedPaise), (15000, 12000, 12000));
+      expect(controller.ledger.summary(Period.month(now)).netPaise, 60001);
+      await tapText(tester, 'Undo');
+      expect(current().outlierIds, {'v20'});
+    });
+
     testWidgets('marking a visit as a one-off takes the idea away, and undo brings it back', (
       tester,
     ) async {

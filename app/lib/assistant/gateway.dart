@@ -56,7 +56,7 @@ class AssistantConnection extends Connection {
   bool get hasCode => hasSecret;
   bool get isTrial => secret?.startsWith(_trialPrefix) ?? false;
 
-  /// How many free requests the gateway last said are left. Null until it has said so.
+  /// Lowest remaining count the gateway has reported this session. Null until it has said so.
   int? get trialLeft => isTrial ? _left : null;
   int? _left;
 
@@ -128,7 +128,7 @@ class AssistantConnection extends Connection {
     final started = session;
     final problem = await _check(client, code);
     if (!identical(started, session)) return AiProblem.notConnected;
-    record(problem);
+    _recordReply(problem);
     return problem;
   }
 
@@ -155,9 +155,18 @@ class AssistantConnection extends Connection {
     );
     if (identical(started, session)) {
       // A bad answer from the model says nothing about the connection.
-      record(problem == AiProblem.invalidAnswer ? null : problem);
+      _recordReply(problem == AiProblem.invalidAnswer ? null : problem);
     }
     return answer ?? failed(problem!);
+  }
+
+  void _recordReply(AiProblem? reply) {
+    if (isTrial) {
+      // A refusal is definitive even if the count header is missing.
+      if (reply == AiProblem.trialUsed) _left = 0;
+      if (problem == AiProblem.trialEnded || problem == AiProblem.trialUsed) return;
+    }
+    record(reply);
   }
 
   Future<AiProblem?> _check(http.Client client, String code) async {
@@ -202,7 +211,7 @@ class AssistantConnection extends Connection {
       onHeaders: (headers) {
         final left = int.tryParse(headers['x-trial-left'] ?? '');
         if (!trial || left == null || !identical(started, session)) return;
-        _left = left.clamp(0, trialRequests);
+        _left = left.clamp(0, _left ?? trialRequests);
       },
     );
   }

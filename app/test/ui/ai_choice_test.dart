@@ -357,18 +357,29 @@ void main() {
     await tap(tester, 'Ask Sarvam 105B');
     expect(find.textContaining('uses one of your free requests'), findsOneWidget);
     expect(find.textContaining('You have 1 left.'), findsOneWidget);
+    final status = Completer<http.Response>();
+    final old = internet.counted('{"assistant":"ready"}');
+    internet.instead = (request) => request.method == 'GET'
+        ? status.future
+        : Future.value(http.Response(planJson, 200, headers: {'x-trial-left': '0'}));
+    final checking = controller.assistant!.check();
     await tap(tester, 'Send once');
     expect(find.text('Sarvam’s plan'), findsOneWidget, reason: 'the last answer is still shown');
     expect(find.text(s.trialOver), findsOneWidget);
     expect(find.text('Ask again'), findsNothing);
-    expect(internet.sent, hasLength(1));
+    status.complete(old);
+    await checking;
+    await tester.pumpAndSettle();
+    expect(find.text(s.trialOver), findsOneWidget);
+    expect(find.text('Ask again'), findsNothing);
+    expect(internet.sent.map((r) => r.method), ['GET', 'POST']);
 
     await tap(tester, s.keyTitle);
     await tester.enterText(find.byType(TextField), fakeKey);
     await tap(tester, s.keySave);
     expect(controller.activeRoute, AiRoute.ownKey);
     expect(find.text(s.trialOver), findsNothing);
-    expect(internet.sent, hasLength(1));
+    expect(internet.sent.map((r) => r.method), ['GET', 'POST']);
     await controller.useRoute(AiRoute.gateway);
     await tester.pumpAndSettle();
     await tap(tester, s.offlineMode);

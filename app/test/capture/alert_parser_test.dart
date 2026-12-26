@@ -58,6 +58,38 @@ void main() {
     expect(e.at, at);
   });
 
+  test('a negative verb is not a second, positive result', () {
+    for (final text in [
+      '₹100 could not be paid to TEST CAFE',
+      '₹100 couldn’t be sent to TEST CAFE',
+      'Refund of ₹40 from TEST CAFE was not credited',
+      '₹40 was not refunded by TEST CAFE',
+    ]) {
+      final e = read(text)!;
+      expect((e.status, e.conflicting), (EntryStatus.failed, false), reason: text);
+    }
+  });
+
+  test('a refund needs affirmative settlement', () {
+    for (final text in [
+      'Refund initiated ₹40',
+      'Refund of ₹40 from TEST CAFE',
+      'Refund of ₹40 successfully initiated',
+      'Your refund of ₹40 may be credited soon',
+      'Reversal of ₹40',
+      'Refund of ₹40 has not yet been credited',
+      'Payment successful ₹40. Refund available',
+      '₹40 is being refunded',
+    ]) {
+      final e = read(text)!;
+      expect((e.kind, e.status), (EntryKind.refund, EntryStatus.unknown), reason: text);
+    }
+    for (final text in ['₹40 refunded by TEST CAFE', '₹40 reversed', 'Refund of ₹40 received']) {
+      final e = read(text)!;
+      expect((e.kind, e.status), (EntryKind.refund, EntryStatus.settled), reason: text);
+    }
+  });
+
   const variants = {
     'Rs. 1,808 debited from a/c XX1234 to BANYAN BASKET on 21-11-26. Ref no 512345678902': (
       'Banyan Basket',

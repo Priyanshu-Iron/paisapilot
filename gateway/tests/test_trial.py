@@ -146,9 +146,10 @@ def test_a_trial_ends_after_its_last_day(make_app, sarvam, ready):
     now = NOW
     client = TestClient(make_app(OPEN, store=ready, clock=lambda: now))
     trial = start(client)
-    now = NOW + timedelta(days=30)
+    # Issued at noon IST on 26 December, good through 25 January in India.
+    now = NOW + timedelta(days=30, hours=12) - timedelta(microseconds=1)
     assert client.post("/v1/classify", json=CLASSIFY, headers=trial).status_code == 200
-    now = NOW + timedelta(days=31)
+    now += timedelta(microseconds=1)
     for reply in (
         client.post("/v1/classify", json=CLASSIFY, headers=trial),
         client.get("/v1/status", headers=trial),
@@ -258,13 +259,18 @@ def test_preparing_again_counts_the_trials_already_given_out(make_app, ready):
 
 
 def test_while_trials_are_off_nobody_gets_or_uses_one(make_app, sarvam, ready):
-    trial = start(TestClient(make_app(OPEN, store=ready)))
+    enabled = TestClient(make_app(OPEN, store=ready))
+    trial = start(enabled)
+    assert enabled.post("/v1/classify", json=CLASSIFY, headers=trial).status_code == 200
     client = TestClient(make_app(store=ready))
     assert refused(client.post("/v1/trial", json={})) == (401, "unauthorised")
     assert client.post("/v1/trial", json={}, headers=bearer(CODE)).status_code == 404
     reply = client.post("/v1/classify", json=CLASSIFY, headers=trial)
-    assert refused(reply) == (401, "unauthorised"), "switching off ends the ones given out"
-    assert sarvam.requests == []
+    assert refused(reply) == (401, "unauthorised")
+    assert len(sarvam.requests) == 1
+    resumed = TestClient(make_app(OPEN, store=reopened(ready)))
+    reply = resumed.post("/v1/classify", json=CLASSIFY, headers=trial)
+    assert (reply.status_code, reply.headers["x-trial-left"]) == (200, "8")
 
 
 def test_asking_for_a_trial_has_nowhere_to_say_who_you_are(make_app, ready):

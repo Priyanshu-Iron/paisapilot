@@ -189,6 +189,37 @@ void main() {
     Entry refund(String id, int paise, {String at = '2026-11-22T12:00:00+05:30'}) =>
         entry(id, paise: paise, kind: EntryKind.refund, at: at);
 
+    test('reference selects the original category and never spills to a newer purchase', () {
+      final earlier = entry(
+        'original',
+        reference: '123456',
+      ).withDecision(category: Category.shopping);
+      final recent = entry(
+        'recent',
+        at: '2026-11-22T11:00:00+05:30',
+        reference: '654321',
+        paise: 20000,
+      ).withDecision(category: Category.food);
+      Ledger credit(int paise, String? ref) => resolve([
+        earlier,
+        recent,
+        entry(
+          'r',
+          kind: EntryKind.refund,
+          paise: paise,
+          at: '2026-11-22T12:00:00+05:30',
+          reference: ref,
+        ),
+      ]);
+      final matched = credit(4000, '123456');
+      expect(matched['r']!.relatedId, 'original');
+      expect(week(matched).byCategory, {Category.shopping: 6000, Category.food: 20000});
+      for (final held in [credit(10001, '123456'), credit(4000, null), credit(4000, '999999')]) {
+        expect(held['r']!.review, ReviewReason.unmatchedRefund);
+        expect(week(held).netPaise, 30000);
+      }
+    });
+
     test('two nearby copies of a partial refund only credit once until confirmed', () {
       final records = [
         entry('buy'),

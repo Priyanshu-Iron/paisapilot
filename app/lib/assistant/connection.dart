@@ -38,6 +38,19 @@ abstract interface class CodeStore {
   Future<void> delete();
 }
 
+/// Each slot has one store (a canonical const on device). Keep a cancelled write
+/// and its cleanup together, even if a new connection opens the same slot.
+extension OrderedStorage on CodeStore {
+  static final _tails = Expando<Future<void>>();
+
+  Future<T> inOrder<T>(Future<T> Function() action) {
+    final result = (_tails[this] ?? Future<void>.value()).then((_) => action());
+    // Only the caller receives the error. A failed operation must not block a retry.
+    _tails[this] = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+}
+
 /// Forgets the code when the page closes. For the browser demo.
 class MemoryCodeStore implements CodeStore {
   String? _code;
@@ -109,7 +122,7 @@ abstract class Connection extends ChangeNotifier {
     AiProblem? problem;
     String? saved;
     try {
-      saved = await _store.read();
+      saved = await _store.inOrder(_store.read);
     } on Object {
       problem = storeProblems.unreadable;
     }
@@ -130,12 +143,16 @@ abstract class Connection extends ChangeNotifier {
 
   /// Ends the connection and deletes the secret. Throws if it couldn't be deleted.
   Future<void> disconnect() async {
+    final deletion = _store.inOrder(_store.delete);
     release();
+    final started = session;
     try {
-      await _store.delete();
+      await deletion;
     } on Object {
-      _problem = storeProblems.stuck;
-      notifyListeners();
+      if (identical(started, session)) {
+        _problem = storeProblems.stuck;
+        notifyListeners();
+      }
       rethrow;
     }
   }
@@ -149,29 +166,32 @@ abstract class Connection extends ChangeNotifier {
 
   /// Stores [secret] and uses it from now on, unless the connection ended in the meantime.
   @protected
-  Future<AiProblem?> keep(String secret) async {
-    final session = _session;
-    AiProblem? problem;
-    try {
-      await _store.write(secret);
-    } on Object {
-      problem = storeProblems.notSaved;
-    }
-    if (!identical(session, _session)) {
-      // It was disconnected while the secret was being saved.
+  Future<AiProblem?> keep(String secret) {
+    final started = session;
+    return _store.inOrder(() async {
+      if (!identical(started, session)) return AiProblem.notConnected;
+      AiProblem? problem;
       try {
-        await _store.delete();
+        await _store.write(secret);
       } on Object {
-        // Still here, so say so, unless another attempt has already taken over.
-        if (_client == null) {
-          _problem = storeProblems.stuck;
-          notifyListeners();
-        }
+        problem = storeProblems.notSaved;
       }
-      return AiProblem.notConnected;
-    }
-    if (problem == null) _secret = secret;
-    return problem;
+      if (!identical(started, session)) {
+        // It was disconnected while the secret was being saved.
+        try {
+          await _store.delete();
+        } on Object {
+          // Still here, so say so, unless another attempt has already taken over.
+          if (_client == null) {
+            _problem = storeProblems.stuck;
+            notifyListeners();
+          }
+        }
+        return AiProblem.notConnected;
+      }
+      if (problem == null) _secret = secret;
+      return problem;
+    });
   }
 
   /// Ends the attempt that [begin] started if there is a [problem], and remembers it either way.

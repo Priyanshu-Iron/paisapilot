@@ -26,6 +26,9 @@ Future<void> launch() async {
 
   // iOS doesn't let an app read other apps' notifications, so it stays manual.
   final readsAlerts = Platform.isAndroid;
+  const pass = DeviceCodeStore.gateway();
+  const key = DeviceCodeStore.ownKey();
+  final assistant = assistantFor(pass, offersTrial: buildOffersTrial);
   final controller = LedgerController(
     store: EncryptedLedgerStore(
       file: File(p.join(support.path, 'ledger', 'ledger.db')),
@@ -40,8 +43,9 @@ Future<void> launch() async {
     parser: readsAlerts
         ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
         : null,
-    assistant: assistantFor(const DeviceCodeStore.gateway(), offersTrial: buildOffersTrial),
-    ownKey: buildOffersOwnKey ? await ownKeyConnection(const DeviceCodeStore.ownKey()) : null,
+    assistant: assistant,
+    ownKey: buildOffersOwnKey ? await ownKeyConnection(key) : null,
+    inactiveStores: [if (assistant == null) pass, if (!buildOffersOwnKey) key],
   );
   runApp(
     DeviceApp(

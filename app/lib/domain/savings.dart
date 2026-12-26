@@ -110,7 +110,12 @@ class SavingsPlan {
 
 /// What the ledger can and can't say about saving next month.
 class SavingsOutlook {
-  const SavingsOutlook({required this.ideas, required this.building, required this.oneOffs});
+  const SavingsOutlook({
+    required this.ideas,
+    required this.building,
+    required this.oneOffs,
+    required this.outlierIds,
+  });
 
   /// Caps worth considering, most repeated habit first. Each has [minVisitDays] behind it.
   final List<SavingsPlan> ideas;
@@ -120,6 +125,9 @@ class SavingsOutlook {
 
   /// Purchases left out because they look like, or were marked as, one-offs.
   final int oneOffs;
+
+  /// Entries automatically omitted by the price check, after refunds and personal choices.
+  final Set<String> outlierIds;
 }
 
 typedef _Purchase = ({Entry entry, int paise, bool? marked});
@@ -143,6 +151,7 @@ SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
   }
 
   var oneOffs = 0;
+  final outliers = <String>{};
   final shops = <String, List<_Purchase>>{};
   final unnamed = merchantKeyOf(unknownPayee);
   for (final r in ledger.all) {
@@ -173,11 +182,14 @@ SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
   for (final purchases in shops.values) {
     final sorted = [for (final p in purchases) p.paise]..sort();
     final usual = sorted[(sorted.length - 1) ~/ 2];
-    final habit = [
-      for (final p in purchases)
-        if (p.marked == false || p.paise <= usual * _farAboveUsual) p,
-    ];
-    oneOffs += purchases.length - habit.length;
+    final habit = <_Purchase>[];
+    for (final p in purchases) {
+      if (p.marked != false && p.paise > usual * _farAboveUsual) {
+        outliers.add(p.entry.id);
+      } else {
+        habit.add(p);
+      }
+    }
     final days = {for (final p in habit) IstDay.of(p.entry.at)}.length;
     final latest = habit.last.entry;
     if (days < minVisitDays) {
@@ -213,7 +225,8 @@ SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
   return SavingsOutlook(
     ideas: [for (final i in ideas) i.plan],
     building: building,
-    oneOffs: oneOffs,
+    oneOffs: oneOffs + outliers.length,
+    outlierIds: Set.unmodifiable(outliers),
   );
 }
 

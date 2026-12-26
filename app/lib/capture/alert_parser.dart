@@ -28,11 +28,20 @@ final _reference = _re(r'\bref(?:erence)?\b\.?\s*(?:no|number|id)?\b\.?\s*:?\s*(
 final _longNumber = RegExp(r'\d{4,}');
 
 final _failed = _re(
-  r'\b(failed|declined|unsuccessful|not successful|not paid|not debited|cancelled|canceled)\b',
+  r"\b(failed|declined|unsuccessful|cancelled|canceled|rejected"
+  r"|(?:not|never|couldn['’]t|wasn['’]t|hasn['’]t|cannot) (?:be |been )?"
+  r"(?:successful|paid|debited|sent|credited|received|refunded|reversed|completed))\b",
 );
 final _pending = _re(r'\b(pending|processing)\b');
 final _confirmed = _re(r'\b(paid|debited|sent|received|credited|added|refunded|successful)\b');
-final _settled = _re(r'\b(paid|debited|sent|received|credited|added|refunded|refund|successful)\b');
+// Starting or approving a refund is not confirmation that the money arrived.
+final _unconfirmed = _re(
+  r'\b(initiated|initiating|submitted|approved|awaiting|unconfirmed|expected|in progress'
+  r'|not confirmed|not yet|unable to|may be|should be|might be|being|in process)\b',
+);
+final _refundSettled = _re(
+  r'\b(credited|received|refunded|reversed|(?:refund|reversal) (?:is |was )?(?:completed|successful))\b',
+);
 
 final _refund = _re(r'\b(refund|refunded|reversed|reversal)\b');
 final _topUp = _re(r'\badded to\b.*\bwallet\b');
@@ -117,6 +126,8 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
   if (newest == null) return read;
 
   for (final previous in earlier) {
+    // A refund can quote the purchase reference, even in the very same slot.
+    if ((previous.kind == EntryKind.refund) != (read.kind == EntryKind.refund)) continue;
     if (read.reference != null && previous.reference == read.reference) {
       return reconcile(previous, read);
     }
@@ -221,11 +232,9 @@ class AlertParser {
     final kind = _kindOf(clean);
     // Negative phrases like "not debited" do not also assert success.
     final positive = clean.replaceAll(_failed, ' ');
-    final outcomes = [
-      _failed.hasMatch(clean),
-      _pending.hasMatch(clean),
-      _confirmed.hasMatch(positive),
-    ];
+    final confirmed = (kind == EntryKind.refund ? _refundSettled : _confirmed).hasMatch(positive);
+    final uncertain = _unconfirmed.hasMatch(clean);
+    final outcomes = [_failed.hasMatch(clean), _pending.hasMatch(clean), confirmed];
     final merchants = {
       for (final part in parts) merchantKeyOf(_payeeOf(_withoutPrivateParts(part), kind)),
     }..remove(merchantKeyOf(unknownPayee));
@@ -242,7 +251,7 @@ class AlertParser {
         ? EntryStatus.failed
         : _pending.hasMatch(clean)
         ? EntryStatus.pending
-        : _settled.hasMatch(clean)
+        : confirmed && !uncertain
         ? EntryStatus.settled
         : EntryStatus.unknown;
     // No English payment word, so this may be a balance or a request in Hindi.
@@ -269,7 +278,14 @@ class AlertParser {
     if (_refused(text) || _promotion.hasMatch(text) && !_moneyLeft.hasMatch(text)) return false;
     final clean = _withoutPrivateParts(text);
     return _anyAmount.hasMatch(clean) &&
-        [_hindiPayment, _spent, _settled, _failed, _pending].any((words) => words.hasMatch(clean));
+        [
+          _hindiPayment,
+          _spent,
+          _confirmed,
+          _refund,
+          _failed,
+          _pending,
+        ].any((words) => words.hasMatch(clean));
   }
 
   static bool _refused(String text) => _notAPayment.hasMatch(text) || _hindiRefusal.hasMatch(text);

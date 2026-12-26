@@ -294,7 +294,7 @@ class _English extends Strings {
       'This asks $host for a trial pass, once. Nothing about you, your phone or your ledger is sent, and Sarvam isn’t contacted.';
   @override
   String get trialLimits =>
-      'Each message you send uses one request, even if no answer comes back. The trial lasts 30 days, and there are only a few. If our shared budget runs out, it can stop sooner.';
+      'A request can count even if no answer comes back. The trial covers today and the next 30 calendar days in India. Our shared budget may run out sooner.';
   @override
   String get trialGet => 'Get 10 free requests';
   @override
@@ -336,7 +336,7 @@ class _English extends Strings {
   String get offlineMode => 'Stay offline';
   @override
   String get offlineModeDetail =>
-      'Nothing is sent to anyone. Your ledger, savings ideas and the built-in guide work the same.';
+      'Nothing is sent. Any saved key, pass or code stays on this phone. Your ledger and built-in guide still work.';
   @override
   String get aiContinue => 'Continue';
   @override
@@ -378,7 +378,7 @@ class _English extends Strings {
       'Payment alerts will be disabled. Remove notification access separately in Android Settings.';
   @override
   String get eraseDetail =>
-      'This deletes the ledger, goal, plan, remembered shops and settings on this phone, and any Sarvam key or trial pass. This can’t be undone. Messages already sent to Sarvam can’t be recalled.';
+      'This deletes the ledger, goal, plan, remembered shops and settings on this phone, and any Sarvam key, trial pass or access code. This can’t be undone. Messages already sent to Sarvam can’t be recalled.';
   @override
   String get keep => 'Keep my data';
   @override
@@ -743,7 +743,7 @@ class _Hindi extends Strings {
       'इससे $host से एक बार ट्रायल पास माँगा जाता है। आपके, आपके फ़ोन या आपके हिसाब के बारे में कुछ नहीं भेजा जाता, और Sarvam से संपर्क नहीं होता।';
   @override
   String get trialLimits =>
-      'आपका भेजा हर संदेश एक अनुरोध गिना जाता है, चाहे जवाब न आए। ट्रायल 30 दिन चलता है और गिने-चुने ही हैं। हमारा साझा बजट खत्म हो जाए, तो यह पहले भी रुक सकता है।';
+      'जवाब न आए तब भी अनुरोध गिना जा सकता है। ट्रायल में भारतीय समय के अनुसार आज और अगले 30 दिन शामिल हैं। हमारा साझा बजट पहले भी खत्म हो सकता है।';
   @override
   String get trialGet => '10 मुफ़्त अनुरोध लें';
   @override
@@ -784,7 +784,7 @@ class _Hindi extends Strings {
   String get offlineMode => 'ऑफ़लाइन रहें';
   @override
   String get offlineModeDetail =>
-      'किसी को कुछ नहीं भेजा जाता। आपका हिसाब, बचत के सुझाव और ऐप की अपनी गाइड वैसे ही चलते हैं।';
+      'कुछ नहीं भेजा जाता। सेव की हुई key, पास या कोड इस फ़ोन पर रहते हैं। हिसाब और ऐप की गाइड काम करते रहेंगे।';
   @override
   String get aiContinue => 'आगे बढ़ें';
   @override
@@ -826,7 +826,7 @@ class _Hindi extends Strings {
       'पेमेंट अलर्ट बंद हो जाएँगे। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
   @override
   String get eraseDetail =>
-      'इस फ़ोन से आपका हिसाब, लक्ष्य, योजना, याद रखी गई दुकानें, सेटिंग और सेव की हुई Sarvam key या ट्रायल पास मिट जाएँगे। इन्हें वापस नहीं लाया जा सकता। Sarvam को भेजे गए संदेश वापस नहीं लिए जा सकते।';
+      'इस फ़ोन से आपका हिसाब, लक्ष्य, योजना, याद रखी गई दुकानें, सेटिंग और सेव की हुई Sarvam key, ट्रायल पास या एक्सेस कोड मिट जाएँगे। इन्हें वापस नहीं लाया जा सकता। Sarvam को भेजे गए संदेश वापस नहीं लिए जा सकते।';
   @override
   String get keep => 'मेरा डेटा रखें';
   @override

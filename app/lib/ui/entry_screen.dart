@@ -73,8 +73,8 @@ class EntryScreen extends StatelessWidget {
                 _Question(
                   title: 'We couldn’t match this refund',
                   detail:
-                      'No earlier purchase from ${item.entry.merchant} covers it, so your '
-                      'total hasn’t changed. Add the purchase to match it.',
+                      'We couldn’t identify one earlier purchase that covers this refund. '
+                      'Check the purchase and reference. Your total hasn’t changed.',
                   choices: {'Leave it out': () => controller.clarifyKind(id, EntryKind.income)},
                   controller: controller,
                 ),
@@ -185,26 +185,43 @@ class _OneOff extends StatelessWidget {
   final ResolvedEntry item;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 18),
-    child: Panel(
-      child: SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        title: const Text('One-off purchase'),
-        subtitle: const Text('Counted in your spending, but left out of savings ideas.'),
-        value: item.oneOff,
-        onChanged: (on) async {
-          await controller.markOneOff(item.entry.id, on);
-          if (!context.mounted) return;
-          showUndo(
-            context,
-            on ? 'Left out of savings ideas.' : 'Used for savings ideas.',
-            controller,
-          );
-        },
+  Widget build(BuildContext context) {
+    final automatic = item.entry.userOneOff == null;
+    final outlier =
+        automatic &&
+        !item.oneOff &&
+        savingsOutlook(
+          controller.ledger,
+          now: controller.clock(),
+        ).outlierIds.contains(item.entry.id);
+    final explanation = outlier
+        ? 'Automatically left out of savings ideas because this cost more than three times the usual price here.'
+        : automatic && item.oneOff
+        ? 'Automatically left out of savings ideas because this looks like a durable purchase.'
+        : item.oneOff
+        ? 'You chose to leave this purchase out of savings ideas.'
+        : 'This purchase can count towards savings ideas.';
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Panel(
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('One-off purchase'),
+          subtitle: Text('$explanation It still counts as spending.'),
+          value: item.oneOff || outlier,
+          onChanged: (on) async {
+            await controller.markOneOff(item.entry.id, on);
+            if (!context.mounted) return;
+            showUndo(
+              context,
+              on ? 'Left out of savings ideas.' : 'Eligible for savings ideas.',
+              controller,
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _DuplicateChoice extends StatelessWidget {

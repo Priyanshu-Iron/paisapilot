@@ -78,17 +78,19 @@ The phone app can ask during setup how you want to use Sarvam, and you can switc
 
 | | Try it free | Your own Sarvam key | Stay offline |
 | --- | --- | --- | --- |
-| What you get | Up to 10 requests in 30 days | As many as your Sarvam credits cover | The built-in guide and your own categories |
+| What you get | Up to 10 requests through the expiry date | As many as your Sarvam credits cover | The built-in guide and your own categories |
 | Who pays | PaisaPilot, from a small shared budget | You pay Sarvam | Nobody |
 | Where a message goes | PaisaPilot's gateway, then Sarvam | Straight from your phone to `api.sarvam.ai` | Nowhere |
-| What's stored on the phone | A random trial pass | Your key | Nothing |
+| What the choice saves on the phone | A random trial pass | Your key | No new credentials. Saved credentials stay on the phone |
 
-- **Offline is the default.** Nothing is contacted until you pick something else.
+- **Offline is the default.** Going offline stops requests and keeps any saved key, trial pass or access code in secure storage. **Erase everything** removes them even in an offline-only build.
 - **The same rules apply to both.** You pick words or choices from fixed lists, see the exact message and tap **Send once**. Amounts, shops, dates, alerts and your history are never sent, even with your own key.
 - **Each message is one request.** Nothing is retried. Switching or going offline cancels approvals and drops an answer that arrives late.
 - **Your key stays with you.** It's kept in the phone's secure storage and never goes to our gateway. Saving it sends nothing, so your first approved message shows whether it works. **Erase key** deletes it, and so does erasing the ledger.
 - **Use a separate key for this app.** Sarvam [has no spending limit per key](https://docs.sarvam.ai/api/platform/faq), and its docs advise against putting keys in apps. We never build one in, but a key on any phone is worth being able to delete.
 - **The trial needs no account and doesn't identify you.** We store nothing about you, though the server's host can see your IP address, as with any website. So someone who reinstalls the app could ask for another. What protects the credits is a fixed number of trials and a fixed total budget, and either can run out before you've used all 10.
+
+A trial includes the day it starts and the next 30 calendar days in India. For example, a pass issued on 26 December 2026 is valid through 25 January 2027 IST, subject to usage and budget limits.
 
 The gateway [counts each trial](gateway/README.md#free-trials) and refuses an eleventh request. If it can't read its counters, it makes no call. Testers can still be given an [access code](gateway/README.md#run-it-on-your-own-computer) instead.
 

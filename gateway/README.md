@@ -108,13 +108,13 @@ Off by default. While `PAISAPILOT_TRIAL=on`, **anyone who finds the gateway can 
 {"token": "trial-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx", "left": 10, "expires": "2027-01-25"}
 ```
 
-The token works like an access code for categories and strategies, but not for voice. Every reply to it carries `x-trial-left`, so the app never counts for itself.
+The token works like an access code for categories and strategies, but not for voice. Replies authenticated with a valid trial carry `x-trial-left`. The app keeps the lowest count it has seen in that session.
 
 | Control | How it works |
 | --- | --- |
 | Token | About 138 random bits, made here and shown once. The store keeps its SHA-256, last day and number of uses |
 | Requests | 10 for the life of the token. Each is counted with its cost, in one step, before Sarvam is called. A failed call still counts. A refused one doesn't |
-| Time | 30 days |
+| Time | The issue date in India plus 30 calendar days. `expires` is inclusive. A pass issued on 26 December 2026 works through 25 January 2027 IST and expires at midnight starting 26 January |
 | How many trials | `PAISAPILOT_TRIALS` in total, 10 unless you change it and 200 at most. Up to 10 a day and 3 a minute. The total never resets |
 | Budget | The same total and daily budget as everything else. No trial is given out when it is spent |
 | Lost counters | No new trials and no calls. Clearing only the list of tokens ends those trials, and the total still counts them |
@@ -125,7 +125,7 @@ To allow trials, prepare the budget, then the trials, and set `PAISAPILOT_TRIAL=
 uv run --env-file .env python -m paisapilot_gateway.admin prepare-trials
 ```
 
-Setting it back to `off` and restarting ends every trial at once.
+Setting it back to `off` and restarting suspends issuance and use of trial passes. The gateway keeps the records, counters and original expiry dates. Turning trials back on with the same store lets unexpired passes use their remaining requests within the shared limits. A phone that saw the refusal may need to reopen the app to use its saved pass again.
 
 **What this can't do.** Nothing ties a trial to a person or phone, on purpose. Someone can reinstall the app for another, or take them all in a few minutes so that nobody else gets one. They can't spend more than the budget. A strategy reserves ₹1, so the default ₹20 covers 20 of them across all trials, and ₹5 covers 5 a day. Raise both before promising everyone 10.
 

@@ -464,6 +464,18 @@ void main() {
         'Refund from BANYAN BASKET ₹20 credited to your account',
       ]);
       expect(e!.kind, EntryKind.refund);
+      expect(e.status, EntryStatus.settled);
+      // Both Banyan Basket purchases could cover this amount.
+      expect(h.controller.ledger[e.id]!.review, ReviewReason.unmatchedRefund);
+      expect(h.week.netPaise, 178800);
+    });
+
+    test('a refund named only in the title credits a unique purchase', () async {
+      final e = await captureAll([
+        '₹20 credited to your account',
+        'Refund from KADAM CANTEEN ₹20 credited to your account',
+      ]);
+      expect(e!.kind, EntryKind.refund);
       expect(h.week.netPaise, 176800);
     });
 
@@ -626,10 +638,43 @@ void main() {
       expect(again.controller.data.entries, hasLength(13));
     });
 
+    for (final rupees in [20, 100]) {
+      test('a ₹100 purchase and ₹$rupees refund can share a slot and reference', () async {
+        const purchase = '₹100 paid to TEST CAFE. Ref 123456789';
+        final refund = 'Refund of ₹$rupees from TEST CAFE credited. Ref 123456789';
+        await h.controller.load();
+        final before = h.week.netPaise;
+        final buy = (await notify(purchase))!;
+        final credit = (await notify(refund, minute: 1))!;
+        expect(credit.id, isNot(buy.id));
+        expect(h.controller.ledger[credit.id]!.relatedId, buy.id);
+        expect(h.week.netPaise - before, (100 - rupees) * 100);
+
+        final again = Harness(store: h.store);
+        await notify(purchase, on: again);
+        expect((await notify(refund, minute: 10, on: again))!.id, credit.id);
+        expect(again.week.netPaise, h.week.netPaise);
+        expect(again.controller.data.entries, hasLength(13));
+      });
+    }
+
+    test('negative payments and initiated refunds do not move totals', () async {
+      await h.controller.load();
+      final before = h.week.netPaise;
+      final failed = await notify('₹100 could not be paid to TEST CAFE');
+      expect(h.controller.ledger[failed!.id]!.state, EntryState.failed);
+      await notify('₹100 paid to TEST CAFE. Ref 123456789', minute: 15);
+      final refund = await notify('Refund initiated ₹40 from TEST CAFE. Ref 123456789', minute: 16);
+      expect(h.controller.ledger[refund!.id]!.review, ReviewReason.unclearStatus);
+      expect(h.week.netPaise - before, 10000);
+      await notify('Refund of ₹40 from TEST CAFE credited. Ref 123456789', minute: 17);
+      expect(h.week.netPaise - before, 6000);
+    });
+
     const contradictions = {
       'outcome': failedAlert,
       'merchant': '₹120 paid to TEA STALL. UPI Ref 512345678901',
-      'type': 'Refund of ₹120 from SRI PRINT POINT credited. UPI Ref 512345678901',
+      'type': '₹120 received from SRI PRINT POINT. UPI Ref 512345678901',
     };
     contradictions.forEach((detail, update) {
       test('asks about one payment whose $detail changed', () async {
