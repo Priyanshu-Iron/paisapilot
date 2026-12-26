@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../discovery/upi_discovery.dart';
+import 'assistant_settings.dart';
 import 'capture_settings.dart';
 import 'language_picker.dart';
 import 'strings.dart';
@@ -87,24 +88,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
               if (capture case final capture?)
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
-              Panel(
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(s.assistant),
-                  subtitle: Text(controller.hasAssistant ? s.assistantConsent : s.assistantOff),
-                  value: controller.data.aiEnabled && controller.hasAssistant,
-                  onChanged: !controller.hasAssistant
-                      ? null
-                      : (value) async {
-                          if (!active()) return;
-                          try {
-                            await controller.setAiEnabled(value);
-                          } on Object {
-                            if (context.mounted && active()) showMessage(context, s.saveFailed);
-                          }
-                        },
-                ),
-              ),
+              AssistantSettings(controller: controller),
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

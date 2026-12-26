@@ -502,9 +502,11 @@ class _AskButton extends StatelessWidget {
           ],
         )
       : Text(
-          voice.isConnected
+          !voice.inBuild
+              ? 'Sarvam isn’t connected in this version.'
+              : voice.isConnected
               ? 'Turn on the Sarvam assistant in Settings to ask Sarvam too.'
-              : 'Sarvam isn’t connected in this version.',
+              : 'Connect the Sarvam assistant in Settings to ask Sarvam too.',
           style: const TextStyle(color: Quiet.muted),
         );
 }

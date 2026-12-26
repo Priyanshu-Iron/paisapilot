@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/assistant/voice_client.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
 http.Response json(Object body, [int status = 200]) => http.Response.bytes(
@@ -16,9 +17,8 @@ http.Response json(Object body, [int status = 200]) => http.Response.bytes(
   headers: {'content-type': 'application/json'},
 );
 
-VoiceClient client(Future<http.Response> Function(http.Request) reply) => VoiceClient(
-  Uri.parse('https://gateway.example'),
-  MockClient(reply),
+Future<VoiceClient> client(Future<http.Response> Function(http.Request) reply) async => VoiceClient(
+  await connected(MockClient(reply)),
   catalog: voice,
   timeout: const Duration(milliseconds: 50),
 );
@@ -30,7 +30,7 @@ void main() {
 
   test('sends one code, once, with nothing about the person', () async {
     final sent = <http.Request>[];
-    final voiceClient = client((request) async {
+    final voiceClient = await client((request) async {
       sent.add(request);
       return json({'error': 'timeout'}, 504);
     });
@@ -41,17 +41,19 @@ void main() {
       ('/v1/voice/speak', '{"passage":"estimate_hindi"}'),
     ]);
     for (final request in sent) {
-      expect(request.headers.keys.map((k) => k.toLowerCase()), ['content-type']);
+      expect(request.headers.keys.map((k) => k.toLowerCase()), ['content-type', 'authorization']);
       expect(request.followRedirects, isFalse);
     }
   });
 
   test('a checked answer is returned', () async {
-    final heard = await client((_) async => json({'transcript': 'I paid ₹240 at Neem Cafe.'}))
-        .transcribe(sample);
+    final heard = await (await client(
+      (_) async => json({'transcript': 'I paid ₹240 at Neem Cafe.'}),
+    )).transcribe(sample);
     expect((heard as VoiceAnswer<String>).value, 'I paid ₹240 at Neem Cafe.');
-    final read = await client((_) async => json({'format': 'mp3', 'audio': base64Encode(mp3)}))
-        .speak(passage);
+    final read = await (await client(
+      (_) async => json({'format': 'mp3', 'audio': base64Encode(mp3)}),
+    )).speak(passage);
     expect((read as VoiceAnswer<Uint8List>).value, mp3);
   });
 
@@ -63,7 +65,7 @@ void main() {
       <Object>[],
     ];
     for (final body in bodies) {
-      final outcome = await client((_) async => json(body)).transcribe(sample);
+      final outcome = await (await client((_) async => json(body))).transcribe(sample);
       expect((outcome as VoiceFailed<String>).problem, AiProblem.invalidAnswer, reason: '$body');
     }
   });
@@ -78,7 +80,7 @@ void main() {
       {'format': 'mp3', 'audio': base64Encode(mp3), 'url': 'https://elsewhere.example'},
       {'audio': base64Encode(mp3)},
     ]) {
-      final outcome = await client((_) async => json(body)).speak(passage);
+      final outcome = await (await client((_) async => json(body))).speak(passage);
       expect((outcome as VoiceFailed<Uint8List>).problem, AiProblem.invalidAnswer);
     }
   });
@@ -86,10 +88,10 @@ void main() {
   test('outages say what happened and are not retried', () async {
     var calls = 0;
     Future<AiProblem> problem(Future<http.Response> Function() reply) async {
-      final outcome = await client((_) {
+      final outcome = await (await client((_) {
         calls++;
         return reply();
-      }).speak(passage);
+      })).speak(passage);
       return (outcome as VoiceFailed<Uint8List>).problem;
     }
 

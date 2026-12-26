@@ -7,13 +7,11 @@ import 'package:http/testing.dart';
 import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/domain/entry.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
-final gateway = Uri.parse('https://gateway.example');
-
-Future<AiOutcome> ask(Future<http.Response> Function(http.Request) reply) => ClassifyClient(
-  gateway,
-  MockClient(reply),
+Future<AiOutcome> ask(Future<http.Response> Function(http.Request) reply) async => ClassifyClient(
+  await connected(MockClient(reply)),
   catalog: hints,
   timeout: const Duration(milliseconds: 50),
 ).classify(const ['print']);
@@ -24,11 +22,12 @@ void main() {
   test('invalid hints and merchant names never reach HTTP', () async {
     var requests = 0;
     final client = ClassifyClient(
-      gateway,
-      MockClient((_) async {
-        requests++;
-        return json({});
-      }),
+      await connected(
+        MockClient((_) async {
+          requests++;
+          return json({});
+        }),
+      ),
       catalog: hints,
     );
     // Extra fields and non-list bodies are impossible through the typed client.
@@ -59,11 +58,12 @@ void main() {
   test('sends exactly the text that was previewed', () async {
     late http.Request sent;
     await ClassifyClient(
-      gateway,
-      MockClient((request) async {
-        sent = request;
-        return json({'category': 'education', 'reason': 'likely_purpose', 'needs_review': false});
-      }),
+      await connected(
+        MockClient((request) async {
+          sent = request;
+          return json({'category': 'education', 'reason': 'likely_purpose', 'needs_review': false});
+        }),
+      ),
       catalog: hints,
     ).classify(const ['print', 'shop']);
     expect(sent.method, 'POST');
@@ -71,7 +71,7 @@ void main() {
     expect(sent.body, requestBody(const ['print', 'shop']));
     expect(sent.body, '{"hints":["print","shop"]}');
     expect(sent.followRedirects, isFalse);
-    expect(sent.headers.keys.toSet(), {'content-type'});
+    expect(sent.headers.keys.toSet(), {'content-type', 'authorization'});
   });
 
   for (final c in maps(classificationContract['valid_results'])) {
@@ -105,6 +105,11 @@ void main() {
     'upstream_failed': AiProblem.noAnswer,
     'invalid_model_output': AiProblem.invalidAnswer,
     'invalid_request': AiProblem.notConnected,
+    'unauthorised': AiProblem.codeRefused,
+    'not_allowed': AiProblem.codeRefused,
+    'budget_reached': AiProblem.limitReached,
+    'busy': AiProblem.limitReached,
+    'quota_unavailable': AiProblem.paused,
     'something_new': AiProblem.noAnswer,
   };
   errors.forEach((code, problem) {
@@ -131,16 +136,6 @@ void main() {
     ]) {
       expect(await ask((_) async => response), isA<AiFailed>());
     }
-  });
-
-  test('refuses an unencrypted gateway except on this computer', () {
-    final client = MockClient((_) async => json({}));
-    expect(
-      () => ClassifyClient(Uri.parse('http://gateway.example'), client, catalog: hints),
-      throwsArgumentError,
-    );
-    ClassifyClient(Uri.parse('http://localhost:8000'), client, catalog: hints);
-    ClassifyClient(Uri.parse('http://127.0.0.1:8000'), client, catalog: hints);
   });
 
   test('reasons match the shared contract', () {

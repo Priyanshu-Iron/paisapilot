@@ -1,3 +1,4 @@
+import '../assistant/gateway.dart' show AiProblem;
 import '../domain/setup.dart';
 
 /// Text that exists in both languages. A new label has to be written in each to compile.
@@ -42,6 +43,25 @@ abstract class Strings {
   String get assistant;
   String get assistantOff;
   String get assistantConsent;
+  String assistantNotSetUp(String host);
+  String get assistantSwitchedOff;
+  String get assistantUnchecked;
+  String get assistantWorking;
+  String assistantTrouble(AiProblem problem);
+  String assistantProblem(AiProblem problem);
+  String get connect;
+  String get checkAndConnect;
+  String get checkConnection;
+  String get checkingGateway;
+  String get codeLabel;
+  String codeDetail(String host);
+  String get codeKeptOnDevice;
+  String get codeKeptInPage;
+  String get disconnect;
+  String get disconnectTitle;
+  String get disconnectDetail;
+  String get keepConnected;
+  String get cancel;
   String get yourData;
   String get iosBackup;
   String get androidBackup;
@@ -164,7 +184,54 @@ class _English extends Strings {
       'Pick purpose words or a general situation from a list, and approve each message. The app '
       'doesn’t send shop names or amounts.';
   @override
-  String get assistantOff => 'Not connected in this version. Everything else works without it.';
+  String get assistantOff =>
+      'Offline. This version has no gateway address, so it can’t contact Sarvam. Everything else '
+      'works without it.';
+  @override
+  String assistantNotSetUp(String host) =>
+      'Not set up. You need an access code for $host. Everything else works without it.';
+  @override
+  String get assistantSwitchedOff => 'Connected, but switched off. Nothing is sent.';
+  @override
+  String get assistantUnchecked => 'On. Not checked since the app opened.';
+  @override
+  String get assistantWorking => 'Connected. The gateway answered last time.';
+  @override
+  String assistantTrouble(AiProblem problem) => 'Problem: ${assistantProblem(problem)}';
+  @override
+  String assistantProblem(AiProblem problem) => problem.text;
+  @override
+  String get connect => 'Connect Sarvam';
+  @override
+  String get checkAndConnect => 'Check and connect';
+  @override
+  String get checkConnection => 'Check connection';
+  @override
+  String get checkingGateway => 'Checking. This can take a minute if the gateway was asleep.';
+  @override
+  String get codeLabel => 'Access code';
+  @override
+  String codeDetail(String host) =>
+      'Enter the code from whoever runs the gateway. It’s sent to $host once, to check it. Nothing '
+      'else is sent, and the assistant stays off until you switch it on.';
+  @override
+  String get codeKeptOnDevice =>
+      'The code is kept in this phone’s secure storage. Anyone who has it can use the gateway’s '
+      'Sarvam credits, so don’t share it.';
+  @override
+  String get codeKeptInPage => 'The code is forgotten when you close this page.';
+  @override
+  String get disconnect => 'Disconnect';
+  @override
+  String get disconnectTitle => 'Disconnect Sarvam?';
+  @override
+  String get disconnectDetail =>
+      'This switches the assistant off and deletes the access code from this device. To connect '
+      'again you’ll need to enter a code.';
+  @override
+  String get keepConnected => 'Keep connected';
+  @override
+  String get cancel => 'Cancel';
   @override
   String get assistant => 'Sarvam assistant';
   @override
@@ -461,7 +528,69 @@ class _Hindi extends Strings {
       'सूची से खर्च का कारण बताने वाले शब्द या कोई आम स्थिति चुनें और हर संदेश को मंज़ूरी दें। '
       'ऐप दुकान के नाम या रकम नहीं भेजता।';
   @override
-  String get assistantOff => 'इस संस्करण में उपलब्ध नहीं है। बाकी सभी सुविधाएँ इसके बिना चलती हैं।';
+  String get assistantOff =>
+      'ऑफ़लाइन। इस संस्करण में गेटवे का पता नहीं है, इसलिए यह Sarvam से संपर्क नहीं कर सकता। बाकी सभी '
+      'सुविधाएँ इसके बिना चलती हैं।';
+  @override
+  String assistantNotSetUp(String host) =>
+      'सेट अप नहीं है। $host के लिए एक्सेस कोड चाहिए। बाकी सभी सुविधाएँ इसके बिना चलती हैं।';
+  @override
+  String get assistantSwitchedOff => 'कनेक्ट है, पर बंद है। कुछ भी नहीं भेजा जाता।';
+  @override
+  String get assistantUnchecked => 'चालू है। ऐप खुलने के बाद कनेक्शन की जाँच नहीं हुई।';
+  @override
+  String get assistantWorking => 'कनेक्ट है। पिछली बार गेटवे से जवाब मिला था।';
+  @override
+  String assistantTrouble(AiProblem problem) => 'समस्या: ${assistantProblem(problem)}';
+  @override
+  String assistantProblem(AiProblem problem) => switch (problem) {
+    AiProblem.invalidHints => 'सूची से एक या ज़्यादा अलग-अलग शब्द चुनें।',
+    AiProblem.offline => 'लगता है कि आप ऑफ़लाइन हैं। कुछ नहीं बदला।',
+    AiProblem.notConnected => 'असिस्टेंट कनेक्ट नहीं है।',
+    AiProblem.limitReached => 'असिस्टेंट की अभी की सीमा पूरी हो गई है।',
+    AiProblem.noAnswer => 'कोई जवाब नहीं आया। हो सकता है कि आपका संदेश पहुँच गया हो।',
+    AiProblem.invalidAnswer => 'जवाब हमारी जाँच में सही नहीं निकला, इसलिए उसे छोड़ दिया गया।',
+    AiProblem.paused => 'गेटवे अभी अनुरोध नहीं ले रहा है।',
+    AiProblem.codeShape =>
+      'यह एक्सेस कोड नहीं है। कोड में चार-चार अक्षरों और अंकों के सात समूह होते हैं।',
+    AiProblem.codeRefused => 'गेटवे ने एक्सेस कोड स्वीकार नहीं किया। हो सकता है कि उसकी अवधि खत्म हो गई हो या उसे हटा दिया गया हो।',
+    AiProblem.codeNotSaved => 'कोड इस डिवाइस पर सुरक्षित नहीं रखा जा सका, इसलिए कनेक्ट नहीं हुआ।',
+    AiProblem.codeUnreadable =>
+      'सेव किया हुआ एक्सेस कोड पढ़ा नहीं जा सका। डिसकनेक्ट करके उसे फिर से डालें।',
+    AiProblem.codeStuck => 'एक्सेस कोड इस डिवाइस से हटाया नहीं जा सका। फिर कोशिश करें।',
+  };
+  @override
+  String get connect => 'Sarvam कनेक्ट करें';
+  @override
+  String get checkAndConnect => 'जाँचें और कनेक्ट करें';
+  @override
+  String get checkConnection => 'कनेक्शन जाँचें';
+  @override
+  String get checkingGateway => 'जाँच हो रही है। गेटवे बंद पड़ा हो, तो एक मिनट लग सकता है।';
+  @override
+  String get codeLabel => 'एक्सेस कोड';
+  @override
+  String codeDetail(String host) =>
+      'गेटवे चलाने वाले से मिला कोड डालें। जाँच के लिए इसे एक बार $host को भेजा जाता है। और कुछ नहीं भेजा '
+      'जाता, और जब तक आप चालू न करें, असिस्टेंट बंद रहता है।';
+  @override
+  String get codeKeptOnDevice =>
+      'कोड इस फ़ोन के सुरक्षित स्टोरेज में रखा जाता है। जिसके पास यह कोड होगा, वह गेटवे के Sarvam क्रेडिट '
+      'इस्तेमाल कर सकता है, इसलिए इसे किसी को न दें।';
+  @override
+  String get codeKeptInPage => 'यह पेज बंद करने पर कोड मिट जाता है।';
+  @override
+  String get disconnect => 'डिसकनेक्ट करें';
+  @override
+  String get disconnectTitle => 'Sarvam डिसकनेक्ट करें?';
+  @override
+  String get disconnectDetail =>
+      'इससे असिस्टेंट बंद हो जाएगा और एक्सेस कोड इस डिवाइस से मिट जाएगा। फिर कनेक्ट करने के लिए कोड दोबारा '
+      'डालना होगा।';
+  @override
+  String get keepConnected => 'कनेक्ट रहने दें';
+  @override
+  String get cancel => 'रद्द करें';
   @override
   String get assistant => 'Sarvam असिस्टेंट';
   @override

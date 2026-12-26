@@ -1,8 +1,17 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+/** The --dart-define for the assistant's gateway, which Flutter passes on in base64. */
+val gateway: String = (findProperty("dart-defines") as String?).orEmpty()
+    .split(",").filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("PAISAPILOT_GATEWAY=") }
+    ?.substringAfter("=").orEmpty()
 
 android {
     namespace = "io.github.priyanshuiron.paisapilot"
@@ -29,6 +38,11 @@ android {
         versionName = flutter.versionName
     }
 
+    // Without a gateway there is nothing to contact, so the release can't use the internet at all.
+    if (gateway.isNotEmpty()) {
+        sourceSets.getByName("release").manifest.srcFile("src/gateway/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -46,6 +60,14 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+}
+
+// The app would leave the assistant out of such a release. Say so now instead.
+gradle.taskGraph.whenReady {
+    val releasing = allTasks.any { it.project == project && it.name == "assembleRelease" }
+    if (releasing && gateway.isNotEmpty() && !Regex("https://[a-z0-9.-]+/?").matches(gateway)) {
+        throw GradleException("PAISAPILOT_GATEWAY must be https with nothing after the host.")
+    }
 }
 
 flutter {

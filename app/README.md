@@ -9,11 +9,15 @@ flutter run -d chrome                 # sample week, nothing is stored
 flutter run -d <your phone>           # encrypted ledger on the device
 ```
 
-The assistant is left out unless the build is given a gateway address:
+The assistant is left out unless the build is given a gateway address. The address isn't a secret. Never build an access code or key into the app:
 
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
+
+A release accepts only an https address with nothing after the host. On Android, that address is also what adds the internet permission, through `android/app/src/gateway`. A person then connects in Settings with an access code.
+
+`test_live` runs the phone app from its entry point against a gateway on this computer, and makes one real 105B call. `flutter test` doesn't include it. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) starts it with `PAISAPILOT_APP_CHECK=1`.
 
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
@@ -22,8 +26,8 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 | `lib/domain` | Money, dates, matching, categories and savings. Plain Dart with no network or storage. |
 | `lib/capture` | Reads a payment alert into an entry, then drops the text. |
 | `lib/discovery` | Lists the UPI apps on an Android phone. It can't read their alerts. |
-| `lib/assistant` | Sends approved words or choices to the gateway and checks the answer. |
-| `lib/data` | Encrypted SQLite and the device key. |
+| `lib/assistant` | Holds the connection, sends approved words or choices to the gateway and checks the answer. |
+| `lib/data` | Encrypted SQLite, the device key and the stored access code. |
 | `lib/app` | One controller that every screen reads from. |
 | `lib/ui` | Screens. |
 | `lib/demo` | The sample week and alerts, and the voice samples. |

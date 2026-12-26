@@ -1,28 +1,31 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import 'assistant/classify_client.dart';
-import 'assistant/strategy_client.dart';
-import 'assistant/voice_client.dart';
+import 'assistant/gateway.dart';
 import 'domain/purpose_hints.dart';
 import 'domain/strategy.dart';
-import 'domain/voice.dart';
 
-const _gateway = String.fromEnvironment('PAISAPILOT_GATEWAY');
-
-/// The assistant is part of the build only when a gateway address is given to it.
-ClassifyClient? connectedAssistant(PurposeHints hints) =>
-    _gateway.isEmpty ? null : ClassifyClient(Uri.parse(_gateway), http.Client(), catalog: hints);
-
-StrategyClient? connectedStrategist(StrategyCatalog strategies) => _gateway.isEmpty
-    ? null
-    : StrategyClient(Uri.parse(_gateway), http.Client(), catalog: strategies);
-
-/// For the browser demo only.
-VoiceClient? connectedVoice(VoiceCatalog voice) =>
-    _gateway.isEmpty ? null : VoiceClient(Uri.parse(_gateway), http.Client(), catalog: voice);
+/// The assistant is part of the build only when a gateway address is given to it. An address that
+/// isn't allowed leaves it out too. The access code is never part of the build.
+AssistantConnection? assistantFor(
+  CodeStore store, {
+  String address = const String.fromEnvironment('PAISAPILOT_GATEWAY'),
+}) {
+  if (address.isEmpty) return null;
+  try {
+    return AssistantConnection(
+      address: Uri.parse(address),
+      newClient: http.Client.new,
+      store: store,
+    );
+  } on Object {
+    debugPrint('PAISAPILOT_GATEWAY isn’t allowed in this build, so the assistant is left out.');
+    return null;
+  }
+}
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
-import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
@@ -14,6 +13,7 @@ import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/payment_app.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
 final now = DateTime.parse('2026-11-22T19:00:00+05:30');
@@ -34,9 +34,7 @@ void main() {
       allowedSources: AlertParser.platforms.keys.toSet(),
       newId: () => 'alert-${++ids}',
     ),
-    ai: ClassifyClient(
-      Uri.parse('https://gateway.example'),
-      catalog: hints,
+    assistant: connection(
       MockClient((request) async {
         requests.add(request);
         return http.Response(
@@ -269,7 +267,7 @@ void main() {
     await controller.send(preview);
     final sent = requests.single;
     expect(sent.body, '{"hints":["books"]}');
-    expect(sent.headers.keys.toSet(), {'content-type'});
+    expect(sent.headers.keys.toSet(), {'content-type', 'authorization'});
     final everything = '${sent.url} ${sent.headers} ${sent.body}'.toLowerCase();
     for (final private in ['kotak', 'hdfc', 'com.example', 'print', 'payment_app']) {
       expect(everything, isNot(contains(private)));

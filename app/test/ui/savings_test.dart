@@ -6,8 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
-import 'package:paisapilot/assistant/classify_client.dart';
-import 'package:paisapilot/assistant/strategy_client.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/demo/demo.dart';
 import 'package:paisapilot/domain/calendar.dart';
@@ -16,6 +14,7 @@ import 'package:paisapilot/domain/savings.dart';
 import 'package:paisapilot/ui/app.dart';
 
 import '../domain/ledger_test.dart' show entry;
+import '../connected.dart';
 import '../shared.dart';
 
 const question = '{"situation":"cafe_visits","obstacle":"habit","priority":"keep_enjoying"}';
@@ -42,24 +41,21 @@ void main() {
     addTearDown(tester.view.reset);
     requests = [];
     reply = () async => http.Response(answer, 200);
-    final gateway = Uri.parse('https://gateway.example');
     final client = MockClient((r) {
       requests.add(r);
       return reply();
     });
-    final ai = connected ? ClassifyClient(gateway, client, catalog: hints) : null;
-    final strategist = connected ? StrategyClient(gateway, client, catalog: strategies) : null;
+    final assistant = connected ? connection(client) : null;
     final demo = Demo.fromJson(canonicalWeek);
     controller = data == null
-        ? demo.controller(hints: hints, strategies: strategies, ai: ai, strategist: strategist)
+        ? demo.controller(hints: hints, strategies: strategies, assistant: assistant)
         : LedgerController(
             store: MemoryLedgerStore(data),
             hints: hints,
             strategies: strategies,
             clock: () => now,
             newId: () => 'typed',
-            ai: ai,
-            strategist: strategist,
+            assistant: assistant,
           );
     await controller.load();
     await tester.pumpWidget(

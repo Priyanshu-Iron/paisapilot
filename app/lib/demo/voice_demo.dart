@@ -39,7 +39,8 @@ class VoiceDemo {
   /// Null when this build has no gateway.
   final VoiceClient? _client;
 
-  bool get isConnected => _client != null;
+  bool get inBuild => _client != null;
+  bool get isConnected => _client != null && controller.hasAssistant;
   bool get canAsk => _client != null && controller.assistantConsent != null;
 
   VoicePreview<C>? preview<C extends VoiceClip>(C clip) => switch (controller.assistantConsent) {

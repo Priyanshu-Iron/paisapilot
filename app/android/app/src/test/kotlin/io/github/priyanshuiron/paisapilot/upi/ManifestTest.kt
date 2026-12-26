@@ -9,8 +9,10 @@ import org.w3c.dom.Element
 
 /** Keeps what the app can see on a phone as narrow as it says. Gradle runs this in `app/android/app`. */
 class ManifestTest {
-    private val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-        .parse(File("src/main/AndroidManifest.xml")).documentElement
+    private fun read(sourceSet: String): Element = DocumentBuilderFactory.newInstance()
+        .newDocumentBuilder().parse(File("src/$sourceSet/AndroidManifest.xml")).documentElement
+
+    private val manifest = read("main")
 
     private fun Element.all(name: String): List<Element> {
         val found = getElementsByTagName(name)
@@ -25,10 +27,20 @@ class ManifestTest {
     private val queries = manifest.all("queries").single()
 
     @Test
-    fun `a release build asks for no permissions, not even internet`() {
+    fun `a release without a gateway asks for no permissions, not even internet`() {
         assertEquals(
             emptyList<String>(),
             manifest.all("uses-permission").map { it.getAttribute("android:name") },
+        )
+    }
+
+    @Test
+    fun `a release with a gateway adds internet access and nothing else`() {
+        val added = read("gateway")
+        assertEquals(1, added.all("*").size)
+        assertEquals(
+            listOf("android.permission.INTERNET"),
+            added.all("uses-permission").map { it.getAttribute("android:name") },
         )
     }
 

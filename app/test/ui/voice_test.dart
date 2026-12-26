@@ -17,6 +17,7 @@ import 'package:paisapilot/demo/voice_demo.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/voice_screens.dart' show hindiFont;
 
+import '../connected.dart';
 import '../shared.dart';
 
 class FakePlayer implements ClipPlayer {
@@ -64,16 +65,17 @@ void main() {
     addTearDown(tester.view.reset);
     requests = [];
     player = FakePlayer();
-    final gateway = Uri.parse('https://gateway.example');
-    final client = MockClient((r) {
-      requests.add(r);
-      return reply();
-    });
+    final assistant = connection(
+      MockClient((r) {
+        requests.add(r);
+        return reply();
+      }),
+    );
     final demo = Demo.fromJson(canonicalWeek);
     controller = demo.controller(
       hints: hints,
       strategies: strategies,
-      ai: connected ? ClassifyClient(gateway, client, catalog: hints) : null,
+      assistant: connected ? assistant : null,
     );
     await controller.load();
     if (on) await controller.setAiEnabled(true);
@@ -86,7 +88,7 @@ void main() {
           catalog: voice,
           player: player,
           recording: (_) async => saved,
-          client: connected ? VoiceClient(gateway, client, catalog: voice) : null,
+          client: connected ? VoiceClient(assistant, catalog: voice) : null,
         ),
       ),
     );
@@ -292,23 +294,21 @@ void main() {
 
   test('an approval works once, and not after the assistant is turned off', () async {
     final sent = <String>[];
-    final client = MockClient((r) async {
-      sent.add(r.body);
-      return json({'transcript': 'I paid ₹240 at Neem Cafe.'});
-    });
-    final gateway = Uri.parse('https://gateway.example');
-    final controller = Demo.fromJson(canonicalWeek).controller(
-      hints: hints,
-      strategies: strategies,
-      ai: ClassifyClient(gateway, client, catalog: hints),
+    final assistant = connection(
+      MockClient((r) async {
+        sent.add(r.body);
+        return json({'transcript': 'I paid ₹240 at Neem Cafe.'});
+      }),
     );
+    final controller = Demo.fromJson(canonicalWeek)
+        .controller(hints: hints, strategies: strategies, assistant: assistant);
     await controller.load();
     final demo = VoiceDemo(
       controller: controller,
       catalog: voice,
       player: FakePlayer(),
       recording: (_) async => saved,
-      client: VoiceClient(gateway, client, catalog: voice),
+      client: VoiceClient(assistant, catalog: voice),
     );
     final sample = voice.samples.first;
     expect(demo.preview(sample), isNull, reason: 'off to begin with');

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/ledger_controller.dart';
 import 'capture/alert_parser.dart';
 import 'capture/device_capture.dart';
+import 'data/device_code_store.dart';
 import 'data/device_key_vault.dart';
 import 'data/ios_backup.dart';
 import 'data/encrypted_ledger_store.dart';
@@ -39,8 +40,7 @@ Future<void> launch() async {
     parser: readsAlerts
         ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
         : null,
-    ai: connectedAssistant(hints),
-    strategist: connectedStrategist(strategies),
+    assistant: assistantFor(const DeviceCodeStore()),
   );
   runApp(
     DeviceApp(

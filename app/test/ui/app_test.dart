@@ -5,13 +5,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
-import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/demo/demo.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/widgets.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
 void main() {
@@ -34,9 +34,7 @@ void main() {
       '{"category":"education","reason":"likely_purpose","needs_review":false}',
       200,
     );
-    final ai = ClassifyClient(
-      Uri.parse('https://gateway.example'),
-      catalog: hints,
+    final assistant = connection(
       MockClient((r) async {
         requests.add(r);
         return reply();
@@ -44,14 +42,14 @@ void main() {
     );
     final scenario = Demo.fromJson(canonicalWeek);
     controller = demo
-        ? scenario.controller(hints: hints, strategies: strategies, ai: ai)
+        ? scenario.controller(hints: hints, strategies: strategies, assistant: assistant)
         : LedgerController(
             store: MemoryLedgerStore(),
             hints: hints,
             strategies: strategies,
             clock: () => scenario.now,
             newId: () => 'typed',
-            ai: ai,
+            assistant: assistant,
           );
     await controller.load();
     await tester.pumpWidget(PaisaPilotApp(controller: controller, demo: demo ? scenario : null));

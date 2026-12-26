@@ -1,5 +1,3 @@
-import 'package:http/http.dart' as http;
-
 import '../domain/strategy.dart';
 import 'gateway.dart';
 
@@ -26,14 +24,13 @@ class StrategyStale extends StrategyOutcome {
 /// Asks Sarvam, through the gateway, how to approach a general situation.
 class StrategyClient {
   StrategyClient(
-    Uri gateway,
-    http.Client client, {
+    this._gateway, {
     required this._catalog,
     // The model reasons before it answers, which takes several seconds.
     this.timeout = const Duration(seconds: 45),
-  }) : _gateway = Gateway(gateway, client);
+  });
 
-  final Gateway _gateway;
+  final AssistantConnection _gateway;
   final StrategyCatalog _catalog;
   final Duration timeout;
 

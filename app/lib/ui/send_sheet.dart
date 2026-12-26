@@ -113,6 +113,7 @@ Future<bool> confirmSend(
               Text(purpose),
               const SizedBox(height: 8),
               const Text(
+                'Your access code goes with it, to the gateway only. '
                 'Sarvam may keep what it receives. It can’t be taken back after sending.',
                 style: TextStyle(color: Quiet.muted),
               ),

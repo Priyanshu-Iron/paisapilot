@@ -1,7 +1,5 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import '../domain/entry.dart';
 import '../domain/purpose_hints.dart';
 import 'gateway.dart';
@@ -53,14 +51,13 @@ String requestBody(List<String> hints) => jsonEncode({'hints': hints});
 /// Asks Sarvam, through the gateway, for a category.
 class ClassifyClient {
   ClassifyClient(
-    Uri gateway,
-    http.Client client, {
+    this._gateway, {
     required this._catalog,
     this.timeout = const Duration(seconds: 20),
-  }) : _gateway = Gateway(gateway, client);
+  });
 
   final PurposeHints _catalog;
-  final Gateway _gateway;
+  final AssistantConnection _gateway;
   final Duration timeout;
 
   Future<AiOutcome> classify(List<String> hints) async {

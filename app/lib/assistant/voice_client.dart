@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:http/http.dart' as http;
-
 import '../domain/voice.dart';
 import 'gateway.dart';
 
@@ -30,14 +28,9 @@ class VoiceStale<T> extends VoiceOutcome<T> {
 ///
 /// Only a code is sent. There is no way to pass it a recording or text.
 class VoiceClient {
-  VoiceClient(
-    Uri gateway,
-    http.Client client, {
-    required this._catalog,
-    this.timeout = const Duration(seconds: 35),
-  }) : _gateway = Gateway(gateway, client);
+  VoiceClient(this._gateway, {required this._catalog, this.timeout = const Duration(seconds: 35)});
 
-  final Gateway _gateway;
+  final AssistantConnection _gateway;
   final VoiceCatalog _catalog;
   final Duration timeout;
 

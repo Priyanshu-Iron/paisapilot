@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
 import '../assistant/classify_client.dart';
+import '../assistant/gateway.dart';
 import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
@@ -48,9 +49,13 @@ class LedgerController extends ChangeNotifier {
     required this.clock,
     required this.newId,
     this.parser,
-    this._ai,
-    this._strategist,
-  });
+    this.assistant,
+  }) {
+    // Consent can't outlive the connection it was given for.
+    assistant?.addListener(() {
+      if (!_erasing) _show(_data);
+    });
+  }
 
   final LedgerStore _store;
   final PurposeHints hints;
@@ -60,9 +65,18 @@ class LedgerController extends ChangeNotifier {
   final AlertParser? parser;
 
   /// Null when this build has no gateway.
-  final ClassifyClient? _ai;
-  final StrategyClient? _strategist;
-  bool get hasAssistant => _ai != null;
+  final AssistantConnection? assistant;
+  late final _ai = switch (assistant) {
+    final connection? => ClassifyClient(connection, catalog: hints),
+    null => null,
+  };
+  late final _strategist = switch (assistant) {
+    final connection? => StrategyClient(connection, catalog: strategies),
+    null => null,
+  };
+
+  /// Whether an access code is ready to use. Asking also needs [setAiEnabled].
+  bool get hasAssistant => assistant?.hasCode ?? false;
 
   LedgerData _data = const LedgerData();
   late Ledger _ledger = _resolve(_data);
@@ -94,6 +108,7 @@ class LedgerController extends ChangeNotifier {
     _loaded = false;
     _forgetApprovals();
     final stored = await _store.load();
+    await assistant?.load();
     _loaded = true;
     _undo = null;
     _show(stored);
@@ -248,6 +263,23 @@ class LedgerController extends ChangeNotifier {
   Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
 
+  /// Checks [code] with the gateway and keeps it if it works. The assistant stays off until
+  /// [setAiEnabled], even if it was on during an earlier connection.
+  Future<AiProblem?> connectAssistant(String code) async {
+    if (_data.aiEnabled) await setAiEnabled(false);
+    return assistant!.connect(code);
+  }
+
+  /// Ends every approval at once, then switches the assistant off and deletes the access code.
+  Future<void> disconnectAssistant() async {
+    assistant!.release();
+    try {
+      await setAiEnabled(false);
+    } finally {
+      await assistant!.disconnect();
+    }
+  }
+
   /// Adds or removes an app that Paid via offers even when it isn't found on the phone. Entries
   /// keep the name they were saved with, and no alert is read because of this.
   Future<void> usePaymentApp(PaymentApp app, {required bool on}) => _change(
@@ -299,10 +331,12 @@ class LedgerController extends ChangeNotifier {
     _eraseFailure = null;
     _undo = null;
     _forgetApprovals();
+    assistant?.release();
     notifyListeners();
     try {
       await _inOrder(() async {
         await clearCapture?.call();
+        await assistant?.disconnect();
         _loaded = false;
         try {
           await _store.erase();
@@ -355,7 +389,7 @@ class LedgerController extends ChangeNotifier {
     return current() ? outcome : const AiStale();
   }
 
-  /// False in a build without a gateway, or while the assistant is off.
+  /// False unless the assistant is connected and on.
   bool get canAskStrategy => _strategist != null && assistantConsent != null;
 
   StrategyPreview? previewStrategy(StrategyQuestion question) => switch (assistantConsent) {

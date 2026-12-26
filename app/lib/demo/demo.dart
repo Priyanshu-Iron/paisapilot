@@ -1,6 +1,5 @@
 import '../app/ledger_controller.dart';
-import '../assistant/classify_client.dart';
-import '../assistant/strategy_client.dart';
+import '../assistant/gateway.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
 import '../domain/entry.dart';
@@ -39,8 +38,7 @@ class Demo {
   LedgerController controller({
     required PurposeHints hints,
     required StrategyCatalog strategies,
-    ClassifyClient? ai,
-    StrategyClient? strategist,
+    AssistantConnection? assistant,
   }) => LedgerController(
     store: MemoryLedgerStore(LedgerData(entries: _entries)),
     hints: hints,
@@ -48,8 +46,7 @@ class Demo {
     clock: () => now,
     newId: () => 'demo-${++_ids}',
     parser: AlertParser(allowedSources: const {_source}, newId: () => 'demo-${++_ids}'),
-    ai: ai,
-    strategist: strategist,
+    assistant: assistant,
   );
 
   /// Runs the next sample through the real parser.

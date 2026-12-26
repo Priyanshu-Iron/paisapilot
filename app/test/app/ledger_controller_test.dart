@@ -16,6 +16,7 @@ import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/savings.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
 const source = 'com.example.pay';
@@ -37,6 +38,10 @@ class Harness {
   var _ids = 0;
 
   late final _client = MockClient((request) {
+    // Checking a code has its own tests.
+    if (request.url.path == '/v1/status') {
+      return Future.value(http.Response('{"assistant":"ready"}', 200));
+    }
     requests.add(request);
     return (reply ?? answer('education'))(request);
   });
@@ -51,8 +56,7 @@ class Harness {
       allowedSources: const {source, 'net.one97.paytm'},
       newId: () => 'alert-${++_ids}',
     ),
-    ai: ClassifyClient(Uri.parse('https://gateway.example'), _client, catalog: hints),
-    strategist: StrategyClient(Uri.parse('https://gateway.example'), _client, catalog: strategies),
+    assistant: connection(_client),
   );
 
   static Future<http.Response> strategy(http.Request _) async =>
@@ -795,6 +799,7 @@ void main() {
             await c.load();
           case 'erase and reuse ID':
             await c.eraseAll();
+            expect(await c.connectAssistant(accessCode), isNull, reason: 'erasing disconnects');
             await c.setAiEnabled(true);
             await h.capture('₹120 paid to EXAMPLE.', id: id);
         }

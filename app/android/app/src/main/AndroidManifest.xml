@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No internet permission, because a release build has no gateway to contact. The debug and
-         profile manifests add it for development. A release that connects to a gateway needs it here. -->
+    <!-- No internet permission. The debug and profile manifests add it for development, and
+         src/gateway adds it to a release that is given a gateway address. -->
     <application
         android:label="PaisaPilot"
         android:allowBackup="false"

@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
-import 'package:paisapilot/assistant/classify_client.dart';
+import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart' show LedgerLocked;
@@ -19,6 +19,7 @@ import 'package:paisapilot/ui/strings.dart';
 
 import '../fake_android.dart';
 import '../fake_upi_apps.dart';
+import '../connected.dart';
 import '../shared.dart';
 
 /// Can run out of space.
@@ -71,7 +72,7 @@ void main() {
     FakeAndroid? android,
     Object? installed = const [phonePeApp, kotak],
     LedgerStore? store,
-    ClassifyClient? ai,
+    AssistantConnection? assistant,
     Size? size,
   }) async {
     tester.view
@@ -91,7 +92,7 @@ void main() {
       parser: android == null
           ? null
           : AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: () => 'unused'),
-      ai: ai,
+      assistant: assistant,
     );
     await tester.pumpWidget(
       DeviceApp(
@@ -344,9 +345,7 @@ void main() {
 
     testWidgets('never reaches Sarvam, whether picked or only found', (tester) async {
       final requests = <http.Request>[];
-      final ai = ClassifyClient(
-        Uri.parse('https://gateway.example'),
-        catalog: hints,
+      final assistant = connection(
         MockClient((request) async {
           requests.add(request);
           return http.Response(
@@ -359,7 +358,7 @@ void main() {
         tester,
         android: FakeAndroid(),
         installed: const [phonePeApp, kotak, hdfc],
-        ai: ai,
+        assistant: assistant,
       );
       await openSettings(tester);
       await tap(tester, appSwitch('Kotak Bank'));

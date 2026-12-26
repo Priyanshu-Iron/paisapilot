@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/assistant/strategy_client.dart';
 
+import '../connected.dart';
 import '../shared.dart';
 
 final question = strategies.question(
@@ -16,12 +17,12 @@ final question = strategies.question(
 )!;
 final answer = maps(strategyContract['valid_results']).first['body'];
 
-Future<StrategyOutcome> ask(Future<http.Response> Function(http.Request) reply) => StrategyClient(
-  Uri.parse('https://gateway.example'),
-  MockClient(reply),
-  catalog: strategies,
-  timeout: const Duration(milliseconds: 50),
-).ask(question);
+Future<StrategyOutcome> ask(Future<http.Response> Function(http.Request) reply) async =>
+    StrategyClient(
+      await connected(MockClient(reply)),
+      catalog: strategies,
+      timeout: const Duration(milliseconds: 50),
+    ).ask(question);
 
 http.Response json(Object body, [int status = 200]) => http.Response(jsonEncode(body), status);
 
@@ -34,7 +35,7 @@ void main() {
     });
     expect(sent.single.url.toString(), 'https://gateway.example/v1/strategy');
     expect(sent.single.body, question.body);
-    expect(sent.single.headers.keys.map((k) => k.toLowerCase()), ['content-type']);
+    expect(sent.single.headers.keys.map((k) => k.toLowerCase()), ['content-type', 'authorization']);
     expect(sent.single.followRedirects, isFalse);
   });
 
@@ -69,16 +70,5 @@ void main() {
       AiProblem.invalidAnswer,
     );
     expect(calls, 5);
-  });
-
-  test('a gateway elsewhere must use https', () {
-    expect(
-      () => StrategyClient(
-        Uri.parse('http://gateway.example'),
-        MockClient((_) async => json({})),
-        catalog: strategies,
-      ),
-      throwsArgumentError,
-    );
   });
 }

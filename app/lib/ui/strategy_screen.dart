@@ -174,9 +174,11 @@ class _StrategyScreenState extends State<StrategyScreen> {
         ),
       ] else
         Text(
-          controller.hasAssistant
+          controller.assistant == null
+              ? 'Sarvam isn’t connected in this version.'
+              : controller.hasAssistant
               ? 'Turn on the Sarvam assistant in Settings to ask it for a plan too.'
-              : 'Sarvam isn’t connected in this version.',
+              : 'Connect the Sarvam assistant in Settings to ask it for a plan too.',
           style: const TextStyle(color: Quiet.muted),
         ),
       const SizedBox(height: 14),
