@@ -10,7 +10,7 @@ The official event lists 30 December as the submission closing date. Our interna
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.3.1 beta APK](../README.md#android-beta-v031) signed with the same key as the three before it, published and checksum-verified. v0.1.0 was fresh-installed and launched on a physical Moto Edge 70 | Running v0.2.0 or later on a phone. Saving and reopening a ledger on a phone |
+| Android | [v0.4.0 beta APK](../README.md#android-beta-v040) signed with the same key as the four before it. Installed over v0.3.1 on a physical Moto Edge 70, and the ledger was kept | A ledger after a phone restart |
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
@@ -32,13 +32,14 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Fix all eight findings from the review of v0.3.0, before publishing it (26 December)
 - [x] Publish the v0.3.0 signed APK with the three Sarvam choices (26 December)
 - [x] Publish the v0.3.1 signed APK with the payment alert corrections (26 December)
-- [ ] Update the Moto Edge 70 to v0.3.1 and launch it
+- [x] Publish the v0.4.0 signed APK, which finds missed payments (26 December)
+- [x] Update the Moto Edge 70 from v0.3.1 to v0.4.0 and launch it (26 December)
 - [x] Save made-up entries on the Moto Edge 70, stop the app and read them back (26 December)
 - [ ] Restart the phone and read them back. Confirm the ledger file has no readable text
 - [x] Check consent and capture for payment alerts on the phone, using made-up alerts and no real payment (26 December)
 - [ ] Check pause and revoke there too
 - [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
-- [ ] Confirm on a phone that v0.3.1 makes no network requests from launch to savings plan while it stays offline
+- [ ] Confirm on a phone that v0.4.0 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
 - [ ] Fix what fails and list what wasn't tested
@@ -57,7 +58,7 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] **Owner:** set up the [free Render service](../gateway/README.md#the-public-gateway) with a budget of ₹5 a day and ₹20 in total, and 10 trials
 - [x] One real plan on a free trial there. Its count went from 10 to 9 and stayed at 9 after a restart
 - [x] Build an APK with the gateway's address and both choices, sign it with the release key and publish it as v0.3.0
-- [ ] Try all three choices on a phone. v0.3.0 and v0.3.1 were published before this was done
+- [ ] Try all three choices on a phone. v0.3.0, v0.3.1 and v0.4.0 were published before this was done
 - [ ] **Owner:** choose how long Sarvam keeps requests, and whether it may train on them
 - [ ] Before 25 January, decide whether to replace the gateway's free database. It expires 30 days after it was made, and the trial stops with it
 - [ ] Ask a Hindi reader to review the new Settings and setup text
