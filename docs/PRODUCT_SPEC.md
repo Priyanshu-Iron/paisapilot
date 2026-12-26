@@ -229,7 +229,7 @@ Only the browser demo has these. The [shared list](../shared/voice/voice.json) h
 
 The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. It has no login, microphone, uploads or storage. **Find missed payments** in its menu shows saved examples only.
 
-A second page, `/live/`, is for judges. It uses the real gateway with an access code, and accepts made-up samples, an image or the microphone. It keeps everything in memory. It offers no free trial, because the few there are belong to the app and every reload would lose one.
+A second page, `/live/`, is for judges. It uses the real gateway. Anyone can have its made-up samples read live, within a small shared budget. An image of someone's own, the microphone and Prism need an access code. It keeps everything in memory. It offers no free trial, because the few there are belong to the app and every reload would lose one.
 
 Three things in it are pretend, and each is labelled where it appears:
 

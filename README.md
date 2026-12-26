@@ -4,7 +4,19 @@
 
 **[Download the Android beta, v0.4.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.0/paisapilot-v0.4.0.apk)** (APK, 64.4 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.0/SHA256SUMS) · [Read this before installing](#android-beta-v040)
 
-[Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) · [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
+[Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) · [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Wiki](https://github.com/Priyanshu-Iron/paisapilot/wiki) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
+
+> ### Judges: try it in a minute
+>
+> No sign-up, code or install.
+>
+> 1. Open the **[missed payments page](https://priyanshu-iron.github.io/paisapilot/live/)**. If the server was asleep, it takes up to a minute to wake.
+> 2. Beside **A receipt**, tap **Read it live**, then **Send once**. Sarvam reads a made-up receipt and finds a payment that no alert caught. Tap **Add 1**, and it's in the ledger.
+> 3. Under **Spoken words**, tap **Write it down live** beside **Metro, in Hindi**, then **Send once**. Dictate turns the sentence into a list and Bulbul reads it back. The ledger already has a ₹60 metro payment, so this one is marked as possibly the same.
+>
+> All visitors share ₹30 of live requests a day. If that's used up, **Saved example** shows a prepared answer and says so. With an access code you can also try your own made-up image or your voice, and have Prism compare two unclear payments.
+>
+> **More:** [the whole app in a browser](https://priyanshu-iron.github.io/paisapilot/demo/) with pretend answers · [the six Sarvam products it uses](#ask-sarvam-on-your-terms) · [what was and wasn't tested](#not-yet-verified)
 
 PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
 
@@ -64,7 +76,7 @@ New in v0.4.0. From 1 January 2027, banks in India [don't have to send an SMS](h
 - **See what's missing.** Today shows how much of the day came from alerts, screenshots, voice and typing. Enter your bank balance now and again, and it shows how much moved that your ledger doesn't explain. It never makes up an entry.
 - **It works offline.** Shared screenshots wait on the phone for up to 7 days, and you can type instead.
 
-**Judges:** the [missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) does this in a browser with your access code. Pick a made-up sample, drop in an image of your own or use the microphone. Without a code, each sample has a saved example, labelled as not live. A live sample takes 4 taps and a saved one takes 2. Please don't use a real receipt.
+**In a browser:** the [missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) does this with made-up samples, live and without a code. That takes 3 taps. With an access code you can drop in an image of your own or use the microphone. Each sample also has a saved example, labelled as not live. Please don't use a real receipt.
 
 ## Ask Sarvam, on your terms
 
@@ -201,7 +213,7 @@ Working now:
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and verified by 1,662 tests (1,057 Flutter, 541 gateway and 64 Kotlin). Native iOS build and device verification are pending.
+Implemented and verified by 1,770 tests (1,073 Flutter, 633 gateway and 64 Kotlin). Native iOS build and device verification are pending.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone

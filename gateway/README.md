@@ -207,7 +207,8 @@ To turn everything off, remove `SARVAM_API_KEY`. To end one code, remove its ent
 | --- | --- |
 | Free trials | 10 in total, with up to 10 requests each |
 | Budget | ₹75 a day and ₹300 in total, shared by everyone. It was ₹5 and ₹20 until the v0.4.0 update on 26 December |
-| Without a pass | `/health` and `/healthz` answer. Everything else, except asking for a trial, gets 401 |
+| Open samples | On. ₹30 a day and ₹100 in total for all visitors, out of the budget above |
+| Without a pass | `/health` and `/healthz` answer, and so do the open samples. Everything else, except asking for a trial, gets 401 |
 
 The budget and trial counters were prepared before the Sarvam key was added. One made-up strategy request then returned a two-step plan from the real Sarvam 105B, and `x-trial-left` went from 10 to 9. It was still 9 after a restart. That check used one of the 10 trials and ₹1 of the budget.
 

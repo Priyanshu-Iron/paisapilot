@@ -16,7 +16,7 @@ The official event lists 30 December as the submission closing date. Our interna
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. On a phone, only a stand-in has answered |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 1,057 Flutter, 541 gateway and 64 Kotlin tests pass in CI, 1,662 in all | Device tests in CI |
+| Tests | 1,073 Flutter, 633 gateway and 64 Kotlin tests pass in CI, 1,770 in all | Device tests in CI |
 
 ## Rules for every day
 
@@ -77,6 +77,7 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] The main flows [on a phone](../README.md#on-a-real-phone-26-december-2026), with a stand-in for Sarvam
 - [x] **Owner:** deploy the new gateway on Render, with a budget of ₹75 a day and ₹300 in total
 - [x] **Owner:** make access codes with `capture` for the judges
+- [x] The made-up samples live without a code, up to ₹30 a day and ₹100 in total for all visitors
 - [ ] Run the judges' page against the deployed gateway
 - [ ] Share from another app, and tap the reminder, on a phone
 
