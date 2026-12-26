@@ -198,6 +198,33 @@ class Entry {
     oneOff ?? userOneOff,
   );
 
+  /// After the person has looked at an unclear reading and put right whatever was wrong. Saying
+  /// yes to it also says that the payment went through.
+  Entry checked({int? amountPaise, String? merchant, DateTime? at, bool? timeKnown}) => Entry(
+    id: id,
+    source: source,
+    paymentPlatform: paymentPlatform,
+    paymentApp: paymentApp,
+    at: at ?? this.at,
+    merchant: merchant ?? this.merchant,
+    amountPaise: amountPaise ?? this.amountPaise,
+    kind: kind,
+    status: status,
+    reference: reference,
+    direction: direction,
+    updatedAt: updatedAt,
+    maybeSameAs: maybeSameAs,
+    conflicting: conflicting,
+    timeKnown: timeKnown ?? this.timeKnown,
+    batch: batch,
+    alsoFrom: alsoFrom,
+    userCategory: userCategory,
+    userKind: userKind,
+    userStatus: userStatus ?? (status == EntryStatus.unknown ? EntryStatus.settled : null),
+    duplicateDecision: duplicateDecision,
+    userOneOff: userOneOff,
+  );
+
   /// What this entry records, with exactly the decisions made on [other].
   Entry withDecisionsOf(Entry other) => _decided(
     paymentPlatform,

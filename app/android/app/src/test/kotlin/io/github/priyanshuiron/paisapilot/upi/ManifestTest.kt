@@ -45,6 +45,31 @@ class ManifestTest {
     }
 
     @Test
+    fun `accepts shared images and PDFs, and nothing else`() {
+        val shares = manifest.all("intent-filter")
+            .associateBy { it.all("action").single().getAttribute("android:name") }
+            .filterKeys { it.startsWith("android.intent.action.SEND") }
+        assertEquals(
+            setOf("android.intent.action.SEND", "android.intent.action.SEND_MULTIPLE"),
+            shares.keys,
+        )
+        for (filter in shares.values) {
+            assertEquals("activity", filter.parentNode.nodeName)
+            assertEquals(
+                listOf("android.intent.category.DEFAULT"),
+                filter.all("category").map { it.getAttribute("android:name") },
+            )
+            assertEquals(
+                listOf(
+                    mapOf("android:mimeType" to "image/*"),
+                    mapOf("android:mimeType" to "application/pdf"),
+                ),
+                filter.all("data").map { it.attributes() },
+            )
+        }
+    }
+
+    @Test
     fun `looks up UPI payment links and nothing broader`() {
         val intents = queries.all("intent").associate { intent ->
             intent.all("action").single().getAttribute("android:name") to

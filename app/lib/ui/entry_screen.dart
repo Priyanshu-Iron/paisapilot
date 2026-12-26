@@ -11,6 +11,7 @@ import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'ai_choice.dart';
 import 'send_sheet.dart';
+import 'reading_editor.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -58,6 +59,7 @@ class EntryScreen extends StatelessWidget {
               ReviewReason.possibleDuplicate => [_DuplicateChoice(controller, item)],
               ReviewReason.unclearType ||
               ReviewReason.conflictingDetails => [Speech(s, child: _typeChoice(item, s))],
+              ReviewReason.shakyReading => [Speech(s, child: _ShakyChoice(controller, item, s))],
               ReviewReason.unclearStatus => [
                 Speech(
                   s,
@@ -261,6 +263,69 @@ class _OneOff extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// For a payment that Sarvam didn't read or hear clearly.
+class _ShakyChoice extends StatelessWidget {
+  const _ShakyChoice(this.controller, this.item, this.s);
+  final LedgerController controller;
+  final ResolvedEntry item;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = item.entry;
+    Future<void> settle(Future<void> Function() change) async {
+      await change();
+      if (!context.mounted) return;
+      showUndo(context, s.typeSaved, controller);
+      Navigator.of(context).pop();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(s.shakyTitle, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 6),
+        Text(s.shakyHelp),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: () => settle(() => controller.confirmReading(e.id)),
+          child: Text(s.shakyRight),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton(
+          onPressed: () async {
+            final fix = await editReading(
+              context,
+              amountPaise: e.amountPaise,
+              payee: e.merchant,
+              at: e.at,
+              timeKnown: e.timeKnown,
+              now: controller.clock(),
+            );
+            if (fix == null) return;
+            await settle(
+              () => controller.confirmReading(
+                e.id,
+                amountPaise: fix.amountPaise,
+                merchant: fix.payee,
+                at: fix.at,
+                timeKnown: fix.timeKnown,
+              ),
+            );
+          },
+          child: Text(s.shakyFix),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton(
+          onPressed: () => settle(() => controller.removeEntry(e.id)),
+          child: Text(s.shakyRemove),
+        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.later)),
+      ],
     );
   }
 }

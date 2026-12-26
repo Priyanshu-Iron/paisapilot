@@ -18,6 +18,12 @@ abstract class Strings {
 
   // Transaction review
   String get conflictSummary;
+  String get shakySummary;
+  String get shakyTitle;
+  String get shakyHelp;
+  String get shakyRight;
+  String get shakyFix;
+  String get shakyRemove;
   String get unclearType;
   String get transaction;
   String get partyUnknown;
@@ -240,6 +246,19 @@ class _English extends Strings {
 
   @override
   String get conflictSummary => 'details disagree, excluded from spending';
+  @override
+  String get shakySummary => 'not read clearly, not counted yet';
+  @override
+  String get shakyTitle => 'Did we get this right?';
+  @override
+  String get shakyHelp =>
+      'Part of this wasn’t clear, so it isn’t counted. Check the amount and the day.';
+  @override
+  String get shakyRight => 'Yes, count it';
+  @override
+  String get shakyFix => 'Change it';
+  @override
+  String get shakyRemove => 'Remove it';
   @override
   String get unclearType => 'choose a type, excluded from spending';
   @override
@@ -737,6 +756,19 @@ class _Hindi extends Strings {
 
   @override
   String get conflictSummary => 'जानकारी अलग है, खर्च में शामिल नहीं';
+  @override
+  String get shakySummary => 'साफ़ नहीं पढ़ा गया, अभी शामिल नहीं';
+  @override
+  String get shakyTitle => 'क्या यह सही है?';
+  @override
+  String get shakyHelp =>
+      'इसका कुछ हिस्सा साफ़ नहीं था, इसलिए यह शामिल नहीं है। रकम और दिन जाँच लें।';
+  @override
+  String get shakyRight => 'हाँ, शामिल करें';
+  @override
+  String get shakyFix => 'बदलें';
+  @override
+  String get shakyRemove => 'हटाएँ';
   @override
   String get unclearType => 'प्रकार चुनें, खर्च में शामिल नहीं';
   @override

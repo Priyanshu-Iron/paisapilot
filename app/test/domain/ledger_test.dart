@@ -323,4 +323,79 @@ void main() {
     );
     expect(Entry.fromJson(e.toJson()).toJson(), e.toJson());
   });
+
+  group('needsCheck', () {
+    Entry read(
+      String id, {
+      bool needsCheck = true,
+      EntrySource source = EntrySource.screenshot,
+      EntryStatus status = EntryStatus.settled,
+      EntryKind kind = EntryKind.expense,
+      String? reference,
+      int paise = 10000,
+    }) => Entry(
+      id: id,
+      source: source,
+      at: DateTime.parse('2026-11-22T10:00:00+05:30'),
+      merchant: 'Neem Café',
+      amountPaise: paise,
+      kind: kind,
+      status: status,
+      reference: reference,
+      needsCheck: needsCheck,
+    );
+
+    test('holds an entry until the person confirms it', () {
+      final held = resolve([read('a')]);
+      expect((held['a']!.state, held['a']!.review), (EntryState.held, ReviewReason.shakyReading));
+      expect(week(held).netPaise, 0);
+      final sure = resolve([read('a').checked()]);
+      expect(sure['a']!.state, EntryState.counted);
+      expect(week(sure).netPaise, 10000);
+    });
+
+    test('holds money in too, because it can change a balance', () {
+      expect(resolve([read('a', kind: EntryKind.income)])['a']!.review, ReviewReason.shakyReading);
+    });
+
+    test('has nothing to ask about a payment that failed', () {
+      final ledger = resolve([read('a', status: EntryStatus.failed)]);
+      expect((ledger['a']!.state, ledger['a']!.review), (EntryState.failed, null));
+    });
+
+    test('is settled by a clear record of the same payment', () {
+      for (final order in [
+        [
+          read('a', reference: '900000000001'),
+          read('b', reference: '900000000001', needsCheck: false),
+        ],
+        [
+          read('a', reference: '900000000001', needsCheck: false),
+          read('b', reference: '900000000001'),
+        ],
+      ]) {
+        final ledger = resolve(order);
+        expect(ledger['a']!.state, EntryState.counted);
+        expect(week(ledger).netPaise, 10000);
+      }
+      final both = resolve([
+        read('a', reference: '900000000001'),
+        read('b', reference: '900000000001'),
+      ]);
+      expect(both['a']!.review, ReviewReason.shakyReading);
+    });
+
+    test('a corrected reading keeps everything else', () {
+      final fixed = read('a', status: EntryStatus.unknown).checked(
+        amountPaise: 14050,
+        merchant: 'Fern Tea',
+        at: DateTime.parse('2026-11-21T12:00:00+05:30'),
+        timeKnown: false,
+      );
+      expect((fixed.amountPaise, fixed.merchant, fixed.timeKnown), (14050, 'Fern Tea', false));
+      expect((fixed.needsCheck, fixed.source, fixed.id), (false, EntrySource.screenshot, 'a'));
+      // Confirming a reading says the money left.
+      expect(resolve([fixed])['a']!.state, EntryState.counted);
+    });
+  });
 }

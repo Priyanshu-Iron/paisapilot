@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
+import '../assistant/capture_client.dart';
 import '../assistant/classify_client.dart';
 import '../assistant/gateway.dart';
 import '../assistant/own_key.dart';
 import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
+import '../capture/extract_reader.dart';
+import '../capture/waiting_files.dart';
 import '../data/ledger_store.dart';
 import '../domain/ai_route.dart';
+import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/ledger.dart';
@@ -41,6 +45,16 @@ final class StrategyPreview {
   bool _used = false;
 }
 
+/// Exactly which files would be sent to be read. Creating one sends nothing.
+final class CapturePreview {
+  CapturePreview._(this._consent, this.kind, this.files);
+
+  final Object _consent;
+  final ExtractKind kind;
+  final List<WaitingFile> files;
+  bool _used = false;
+}
+
 /// The app's single source of truth. Every screen reads [ledger], which is worked out again
 /// after each change, so views cannot disagree.
 class LedgerController extends ChangeNotifier {
@@ -54,6 +68,7 @@ class LedgerController extends ChangeNotifier {
     this.assistant,
     this.ownKey,
     this.inactiveStores = const [],
+    this.waiting,
   }) {
     // Consent can't outlive the connection it was given for.
     for (final connection in _connections) {
@@ -78,6 +93,9 @@ class LedgerController extends ChangeNotifier {
 
   /// Slots left by other builds. Never load them, but include them in device erase.
   final List<CodeStore> inactiveStores;
+
+  /// Shared or picked files that haven't been read. Null where there is no way to add any.
+  final WaitingFiles? waiting;
   late final _connections = <Connection>[?assistant, ?ownKey];
 
   /// The connection for the route the person chose, whether or not it is on.
@@ -131,6 +149,7 @@ class LedgerController extends ChangeNotifier {
     for (final connection in _connections) {
       await connection.load();
     }
+    await waiting?.load();
     _loaded = true;
     _undo = null;
     _show(stored);
@@ -416,6 +435,7 @@ class LedgerController extends ChangeNotifier {
           for (final slot in inactiveStores) slot.inOrder(slot.delete),
         ].wait;
         await clearCapture?.call();
+        await waiting?.clear();
         _loaded = false;
         try {
           await _store.erase();
@@ -496,6 +516,97 @@ class LedgerController extends ChangeNotifier {
     await _queue;
     return current() ? outcome : const StrategyStale();
   }
+
+  /// Null unless the assistant is on and [files] can be sent. See [CaptureClient.problemWith].
+  CapturePreview? previewCapture(ExtractKind kind, List<WaitingFile> files) =>
+      switch (assistantConsent) {
+        final consent? when files.isNotEmpty && !trialOver => CapturePreview._(
+          consent,
+          kind,
+          List.unmodifiable(files),
+        ),
+        _ => null,
+      };
+
+  /// Sends the approved files once. They are deleted when they have been read, and nothing is
+  /// added to the ledger before [addFound].
+  Future<CaptureOutcome<List<Candidate>>> sendCapture(CapturePreview approved) async {
+    bool current() => identical(approved._consent, assistantConsent);
+    await _queue;
+    final route = _route;
+    if (approved._used || route == null || !current()) {
+      throw StateError('This approval is no longer valid.');
+    }
+    approved._used = true;
+    final outcome = await CaptureClient(route)
+        .extract(approved.kind, [for (final file in approved.files) file.file]);
+    await _queue;
+    if (!current()) return const CaptureStale();
+    switch (outcome) {
+      case CaptureStale():
+        return const CaptureStale();
+      case CaptureFailed(:final problem):
+        return CaptureFailed(problem);
+      case CaptureAnswer(value: final read):
+        await waiting?.remove(approved.files);
+        return CaptureAnswer(
+          readExtract(
+            read,
+            takenAt: [for (final file in approved.files) file.takenAt],
+            batch: newId(),
+          ),
+        );
+    }
+  }
+
+  /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review.
+  Future<void> addFound(List<Candidate> chosen) {
+    final entries = [for (final found in chosen) found.toEntry(newId())];
+    final added = {for (final entry in entries) entry.id};
+    return _write(
+      () => _commit(
+        _data.copyWith(entries: [..._data.entries, ...entries]),
+        undo: (d) => d.copyWith(
+          entries: [
+            for (final e in d.entries)
+              if (!added.contains(e.id)) e,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The person has checked an unclear reading, and corrected whatever is given here.
+  Future<void> confirmReading(
+    String id, {
+    int? amountPaise,
+    String? merchant,
+    DateTime? at,
+    bool? timeKnown,
+  }) => _write(() {
+    final before = _data.entries.firstWhere((e) => e.id == id);
+    LedgerData put(LedgerData d, Entry entry) =>
+        d.copyWith(entries: [for (final e in d.entries) e.id == id ? entry : e]);
+    return _commit(
+      put(
+        _data,
+        before.checked(amountPaise: amountPaise, merchant: merchant, at: at, timeKnown: timeKnown),
+      ),
+      undo: (d) => put(d, before),
+    );
+  });
+
+  /// Takes out an entry that was read or heard wrongly.
+  Future<void> removeEntry(String id) => _write(() {
+    final index = _data.entries.indexWhere((e) => e.id == id);
+    final entry = _data.entries[index];
+    return _commit(
+      _data.copyWith(entries: [..._data.entries]..removeAt(index)),
+      undo: (d) => d.copyWith(
+        entries: [...d.entries]..insert(index > d.entries.length ? d.entries.length : index, entry),
+      ),
+    );
+  });
 
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);

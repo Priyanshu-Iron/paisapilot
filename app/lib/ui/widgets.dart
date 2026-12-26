@@ -256,6 +256,7 @@ String reviewDetail(ResolvedEntry r, Strings s) => switch (r.review) {
   ReviewReason.unclearStatus => 'may not have gone through, not counted',
   ReviewReason.unmatchedRefund => 'refund without a purchase, not counted',
   ReviewReason.conflictingDetails => s.conflictSummary,
+  ReviewReason.shakyReading => s.shakySummary,
   null => '',
 };
 

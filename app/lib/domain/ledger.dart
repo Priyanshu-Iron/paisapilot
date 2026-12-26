@@ -31,6 +31,9 @@ enum ReviewReason {
   unclearStatus,
   unmatchedRefund,
   conflictingDetails,
+
+  /// Read from a screenshot or heard in a recap, but not clearly.
+  shakyReading,
 }
 
 enum CategorySource { person, rememberedRule, wordList, purchase }
@@ -123,7 +126,7 @@ class Ledger {
 }
 
 /// One payment after its records have been combined.
-typedef _Payment = ({Entry entry, EntryKind kind, EntryStatus status, bool conflict});
+typedef _Payment = ({Entry entry, EntryKind kind, EntryStatus status, bool conflict, bool shaky});
 
 class _Resolver {
   _Resolver(this._rules, this._hints);
@@ -193,12 +196,14 @@ class _Resolver {
         kind: entry.userKind ?? (disputed ? EntryKind.unknown : kinds.firstOrNull ?? entry.kind),
         status: entry.userStatus ?? outcomes.firstOrNull ?? records.last.status,
         conflict: entry.userStatus == null && disputed,
+        // One clear record of the same payment is enough.
+        shaky: records.every((e) => e.needsCheck),
       );
     }
   }
 
   ResolvedEntry _resolve(_Payment payment) {
-    final (:entry, :kind, :status, :conflict) = payment;
+    final (:entry, :kind, :status, :conflict, :shaky) = payment;
     ResolvedEntry hold(ReviewReason reason, {String? relatedId}) =>
         ResolvedEntry(entry, EntryState.held, review: reason, relatedId: relatedId);
 
@@ -208,6 +213,8 @@ class _Resolver {
         return ResolvedEntry(entry, EntryState.failed);
       case EntryStatus.pending:
         return ResolvedEntry(entry, EntryState.pending);
+      case _ when shaky:
+        return hold(ReviewReason.shakyReading);
       case EntryStatus.unknown when kind == EntryKind.expense || kind == EntryKind.refund:
         return hold(ReviewReason.unclearStatus);
       case EntryStatus.unknown || EntryStatus.settled:
