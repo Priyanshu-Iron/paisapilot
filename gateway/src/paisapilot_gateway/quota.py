@@ -25,10 +25,20 @@ INDIA = timezone(timedelta(hours=5, minutes=30))
 
 # Reserved for each call and never handed back. Each is above the listed price of the longest
 # possible request and answer, which a test works out.
-COST_PAISE = {"classify": 5, "strategy": 100, "transcribe": 25, "speak": 150}
+COST_PAISE = {
+    "classify": 5,
+    "strategy": 100,
+    "transcribe": 25,
+    "speak": 150,
+    # For each page.
+    "extract": 120,
+    "dictate": 30,
+    "tts": 120,
+    "decide": 12,
+}
 
-# A mistyped budget can't go above ₹100.
-MAX_TOTAL_PAISE = 10_000
+# A mistyped budget can't go above ₹300.
+MAX_TOTAL_PAISE = 30_000
 
 # What one free trial gets, for good. A call counts once it is paid for, answered or not.
 TRIAL_CALLS = 10
@@ -310,14 +320,17 @@ class Quota:
         self._clock = clock
         self._timeout = timeout
 
-    async def reserve(self, operation: str, who: str, trial: str | None = None) -> int | None:
+    async def reserve(
+        self, operation: str, who: str, trial: str | None = None, units: int = 1
+    ) -> int | None:
         """Pays for one call in advance, or raises. Only a caller who got past this may go on.
 
-        [trial] is the digest of a trial's token. Returns how many calls it has left.
+        [trial] is the digest of a trial's token. Returns how many calls it has left. [units] is
+        the number of pages, for a call that is priced by the page.
         """
         now = self._clock().astimezone(INDIA)
         today = now.date().isoformat()
-        cost, limits = COST_PAISE[operation], self.limits
+        cost, limits = COST_PAISE[operation] * units, self.limits
         return await self._use(
             self._store.take,
             [

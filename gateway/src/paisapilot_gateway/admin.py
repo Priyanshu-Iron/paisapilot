@@ -36,10 +36,10 @@ def _days(text: str) -> int:
     return int(text)
 
 
-def _new_code(name: str, days: int, voice: bool) -> int:
+def _new_code(name: str, days: int, extra: set[str]) -> int:
     code = new_code()
     expires = datetime.now(INDIA).date() + timedelta(days=days)
-    entry = entry_for(name, code, expires, {"text", "voice"} if voice else {"text"})
+    entry = entry_for(name, code, expires, {"text"} | extra)
     print(f"Access code, shown only now. Enter it in the app and don't share it:\n\n  {code}\n")
     print(
         f"Add this to PAISAPILOT_ACCESS on the gateway, after a comma if it has others:\n\n{entry}"
@@ -75,12 +75,14 @@ def main(arguments: Sequence[str] | None = None) -> int:
     code.add_argument("name", type=_name)
     code.add_argument("--days", type=_days, required=True, help=f"1 to {MAX_DAYS}")
     code.add_argument("--voice", action="store_true", help="also allow the voice samples")
+    code.add_argument("--capture", action="store_true", help="also allow screenshots and recaps")
     commands.add_parser("prepare-budget", help="start counting. Keeps what was already spent")
     commands.add_parser("prepare-trials", help="allow counting free trials. Needs a budget first")
     commands.add_parser("show-budget", help="print the counters")
     chosen = parser.parse_args(arguments)
     if chosen.command == "new-code":
-        return _new_code(chosen.name, chosen.days, chosen.voice)
+        extra = {scope for scope in ("voice", "capture") if getattr(chosen, scope)}
+        return _new_code(chosen.name, chosen.days, extra)
     return _budget(chosen.command)
 
 

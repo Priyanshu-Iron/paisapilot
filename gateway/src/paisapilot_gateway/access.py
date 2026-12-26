@@ -20,7 +20,8 @@ from typing import Self
 # No 0, 1, l or o. Seven groups of four give about 138 random bits.
 _LETTERS = "23456789abcdefghijkmnpqrstuvwxyz"
 CODE_SHAPE = rf"[{_LETTERS}]{{4}}(?:-[{_LETTERS}]{{4}}){{6}}"
-SCOPES = frozenset({"text", "voice"})
+# "voice" covers the bundled samples. "capture" covers what a person shares or says.
+SCOPES = frozenset({"text", "voice", "capture"})
 TRIAL_PREFIX = "trial-"
 _TRIAL = re.compile(rf"(?i:bearer) ({TRIAL_PREFIX}{CODE_SHAPE})", re.ASCII)
 
@@ -64,7 +65,9 @@ class Pass:
 
     @classmethod
     def for_trial(cls, digest: str, expires: date) -> Self:
-        return cls(f"{TRIAL_PREFIX}{digest[:14]}", expires, frozenset({"text"}), digest, True)
+        return cls(
+            f"{TRIAL_PREFIX}{digest[:14]}", expires, frozenset({"text", "capture"}), digest, True
+        )
 
 
 class Access:

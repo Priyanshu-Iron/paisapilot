@@ -116,6 +116,11 @@ def test_new_code_prints_the_code_once_and_a_setting_without_it(capsys):
     assert "|text|" in entry
 
 
+def test_a_code_for_a_judge_can_do_everything(capsys):
+    assert admin.main(["new-code", "judge", "--days", "14", "--voice", "--capture"]) == 0
+    assert "|capture+text+voice|" in capsys.readouterr().out
+
+
 def test_codes_cannot_be_long_lived():
     with pytest.raises(SystemExit):
         admin.main(["new-code", "phone", "--days", "91"])

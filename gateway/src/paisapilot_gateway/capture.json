@@ -1,0 +1,210 @@
+{
+  "limits": {
+    "max_pages": 10,
+    "max_file_bytes": 5242880,
+    "max_upload_bytes": 20971520,
+    "max_audio_bytes": 1048576,
+    "max_audio_seconds": 30,
+    "max_speech": 500,
+    "max_pairs": 10
+  },
+  "shaky_below": 0.8,
+  "same_at_least": 0.9,
+  "extract": {
+    "language": "en-IN",
+    "mode": "basic",
+    "output_format": "json",
+    "receipt": {
+      "instructions": "This is a screenshot of an Indian UPI payment receipt. Use the main large amount, not cashback or balance. Dates in India are day-first. If a value is not visible, return null; never guess.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Payment status word shown, e.g. Successful, Failed, Pending, Refunded"
+          },
+          "direction": {
+            "type": "string",
+            "description": "debit if money was paid/sent by the phone owner, credit if received"
+          },
+          "amount_inr": {
+            "type": "number",
+            "description": "Amount paid in rupees as a number, without ₹ or commas"
+          },
+          "payee_name": {
+            "type": "string",
+            "description": "Name of the person or shop paid"
+          },
+          "payee_upi_id": {
+            "type": "string",
+            "description": "UPI ID of the payee, contains @"
+          },
+          "date": {
+            "type": "string",
+            "description": "Payment date as YYYY-MM-DD"
+          },
+          "time": {
+            "type": "string",
+            "description": "Payment time as 24-hour HH:MM"
+          },
+          "upi_reference": {
+            "type": "string",
+            "description": "UPI transaction ID / UPI Ref No / UTR, usually 12 digits"
+          },
+          "app_name": {
+            "type": "string",
+            "description": "UPI app shown, e.g. PhonePe, Google Pay, Paytm, BHIM"
+          },
+          "paid_from": {
+            "type": "string",
+            "description": "Bank name and last 4 digits or 'UPI Lite' if shown"
+          }
+        }
+      }
+    },
+    "history": {
+      "instructions": "These are screenshots of the payment history in an Indian UPI app. Return every payment row, top to bottom, including rows that look the same. Copy dates without a year as shown. Dates in India are day-first. Leave out balances, cashback offers and monthly totals. If a value is not visible, return null; never guess.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "App or bank name at the top of the page"
+          },
+          "rows": {
+            "type": "array",
+            "description": "Every payment row visible, top to bottom",
+            "items": {
+              "type": "object",
+              "properties": {
+                "payee_name": {
+                  "type": "string",
+                  "description": "Person/shop name or bank narration"
+                },
+                "amount_inr": {
+                  "type": "number",
+                  "description": "Amount as a number"
+                },
+                "direction": {
+                  "type": "string",
+                  "description": "debit (paid/sent/-) or credit (received/+)"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Successful, Failed, Pending or Refunded if shown, else null"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD; if only a weekday or 'Today'/'Yesterday' is shown, copy that text"
+                },
+                "time": {
+                  "type": "string",
+                  "description": "24-hour HH:MM if shown"
+                },
+                "upi_reference": {
+                  "type": "string",
+                  "description": "UPI ref/UTR if shown, else null"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "statement": {
+      "instructions": "This is a statement from an Indian bank or UPI app. Return every payment row, top to bottom, including rows that look the same. Copy dates without a year as shown. Dates in India are day-first. Leave out balances, cashback offers and monthly totals. If a value is not visible, return null; never guess.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "App or bank name at the top of the page"
+          },
+          "account_last4": {
+            "type": "string",
+            "description": "Last 4 digits of the account number"
+          },
+          "period_from": {
+            "type": "string",
+            "description": "First day the statement covers, as YYYY-MM-DD"
+          },
+          "period_to": {
+            "type": "string",
+            "description": "Last day the statement covers, as YYYY-MM-DD"
+          },
+          "rows": {
+            "type": "array",
+            "description": "Every payment row visible, top to bottom",
+            "items": {
+              "type": "object",
+              "properties": {
+                "payee_name": {
+                  "type": "string",
+                  "description": "Person/shop name or bank narration"
+                },
+                "amount_inr": {
+                  "type": "number",
+                  "description": "Amount as a number"
+                },
+                "direction": {
+                  "type": "string",
+                  "description": "debit (paid/sent/-) or credit (received/+)"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Successful, Failed, Pending or Refunded if shown, else null"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD; if only a weekday or 'Today'/'Yesterday' is shown, copy that text"
+                },
+                "time": {
+                  "type": "string",
+                  "description": "24-hour HH:MM if shown"
+                },
+                "upi_reference": {
+                  "type": "string",
+                  "description": "UPI ref/UTR if shown, else null"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "dictate": {
+    "model": "dictate-v1-2026-11-05",
+    "mode": "codemix",
+    "language_code": "auto",
+    "output_rules": "Return only JSON, no prose: {\"expenses\":[{\"amount_inr\":number,\"what\":string,\"payee\":string|null,\"when\":\"today\"|\"yesterday\"|string|null,\"paid_by\":\"upi\"|\"cash\"|\"card\"|null}],\"unclear\":[string]}. Make one item for every amount the speaker mentions. Convert number words in any Indian language (e.g. 'bees', 'saath', 'ek sau chalees', 'dedh sau') to digits. Never invent an amount; if a thing is mentioned without an amount, put that phrase in unclear. Keep 'what' short, in the speaker's words."
+  },
+  "speech": {
+    "model": "bulbul:v4-flash",
+    "codec": "mp3",
+    "language_codes": {
+      "or-IN": "od-IN"
+    },
+    "voices": {
+      "en-IN": "ishita_en_numbers",
+      "hi-IN": "ishita_hi_numbers",
+      "bn-IN": "roopa_bn_conversational",
+      "gu-IN": "pooja_gu_customer",
+      "kn-IN": "sahana_kn_customer",
+      "ml-IN": "sreejith_ml_customer",
+      "mr-IN": "ishita_mr_conversational",
+      "od-IN": "ipsita_or_customer",
+      "pa-IN": "anand_pa_customer",
+      "ta-IN": "nila_ta_customer",
+      "te-IN": "bindu_te_customer"
+    }
+  },
+  "decide": {
+    "model": "sarvam-prism",
+    "instructions": "Look only at pair {n}. Do records a and b describe the same single payment?",
+    "criteria": {
+      "true": "Both records describe the same single payment",
+      "false": "They are two different payments"
+    }
+  }
+}

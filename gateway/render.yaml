@@ -21,9 +21,9 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.12
       - key: PAISAPILOT_TOTAL_PAISE
-        value: "2000"
+        value: "30000"
       - key: PAISAPILOT_DAILY_PAISE
-        value: "500"
+        value: "7500"
       # Anyone can ask for a free trial while this is on. Read "Free trials" in README.md first.
       # Set by the owner in Render's dashboard, so a Blueprint sync can't switch a live trial on or
       # off. Render asks for it on a new deployment. Left empty, it means off.
@@ -31,9 +31,9 @@ services:
         sync: false
       - key: PAISAPILOT_TRIALS
         value: "10"
-      # The phone app isn't a browser, so no web page needs access.
+      # The live web version. The phone app isn't a browser, so it isn't affected.
       - key: PAISAPILOT_ALLOWED_ORIGINS
-        value: none
+        value: https://priyanshu-iron.github.io
       - key: PAISAPILOT_QUOTA
         fromDatabase:
           name: paisapilot-quota
