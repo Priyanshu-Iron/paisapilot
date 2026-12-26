@@ -15,12 +15,13 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .access import Access, Pass
+from .access import Access, Pass, new_trial, trial_in
 from .contract import ClassifyRequest, ClassifyResult
-from .quota import INDIA, Limits, Quota, store_from
+from .quota import INDIA, TRIAL_CALLS, Limits, Quota, store_from
 from .sarvam import ClassifierError, SarvamClassifier
 from .strategy import StrategyRequest, StrategyResult
 from .voice import SpeakRequest, Speech, TranscribeRequest, Transcript
@@ -41,7 +42,13 @@ _HTTP_STATUS = {
     "credits_exhausted": 503,
     "rate_limited": 429,
     "timeout": 504,
+    "trial_used": 403,
+    "trial_ended": 403,
+    "trials_gone": 403,
 }
+TRIAL_PATH = "/v1/trial"
+# Sent with every reply to a trial, so the app never has to count for itself.
+TRIAL_LEFT = "x-trial-left"
 
 _log = logging.getLogger("paisapilot.gateway")
 
@@ -51,6 +58,18 @@ class Classifier(Protocol):
     async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
     async def transcribe(self, sample: str) -> Transcript: ...
     async def speak(self, passage: str) -> Speech: ...
+
+
+class TrialRequest(BaseModel):
+    """Empty. There is nowhere to say who is asking or from which phone."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class Trial(BaseModel):
+    token: str
+    left: int
+    expires: str
 
 
 def _error(code: str, status: int) -> JSONResponse:
@@ -82,17 +101,39 @@ class ReplyHeaders:
 
 
 class AccessGate:
-    """Refuses everything under /v1 without a valid code, before reading any of the body."""
+    """Refuses everything under /v1 without a valid code, before reading any of the body.
 
-    def __init__(self, app: ASGIApp, access: Access, clock: Callable[[], datetime]) -> None:
+    The one exception is asking for a free trial, and only while [trials] is set.
+    """
+
+    def __init__(
+        self, app: ASGIApp, access: Access, clock: Callable[[], datetime], trials: Quota | None
+    ) -> None:
         self._app = app
         self._access = access
         self._clock = clock
+        self._trials = trials
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["path"] != "/healthz":
+        asking = self._trials and (scope.get("method"), scope["path"]) == ("POST", TRIAL_PATH)
+        if scope["type"] == "http" and scope["path"] != "/healthz" and not asking:
             header = Headers(scope=scope).get("authorization", "")
-            holder = self._access.check(header, self._clock().astimezone(INDIA).date())
+            today = self._clock().astimezone(INDIA).date()
+            holder = self._access.check(header, today)
+            state = scope.setdefault("state", {})
+            if self._trials and (digest := trial_in(header)):
+                try:
+                    found = await self._trials.trial(digest)
+                except ClassifierError as error:
+                    await _error(error.code, _HTTP_STATUS[error.code])(scope, receive, send)
+                    return
+                if found:
+                    state["trial_left"], expires = found
+                    if today > expires:
+                        await _error("trial_ended", 403)(scope, receive, send)
+                        return
+                    holder = Pass.for_trial(digest, expires)
+                    send = self._with_count(state, send)
             if holder is None:
                 refusal = _error("unauthorised", 401)
                 refusal.headers["www-authenticate"] = "Bearer"
@@ -102,8 +143,17 @@ class AccessGate:
             if needed not in holder.scopes:
                 await _error("not_allowed", 403)(scope, receive, send)
                 return
-            scope.setdefault("state", {})["holder"] = holder
+            state["holder"] = holder
         await self._app(scope, receive, send)
+
+    @staticmethod
+    def _with_count(state: dict, send: Send) -> Send:
+        async def counted(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)[TRIAL_LEFT] = str(state["trial_left"])
+            await send(message)
+
+        return counted
 
 
 class BodyLimit:
@@ -155,12 +205,16 @@ def create_app(
     quota: Quota | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> FastAPI:
-    """Leaving out [access] refuses everyone, and leaving out [quota] refuses every billed call."""
+    """Leaving out [access] refuses everyone, and leaving out [quota] refuses every billed call.
+
+    Free trials are on only if the quota's limits allow any.
+    """
     access = access or Access([])
+    trials = quota if quota and quota.limits.trials else None
     app = FastAPI(title="PaisaPilot gateway", docs_url=None, redoc_url=None, openapi_url=None)
     # The last one added runs first.
     app.add_middleware(BodyLimit)
-    app.add_middleware(AccessGate, access=access, clock=clock)
+    app.add_middleware(AccessGate, access=access, clock=clock, trials=trials)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(allowed_origins),
@@ -169,6 +223,7 @@ def create_app(
     )
     app.add_middleware(ReplyHeaders)
     slots = asyncio.Semaphore(MAX_CALLS_AT_ONCE)
+    starting = asyncio.Semaphore(1)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_: Request, __: RequestValidationError) -> JSONResponse:
@@ -196,7 +251,11 @@ def create_app(
         if slots.locked():
             raise ClassifierError("busy")
         async with slots:
-            await budget.reserve(operation, holder.name)
+            left = await budget.reserve(
+                operation, holder.name, holder.digest if holder.is_trial else None
+            )
+            if left is not None:
+                request.state.trial_left = left
             try:
                 async with asyncio.timeout(CALL_SECONDS[operation]):
                     return await call(assistant)
@@ -205,7 +264,7 @@ def create_app(
 
     @app.get("/healthz")
     async def health() -> dict[str, str]:
-        able = classifier is not None and quota is not None and access
+        able = classifier is not None and quota is not None and (access or trials)
         return {"status": "ok", "ai": "configured" if able else "disabled"}
 
     @app.get("/v1/status")
@@ -213,6 +272,19 @@ def create_app(
         """Lets a person check their code. Free, and never reaches Sarvam."""
         await parts[1].check()
         return {"assistant": "ready"}
+
+    if trials:
+
+        @app.post(TRIAL_PATH)
+        async def start_trial(_: TrialRequest) -> Trial:
+            """Gives out one free trial. Free, and never reaches Sarvam."""
+            ready()
+            if starting.locked():
+                raise ClassifierError("busy")
+            async with starting:
+                token, digest = new_trial()
+                expires = await trials.issue_trial(digest)
+            return Trial(token=token, left=TRIAL_CALLS, expires=expires.isoformat())
 
     @app.post("/v1/classify")
     async def classify(approved: ClassifyRequest, request: Request) -> ClassifyResult:
@@ -242,6 +314,17 @@ def _paise(name: str, default: int) -> int:
     return int(text)
 
 
+def _trials() -> int:
+    """How many free trials to allow. Zero unless PAISAPILOT_TRIAL says on, in that word."""
+    switch = os.environ.get("PAISAPILOT_TRIAL", "").strip()
+    if switch not in ("", "off", "on"):
+        raise ValueError("PAISAPILOT_TRIAL must be on or off")
+    text = os.environ.get("PAISAPILOT_TRIALS", "").strip() or "10"
+    if not text.isdecimal() or not text.isascii() or not int(text):
+        raise ValueError("PAISAPILOT_TRIALS must be a whole number above 0")
+    return int(text) if switch == "on" else 0
+
+
 def _origins(text: str) -> Sequence[str]:
     if text.strip() == "none":
         return ()
@@ -260,6 +343,7 @@ def from_environment() -> FastAPI:
     limits = Limits.checked(
         _paise("PAISAPILOT_TOTAL_PAISE", Limits.total_paise),
         _paise("PAISAPILOT_DAILY_PAISE", Limits.daily_paise),
+        _trials(),
     )
     return create_app(
         SarvamClassifier(key) if key else None,

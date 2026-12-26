@@ -1,14 +1,18 @@
 import json
+import shutil
+import tempfile
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import httpx
+import pgserver
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from paisapilot_gateway.access import Access, entry_for
 from paisapilot_gateway.app import create_app
-from paisapilot_gateway.quota import Limits, Quota, SqliteStore
+from paisapilot_gateway.quota import Limits, PostgresStore, Quota, SqliteStore
 from paisapilot_gateway.sarvam import SarvamClassifier
 
 SHARED = Path(__file__).resolve().parents[2] / "shared"
@@ -66,6 +70,35 @@ def make_app(sarvam, ledger_of_calls):
 @pytest.fixture
 def client(make_app) -> TestClient:
     return TestClient(make_app(), headers=bearer(CODE))
+
+
+@pytest.fixture(scope="session")
+def postgres():
+    # The socket path has to be short.
+    folder = tempfile.mkdtemp(prefix="pp", dir="/tmp")  # noqa: S108
+    server = pgserver.get_server(folder, cleanup_mode="stop")
+    yield server.get_uri()
+    server.cleanup()
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+@pytest.fixture(params=["sqlite", "postgres"])
+def store(request, tmp_path):
+    """An empty, prepared store of each kind."""
+    if request.param == "sqlite":
+        made = SqliteStore(tmp_path / "both.db")
+    else:
+        url = request.getfixturevalue("postgres")
+        with psycopg.connect(url) as connection:
+            connection.execute("DROP TABLE IF EXISTS gateway_usage, gateway_trials")
+        made = PostgresStore(url)
+    made.create()
+    return made
+
+
+def reopened(store):
+    """What a restarted gateway would open."""
+    return SqliteStore(store.path) if isinstance(store, SqliteStore) else PostgresStore(store.url)
 
 
 @pytest.fixture(scope="session")

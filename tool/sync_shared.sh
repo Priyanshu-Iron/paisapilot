@@ -4,8 +4,8 @@ set -eu
 cd "$(dirname "$0")/.."
 cp shared/purpose_hints.json gateway/src/paisapilot_gateway/purpose_hints.json
 cp shared/purpose_hints.json shared/golden/canonical_week.json app/assets/shared/
-cp shared/strategies.json gateway/src/paisapilot_gateway/
-cp shared/strategies.json app/assets/shared/
+cp shared/strategies.json shared/prompts.json gateway/src/paisapilot_gateway/
+cp shared/strategies.json shared/prompts.json app/assets/shared/
 mkdir -p gateway/src/paisapilot_gateway/voice app/assets/voice
 cp shared/voice/* gateway/src/paisapilot_gateway/voice/
 cp shared/voice/* app/assets/voice/

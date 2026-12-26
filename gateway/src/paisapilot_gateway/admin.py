@@ -2,9 +2,10 @@
 
     python -m paisapilot_gateway.admin new-code phone --days 14
     python -m paisapilot_gateway.admin prepare-budget
+    python -m paisapilot_gateway.admin prepare-trials
     python -m paisapilot_gateway.admin show-budget
 
-The last two use the store named in PAISAPILOT_QUOTA.
+The last three use the store named in PAISAPILOT_QUOTA.
 """
 
 import argparse
@@ -46,15 +47,17 @@ def _new_code(name: str, days: int, voice: bool) -> int:
     return 0
 
 
-def _budget(prepare: bool) -> int:
+def _budget(command: str) -> int:
     store = store_from(os.environ.get("PAISAPILOT_QUOTA", "").strip())
     if store is None:
         print("PAISAPILOT_QUOTA is not set.")
         return 1
     try:
-        if prepare:
-            made = store.create()
-            print("Prepared. Nothing spent yet." if made else "It was already prepared. No change.")
+        if command != "show-budget":
+            made = store.create() if command == "prepare-budget" else store.create_trials()
+            print(
+                "Prepared. It counts from here." if made else "It was already prepared. No change."
+            )
         else:
             for (scope, period), amount in sorted(store.read().items()):
                 print(f"{scope} {period}: {amount}{' paise' if scope == 'budget' else ''}")
@@ -73,11 +76,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
     code.add_argument("--days", type=_days, required=True, help=f"1 to {MAX_DAYS}")
     code.add_argument("--voice", action="store_true", help="also allow the voice samples")
     commands.add_parser("prepare-budget", help="start counting. Keeps what was already spent")
+    commands.add_parser("prepare-trials", help="allow counting free trials. Needs a budget first")
     commands.add_parser("show-budget", help="print the counters")
     chosen = parser.parse_args(arguments)
     if chosen.command == "new-code":
         return _new_code(chosen.name, chosen.days, chosen.voice)
-    return _budget(prepare=chosen.command == "prepare-budget")
+    return _budget(chosen.command)
 
 
 if __name__ == "__main__":

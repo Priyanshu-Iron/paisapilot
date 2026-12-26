@@ -2,14 +2,11 @@
 
 import asyncio
 import logging
-import shutil
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import httpx
-import pgserver
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -24,42 +21,13 @@ from paisapilot_gateway.quota import (
     store_from,
 )
 from paisapilot_gateway.sarvam import ClassifierError
-from paisapilot_gateway.strategy import every_request, instructions_for
+from paisapilot_gateway.strategy import PROMPTS, every_request, instructions_for
 from paisapilot_gateway.voice import PASSAGES
 
-from .conftest import CODE, NOW, ROOMY, TEXT_ONLY_CODE, bearer
+from .conftest import CODE, NOW, ROOMY, TEXT_ONLY_CODE, bearer, reopened
 
 CLASSIFY = {"hints": ["print"]}
 PRICE = COST_PAISE["classify"]
-
-
-@pytest.fixture(scope="session")
-def postgres():
-    # The socket path has to be short.
-    folder = tempfile.mkdtemp(prefix="pp", dir="/tmp")  # noqa: S108
-    server = pgserver.get_server(folder, cleanup_mode="stop")
-    yield server.get_uri()
-    server.cleanup()
-    shutil.rmtree(folder, ignore_errors=True)
-
-
-@pytest.fixture(params=["sqlite", "postgres"])
-def store(request, tmp_path):
-    """An empty, prepared store of each kind."""
-    if request.param == "sqlite":
-        made = SqliteStore(tmp_path / "both.db")
-    else:
-        url = request.getfixturevalue("postgres")
-        with psycopg.connect(url) as connection:
-            connection.execute("DROP TABLE IF EXISTS gateway_usage")
-        made = PostgresStore(url)
-    made.create()
-    return made
-
-
-def reopened(store):
-    """What a restarted gateway would open."""
-    return SqliteStore(store.path) if isinstance(store, SqliteStore) else PostgresStore(store.url)
 
 
 def refused(response) -> tuple[int, str]:
@@ -286,7 +254,7 @@ def test_reserved_prices_cover_the_worst_case():
 
     longest = max(len(instructions_for(r)) + len(r.model_dump_json()) for r in every_request())
     assert chat(longest, provider.STRATEGY_MAX_TOKENS) * 3 < COST_PAISE["strategy"]
-    assert chat(len(provider._INSTRUCTIONS) + 1024, provider.MAX_TOKENS) * 1.5 < PRICE
+    assert chat(len(PROMPTS["classify"]["instructions"]) + 1024, provider.MAX_TOKENS) * 1.5 < PRICE
     assert 49 * 20 / 60 * gst < COST_PAISE["transcribe"]
     assert max(len(p["text"]) for p in PASSAGES.values()) * 0.2 * gst < COST_PAISE["speak"]
 

@@ -24,6 +24,11 @@ services:
         value: "2000"
       - key: PAISAPILOT_DAILY_PAISE
         value: "500"
+      # Anyone can ask for a free trial while this is on. Read "Free trials" in README.md first.
+      - key: PAISAPILOT_TRIAL
+        value: "off"
+      - key: PAISAPILOT_TRIALS
+        value: "10"
       # The phone app isn't a browser, so no web page needs access.
       - key: PAISAPILOT_ALLOWED_ORIGINS
         value: none
@@ -38,7 +43,7 @@ services:
         sync: false
 
 databases:
-  # Holds usage counters only. Free databases expire after 30 days, and the gateway then refuses
+  # Holds usage counters and the hashes of trial tokens only. Free databases expire after 30 days, and the gateway then refuses
   # billed calls until a new one is prepared.
   - name: paisapilot-quota
     plan: free

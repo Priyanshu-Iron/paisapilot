@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -20,6 +21,8 @@ SETTINGS = (
     "PAISAPILOT_TOTAL_PAISE",
     "PAISAPILOT_DAILY_PAISE",
     "PAISAPILOT_ALLOWED_ORIGINS",
+    "PAISAPILOT_TRIAL",
+    "PAISAPILOT_TRIALS",
     "RENDER",
 )
 
@@ -133,3 +136,9 @@ def test_a_key_pasted_with_a_smart_quote_stops_the_gateway(settings):
     with pytest.raises(ValueError, match="SARVAM_API_KEY") as raised:
         settings(SARVAM_API_KEY="“secret-part”")
     assert "secret-part" not in str(raised.value)
+
+
+def test_the_hosting_file_and_the_example_leave_trials_off():
+    root = Path(__file__).parents[1]
+    assert re.search(r'key: PAISAPILOT_TRIAL\n +value: "off"', (root / "render.yaml").read_text())
+    assert "\nPAISAPILOT_TRIAL=off\n" in (root / ".env.example").read_text()
