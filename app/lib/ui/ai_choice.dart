@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../assistant/gateway.dart';
+import '../assistant/own_key.dart';
 import '../domain/ai_route.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -94,9 +95,13 @@ class _AiChoiceState extends State<AiChoice> {
                     onPressed: _checking ? null : () => _check(assistant),
                     child: Text(s.trialCheck),
                   ),
+                // Each of these leaves a code or pass here that is no use, and in the way of a
+                // new trial. A used-up trial isn't one of them.
                 if (const {
                   AiProblem.codeUnreadable,
                   AiProblem.codeStuck,
+                  AiProblem.codeRefused,
+                  AiProblem.trialEnded,
                 }.contains(assistant.problem))
                   TextButton(
                     onPressed: () => _try(context, _controller, _controller.disconnectAssistant),
@@ -194,15 +199,17 @@ class TrialOverPanel extends StatelessWidget {
 Future<void> _try(
   BuildContext context,
   LedgerController controller,
-  Future<void> Function() change,
-) async {
+  Future<void> Function() change, {
+  String Function(Strings)? failure,
+}) async {
   final session = controller.generation;
   if (controller.erasing) return;
   try {
     await change();
   } on Object {
     if (!context.mounted || controller.erasing || session != controller.generation) return;
-    showMessage(context, Strings.of(controller.data.language).saveFailed);
+    final s = Strings.of(controller.data.language);
+    showMessage(context, failure?.call(s) ?? s.saveFailed);
   }
 }
 
@@ -210,35 +217,56 @@ Future<void> goOffline(BuildContext context, LedgerController controller) =>
     _try(context, controller, () => controller.setAiEnabled(false));
 
 /// Switches to the trial, or offers to start one.
-Future<void> useTrial(BuildContext context, LedgerController controller) =>
-    controller.assistant!.hasCode
-    ? _try(context, controller, () => controller.useRoute(AiRoute.gateway))
-    : _open(context, controller, (s) => _TrialSheet(controller: controller, strings: s));
+Future<void> useTrial(BuildContext context, LedgerController controller) => _use(
+  context,
+  controller,
+  AiRoute.gateway,
+  ready: controller.assistant!.hasCode,
+  sheet: (s) => _TrialSheet(assistant: controller.assistant!, strings: s),
+);
 
 /// Switches to the saved key, or asks for one.
-Future<void> useOwnKey(BuildContext context, LedgerController controller) =>
-    controller.ownKey!.hasKey
-    ? _try(context, controller, () => controller.useRoute(AiRoute.ownKey))
-    : _open(context, controller, (s) => _KeySheet(controller: controller, strings: s));
+Future<void> useOwnKey(BuildContext context, LedgerController controller) => _use(
+  context,
+  controller,
+  AiRoute.ownKey,
+  ready: controller.ownKey!.hasKey,
+  sheet: (s) => _KeySheet(ownKey: controller.ownKey!, strings: s),
+);
 
-Future<void> _open(
+/// Switches to [route], first opening [sheet] to get its pass or key unless that is [ready].
+///
+/// The sheet only stores the secret. Switching waits until it has closed, so Cancel can never
+/// come too late to undo everything the sheet did.
+Future<void> _use(
   BuildContext context,
   LedgerController controller,
-  Widget Function(Strings) sheet,
-) {
-  final s = Strings.of(controller.data.language);
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Quiet.canvas,
-    builder: (_) => Speech(s, child: sheet(s)),
+  AiRoute route, {
+  required bool ready,
+  required Widget Function(Strings) sheet,
+}) async {
+  if (!ready) {
+    final s = Strings.of(controller.data.language);
+    final stored = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Quiet.canvas,
+      builder: (_) => Speech(s, child: sheet(s)),
+    );
+    if (stored != true || !context.mounted) return;
+  }
+  await _try(
+    context,
+    controller,
+    () => controller.useRoute(route),
+    failure: ready ? null : (s) => s.savedNotSwitched,
   );
 }
 
 class _TrialSheet extends StatefulWidget {
-  const _TrialSheet({required this.controller, required this.strings});
-  final LedgerController controller;
+  const _TrialSheet({required this.assistant, required this.strings});
+  final AssistantConnection assistant;
   final Strings strings;
 
   @override
@@ -254,28 +282,23 @@ class _TrialSheetState extends State<_TrialSheet> {
       _asking = true;
       _problem = null;
     });
-    AiProblem? problem;
-    try {
-      problem = await widget.controller.startTrial();
-    } on Object {
-      problem = AiProblem.codeNotSaved;
-    }
+    final problem = await widget.assistant.startTrial();
     if (!mounted) return;
     setState(() {
       _asking = false;
       _problem = problem;
     });
-    if (problem == null) Navigator.of(context).pop();
+    if (problem == null) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
-    final host = widget.controller.assistant!.host;
-    return PopScope<void>(
+    final host = widget.assistant.host;
+    return PopScope<bool>(
       // Closing the sheet cancels the request at once, however it is closed.
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop && _asking) widget.controller.assistant!.release();
+        if (didPop && _asking) widget.assistant.release();
       },
       child: _Sheet(
         title: s.trialStart,
@@ -294,8 +317,8 @@ class _TrialSheetState extends State<_TrialSheet> {
 }
 
 class _KeySheet extends StatefulWidget {
-  const _KeySheet({required this.controller, required this.strings});
-  final LedgerController controller;
+  const _KeySheet({required this.ownKey, required this.strings});
+  final OwnKeyConnection ownKey;
   final Strings strings;
 
   @override
@@ -315,39 +338,40 @@ class _KeySheetState extends State<_KeySheet> {
 
   Future<void> _save() async {
     setState(() => _saving = true);
-    AiProblem? problem;
-    try {
-      problem = await widget.controller.saveOwnKey(_key.text);
-    } on Object {
-      problem = AiProblem.keyNotSaved;
-    }
+    final problem = await widget.ownKey.save(_key.text);
     if (!mounted) return;
     setState(() {
       _saving = false;
       _problem = problem;
     });
-    if (problem == null) Navigator.of(context).pop();
+    if (problem == null) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
-    return _Sheet(
-      title: s.keyTitle,
-      details: [s.keySource, s.keyKept, s.keyUntested, s.keyCaution],
-      field: TextField(
-        controller: _key,
-        enabled: !_saving,
-        obscureText: true,
-        autocorrect: false,
-        enableSuggestions: false,
-        enableIMEPersonalizedLearning: false,
-        decoration: InputDecoration(labelText: s.keyLabel, errorMaxLines: 6),
+    return PopScope<bool>(
+      // Closing the sheet while the key is being stored takes it back out, however it is closed.
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop && _saving) widget.ownKey.release();
+      },
+      child: _Sheet(
+        title: s.keyTitle,
+        details: [s.keySource, s.keyKept, s.keyUntested, s.keyCaution],
+        field: TextField(
+          controller: _key,
+          enabled: !_saving,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          enableIMEPersonalizedLearning: false,
+          decoration: InputDecoration(labelText: s.keyLabel, errorMaxLines: 6),
+        ),
+        status: _problem == null ? null : s.assistantProblem(_problem!),
+        action: s.keySave,
+        onAction: _saving ? null : _save,
+        cancel: s.cancel,
       ),
-      status: _problem == null ? null : s.assistantProblem(_problem!),
-      action: s.keySave,
-      onAction: _saving ? null : _save,
-      cancel: s.cancel,
     );
   }
 }

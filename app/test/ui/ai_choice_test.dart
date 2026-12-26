@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +38,7 @@ void main() {
     bool ownKey = true,
     Size size = const Size(392, 1800),
     double text = 1,
+    LedgerStore? store,
   }) async {
     tester.view
       ..physicalSize = size
@@ -44,7 +47,7 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     controller = LedgerController(
-      store: MemoryLedgerStore(data),
+      store: store ?? MemoryLedgerStore(data),
       hints: hints,
       strategies: strategies,
       clock: () => DateTime.parse('2026-12-26T12:00:00+05:30'),
@@ -210,6 +213,102 @@ void main() {
     expect(internet.sent.single.url.path, '/v1/status');
   });
 
+  group('closing the sheet', () {
+    testWidgets('while the key is being stored keeps nothing', (tester) async {
+      final slow = key = SlowCodeStore();
+      await open(tester);
+      await openSettings(tester);
+      await tap(tester, s.keyTitle);
+      await tester.enterText(find.byType(TextField), fakeKey);
+      await tap(tester, s.keySave);
+      expect(slow.waiting, isTrue);
+      await tap(tester, s.cancel);
+      slow.finish();
+      await tester.pumpAndSettle();
+      expect((key.code, controller.ownKey!.hasKey, controller.activeRoute), (null, false, null));
+      expect(controller.data.aiEnabled, isFalse);
+      expect(find.text(s.keyDetail), findsOneWidget);
+    });
+
+    testWidgets('while the pass is being stored keeps nothing', (tester) async {
+      final slow = pass = SlowCodeStore();
+      await open(tester);
+      await openSettings(tester);
+      await tap(tester, s.trialTitle);
+      await tap(tester, s.trialGet);
+      expect(slow.waiting, isTrue);
+      await tap(tester, s.cancel);
+      slow.finish();
+      await tester.pumpAndSettle();
+      expect((pass.code, controller.assistant!.hasCode), (null, false));
+      expect(controller.data.aiEnabled, isFalse);
+    });
+
+    testWidgets('has already happened before the switch is saved', (tester) async {
+      final ledger = _FussyLedger();
+      await open(tester, store: ledger);
+      await openSettings(tester);
+      await tap(tester, s.trialTitle);
+      ledger.hold = Completer<void>();
+      await tap(tester, s.trialGet);
+      expect(find.text(s.cancel), findsNothing);
+      expect((pass.code, controller.activeRoute), (trialToken, null));
+      ledger.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(controller.activeRoute, AiRoute.gateway);
+      expect(internet.sent, hasLength(1));
+    });
+  });
+
+  testWidgets('a full phone never claims a stored key or pass was not kept', (tester) async {
+    final ledger = _FussyLedger()..full = true;
+    await open(tester, store: ledger);
+    await openSettings(tester);
+    await tap(tester, s.keyTitle);
+    await tester.enterText(find.byType(TextField), fakeKey);
+    await tap(tester, s.keySave);
+    expect(find.text(s.savedNotSwitched), findsOneWidget);
+    expect(find.text(s.keySaved), findsOneWidget);
+    expect(find.text(s.keyErase), findsOneWidget);
+    expect((key.code, controller.activeRoute), (fakeKey, null));
+
+    await tap(tester, s.trialTitle);
+    await tap(tester, s.trialGet);
+    expect(find.text(s.savedNotSwitched), findsOneWidget);
+    expect((pass.code, controller.activeRoute), (trialToken, null));
+    ledger.full = false;
+    await tap(tester, s.trialTitle);
+    expect(controller.activeRoute, AiRoute.gateway);
+    expect(internet.sent, hasLength(1), reason: 'the same pass is used, not a second one');
+  });
+
+  for (final (name, stored) in [('trial', trialToken), ('access code', accessCode)]) {
+    testWidgets('$name the gateway no longer knows can be removed for a new trial', (tester) async {
+      pass.code = stored;
+      internet.instead = (_) async => http.Response('{"error":"unauthorised"}', 401);
+      await open(tester, data: const LedgerData(aiEnabled: true, setup: SetupStage.done));
+      await openSettings(tester);
+      expect(find.text(s.disconnect), findsNothing);
+      await tap(tester, s.trialCheck);
+      await tap(tester, s.disconnect);
+      expect((pass.code, controller.activeRoute), (null, null));
+      expect(find.text(s.trialDetail('gateway.example')), findsOneWidget);
+      await tap(tester, s.trialTitle);
+      await tap(tester, s.trialGet);
+      expect((pass.code, controller.activeRoute), (trialToken, AiRoute.gateway));
+    });
+  }
+
+  testWidgets('a used-up trial can’t be swapped for another one', (tester) async {
+    pass.code = trialToken;
+    internet.left = 0;
+    await open(tester, data: const LedgerData(aiEnabled: true, setup: SetupStage.done));
+    await controller.assistant!.check();
+    await openSettings(tester);
+    expect(find.text(s.trialOver), findsOneWidget);
+    expect(find.text(s.disconnect), findsNothing);
+  });
+
   testWidgets('erasing the key asks first, then goes offline', (tester) async {
     key.code = fakeKey;
     await open(tester, data: const LedgerData(aiEnabled: true, aiRoute: AiRoute.ownKey));
@@ -337,5 +436,19 @@ void main() {
       expect(tester.takeException(), isNull);
       semantics.dispose();
     });
+  }
+}
+
+/// A ledger that can be full or slow to save.
+class _FussyLedger extends MemoryLedgerStore {
+  _FussyLedger() : super(const LedgerData(setup: SetupStage.done));
+  var full = false;
+  Completer<void>? hold;
+
+  @override
+  Future<void> save(LedgerData data) async {
+    if (full) throw Exception('full');
+    await hold?.future;
+    await super.save(data);
   }
 }

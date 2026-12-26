@@ -152,7 +152,7 @@ void main() {
       'a spent budget': ((_) async => refusal('budget_reached', 429), AiProblem.limitReached),
       'a redirect': (
         (_) async => http.Response('', 302, headers: {'location': 'https://elsewhere.example'}),
-        AiProblem.invalidAnswer,
+        AiProblem.noAnswer,
       ),
       'a certificate it can’t trust': (
         (_) async => throw const HandshakeException('bad certificate'),
@@ -190,6 +190,25 @@ void main() {
       expect((connection.hasCode, connection.problem), (false, AiProblem.codeUnreadable));
       expect(sent, isEmpty);
     });
+
+    test(
+      'cancelling while the code is being stored takes it back out, or says it is stuck',
+      () async {
+        for (final stuck in [false, true]) {
+          final slow = SlowCodeStore()..failDelete = stuck;
+          saved = slow;
+          final connection = make();
+          final connecting = connection.connect(accessCode);
+          await slow.writing;
+          connection.release();
+          slow.finish();
+          expect(await connecting, AiProblem.notConnected);
+          expect(connection.hasCode, isFalse);
+          expect(saved.code, stuck ? accessCode : null);
+          expect(connection.problem, stuck ? AiProblem.codeStuck : null);
+        }
+      },
+    );
 
     test('disconnecting during the check saves nothing', () async {
       final answer = Completer<http.Response>();
@@ -373,6 +392,10 @@ void main() {
       reply = (_) async => ready();
       expect(await connection.check(), isNull);
       expect((connection.problem, connection.answered), (null, true));
+      // The host's own error page isn't the gateway answering.
+      reply = (_) async => http.Response('<html>', 502);
+      await controller.sendStrategy(controller.previewStrategy(question)!);
+      expect((connection.problem, connection.answered), (AiProblem.noAnswer, false));
     });
 
     test('erasing everything deletes the code too', () async {

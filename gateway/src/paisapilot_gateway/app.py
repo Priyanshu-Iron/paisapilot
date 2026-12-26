@@ -115,8 +115,11 @@ class AccessGate:
         self._trials = trials
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        asking = self._trials and (scope.get("method"), scope["path"]) == ("POST", TRIAL_PATH)
-        if scope["type"] == "http" and scope["path"] != "/healthz" and not asking:
+        if scope["type"] != "http":  # Such as the server starting up, which has no path.
+            await self._app(scope, receive, send)
+            return
+        asking = self._trials and (scope["method"], scope["path"]) == ("POST", TRIAL_PATH)
+        if scope["path"] != "/healthz" and not asking:
             header = Headers(scope=scope).get("authorization", "")
             today = self._clock().astimezone(INDIA).date()
             holder = self._access.check(header, today)

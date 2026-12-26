@@ -103,7 +103,7 @@ void main() {
       AiProblem.limitReached,
     );
     expect(await problem(() async => json({'error': 'upstream_failed'}, 502)), AiProblem.noAnswer);
-    expect(await problem(() async => http.Response('<html>', 502)), AiProblem.invalidAnswer);
+    expect(await problem(() async => http.Response('<html>', 502)), AiProblem.noAnswer);
     expect(calls, 6);
   });
 }

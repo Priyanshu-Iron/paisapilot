@@ -19,6 +19,7 @@ abstract class Strings {
   // Shared
   String get back;
   String get saveFailed;
+  String get savedNotSwitched;
 
   String get undo;
   String get retry;
@@ -397,6 +398,9 @@ class _English extends Strings {
   @override
   String get saveFailed =>
       'We couldn’t save that on this phone, so nothing was changed. Check storage and try again.';
+  @override
+  String get savedNotSwitched =>
+      'That is saved on this phone, but we couldn’t switch to it. Check storage, then choose it again.';
 
   @override
   String get chooseLanguage => 'Choose a language';
@@ -842,6 +846,9 @@ class _Hindi extends Strings {
   @override
   String get saveFailed =>
       'इसे इस फ़ोन पर सेव नहीं किया जा सका। स्टोरेज देखें और फिर से कोशिश करें।';
+  @override
+  String get savedNotSwitched =>
+      'यह इस फ़ोन पर सेव है, लेकिन इसे चालू नहीं किया जा सका। स्टोरेज देखें, फिर इसे दोबारा चुनें।';
 
   @override
   String get chooseLanguage => 'भाषा चुनें';

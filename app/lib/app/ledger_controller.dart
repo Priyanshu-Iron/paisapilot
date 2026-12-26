@@ -309,20 +309,6 @@ class LedgerController extends ChangeNotifier {
     return d.copyWith(aiEnabled: true, aiRoute: route);
   });
 
-  /// Asks the gateway for a free trial and switches to it.
-  Future<AiProblem?> startTrial() async {
-    final problem = await assistant!.startTrial();
-    if (problem == null) await useRoute(AiRoute.gateway);
-    return problem;
-  }
-
-  /// Keeps the person's own key on this phone and switches to it. Sends nothing.
-  Future<AiProblem?> saveOwnKey(String key) async {
-    final problem = await ownKey!.save(key);
-    if (problem == null) await useRoute(AiRoute.ownKey);
-    return problem;
-  }
-
   /// Stops any request with the key at once, then deletes it from this phone.
   Future<void> eraseOwnKey() => _forget(ownKey!, AiRoute.ownKey);
 

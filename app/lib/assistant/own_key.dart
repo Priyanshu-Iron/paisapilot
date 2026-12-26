@@ -76,12 +76,12 @@ class OwnKeyConnection extends Connection {
         final content? => read(jsonDecode(content)),
         null => null,
       },
-      // Sarvam's own message may quote the request, so only the status is used.
+      // Sarvam's own message may quote the request, so only the status is used. A redirect is no
+      // answer either.
       refusal: (status, _) => switch (status) {
         401 || 403 => AiProblem.keyRefused,
         402 => AiProblem.noCredits,
         429 => AiProblem.limitReached,
-        >= 300 && < 400 => AiProblem.invalidAnswer,
         _ => AiProblem.noAnswer,
       },
     );

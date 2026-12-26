@@ -164,7 +164,7 @@ The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarva
 | Limits | 10 paid attempts and 30 days, counted by the gateway. The app shows the count the gateway last gave | One request for each approval, 20 or 45 seconds, and a fixed answer length. Sarvam sets the rest |
 | Preview | Says it uses one free request and how many are left | Says Sarvam charges the person's account. The fixed instructions the app adds can be opened and read |
 | Checks | Gateway, then app | App. Each request matches the same [examples](../shared/golden/sarvam_requests.json) as the gateway's |
-| Ending | When none are left, offer the person's own key or offline in place of the Ask button. Send nothing more | **Erase key** cancels anything waiting and deletes it |
+| Ending | When none are left, offer the person's own key or offline in place of the Ask button. Send nothing more. A used-up pass can't be swapped for a new one in Settings. One that has expired, or that the gateway no longer knows, can be removed with **Disconnect** | **Erase key** cancels anything waiting and deletes it |
 
 - **Never mix them.** An approval names one way and can't be used for the other. The key never goes to the gateway, and the pass never goes to Sarvam.
 - **Same closed lists for both.** Paying for it yourself doesn't allow free text, amounts, shops, dates, voice or history.

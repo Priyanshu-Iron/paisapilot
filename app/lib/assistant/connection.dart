@@ -159,7 +159,15 @@ abstract class Connection extends ChangeNotifier {
     }
     if (!identical(session, _session)) {
       // It was disconnected while the secret was being saved.
-      await _store.delete();
+      try {
+        await _store.delete();
+      } on Object {
+        // Still here, so say so, unless another attempt has already taken over.
+        if (_client == null) {
+          _problem = storeProblems.stuck;
+          notifyListeners();
+        }
+      }
       return AiProblem.notConnected;
     }
     if (problem == null) _secret = secret;
@@ -199,7 +207,7 @@ abstract class Connection extends ChangeNotifier {
   /// Makes [request] once. Exactly one of the two results is null.
   ///
   /// [refusal] names the problem in any answer that isn't a 200. Its second argument reads the
-  /// body as JSON.
+  /// body as JSON, or gives null if it is something else, such as a host's own error page.
   @protected
   static Future<(T?, AiProblem?)> sendOnce<T extends Object>(
     http.Client client,
@@ -215,7 +223,18 @@ abstract class Connection extends ChangeNotifier {
       onHeaders?.call(headers);
       // JSON is always UTF-8, whatever the headers say.
       Object? body() => jsonDecode(utf8.decode(bytes));
-      if (status != 200) return (null, refusal(status, body));
+      if (status != 200) {
+        return (
+          null,
+          refusal(status, () {
+            try {
+              return body();
+            } on FormatException {
+              return null;
+            }
+          }),
+        );
+      }
       final result = read(body());
       return (result, result == null ? AiProblem.invalidAnswer : null);
     } on TimeoutException {

@@ -128,7 +128,7 @@ void main() {
       'too many': (http.Response('{"error":{}}', 429), AiProblem.limitReached),
       'a redirect': (
         http.Response('', 307, headers: {'location': 'https://elsewhere.example'}),
-        AiProblem.invalidAnswer,
+        AiProblem.noAnswer,
       ),
       'Sarvam being down': (http.Response('', 503), AiProblem.noAnswer),
       'something that isn’t JSON': (http.Response('hello', 200), AiProblem.invalidAnswer),
@@ -150,6 +150,11 @@ void main() {
         expect(await problem(), failure.$2);
         expect(internet.sent, hasLength(1), reason: 'never retried');
       });
+    });
+    test('a redirect never counts as the key working', () async {
+      internet.instead = (_) async => http.Response('', 302, headers: {'location': direct});
+      await problem();
+      expect((connection.answered, connection.problem), (false, AiProblem.noAnswer));
     });
     test('no network', () async {
       internet.instead = (_) async => throw http.ClientException('x');

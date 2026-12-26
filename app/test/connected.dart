@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart' as http;
 import 'package:paisapilot/assistant/gateway.dart';
 
@@ -17,6 +19,23 @@ class FakeCodeStore implements CodeStore {
   Future<void> write(String value) async => failWrite ? throw Exception('full') : code = value;
   @override
   Future<void> delete() async => failDelete ? throw Exception('locked') : code = null;
+}
+
+/// Secure storage that doesn't finish writing until it is told to.
+class SlowCodeStore extends FakeCodeStore {
+  final _writing = Completer<void>();
+  final _finish = Completer<void>();
+
+  bool get waiting => _writing.isCompleted && !_finish.isCompleted;
+  Future<void> get writing => _writing.future;
+  void finish() => _finish.complete();
+
+  @override
+  Future<void> write(String value) async {
+    _writing.complete();
+    await _finish.future;
+    await super.write(value);
+  }
 }
 
 /// A connection whose code is already saved. It counts as connected once it has loaded, which

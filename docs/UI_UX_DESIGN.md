@@ -145,7 +145,7 @@ Replace sample values with the selected period and draft. When evidence is missi
 
 **Choosing how, page 3 of 4 in setup.** ![Setup page with the three choices](design/app/ai-choice.png)
 
-Only a build that can reach Sarvam has this page. Others keep three pages. Show **Try it free**, **Use my own Sarvam key** and **Stay offline** with equal weight, and select offline. Say who pays and where messages go. Settings uses the same cards. Picking a way that isn't set up opens a sheet, and cancelling the sheet changes nothing.
+Only a build that can reach Sarvam has this page. Others keep three pages. Show **Try it free**, **Use my own Sarvam key** and **Stay offline** with equal weight, and select offline. Say who pays and where messages go. Settings uses the same cards. Picking a way that isn't set up opens a sheet, and cancelling the sheet changes nothing, even while a key or pass is being stored. If it is stored but the phone can't save the switch, say exactly that.
 
 When the trial is used up, keep the last answer on screen. Put “Your free trial is over” where the Ask button was, with **Use my own Sarvam key** and **Stay offline**.
 

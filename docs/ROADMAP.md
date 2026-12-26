@@ -16,7 +16,7 @@ The official event lists 30 December as the submission closing date. Our interna
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. The fix is in the v0.2.0 APK |
 | Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway online, and an APK that can use Sarvam. The phone app offers a free trial, a person's own key or offline, and the gateway's caps survive restarts. All of it is [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 690 Flutter, 382 gateway and 46 Kotlin tests pass locally | Device tests in CI |
+| Tests | 699 Flutter, 384 gateway and 46 Kotlin tests pass locally | Device tests in CI |
 
 ## Rules for every day
 

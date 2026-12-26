@@ -2,9 +2,11 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/assistant/own_key.dart';
 import 'package:paisapilot/assistant/prompts.dart';
+import 'package:paisapilot/domain/ai_route.dart';
 
 import 'connected.dart';
 import 'shared.dart';
@@ -22,6 +24,21 @@ final prompts = SarvamPrompts(
 const planJson =
     '{"steps":[{"strategy":"fixed_days","reason":"handles_obstacle","tradeoff":"less_flexible"},'
     '{"strategy":"set_cap","reason":"fits_priority","tradeoff":"less_choice"}]}';
+
+/// What the sheets do: get a pass or keep a key, then switch to it.
+extension Choosing on LedgerController {
+  Future<AiProblem?> startTrial() async {
+    final problem = await assistant!.startTrial();
+    if (problem == null) await useRoute(AiRoute.gateway);
+    return problem;
+  }
+
+  Future<AiProblem?> saveOwnKey(String key) async {
+    final problem = await ownKey!.save(key);
+    if (problem == null) await useRoute(AiRoute.ownKey);
+    return problem;
+  }
+}
 
 /// Sarvam and a gateway with trials, as far as the phone can tell. Remembers every request.
 class FakeInternet {

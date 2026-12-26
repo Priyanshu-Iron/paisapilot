@@ -71,6 +71,13 @@ def test_a_trial_is_a_random_token_kept_only_as_a_hash(make_app, sarvam, ready):
     assert len({new_trial()[0] for _ in range(100)}) == 100
 
 
+def test_the_server_can_start_up_with_trials_on(make_app, ready):
+    # Entering the client sends the startup message, which has a type but no path.
+    with TestClient(make_app(OPEN, store=ready)) as client:
+        assert client.get("/healthz").status_code == 200
+        assert start(client)
+
+
 def test_exactly_ten_attempts_whatever_happens_to_them(make_app, sarvam, ready):
     client = TestClient(make_app(OPEN, store=ready))
     trial = start(client)

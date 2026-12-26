@@ -158,7 +158,7 @@ Working now:
 - [x] Second signed Android release APK, v0.2.0, with the new savings estimates and no internet permission. Built from a green commit, downloaded again from GitHub and checked against v0.1.0's certificate on 26 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and locally verified (690 Flutter, 382 gateway and 46 Kotlin tests; native iOS build and device verification pending):
+Implemented and locally verified (699 Flutter, 384 gateway and 46 Kotlin tests; native iOS build and device verification pending):
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
