@@ -2,7 +2,7 @@
 
 A small FastAPI service that keeps the Sarvam key off the phone. It does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request, and each caller needs an access code or, if you allow it, a [free trial](#free-trials).
 
-It stores usage counters and hashes of trial tokens, and nothing else. **It isn't hosted anywhere yet.**
+It stores usage counters and hashes of trial tokens, and nothing else. One copy is [online](#the-public-gateway) for the Android beta.
 
 ```bash
 uv sync
@@ -153,9 +153,23 @@ These apply to everyone, trials included.
 
 To turn everything off, remove `SARVAM_API_KEY`. To end one code, remove its entry from `PAISAPILOT_ACCESS`. Both need a restart.
 
+## The public gateway
+
+`https://paisapilot-gateway.onrender.com` has been online since 26 December 2026, on Render's free plan with a free Postgres database that only the service can reach. It gives out free trials to the Android beta.
+
+| Setting | Value |
+| --- | --- |
+| Free trials | 10 in total, with up to 10 requests each |
+| Budget | ₹5 a day and ₹20 in total, shared by everyone |
+| Without a pass | `/healthz` answers. Everything else, except asking for a trial, gets 401 |
+
+The budget and trial counters were prepared before the Sarvam key was added. One made-up strategy request then returned a two-step plan from the real Sarvam 105B, and `x-trial-left` went from 10 to 9. It was still 9 after a restart. That check used one of the 10 trials and ₹1 of the budget.
+
+The database expires 30 days after it was made, and the gateway then refuses every billed call.
+
 ## Putting it online
 
-[`render.yaml`](render.yaml) describes a free Render web service with a free Postgres database for the counters. It has been checked against Render's schema but **never deployed**. Only the owner can do these steps, because they need a Render account:
+[`render.yaml`](render.yaml) describes a free Render web service with a free Postgres database for the counters. Only the owner can do these steps, because they need a Render account:
 
 1. In Render, make a Blueprint from this repository and give `gateway/render.yaml` as its path. Don't add a payment card. Render then suspends a service that passes the free limits, instead of charging.
 2. Leave `SARVAM_API_KEY` empty for now. Run `new-code phone --days 14` on your own computer and paste the printed entry into `PAISAPILOT_ACCESS`.
@@ -182,7 +196,7 @@ Do this only after step 5 has passed on that host, because it opens the gateway 
 1. Choose the most you are willing to lose. Set `PAISAPILOT_TOTAL_PAISE`, `PAISAPILOT_DAILY_PAISE` and `PAISAPILOT_TRIALS`, and keep Sarvam's prepaid balance close to that total.
 2. In Sarvam's dashboard, set the retention period and the model training option. People who use the trial are relying on your settings.
 3. Allow your IP address again, run `prepare-trials` the way you ran `prepare-budget`, and remove the address.
-4. Set `PAISAPILOT_TRIAL` to `on`. Ask for one trial and make one call. Restart the service, then check that `x-trial-left` from `/v1/status` is still 9 and that `show-budget` lists the trial.
+4. In Render's dashboard, set `PAISAPILOT_TRIAL` to `on`. `render.yaml` gives it no value, so a new deployment has trials off until you do this, and a Blueprint sync leaves your choice alone. Ask for one trial and make one call. Restart the service, then check that `x-trial-left` from `/v1/status` is still 9 and that `show-budget` lists the trial.
 5. Only then [build an APK](../app/README.md#sarvam-in-a-build) with that address. Try it on a phone before publishing it.
 
 With a free Render database, the trial stops when the database expires after 30 days.

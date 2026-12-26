@@ -138,7 +138,14 @@ def test_a_key_pasted_with_a_smart_quote_stops_the_gateway(settings):
     assert "secret-part" not in str(raised.value)
 
 
+@pytest.mark.parametrize("unset", [{}, {"PAISAPILOT_TRIAL": ""}, {"PAISAPILOT_TRIAL": " "}])
+def test_a_deployment_that_never_answers_gives_out_no_trials(settings, unset):
+    client = settings(PAISAPILOT_TRIALS="10", **unset)
+    assert client.post("/v1/trial", json={}, headers={"authorization": ""}).status_code == 401
+
+
 def test_the_hosting_file_and_the_example_leave_trials_off():
     root = Path(__file__).parents[1]
-    assert re.search(r'key: PAISAPILOT_TRIAL\n +value: "off"', (root / "render.yaml").read_text())
+    # No value in the file, so it is empty until the owner types one, and empty means off.
+    assert re.search(r"key: PAISAPILOT_TRIAL\n +sync: false\n", (root / "render.yaml").read_text())
     assert "\nPAISAPILOT_TRIAL=off\n" in (root / ".env.example").read_text()
