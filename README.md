@@ -4,11 +4,15 @@
 
 **[Download the Android beta, v0.4.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.0/paisapilot-v0.4.0.apk)** (APK, 64.4 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.0/SHA256SUMS) · [Read this before installing](#android-beta-v040)
 
-[Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
+[Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) · [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
 
 PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
 
 It's being built with Flutter for Android and iOS, for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
+
+[<img src="site/public/assets/demo.jpg" width="744" alt="Demo video. Three ₹73 alerts: how much went out? The phone shows one purchase counted, a possible duplicate held for review and money received left out.">](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4)
+
+**[Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4)** (2 min 25 s, no sound). It was recorded on a Moto Edge 70, in a test build of the web demo. The payments are made up, and Sarvam's answers are prepared examples, not live.
 
 <p>
   <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, two entries to check and a savings idea">
@@ -16,7 +20,7 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
   <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
 </p>
 
-These are from the browser demo, with its sample week loaded.
+These screenshots are from the browser demo, with its sample week loaded.
 
 ## Why we're building this
 

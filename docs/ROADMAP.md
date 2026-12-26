@@ -110,7 +110,7 @@ Done on 26 December, two days early.
 - [ ] Run the [release checks](README.md#release-checks)
 - [ ] Final APK, checksum and release notes
 - [ ] Follow the setup steps from a clean clone
-- [ ] Record the demo video with made-up data
+- [x] Record the [demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) with made-up data (26 December). It has no live Sarvam request in it
 - [ ] Submit by the evening of 29 December, after checking official instructions
 
 ## Not in this plan

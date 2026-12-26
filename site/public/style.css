@@ -111,6 +111,8 @@ ul, ol { list-style: none; padding: 0; display: grid; }
 .block { padding-block: clamp(4rem, 8vw, 7rem); }
 h2 { font-size: clamp(2.6rem, 6vw, 4.4rem); margin-block: 1.2rem 2rem; text-wrap: balance; }
 h3 { font-size: 1.28rem; letter-spacing: -.025em; line-height: 1.28; color: var(--ink); }
+#watch { margin-top: 2.5rem; }
+video { display: block; width: 100%; height: auto; margin-block: 1rem .8rem; border-radius: 1rem; background: var(--forest); }
 .steps { margin-top: 2rem; gap: 1.5rem; counter-reset: step; }
 .steps li {
   display: flex;

@@ -1,6 +1,6 @@
 # PaisaPilot project page
 
-The static landing page is in `public/`. Its logo, favicon and fictional screenshots come from `docs/branding/mark.png`, `app/web/favicon.png` and `docs/design/app/`. The social preview combines those assets with the site illustration. The landing page has no client-side JavaScript. The web demo has its own install manifest. The judges' page, `/live/`, is a second Flutter build that can reach our gateway.
+The static landing page is in `public/`. Its logo, favicon and fictional screenshots come from `docs/branding/mark.png`, `app/web/favicon.png` and `docs/design/app/`. The social preview combines those assets with the site illustration. `demo.mp4` is the demo video, and `demo.jpg` its first scene. The browser loads the video only when someone plays it. The landing page has no client-side JavaScript. The web demo has its own install manifest. The judges' page, `/live/`, is a second Flutter build that can reach our gateway.
 
 ## Local review
 

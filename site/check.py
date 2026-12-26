@@ -81,6 +81,13 @@ def landing(root):
                 or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
     for img in page.all("img"):
         require("alt" in img and img.get("width") and img.get("height"), "Check image markup")
+    videos = page.all("video")
+    require(len(videos) == 1, "Needs the demo video")
+    for video in videos:
+        require("controls" in video and "autoplay" not in video and video.get("preload") == "none"
+                and video.get("width") and video.get("height") and video.get("aria-label"),
+                "The video must wait for a tap, and have a size and a name")
+        local(root, video.get("poster", ""))
     for tag, attrs in page.tags:
         if "src" in attrs:
             local(root, attrs["src"])
