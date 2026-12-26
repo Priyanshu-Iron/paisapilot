@@ -1,6 +1,6 @@
 # PaisaPilot gateway
 
-A small FastAPI service that keeps the Sarvam key off the phone. It has no database, stores nothing and does one job today: suggest a category for generic purpose words that a person has approved.
+A small FastAPI service that keeps the Sarvam key off the phone. It has no database, stores nothing and does two jobs: suggest a category for generic purpose words, and suggest a strategy for a generic situation. A person approves each request.
 
 ```bash
 uv sync
@@ -12,10 +12,11 @@ It starts without a key and reports `"ai": "disabled"`. To enable Sarvam, copy `
 
 ```bash
 uv run --env-file .env python scripts/live_check.py
+uv run --env-file .env python scripts/live_strategy_check.py
 uv run --env-file .env uvicorn paisapilot_gateway.app:from_environment --factory --no-access-log
 ```
 
-`live_check.py` sends three fictional examples and uses credits.
+`live_check.py` sends three fictional examples and `live_strategy_check.py` sends four. Both use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
 
 ## What it accepts
 
@@ -31,7 +32,21 @@ The reply has this shape. It is a suggestion for the person to confirm, never a 
 {"category": "shopping", "reason": "ambiguous", "needs_review": true}
 ```
 
-Anything else is refused before Sarvam is called: unlisted words, amounts, names, payment addresses, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
+`POST /v1/strategy` with one code from each list in [`strategies.json`](../shared/strategies.json):
+
+```json
+{"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying"}
+```
+
+The reply has two or three steps, best first:
+
+```json
+{"steps": [{"strategy": "fixed_days", "reason": "handles_obstacle", "tradeoff": "less_flexible"}, {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"}]}
+```
+
+This request sets no `response_format`, because Sarvam 105B then answers without reasoning. The gateway checks the answer itself and drops the reasoning text.
+
+Anything else is refused before Sarvam is called: unlisted words or codes, amounts, names, payment addresses, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
 
 ## Before putting it online
 

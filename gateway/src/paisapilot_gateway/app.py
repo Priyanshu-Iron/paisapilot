@@ -13,6 +13,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .contract import ClassifyRequest, ClassifyResult
 from .sarvam import ClassifierError, SarvamClassifier
+from .strategy import StrategyRequest, StrategyResult
 
 MAX_BODY_BYTES = 1024
 LOCAL_DEMO_ORIGINS = ("http://localhost:8080", "http://127.0.0.1:8080")
@@ -30,6 +31,7 @@ _log = logging.getLogger("paisapilot.gateway")
 
 class Classifier(Protocol):
     async def classify(self, hints: list[str]) -> ClassifyResult: ...
+    async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
 
 
 def _error(code: str, status: int) -> JSONResponse:
@@ -89,7 +91,7 @@ def create_app(
 
     @app.exception_handler(ClassifierError)
     async def classifier_failed(_: Request, error: ClassifierError) -> JSONResponse:
-        _log.warning("classify failed: %s", error.code)
+        _log.warning("assistant failed: %s", error.code)
         return _error(error.code, _HTTP_STATUS.get(error.code, 502))
 
     def available() -> Classifier:
@@ -109,6 +111,15 @@ def create_app(
     ) -> ClassifyResult:
         response.headers["cache-control"] = "no-store"
         return await ready.classify(request.hints)
+
+    @app.post("/v1/strategy")
+    async def strategy(
+        request: StrategyRequest,
+        response: Response,
+        ready: Annotated[Classifier, Depends(available)],
+    ) -> StrategyResult:
+        response.headers["cache-control"] = "no-store"
+        return await ready.suggest(request)
 
     return app
 

@@ -116,7 +116,8 @@ def demo(root):
     main = re.search(r'"mainJsPath"\s*:\s*"([^"]+)"', loader)
     require(main, "Missing Flutter entry point")
     for asset in (main[1], "canvaskit/canvaskit.wasm",
-                  "assets/assets/shared/canonical_week.json", "assets/assets/shared/purpose_hints.json"):
+                  "assets/assets/shared/canonical_week.json", "assets/assets/shared/purpose_hints.json",
+                  "assets/assets/shared/strategies.json"):
         local(root, asset)
     manifest = json.loads((root / "manifest.json").read_text())
     require(urljoin(DEMO, manifest["start_url"]) == DEMO, "Home screen must open the sample")

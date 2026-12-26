@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "about": "Everything a strategy question or answer can say. A question is one code from each of 'situations', 'obstacles' and 'priorities', all picked by the person. An answer is codes from the lists after them. Labels are written here, never by a model. 'helps' and 'suits' drive the guide built into the app.",
+  "min_steps": 2,
+  "max_steps": 3,
+  "situations": [
+    {"code": "cafe_visits", "label": "Café visits", "strategies": ["set_cap", "fewer_times", "fixed_days", "cheaper_swap", "prepare_ahead", "share_cost", "suggest_plan"]},
+    {"code": "food_delivery", "label": "Food delivery", "strategies": ["set_cap", "fewer_times", "fixed_days", "cheaper_swap", "prepare_ahead", "share_cost", "hide_offers"]},
+    {"code": "eating_out", "label": "Eating out", "strategies": ["set_cap", "fewer_times", "fixed_days", "cheaper_swap", "share_cost", "suggest_plan"]},
+    {"code": "online_shopping", "label": "Online shopping", "strategies": ["set_cap", "fixed_days", "cheaper_swap", "wait_a_day", "hide_offers"]},
+    {"code": "outings", "label": "Films and outings", "strategies": ["set_cap", "fewer_times", "cheaper_swap", "share_cost", "suggest_plan", "hide_offers"]}
+  ],
+  "obstacles": [
+    {"code": "habit", "label": "It’s a habit"},
+    {"code": "convenience", "label": "It’s the easy option"},
+    {"code": "other_people", "label": "Other people are involved"},
+    {"code": "offers", "label": "Offers are tempting"},
+    {"code": "no_plan", "label": "It’s decided on the spot"}
+  ],
+  "priorities": [
+    {"code": "keep_enjoying", "label": "Keep enjoying it"},
+    {"code": "least_effort", "label": "Least effort"},
+    {"code": "biggest_change", "label": "Biggest change"}
+  ],
+  "strategies": [
+    {"code": "set_cap", "title": "Set a cap before you start", "detail": "Decide the most to spend each time, before looking at the menu or the listing.", "helps": ["no_plan", "offers"], "suits": ["keep_enjoying", "least_effort"], "tradeoff": "less_choice"},
+    {"code": "fewer_times", "title": "Do it a little less often", "detail": "Skip the ones that matter least and keep the ones worth it.", "helps": ["habit"], "suits": ["biggest_change"], "tradeoff": "miss_some"},
+    {"code": "fixed_days", "title": "Pick fixed days for it", "detail": "Choose the days in advance, so the rest of the week needs no decision.", "helps": ["habit", "no_plan"], "suits": ["keep_enjoying"], "tradeoff": "less_flexible"},
+    {"code": "cheaper_swap", "title": "Swap to a cheaper version", "detail": "Keep the plan but choose a smaller, simpler or lower-priced option.", "helps": ["convenience", "other_people"], "suits": ["least_effort"], "tradeoff": "less_choice"},
+    {"code": "prepare_ahead", "title": "Have something ready", "detail": "Keep an easy alternative at hand for the moments when it’s the quick option.", "helps": ["convenience", "no_plan"], "suits": ["biggest_change"], "tradeoff": "takes_time"},
+    {"code": "share_cost", "title": "Share it", "detail": "Order or book together and split it.", "helps": ["other_people"], "suits": ["keep_enjoying"], "tradeoff": "needs_agreement"},
+    {"code": "suggest_plan", "title": "Suggest the plan yourself", "detail": "Offer a lower-cost idea before the group settles on one.", "helps": ["other_people"], "suits": ["biggest_change"], "tradeoff": "needs_agreement"},
+    {"code": "wait_a_day", "title": "Wait a day before buying", "detail": "Leave it in the basket overnight and see if it still matters.", "helps": ["habit", "no_plan", "offers"], "suits": ["biggest_change"], "tradeoff": "may_miss_offer"},
+    {"code": "hide_offers", "title": "Turn off the offers", "detail": "Mute sale alerts and remove saved shortcuts.", "helps": ["offers"], "suits": ["least_effort"], "tradeoff": "may_miss_offer"}
+  ],
+  "reasons": [
+    {"code": "handles_obstacle", "text": "It deals with what gets in the way."},
+    {"code": "fits_priority", "text": "It fits what matters most here."},
+    {"code": "easy_start", "text": "It’s easy to start with."},
+    {"code": "supports_first", "text": "It backs up the first step."}
+  ],
+  "tradeoffs": [
+    {"code": "less_choice", "text": "Less to choose from."},
+    {"code": "miss_some", "text": "Some occasions are missed."},
+    {"code": "less_flexible", "text": "Plans are less flexible."},
+    {"code": "takes_time", "text": "It takes a little time beforehand."},
+    {"code": "needs_agreement", "text": "Others have to agree."},
+    {"code": "may_miss_offer", "text": "A good offer might be missed."}
+  ]
+}

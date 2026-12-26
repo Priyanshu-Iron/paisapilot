@@ -1,0 +1,68 @@
+{
+  "about": "Shared by the Dart client tests and the Python gateway tests. All content is generic and fictional.",
+  "question": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying"},
+  "valid_requests": [
+    {"name": "café habit", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "tempting offers", "body": {"situation": "online_shopping", "obstacle": "offers", "priority": "least_effort"}}
+  ],
+  "invalid_requests": [
+    {"name": "empty", "body": {}},
+    {"name": "missing priority", "body": {"situation": "cafe_visits", "obstacle": "habit"}},
+    {"name": "unlisted situation", "body": {"situation": "clinic_visits", "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "shop name as situation", "body": {"situation": "Neem Café", "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "label instead of code", "body": {"situation": "Café visits", "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "free text obstacle", "body": {"situation": "cafe_visits", "obstacle": "I spent 250 on 22 November", "priority": "keep_enjoying"}},
+    {"name": "amount as priority", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": 25000}},
+    {"name": "code from another list", "body": {"situation": "habit", "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "list instead of a code", "body": {"situation": ["cafe_visits"], "obstacle": "habit", "priority": "keep_enjoying"}},
+    {"name": "extra amount", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying", "cost_paise": 25000}},
+    {"name": "extra merchant", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying", "merchant": "Neem Café"}},
+    {"name": "extra visits", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying", "visits": 4}},
+    {"name": "extra date", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying", "month": "2026-12"}},
+    {"name": "extra note", "body": {"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying", "note": "hello"}},
+    {"name": "not an object", "body": ["cafe_visits", "habit", "keep_enjoying"]}
+  ],
+  "valid_results": [
+    {"name": "three steps", "body": {"steps": [
+      {"strategy": "fixed_days", "reason": "handles_obstacle", "tradeoff": "less_flexible"},
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"},
+      {"strategy": "share_cost", "reason": "supports_first", "tradeoff": "needs_agreement"}]}},
+    {"name": "two steps", "body": {"steps": [
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"},
+      {"strategy": "cheaper_swap", "reason": "easy_start", "tradeoff": "less_choice"}]}}
+  ],
+  "invalid_results": [
+    {"name": "no steps", "body": {"steps": []}},
+    {"name": "one step", "body": {"steps": [{"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"}]}},
+    {"name": "four steps", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"},
+      {"strategy": "fixed_days", "reason": "handles_obstacle", "tradeoff": "less_flexible"},
+      {"strategy": "share_cost", "reason": "fits_priority", "tradeoff": "needs_agreement"}]}},
+    {"name": "repeated strategy", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"},
+      {"strategy": "set_cap", "reason": "easy_start", "tradeoff": "less_choice"}]}},
+    {"name": "strategy that makes no sense here", "body": {"steps": [
+      {"strategy": "wait_a_day", "reason": "handles_obstacle", "tradeoff": "may_miss_offer"},
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"}]}},
+    {"name": "first step supports nothing", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "supports_first", "tradeoff": "less_choice"},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"}]}},
+    {"name": "unknown strategy", "body": {"steps": [
+      {"strategy": "take_a_loan", "reason": "fits_priority", "tradeoff": "less_choice"},
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"}]}},
+    {"name": "free text reason", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "You will save 200 rupees", "tradeoff": "less_choice"},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"}]}},
+    {"name": "amount on a step", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice", "saves_paise": 20000},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"}]}},
+    {"name": "advice beside the steps", "body": {"advice": "Save 200", "steps": [
+      {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"}]}},
+    {"name": "missing tradeoff", "body": {"steps": [
+      {"strategy": "set_cap", "reason": "fits_priority"},
+      {"strategy": "fewer_times", "reason": "handles_obstacle", "tradeoff": "miss_some"}]}},
+    {"name": "not an object", "body": ["set_cap", "fewer_times"]}
+  ]
+}

@@ -22,6 +22,7 @@ class FakeSarvam:
         self.content: str | None = json.dumps(
             {"category": "education", "reason": "likely_purpose", "needs_review": False}
         )
+        self.reasoning: str | None = None
         self.finish_reason = "stop"
         self.raises: Exception | None = None
 
@@ -44,7 +45,11 @@ class FakeSarvam:
                 "choices": [
                     {
                         "index": 0,
-                        "message": {"role": "assistant", "content": self.content},
+                        "message": {
+                            "role": "assistant",
+                            "content": self.content,
+                            "reasoning_content": self.reasoning,
+                        },
                         "finish_reason": self.finish_reason,
                     }
                 ],

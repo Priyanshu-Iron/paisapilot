@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Generic purpose words. Only words in 'sendable' may ever leave the phone. Words in 'local_only' can suggest health, faith or similar private matters, so they are used on the device and never sent.",
+  "about": "Generic purpose words. Only words in 'sendable' may ever leave the phone. Words in 'local_only' can suggest health, faith or similar private matters, so they are used on the device and never sent. Words in 'durable' mark shops whose purchases are rarely habits. That check runs on the device.",
   "max_hints": 5,
   "sendable": [
     "auto", "bakery", "bazaar", "bike", "biryani", "book", "books", "bus", "cab", "cafe",
@@ -16,6 +16,11 @@
   "local_only": [
     "chemist", "church", "clinic", "dental", "diagnostics", "donation", "hospital", "lab",
     "liquor", "mandir", "masjid", "medical", "medicals", "pharmacy", "temple", "wine"
+  ],
+  "durable": [
+    "appliance", "appliances", "computer", "computers", "electricals", "electronics",
+    "furnishing", "furnishings", "furniture", "hardware", "jewellers", "jewellery", "laptop",
+    "laptops", "mattress", "mobile", "mobiles", "motors"
   ],
   "local_rules": {
     "food": ["bakery", "biryani", "cafe", "canteen", "chai", "coffee", "dhaba", "juice", "meals", "restaurant", "snacks", "sweets", "tea", "tiffin"],

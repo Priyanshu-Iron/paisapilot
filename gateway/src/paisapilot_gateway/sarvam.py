@@ -1,6 +1,7 @@
-"""One Sarvam 105B task: suggest a spending category for generic purpose words."""
+"""Two Sarvam 105B tasks: a category for generic words, and a strategy for a generic situation."""
 
 import json
+from typing import Any
 
 import httpx
 from pydantic import ValidationError
@@ -8,10 +9,16 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from .contract import Category, ClassifyResult, Reason
+from .strategy import StrategyRequest, StrategyResult, instructions_for, read_result
 
 MODEL = "sarvam-105b"
 TIMEOUT_SECONDS = 15
 MAX_TOKENS = 200
+
+# Choosing a strategy is worth reasoning about, which takes thousands of tokens and some seconds.
+STRATEGY_EFFORT = "low"
+STRATEGY_TIMEOUT_SECONDS = 40
+STRATEGY_MAX_TOKENS = 8000
 
 _INSTRUCTIONS = """\
 You sort everyday spending in India. The user message is JSON with a list of generic words \
@@ -71,19 +78,58 @@ class SarvamClassifier:
         )
 
     async def classify(self, hints: list[str]) -> ClassifyResult:
+        content = await self._ask(
+            _INSTRUCTIONS,
+            {"hints": hints},
+            effort=None,
+            max_tokens=MAX_TOKENS,
+            timeout=TIMEOUT_SECONDS,
+            response_format=_RESPONSE_FORMAT,
+        )
+        try:
+            return ClassifyResult.model_validate_json(content)
+        except ValidationError:
+            raise ClassifierError("invalid_model_output") from None
+
+    async def suggest(self, request: StrategyRequest) -> StrategyResult:
+        # No response_format: with one, even plain JSON, Sarvam 105B answers without reasoning.
+        # read_result does the checking.
+        content = await self._ask(
+            instructions_for(request),
+            request.model_dump(),
+            effort=STRATEGY_EFFORT,
+            max_tokens=STRATEGY_MAX_TOKENS,
+            timeout=STRATEGY_TIMEOUT_SECONDS,
+        )
+        try:
+            return read_result(request, content)
+        except ValueError:
+            raise ClassifierError("invalid_model_output") from None
+
+    async def _ask(
+        self,
+        instructions: str,
+        approved: dict[str, Any],
+        *,
+        effort: str | None,
+        max_tokens: int,
+        timeout: int,
+        **options: Any,
+    ) -> str:
+        """Sends one approved message once. Returns the answer, never the model's reasoning."""
         try:
             response = await self._client.chat.completions_v2(
                 model=MODEL,
                 messages=[
-                    {"role": "system", "content": _INSTRUCTIONS},
-                    {"role": "user", "content": json.dumps({"hints": hints})},
+                    {"role": "system", "content": instructions},
+                    {"role": "user", "content": json.dumps(approved)},
                 ],
-                response_format=_RESPONSE_FORMAT,
-                reasoning_effort=None,
+                reasoning_effort=effort,
                 temperature=0,
-                max_tokens=MAX_TOKENS,
+                max_tokens=max_tokens,
                 # One approval is one request. The SDK would otherwise retry twice.
-                request_options={"max_retries": 0, "timeout_in_seconds": TIMEOUT_SECONDS},
+                request_options={"max_retries": 0, "timeout_in_seconds": timeout},
+                **options,
             )
         except ApiError as error:
             raise ClassifierError(
@@ -97,7 +143,4 @@ class SarvamClassifier:
         choice = response.choices[0] if response.choices else None
         if choice is None or choice.finish_reason != "stop" or not choice.message.content:
             raise ClassifierError("invalid_model_output")
-        try:
-            return ClassifyResult.model_validate_json(choice.message.content)
-        except ValidationError:
-            raise ClassifierError("invalid_model_output") from None
+        return choice.message.content
