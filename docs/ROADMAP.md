@@ -14,9 +14,9 @@ The official event lists 30 December as the submission closing date. Our interna
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Tested with made-up alerts | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Extra bank apps are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. The v0.1.0 APK still has the old estimate |
-| Sarvam | One model, Sarvam 105B, with two uses: a category for generic words, and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Both answered live through a gateway on our own machine | Saaras, Bulbul and a gateway that's safe to put online. The APK and web demo have no gateway |
+| Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway that's safe to put online. The APK and public web demo have no gateway |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 534 Flutter and 129 gateway tests pass locally. The 45 Kotlin tests are unchanged and run in CI | Device tests in CI |
+| Tests | 558 Flutter and 190 gateway tests pass locally. The 45 Kotlin tests are unchanged and run in CI | Device tests in CI |
 
 ## Rules for every day
 
@@ -50,10 +50,14 @@ Done on 26 December, a day early.
 
 ## 28 Dec · Saaras and Bulbul, with sample content only
 
-- [ ] Saaras turns a prepared sample recording into an expense draft that can be edited
-- [ ] Bulbul reads a prepared passage aloud
-- [ ] Make real calls through the local gateway, then record the results and limits as we did for [Sarvam 105B](../README.md#live-sarvam-evidence-25-december-2026)
-- [ ] Until those calls pass, keep both labelled as planned
+Done on 26 December, two days early.
+
+- [x] Saaras turns a prepared sample recording into an expense draft that can be edited
+- [x] Bulbul reads a prepared passage aloud, in English and Hindi
+- [x] Real calls through the local gateway and from the browser demo, with [results and limits recorded](../README.md#live-voice-evidence-26-december-2026)
+- [x] Typed samples and saved recordings for when there's no gateway, labelled as not live
+- [ ] Ask a Hindi speaker to check the Hindi sample and passage
+- [ ] Try both pages with a real screen reader. Labels, contrast, tap targets and 200% text are covered by tests
 
 ## 29 Dec · Finish and submit
 

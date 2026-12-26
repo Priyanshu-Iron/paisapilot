@@ -129,7 +129,7 @@ The fictional December draft rests on four recorded café days: ₹240, ₹260 a
 
 ## Assistant contract
 
-Two tasks, each with its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions).
+Four tasks, each with its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions). The other two are [voice samples](#voice-samples) in the browser demo.
 
 | Step | Rule |
 |---|---|
@@ -176,7 +176,26 @@ The person picks one general situation, one obstacle and one priority from the [
 - **No money.** The model gets no amounts and its answer has no place for one. All rupee figures come from the rules above.
 - **Offline.** A built-in guide ranks the same strategies on the device and is labelled as not from Sarvam.
 
-**Saaras, Bulbul and Document AI** are for prepared sample audio, text and receipts only. No recording, receipt or spending summary from a real person is sent.
+### Voice samples
+
+Only the browser demo has these. The [shared list](../shared/voice/voice.json) holds three made-up recordings and two prepared passages, and a request is the code for one of them.
+
+```json
+{"sample": "metro_hindi"}
+```
+
+```json
+{"transcript": "I paid ₹60 in Gulmohar Metro."}
+```
+
+- **No way in for private content.** There is no microphone, upload or free text in the app, and no field for them in the request. The gateway sends Sarvam its own copy, and the send sheet shows those words before approval.
+- **Same approval as above.** Preview, **Send once**, one request, no retry. An answer is dropped if the choice changes or the assistant is turned off.
+- **A transcript is not an entry.** It must be one short line. The app then needs a word such as “paid”, exactly one rupee amount up to ₹5,000, no other number, and exactly one of six made-up places. Negations and refunds are refused. Both sides use the same [contract cases](../shared/golden/voice_contract.json).
+- **The person decides.** A clear expense opens the normal form, filled in. Nothing is recorded until they save it, and Undo works as usual.
+- **Read-aloud is fixed.** Bulbul reads a prepared passage in a stock voice. The answer must be a single MP3 under 2 MB. It plays only when asked, and leaving the page stops it. No voice is cloned.
+- **Offline.** A typed version of each sample goes through the same parser, and each passage has a saved recording. Neither is presented as a live answer.
+
+**Document AI** is not built. It would be for a prepared sample receipt only.
 
 ## Public demonstration
 

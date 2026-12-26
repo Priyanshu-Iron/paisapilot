@@ -20,16 +20,16 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 | Folder | Responsibility | State |
 |---|---|---|
-| `shared/` | Purpose word list, strategy lists, sample week and request contracts, used by both languages | Working |
+| `shared/` | Purpose word list, strategy lists, voice samples, sample week and request contracts, used by both languages | Working |
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
-| `app/lib/assistant/` | Preview, approval and answer checks | Tested against a stand-in. The strategy flow also ran live once from the browser demo |
+| `app/lib/assistant/` | Preview, approval and answer checks | Tested against a stand-in. The strategy flow and the voice samples also ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. Debug APK and [v0.1.0 signed beta](../README.md#android-beta-v010) both launched on Moto Edge 70 |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy check](../README.md#live-strategy-evidence-26-december-2026) on 26 December |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
@@ -51,7 +51,7 @@ The person selects one to five distinct purpose words from a [fixed list](../sha
 | Alert text, amounts, dates, identifiers, payment platform, installed or picked apps, history | The request has no field for them and extra fields are refused |
 | Shop names, people, payment addresses | No merchant field supplies words to the picker or the request |
 | Words about health, faith or alcohol | Local-only words are excluded from the picker and rejected by both client and gateway |
-| Real recordings, receipts or spending summaries | No such request exists |
+| Real recordings, receipts or spending summaries | No such request exists. The voice demo sends one of five codes, and the gateway holds the made-up recordings and text |
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
@@ -90,7 +90,7 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 |---|---|
 | **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
 | **27 Dec** | Personalised savings analysis that stays on the phone. Done on 26 December, with Sarvam strategy reasoning |
-| **28 Dec** | Saaras and Bulbul, with sample content only |
+| **28 Dec** | Saaras and Bulbul, with sample content only. Done on 26 December |
 | **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
 
 The [roadmap](ROADMAP.md) has the checklist for each day.

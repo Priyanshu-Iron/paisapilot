@@ -10,6 +10,6 @@ The maintainer will review reports as capacity allows. Please allow time for ass
 
 ## Project boundaries
 
-- Raw notification text and the private ledger stay on the device. The beta has no configured Sarvam gateway. The public web demo uses fictional fixtures only.
+- Raw notification text and the private ledger stay on the device. The beta has no configured Sarvam gateway. The public web demo uses fictional fixtures only. Its voice samples are bundled recordings, and it has no microphone or upload access.
 - No SMS reading, bank logins, centralized personal-data database, or required cloud account.
 - Download signed Android releases only from the [official release page](https://github.com/Priyanshu-Iron/paisapilot/releases) and verify the published SHA-256 checksum.

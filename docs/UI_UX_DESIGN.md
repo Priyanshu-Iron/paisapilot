@@ -15,6 +15,7 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 |---|---|---|
 | First launch, on a ledger nobody has used | Get started → choose capture → set or skip a goal | Today. Back returns to the page before. A finished setup, or a ledger already in use, goes straight to Today. |
 | Transactions or Save | Back | Today, then out of the app. |
+| Today, browser demo | Try a spoken expense | Pick a sample, then send it or use the written version. A clear expense opens the manual editor, filled in. |
 | Today or Transactions | Add expense | Manual editor. Save or discard returns to the caller. |
 | Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
@@ -159,7 +160,9 @@ The assistant is not a separate screen. It appears where it is useful, on an unk
 
 Never word a suggestion as a fact, show text written by the model, or ask again automatically.
 
-The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let people send recordings and spending summaries. That no longer fits: private voice and summaries stay on the phone. Saaras and Bulbul will be shown with prepared sample audio and text only.
+The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let people send recordings and spending summaries. That no longer fits: private voice and summaries stay on the phone. Saaras and Bulbul use prepared sample audio and text only.
+
+**Voice samples, browser demo only.** **Try a spoken expense** sits under Add expense on Today, and **Hear how an estimate works** is on Save. Each starts with nothing selected and shows the words before anything can be played or sent. The send sheet shows the code that is sent and the words the gateway passes on. Say whether each result is live, typed in advance or a saved recording. Never play sound on its own, and turn Play into Stop while it plays.
 
 ## Supporting screens
 

@@ -69,7 +69,22 @@ You make three choices from [fixed lists](shared/strategies.json), and those thr
 
 Sarvam 105B reasons about which strategies suit the obstacle and the priority, then returns two or three steps with a reason and a trade-off for each. It can only answer in codes from the same list. The gateway and the app both check the answer, and the app shows its own wording. Sarvam never sees or produces a rupee figure.
 
-**Saaras** voice entry and **Bulbul** read-aloud are planned, not built yet. They'll use sample recordings and prepared text only, never your voice or your spending.
+### Speak and listen, with samples
+
+<p>
+  <img src="docs/design/app/voice-saaras.png" width="240" alt="Try a spoken expense: Saaras heard “I paid ₹60 in Gulmohar Metro.” in a Hindi sample, with a button to check and edit the expense">
+  <img src="docs/design/app/voice-bulbul.png" width="240" alt="How an estimate works in Hindi, with a new reading from Bulbul playing and a Stop button">
+</p>
+
+These are live answers in the browser demo on 26 December, through a gateway on the same computer. Both features are only in the browser demo, not in the phone app.
+
+**Saaras turns speech into a draft.** Pick a made-up recording in English or Hindi and **Saaras v4** writes it down in English. The app then looks for one amount at one of six made-up places. If it finds them, it fills in the expense form for you to check, edit and save. One sample isn't an expense, so nothing is filled in.
+
+**Bulbul explains the estimate.** **Bulbul v4 Flash** reads a prepared example of a savings estimate in English or Hindi. Nothing plays until you press Play.
+
+**You can't send your own voice or words.** There's no microphone, upload or text box. The app sends only a code such as `{"sample":"metro_hindi"}`, and there are five of them in all. The gateway sends Sarvam its own copy of that recording or text, which the approval sheet shows first.
+
+**It works without Sarvam too.** A typed version of each sample goes through the same steps, and each passage has a saved recording. Both are labelled as not live.
 
 <br clear="right">
 
@@ -105,10 +120,12 @@ Working now:
 - [x] First signed Android release APK, v0.1.0, built, checksum-verified, installed fresh and launched on a physical Moto Edge 70 on 25 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and locally verified (534 Flutter tests, 129 gateway tests; the 45 Kotlin tests are unchanged; native iOS build and device verification pending):
+Implemented and locally verified (558 Flutter tests, 190 gateway tests; the 45 Kotlin tests are unchanged; native iOS build and device verification pending):
 
 - [x] Savings ideas from repeated visits in your own ledger, after refunds and duplicates, with one-off purchases left out. Tested on made-up ledgers and in the browser demo, not on a phone
 - [x] Sarvam 105B strategy reasoning from three generic choices, with an offline guide. Checked live through the local gateway and the browser demo
+
+- [x] Saaras voice entry and Bulbul read-aloud with bundled samples, in the browser demo only. Checked live through the local gateway and the browser demo
 
 - [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
 - [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
@@ -121,7 +138,7 @@ Not yet:
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
 - [ ] Local file import on iOS
-- [ ] Hindi on the other screens, goal progress, Saaras and Bulbul
+- [ ] Hindi on the other screens and goal progress
 
 ### Android capture: privacy and coverage
 
@@ -149,14 +166,31 @@ The [strategy check](gateway/scripts/live_strategy_check.py) asked the real Sarv
 
 We also ran it once from the browser demo, where the answer passed the app's checks too. One tap on **Send once** made one request with exactly the previewed text, and the page contacted nothing but the two local servers.
 
+### Live voice evidence (26 December 2026)
+
+The [voice check](gateway/scripts/live_voice_check.py) sent every sample and passage to the real Saaras v4 and Bulbul v4 Flash. All five answers passed the gateway's checks.
+
+| Sent | What came back | Time |
+| --- | --- | --- |
+| “I paid two hundred and forty rupees at Neem Café.” | I paid ₹240 at Neem Cafe. | 0.3 s |
+| “मैंने गुलमोहर मेट्रो में साठ रुपये दिए।” | I paid ₹60 in Gulmohar Metro. | 0.3 s |
+| “Please remind me to water the plants tomorrow morning.” | The same sentence, so no expense | 0.3 s |
+| English explanation | A 20-second MP3 | 1.6 s |
+| Hindi explanation | A 21-second MP3 | 2.3 s |
+
+- **In the browser too.** In Chrome, the Hindi sample became a ₹60 Travel draft, and saving it raised the week from ₹1,788 to ₹1,848. A new Hindi reading from Bulbul played. Each **Send once** made one request with exactly the previewed text, and the page contacted only the two local servers.
+- **The readings say the right thing.** We had Saaras write down both new readings, and the sentences and amounts matched. No Hindi speaker has reviewed them yet.
+- **The samples are easy.** They're clean computer voices made with Bulbul, so this doesn't show how well Saaras handles real people, noise or accents.
+- **How many calls.** We made 17 speech requests in all, including five to make the bundled recordings.
+
 ## Milestones
 
 | Day | Goal |
 | --- | --- |
 | **25 Dec, done** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks. Also Android payment alerts, setup, savings goals, UPI app discovery and the first signed APK |
-| **26 Dec** | Done early: savings from repeated habits, and Sarvam strategy reasoning. Still to do: privacy and quality checks on a real phone, using made-up payments |
+| **26 Dec** | Done early: savings from repeated habits, Sarvam strategy reasoning, and Saaras and Bulbul with sample content. Still to do: privacy and quality checks on a real phone, using made-up payments |
 | **27 Dec** | Anything left from the phone checks |
-| **28 Dec** | Saaras and Bulbul, with sample content only |
+| **28 Dec** | Saaras and Bulbul were done on 26 December. Time for fixes and the demo video |
 | **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
 
 The event closes at 12 AM IST on 30 December. The [roadmap](docs/ROADMAP.md) has the details.
@@ -180,9 +214,13 @@ For local development with fictional examples only, start the [gateway](gateway/
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
 
-Turn on **Sarvam assistant** in Settings, then open **Save** and **Ways to spend less**.
+Turn on **Sarvam assistant** in Settings, then try each product:
 
-**Why only the browser?** The Android app does have internet permission, but it has no gateway address, so there's nothing for it to contact. The app refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either, and shows the built-in guide.
+- **Sarvam 105B:** open **Save**, then **Ways to spend less**.
+- **Saaras:** on **Today**, open **Try a spoken expense**.
+- **Bulbul:** open **Save**, then **Hear how an estimate works**.
+
+**Why only the browser?** The Android app does have internet permission, but it has no gateway address, so there's nothing for it to contact. The app refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
@@ -192,7 +230,7 @@ Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` i
 | --- | --- |
 | [`app`](app/README.md) | Flutter app for Android, iOS and the browser demo. All the money rules run here |
 | [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It has no database |
-| [`shared`](shared) | The word list, sample week and test cases both sides use |
+| [`shared`](shared) | The word list, sample week, voice samples and test cases both sides use |
 | [`docs`](docs/README.md) | [Build plan](docs/README.md), [roadmap](docs/ROADMAP.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 
 There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
@@ -207,4 +245,4 @@ Read the [contribution guidelines](CONTRIBUTING.md), [code of conduct](CODE_OF_C
 
 ## License
 
-[MIT](LICENSE). The bundled Noto Sans font uses the [SIL Open Font License](app/assets/fonts/OFL.txt). It has no Devanagari, so Hindi uses the phone's own font.
+[MIT](LICENSE). The bundled Noto Sans fonts use the [SIL Open Font License](app/assets/fonts/OFL.txt). On phones, Hindi uses the phone's own font. The recordings in [`shared/voice`](shared/voice) were made with Bulbul, so [Sarvam's terms](https://www.sarvam.ai/terms-of-service) apply to them, not the MIT license.

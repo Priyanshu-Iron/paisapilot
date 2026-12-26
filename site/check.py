@@ -117,8 +117,12 @@ def demo(root):
     require(main, "Missing Flutter entry point")
     for asset in (main[1], "canvaskit/canvaskit.wasm",
                   "assets/assets/shared/canonical_week.json", "assets/assets/shared/purpose_hints.json",
-                  "assets/assets/shared/strategies.json"):
+                  "assets/assets/shared/strategies.json", "assets/assets/demo/NotoSansDevanagari-Regular.ttf",
+                  "assets/assets/voice/voice.json"):
         local(root, asset)
+    voice = json.loads((root / "assets/assets/voice/voice.json").read_text(encoding="utf-8"))
+    for clip in voice["samples"] + voice["passages"]:
+        local(root, "assets/assets/voice/" + clip["recording"])
     manifest = json.loads((root / "manifest.json").read_text())
     require(urljoin(DEMO, manifest["start_url"]) == DEMO, "Home screen must open the sample")
     for icon in manifest["icons"]:

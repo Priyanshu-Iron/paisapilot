@@ -15,7 +15,7 @@ python3 -m http.server 8274 --bind 127.0.0.1 --directory site/build/preview
 Open [the project page](http://127.0.0.1:8274/paisapilot/). For a landing-page-only review, the first check and opening `site/public/index.html` work without Flutter. Demo links require the combined build and HTTP server.
 
 - At 320 px, 390 px and desktop widths, check text wrapping, navigation, keyboard focus and the privacy disclosure.
-- Open the demo from the hero and platform instructions. Confirm the path is `/paisapilot/demo/` and requests stay on the local origin. Play a sample alert, review a fictional entry and reload to reset.
+- Open the demo from the hero and platform instructions. Confirm the path is `/paisapilot/demo/` and requests stay on the local origin. Play a sample alert, review a fictional entry and reload to reset. Try a spoken expense with the written version and play a saved recording. Both must work with no request to Sarvam.
 - Open `/paisapilot/demo/` directly in a new tab. Confirm **Back to Home** stays visible above the app, takes keyboard focus and opens `/paisapilot/`. On a phone, check that the form fields stay usable with the on-screen keyboard open.
 - After the release is published, download the APK and checksum from the page and confirm they match.
 - Run `python3 site/check.py site/build/preview/paisapilot` to repeat the combined checks.
