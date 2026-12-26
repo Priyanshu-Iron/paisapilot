@@ -15,4 +15,10 @@ void main() {
       }
     });
   }
+
+  test('reading a bank app doesn’t promise that nothing can ever be sent', () {
+    // A shop, amount and time go to Prism if the person asks it about two similar payments.
+    expect(Strings.english.bankConsentBody, contains('Nothing is sent unless you approve it'));
+    expect(Strings.hindi.bankConsentBody, contains('आपकी मंज़ूरी के बिना कुछ नहीं भेजा जाता'));
+  });
 }

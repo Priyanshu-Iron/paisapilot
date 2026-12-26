@@ -44,9 +44,8 @@ class EntryScreen extends StatelessWidget {
         if (item == null) return const Center(child: Text('This entry was removed.'));
         return ScreenBody(
           children: [
-            Speech(s, child: _Header(item, s)),
-            if (item.entry.source == EntrySource.alert &&
-                (item.state == EntryState.notSpending || item.state == EntryState.counted))
+            Speech(s, child: _Header(item, s, controller.clock())),
+            if (item.state == EntryState.notSpending || item.state == EntryState.counted)
               Speech(
                 s,
                 child: ExpansionTile(
@@ -97,11 +96,35 @@ class EntryScreen extends StatelessWidget {
               ],
               _ => [Text(_explain(item))],
             },
+            // The question about an unclear reading has its own button for this.
+            if (_wasFound(item.entry) && item.review != ReviewReason.shakyReading)
+              Speech(
+                s,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      await controller.removeEntry(id);
+                      if (!context.mounted) return;
+                      showUndo(context, s.typeSaved, controller);
+                      Navigator.of(context).pop();
+                    },
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(s.shakyRemove),
+                  ),
+                ),
+              ),
           ],
         );
       },
     ),
   );
+
+  /// Whether this was read from a file or heard, so it may not be a payment at all.
+  static bool _wasFound(Entry e) => switch (e.source) {
+    EntrySource.screenshot || EntrySource.statement || EntrySource.voice => true,
+    EntrySource.alert || EntrySource.manual || EntrySource.import => false,
+  };
 
   Widget _typeChoice(ResolvedEntry item, Strings s) {
     final conflict = item.review == ReviewReason.conflictingDetails;
@@ -135,8 +158,9 @@ class EntryScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.item, this.s);
+  const _Header(this.item, this.s, this.now);
   final Strings s;
+  final DateTime now;
   final ResolvedEntry item;
 
   @override
@@ -166,7 +190,7 @@ class _Header extends StatelessWidget {
             Text('Paid via ${e.paidVia}'),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
-            '${IstDay.of(e.at).label}, ${istTime(e.at)} · $from',
+            '${IstDay.of(e.at).labelAt(now)}${e.timeKnown ? ', ${istTime(e.at)}' : ''} · $from',
             style: const TextStyle(color: Quiet.muted),
           ),
         ],
@@ -371,7 +395,7 @@ class _DuplicateChoice extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Another record shows ${formatPaise(match.amountPaise)} at ${match.merchant} '
-          'on ${IstDay.of(match.at).shortDate} at ${istTime(match.at)}. '
+          'on ${IstDay.of(match.at).shortDate}${match.timeKnown ? ' at ${istTime(match.at)}' : ''}. '
           'This one isn’t counted until you decide.',
         ),
         const SizedBox(height: 16),

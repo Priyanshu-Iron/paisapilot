@@ -80,7 +80,7 @@ class SharedIntake extends ChangeNotifier {
 
   Future<void> add(List<RawFile> files) async {
     _problem = null;
-    final good = <({MediaFile file, DateTime takenAt})>[];
+    final good = <({MediaFile file, DateTime? takenAt})>[];
     for (final (index, raw) in files.indexed) {
       final file = raw.bytes == null ? null : MediaFile.tryRead(raw.bytes!);
       if (file == null) {
@@ -98,14 +98,14 @@ class SharedIntake extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Android gives a shared copy today's date, so a day in the name comes first.
-  DateTime _dayOf(RawFile raw) {
-    final now = _clock();
-    final today = IstDay.of(now);
-    for (final day in [dayInName(raw.name ?? ''), raw.modifiedAt]) {
-      if (day != null && IstDay.of(day).compareTo(today) <= 0) return day;
-    }
-    return now;
+  /// Null if nothing says. Android gives a shared copy today's date, so a day in the name comes
+  /// first, and a file date of today proves nothing.
+  DateTime? _dayOf(RawFile raw) {
+    final today = IstDay.of(_clock());
+    final named = dayInName(raw.name ?? '');
+    if (named != null && IstDay.of(named).compareTo(today) <= 0) return named;
+    final modified = raw.modifiedAt;
+    return modified != null && IstDay.of(modified).compareTo(today) < 0 ? modified : null;
   }
 
   @override

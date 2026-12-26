@@ -35,13 +35,16 @@ class Extracted {
 
 /// An answer together with the day each file was made, which the person can put right.
 class Reading {
-  Reading(this._from, {required this.takenAt, required this.batch});
+  Reading(this._from, {required this.takenAt, required this.batch, this.guessed = const {}});
 
   final Extracted _from;
 
   /// One for each file, in the order they were sent.
   final List<DateTime> takenAt;
   final String batch;
+
+  /// The files whose [takenAt] nobody knows. It is then the day they were added.
+  final Set<int> guessed;
 
   late final List<Candidate> candidates = readExtract(_from, takenAt: takenAt, batch: batch);
 
@@ -51,6 +54,7 @@ class Reading {
     _from,
     takenAt: [for (final (i, at) in takenAt.indexed) i == page ? day.noon : at],
     batch: batch,
+    guessed: guessed.difference({page}),
   );
 
   /// Whether the day of [page] decides the day of any payment.

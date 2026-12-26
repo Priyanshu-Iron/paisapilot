@@ -427,7 +427,9 @@ void main() {
 
     testWidgets('a refusal keeps the recording, to try again', (tester) async {
       await start(tester);
-      internet.instead = (_) async => http.Response('{"error":"unavailable"}', 503);
+      internet.instead = (request) async => request.url.path == '/health'
+          ? http.Response('{"status":"ok"}', 200)
+          : http.Response('{"error":"unavailable"}', 503);
       await record(tester);
       await tap(tester, 'Send once');
       expect(find.text('Recorded 7 seconds'), findsOneWidget);

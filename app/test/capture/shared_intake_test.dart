@@ -84,6 +84,13 @@ void main() {
       '2026-12-26',
       '2026-12-26',
     ]);
+    expect(waiting.files.map((f) => f.dayKnown), [true, true, false, false]);
+  });
+
+  test('a copy that Android dated today proves nothing', () async {
+    await intake.start();
+    await arrive([row(bytes: png, name: 'IMG-1.png', modified: now)]);
+    expect(waiting.files.single.dayKnown, isFalse);
   });
 
   test('what can’t be read is left out and explained', () async {

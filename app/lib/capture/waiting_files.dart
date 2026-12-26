@@ -14,9 +14,13 @@ class WaitingFile {
   final String id;
   final MediaFile file;
 
-  /// When the screenshot was made, so that "Yesterday" can be worked out.
+  /// When the screenshot was made, so that "Yesterday" can be worked out. The same as [addedAt] if
+  /// nothing says when.
   final DateTime takenAt;
   final DateTime addedAt;
+
+  /// False if [takenAt] is only a guess.
+  bool get dayKnown => takenAt != addedAt;
 }
 
 /// Where waiting files are kept between runs. Only this app can open it.
@@ -59,7 +63,7 @@ class WaitingFiles extends ChangeNotifier {
   }
 
   /// Returns how many there was no room for.
-  Future<int> add(List<({MediaFile file, DateTime takenAt})> shared) async {
+  Future<int> add(List<({MediaFile file, DateTime? takenAt})> shared) async {
     final now = _clock();
     var refused = 0;
     for (final (i, (:file, :takenAt)) in shared.indexed) {
@@ -67,12 +71,13 @@ class WaitingFiles extends ChangeNotifier {
         refused++;
         continue;
       }
+      // Keeps the order they were shared in.
+      final addedAt = now.add(Duration(milliseconds: i));
       final waiting = WaitingFile(
         id: _newId(),
         file: file,
-        takenAt: takenAt,
-        // Keeps the order they were shared in.
-        addedAt: now.add(Duration(milliseconds: i)),
+        takenAt: takenAt ?? addedAt,
+        addedAt: addedAt,
       );
       await _store?.save(waiting);
       _show([..._files, waiting]);

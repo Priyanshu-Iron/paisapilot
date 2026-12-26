@@ -48,8 +48,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
   var _waking = false;
   var _sending = false;
 
-  /// Something was sent before, even if no answer came back.
-  var _tried = false;
   AiProblem? _problem;
 
   Reading? _reading;
@@ -94,7 +92,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
     if (!approved || !mounted) return;
     setState(() {
-      _sending = _tried = true;
+      _sending = true;
       _problem = null;
     });
     CaptureOutcome<Reading> outcome;
@@ -116,6 +114,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
           _problem = AiProblem.notConnected;
       }
     });
+  }
+
+  static String _dayLabel(Reading reading, int page, DateTime at) {
+    final day = IstDay.of(at).shortDate;
+    final number = reading.takenAt.length > 1 ? ' ${page + 1}' : '';
+    return reading.guessed.contains(page)
+        ? 'No date on ${number.isEmpty ? 'this screenshot' : 'screenshot$number'}, so we used '
+              '$day. Change it'
+        : 'Screenshot$number from $day';
   }
 
   Future<void> _changeDay(int page) async {
@@ -176,8 +183,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
         if (files.isNotEmpty)
           Text(
             on
-                ? '${_tried ? '' : 'Nothing has been sent. '}Take out anything you don’t want Sarvam '
-                      'to read.'
+                ? 'Nothing is sent until you approve it. Take out anything you don’t want Sarvam to '
+                      'read.'
                 : 'Sarvam is off, so nothing is sent. These wait on this phone for up to 7 days. '
                       'You can turn on Sarvam in Settings, or type the payment in.',
           )
@@ -283,10 +290,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
               child: TextButton.icon(
                 onPressed: () => _changeDay(page),
                 icon: const Icon(Icons.event_outlined),
-                label: Text(
-                  'Screenshot ${reading.takenAt.length > 1 ? '${page + 1} ' : ''}from '
-                  '${IstDay.of(at).shortDate}',
-                ),
+                label: Text(_dayLabel(reading, page, at)),
               ),
             ),
       ],

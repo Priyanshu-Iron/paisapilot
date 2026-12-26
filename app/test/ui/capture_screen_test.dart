@@ -14,6 +14,7 @@ import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/entry_screen.dart';
 import 'package:paisapilot/ui/strings.dart';
 
 import '../ai_doubles.dart';
@@ -360,6 +361,65 @@ void main() {
       ]);
     });
 
+    testWidgets('a corrected row still moves with its screenshot, unless its day was chosen', (
+      tester,
+    ) async {
+      await start(tester);
+      await share(tester, [raw(pixel, name: 'Screenshot_20261220-100000.png')]);
+      await read(tester, [
+        (line('Fern Tea', 20, date: 'Yesterday'), 1),
+        (line('Neem Books', 30, date: 'Yesterday'), 1),
+      ]);
+      await tap(tester, 'Fern Tea');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Amount in rupees'), '25');
+      await tap(tester, 'Use this');
+      await tap(tester, 'Neem Books');
+      await tap(tester, 'Sat, 19 Dec 2026');
+      await tap(tester, '17');
+      await tap(tester, 'OK');
+      await tap(tester, 'Use this');
+      await tap(tester, 'Screenshot from 20 Dec');
+      await tap(tester, '22');
+      await tap(tester, 'OK');
+      await tap(tester, 'Add 2');
+      expect(controller.data.entries.map((e) => (e.amountPaise, '${IstDay.of(e.at)}')), [
+        (2500, '2026-12-21'),
+        (3000, '2026-12-17'),
+      ]);
+    });
+
+    testWidgets('a day that is only a guess says so', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1)]);
+      expect(find.textContaining('No date on this screenshot, so we used 26 Dec'), findsOneWidget);
+      await tap(tester, 'No date on this screenshot, so we used 26 Dec. Change it');
+      await tap(tester, '22');
+      await tap(tester, 'OK');
+      expect(find.text('Screenshot from 22 Dec'), findsOneWidget);
+    });
+
+    testWidgets('another year is always shown', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [
+        (line('Fern Tea', 20, date: '2025-12-26'), 1),
+        (line('Neem Books', 30, date: '2026-12-26'), 1),
+      ]);
+      expect(find.textContaining('Fri, 26 Dec 2025'), findsOneWidget);
+      expect(find.textContaining('Sat, 26 Dec · '), findsOneWidget);
+      await tap(tester, 'Add 2');
+      unawaited(
+        openEntry(
+          tester.element(find.byType(Scaffold).first),
+          controller,
+          controller.data.entries.first.id,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Fri, 26 Dec 2025'), findsOneWidget);
+    });
+
     testWidgets('nothing found is said plainly', (tester) async {
       await start(tester);
       await share(tester, [raw(pixel)]);
@@ -376,6 +436,12 @@ void main() {
       expect(find.textContaining('That PDF has a password'), findsOneWidget);
       expect(find.text('Read with Sarvam'), findsOneWidget);
       expect(controller.waiting!.files, hasLength(1));
+      // It was sent, and stays sent after the screen is closed.
+      expect(find.textContaining('Nothing has been sent'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('1 file waiting'), findsOneWidget);
+      expect(find.textContaining('Nothing has been sent'), findsNothing);
     });
   });
 
@@ -450,6 +516,70 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, '2 files waiting');
       expect(find.text('Check before sending'), findsOneWidget);
+    });
+  });
+
+  testWidgets('money in that may already be there is left out unless it is ticked', (tester) async {
+    final received = Entry(
+      id: 'k',
+      source: EntrySource.alert,
+      at: DateTime.parse('2026-12-26T09:03:00+05:30'),
+      merchant: 'Someone else',
+      amountPaise: 2000,
+      kind: EntryKind.income,
+      status: EntryStatus.settled,
+      paymentPlatform: PaymentPlatform.phonePe,
+    );
+    await start(tester, entries: [received]);
+    await share(tester, [raw(pixel)]);
+    await read(tester, [
+      ({...line('Fern Tea', 20), 'direction': 'credit'}, 1),
+    ]);
+    expect(find.textContaining('May be the same as Someone else'), findsOneWidget);
+    expect(find.text('Add 0'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Add Fern Tea'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add 1'), findsOneWidget);
+    // Review only asks about spending.
+    expect(find.textContaining('will wait in Review'), findsNothing);
+  });
+
+  group('an entry that was read or heard', () {
+    final s = Strings.english;
+    Entry counted(EntrySource source, {bool timeKnown = true}) => Entry(
+      id: 'a',
+      source: source,
+      at: IstDay.of(now).noon,
+      timeKnown: timeKnown,
+      merchant: 'Neem Books',
+      amountPaise: 14000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+    );
+    Future<void> open(WidgetTester tester, Entry entry) async {
+      await start(tester, entries: [entry]);
+      unawaited(openEntry(tester.element(find.byType(Scaffold).first), controller, 'a'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final source in [EntrySource.screenshot, EntrySource.statement, EntrySource.voice]) {
+      testWidgets('from a ${source.name} can be made a transfer, or removed', (tester) async {
+        await open(tester, counted(source));
+        await tap(tester, s.changeType);
+        await tap(tester, s.sentMoney);
+        expect(controller.ledger['a']!.state, EntryState.notSpending);
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, counted(source));
+        await tap(tester, s.shakyRemove);
+        expect(controller.data.entries, isEmpty);
+        expect(find.text('Undo'), findsOneWidget);
+      });
+    }
+
+    testWidgets('without a time doesn’t show one', (tester) async {
+      await open(tester, counted(EntrySource.screenshot, timeKnown: false));
+      expect(find.textContaining('Sat, 26 Dec'), findsOneWidget);
+      expect(find.textContaining('12:00'), findsNothing);
     });
   });
 

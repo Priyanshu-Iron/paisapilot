@@ -151,7 +151,7 @@ class _TodayScreenState extends State<TodayScreen> {
               return LinkPanel(
                 icon: Icons.photo_library_outlined,
                 title: '$count ${count == 1 ? 'file' : 'files'} waiting',
-                detail: 'Nothing has been sent. Have them read, or type them in.',
+                detail: 'Nothing is sent until you approve it. Have them read, or type them in.',
                 color: Quiet.sage,
                 ink: Quiet.ink,
                 onTap: widget.openCapture!,

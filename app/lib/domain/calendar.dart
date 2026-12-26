@@ -45,6 +45,9 @@ class IstDay implements Comparable<IstDay> {
   IstDay addDays(int days) => IstDay._(DateTime.utc(year, month, day + days));
 
   String get label => '${_weekdays[weekday - 1]}, $shortDate';
+
+  /// [label], and the year if it isn't the one [now] is in.
+  String labelAt(DateTime now) => year == IstDay.of(now).year ? label : '$label $year';
   String get shortDate => '$day ${_months[month - 1].substring(0, 3)}';
 
   @override

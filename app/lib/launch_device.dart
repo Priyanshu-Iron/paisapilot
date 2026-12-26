@@ -42,6 +42,7 @@ Future<void> launch() async {
   final assistant = assistantFor(pass, offersTrial: buildOffersTrial);
   // An iPhone never backs up its cache folder. Android doesn't back up this app at all.
   final cache = await getApplicationCacheDirectory();
+  await DeviceRecorder.forget(cache);
   final waiting = WaitingFiles(
     WaitingFolder(Directory(p.join((Platform.isIOS ? cache : support).path, 'waiting'))),
     clock: DateTime.now,

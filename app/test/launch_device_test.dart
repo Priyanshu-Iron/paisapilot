@@ -27,7 +27,9 @@ void main() {
       await gateway.load();
       expect((gateway.isTrial, own.hasKey), (true, true));
 
+      final cutOff = File('${device.folder.path}/recap.m4a')..writeAsBytesSync([1]);
       await tester.runAsync(app.main);
+      expect(cutOff.existsSync(), isFalse, reason: 'a recording from before the app was closed');
       await device.passSetup(tester);
       await device.openSettings(tester);
       expect(find.text(s.assistantOff), findsOneWidget);

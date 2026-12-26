@@ -688,8 +688,8 @@ class _English extends Strings {
   String get bankConsentBody =>
       'Bank apps also send balances, passwords and offers. PaisaPilot looks at each notification '
       'from this app on this phone, keeps the shop, amount, time and reference of a payment, and '
-      'drops the rest. None of it is sent anywhere. This turns on only this app. We’ve only '
-      'tested made-up alerts, so check what gets recorded.';
+      'drops the rest. Nothing is sent unless you approve it. This turns on only this app. We’ve '
+      'only tested made-up alerts, so check what gets recorded.';
   @override
   String bankConsentAllow(String app) => 'Allow for $app';
   @override
@@ -1302,8 +1302,8 @@ class _Hindi extends Strings {
   @override
   String get bankConsentBody =>
       'बैंक के ऐप बैलेंस, पासवर्ड और ऑफ़र भी भेजते हैं। PaisaPilot इस ऐप का हर नोटिफ़िकेशन इसी फ़ोन '
-      'पर देखता है, पेमेंट की दुकान, रकम, समय और रेफ़रेंस रखता है और बाकी छोड़ देता है। इसमें से कुछ '
-      'भी कहीं नहीं भेजा जाता। इससे सिर्फ़ यही ऐप चालू होता है। अब तक हमने सिर्फ़ बनाए हुए अलर्ट पर '
+      'पर देखता है, पेमेंट की दुकान, रकम, समय और रेफ़रेंस रखता है और बाकी छोड़ देता है। आपकी '
+      'मंज़ूरी के बिना कुछ नहीं भेजा जाता। इससे सिर्फ़ यही ऐप चालू होता है। अब तक हमने सिर्फ़ बनाए हुए अलर्ट पर '
       'जाँचा है, इसलिए देखते रहें कि क्या दर्ज हो रहा है।';
   @override
   String bankConsentAllow(String app) => '$app के लिए अनुमति दें';

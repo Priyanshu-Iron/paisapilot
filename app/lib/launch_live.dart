@@ -24,7 +24,7 @@ Future<void> main() async {
   SemanticsBinding.instance.ensureSemantics();
   showFontLicense();
   await loadHindiFont();
-  final assistant = assistantFor(MemoryCodeStore(), offersTrial: buildOffersTrial);
+  final assistant = assistantFor(MemoryCodeStore(), offersTrial: false);
   final visit = MissedPayments(
     samples: await Samples.load(rootBundle),
     hints: await bundledHints(),

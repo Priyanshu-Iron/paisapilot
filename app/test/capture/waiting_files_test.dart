@@ -48,6 +48,14 @@ void main() {
     }
   });
 
+  test('remembers that a day was only a guess', () async {
+    final before = await open();
+    await before.add([(file: image(1), takenAt: null), (file: image(2), takenAt: taken)]);
+    final after = await open();
+    expect(after.files.map((f) => f.dayKnown), [false, true]);
+    expect(after.files.first.takenAt, now);
+  });
+
   test('deleted after reading', () async {
     final waiting = await open();
     await waiting.add([(file: image(1), takenAt: taken), (file: image(2), takenAt: taken)]);

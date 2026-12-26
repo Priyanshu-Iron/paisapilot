@@ -617,6 +617,10 @@ class LedgerController extends ChangeNotifier {
         read,
         takenAt: [for (final file in approved.files) file.takenAt],
         batch: newId(),
+        guessed: {
+          for (final (i, file) in approved.files.indexed)
+            if (!file.dayKnown) i,
+        },
       );
     },
   );

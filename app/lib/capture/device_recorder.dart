@@ -9,14 +9,21 @@ import 'recorder.dart';
 /// Records on a phone. The recorder can only write to a file, so there is one in the app's own
 /// cache until it has been read.
 class DeviceRecorder implements Recorder {
-  DeviceRecorder(Directory cache) : _file = File(p.join(cache.path, 'recap.m4a'));
+  DeviceRecorder(Directory cache) : _file = _fileIn(cache);
 
   final File _file;
   final _recorder = AudioRecorder();
 
+  static File _fileIn(Directory cache) => File(p.join(cache.path, 'recap.m4a'));
+
+  /// Deletes a recording that was cut off because the app was closed. Call it when the app starts.
+  static Future<void> forget(Directory cache) async {
+    final file = _fileIn(cache);
+    if (await file.exists()) await file.delete();
+  }
+
   @override
   Future<bool> start() async {
-    // From a recording that ended because the app was closed.
     await _delete();
     if (!await _recorder.hasPermission()) return false;
     await _recorder.start(

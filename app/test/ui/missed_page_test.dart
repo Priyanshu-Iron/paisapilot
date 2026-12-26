@@ -116,6 +116,14 @@ void main() {
     'pages': samples.images[index].saved.pages,
   };
 
+  testWidgets('there is no free trial here, because the app’s are few and a reload loses one', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('I have a code'), findsOneWidget);
+    expect(find.textContaining('trial'), findsNothing);
+  });
+
   testWidgets('a sample goes from the page to a saved entry, live', (tester) async {
     await open(tester);
     await connect(tester);

@@ -10,12 +10,12 @@ import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../capture/waiting_files.dart';
 import '../data/ledger_store.dart';
+import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/media.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/setup.dart';
 import '../domain/strategy.dart';
-import '../ui/ai_choice.dart';
 import '../ui/assistant_settings.dart';
 import '../ui/capture_screen.dart';
 import '../ui/coverage_card.dart';
@@ -129,7 +129,7 @@ class _MissedPageState extends State<MissedPage> {
   var _server = _Server.waking;
   var _checking = false;
 
-  bool get _on => _controller.assistantConsent != null && !_controller.trialOver;
+  bool get _on => _controller.assistantConsent != null;
 
   @override
   void initState() {
@@ -293,7 +293,13 @@ class _MissedPageState extends State<MissedPage> {
         onLive: _on
             ? () => _read([
                 for (final file in sample.files)
-                  (bytes: file.bytes, name: null, modifiedAt: _controller.clock(), tooBig: false),
+                  (
+                    bytes: file.bytes,
+                    // Named by its day, as a phone would.
+                    name: '${IstDay.of(_controller.clock())}.png',
+                    modifiedAt: null,
+                    tooBig: false,
+                  ),
               ], sample: sample)
             : null,
         onSaved: () => _open(_savedImage(sample)),
@@ -331,7 +337,6 @@ class _MissedPageState extends State<MissedPage> {
   Widget _status(BuildContext context) {
     final s = Strings.of(_controller.data.language);
     final assistant = _visit.live!.assistant;
-    final left = assistant.trialLeft;
     return Panel(
       color: Quiet.sage,
       child: Column(
@@ -357,17 +362,13 @@ class _MissedPageState extends State<MissedPage> {
               liveRegion: true,
               child: Text(switch (assistant.problem) {
                 _ when _checking => s.checkingGateway,
-                _ when _controller.trialOver =>
-                  'The free trial is used up. The saved examples still work.',
                 final problem? => s.assistantTrouble(problem),
-                null when left != null =>
-                  'Connected. $left ${left == 1 ? 'request' : 'requests'} left.',
                 null => 'Connected.',
               }),
             ),
             Wrap(
               children: [
-                if (assistant.problem != null && !_controller.trialOver)
+                if (assistant.problem != null)
                   TextButton(onPressed: _checking ? null : _check, child: Text(s.checkConnection)),
                 TextButton(onPressed: _controller.disconnectAssistant, child: Text(s.disconnect)),
               ],
@@ -378,13 +379,6 @@ class _MissedPageState extends State<MissedPage> {
             ),
             const SizedBox(height: 10),
             FilledButton(onPressed: _connect, child: const Text('I have a code')),
-            if (assistant.offersTrial) ...[
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: () => useTrial(context, _controller),
-                child: const Text('Start a free trial'),
-              ),
-            ],
           ],
         ],
       ),

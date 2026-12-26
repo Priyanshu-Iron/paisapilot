@@ -52,6 +52,9 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
   var _asking = false;
   AiProblem? _problem;
   final _fixes = <int, ReadingFix>{};
+
+  /// Corrected rows whose day the person chose. The others still follow their screenshot's day.
+  final _ownDay = <int>{};
   final _ticks = <int, bool>{};
 
   /// Rows that Sarvam was asked about, and whether it was sure they repeat a payment.
@@ -67,7 +70,19 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
   List<(Candidate, Match)> get _found {
     final found = [
       for (final (i, found) in widget.candidates.indexed)
-        if (_fixes[i] case final fix?) found.fixed(fix) else found,
+        if (_fixes[i] case final fix?)
+          found.fixed(
+            _ownDay.contains(i)
+                ? fix
+                : (
+                    amountPaise: fix.amountPaise,
+                    payee: fix.payee,
+                    at: found.at,
+                    timeKnown: found.timeKnown,
+                  ),
+          )
+        else
+          found,
     ];
     return [
       for (final (i, (c, match)) in matchCandidates(found, _controller.ledger).indexed)
@@ -82,12 +97,14 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     ];
   }
 
-  /// Everything readable starts ticked, except what is already there or didn't go through.
+  /// Everything readable starts ticked, except what is already there or didn't go through. Review
+  /// asks whether spending was counted twice, but not money in, so that starts unticked.
   bool _ticked(int i, Candidate found, Match match) =>
       found.amountPaise != null &&
       (_ticks[i] ??
           switch (match) {
-            NewPayment() || MaybeSame() || Repeat(sure: false) => true,
+            NewPayment() => true,
+            MaybeSame() || Repeat(sure: false) => found.direction != PaymentDirection.incoming,
             SamePayment() || Repeat() || Excluded() => false,
           });
 
@@ -141,6 +158,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     if (fix == null || !mounted) return;
     setState(() {
       _fixes[i] = fix;
+      if (IstDay.of(fix.at) != IstDay.of(found.at)) _ownDay.add(i);
       // It may be another payment now, so the rows it was compared with start over too.
       _asked.clear();
     });
@@ -185,10 +203,11 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
           (r) =>
               r.add &&
               (r.found.shaky ||
-                  switch (r.match) {
-                    MaybeSame() || Repeat(sure: false) => true,
-                    _ => false,
-                  }),
+                  r.found.direction != PaymentDirection.incoming &&
+                      switch (r.match) {
+                        MaybeSame() || Repeat(sure: false) => true,
+                        _ => false,
+                      }),
         )
         .length;
     final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
@@ -239,6 +258,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                   for (final (i, (c, match)) in found.indexed)
                     _FoundRow(
                       c,
+                      now: _controller.clock(),
                       about: _about(match, asked: _asked.containsKey(i)),
                       file: c.page < widget.files.length ? widget.files[c.page] : null,
                       ticked: _ticked(i, c, match),
@@ -292,6 +312,7 @@ String? _about(Match match, {required bool asked}) {
 class _FoundRow extends StatelessWidget {
   const _FoundRow(
     this.found, {
+    required this.now,
     required this.about,
     required this.file,
     required this.ticked,
@@ -300,6 +321,7 @@ class _FoundRow extends StatelessWidget {
   });
 
   final Candidate found;
+  final DateTime now;
 
   /// See [_about].
   final String? about;
@@ -334,7 +356,7 @@ class _FoundRow extends StatelessWidget {
                     Text(found.payee, style: Theme.of(context).textTheme.titleMedium),
                     Text(
                       [
-                        IstDay.of(found.at).label,
+                        IstDay.of(found.at).labelAt(now),
                         if (found.timeKnown) istTime(found.at),
                         if (found.direction == PaymentDirection.incoming) 'Money in',
                         if (found.status == EntryStatus.failed) 'Failed',
