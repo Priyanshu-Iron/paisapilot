@@ -1,0 +1,18 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:paisapilot/ui/strings.dart';
+
+void main() {
+  for (final (s, screenshot, recording) in [
+    (Strings.english, 'screenshot', 'recording'),
+    (Strings.hindi, 'स्क्रीनशॉट', 'रिकॉर्डिंग'),
+  ]) {
+    test('the $screenshot promise says what Sarvam can be sent, and that it is seen first', () {
+      for (final text in [s.aiPromise, s.assistantConsent, s.approvalBody]) {
+        final said = text.toLowerCase();
+        expect(said, contains(screenshot));
+        expect(said, contains(recording));
+        expect(text, contains('Send once'));
+      }
+    });
+  }
+}

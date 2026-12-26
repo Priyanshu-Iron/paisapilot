@@ -356,8 +356,8 @@ class _English extends Strings {
   String get yourData => 'Your data';
   @override
   String get assistantConsent =>
-      'Pick purpose words or a general situation from a list, and approve each message. The app '
-      'doesn’t send shop names or amounts.';
+      'Nothing is sent until you see it and tap Send once. A category or a plan uses only what you '
+      'pick from a list. A screenshot or recording goes with every name and amount in it.';
   @override
   String get assistantOff =>
       'Offline. This version has no gateway address, so it can’t contact Sarvam. Everything else '
@@ -409,10 +409,10 @@ class _English extends Strings {
   String get aiTitle => 'How should Sarvam help?';
   @override
   String get aiBody =>
-      'Sarvam can suggest a category or ways to spend less. It’s optional, and you can change this any time in Settings.';
+      'Sarvam can read payment screenshots, write down what you say you spent, and suggest a category or ways to spend less. It’s optional, and you can change this any time in Settings.';
   @override
   String get aiPromise =>
-      'Whichever you choose, you pick words from a list and approve each message before it’s sent. Shop names, amounts, dates and alerts are never sent.';
+      'Whichever you choose, nothing is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A screenshot or recording goes with every name and amount in it. The text of payment alerts is never sent.';
   @override
   String get trialTitle => 'Try it free';
   @override
@@ -587,8 +587,8 @@ class _English extends Strings {
   String get approvalTitle => 'You approve each assistant message';
   @override
   String get approvalBody =>
-      'The optional Sarvam assistant is off. If you turn it on, it can only send words you pick '
-      'from a fixed list, and you approve each message.';
+      'The optional Sarvam assistant is off. If you turn it on, each message, screenshot or '
+      'recording is sent only after you see it and tap Send once.';
   @override
   String get getStarted => 'Get started';
 
@@ -940,8 +940,8 @@ class _Hindi extends Strings {
   String get yourData => 'आपका डेटा';
   @override
   String get assistantConsent =>
-      'सूची से खर्च का कारण बताने वाले शब्द या कोई आम स्थिति चुनें और हर संदेश को मंज़ूरी दें। '
-      'ऐप दुकान के नाम या रकम नहीं भेजता।';
+      'जब तक आप देखकर Send once न दबाएँ, कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है '
+      'जो आप सूची से चुनें। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है।';
   @override
   String get assistantOff =>
       'ऑफ़लाइन। इस संस्करण में गेटवे का पता नहीं है, इसलिए यह Sarvam से संपर्क नहीं कर सकता। बाकी सभी '
@@ -1026,10 +1026,10 @@ class _Hindi extends Strings {
   String get aiTitle => 'Sarvam की मदद कैसे लेंगे?';
   @override
   String get aiBody =>
-      'Sarvam कैटेगरी या कम खर्च करने के तरीके सुझा सकता है। यह ज़रूरी नहीं है, और इसे सेटिंग में कभी भी बदल सकते हैं।';
+      'Sarvam पेमेंट के स्क्रीनशॉट पढ़ सकता है, आपका बोला हुआ खर्च लिख सकता है और कैटेगरी या कम खर्च करने के तरीके सुझा सकता है। यह ज़रूरी नहीं है, और इसे सेटिंग में कभी भी बदल सकते हैं।';
   @override
   String get aiPromise =>
-      'कुछ भी चुनें, शब्द आप एक सूची से चुनते हैं और भेजने से पहले हर संदेश को मंज़ूरी देते हैं। दुकान का नाम, रकम, तारीख़ और अलर्ट कभी नहीं भेजे जाते।';
+      'कुछ भी चुनें, जब तक आप देखकर Send once न दबाएँ, कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट अलर्ट का टेक्स्ट कभी नहीं भेजा जाता।';
   @override
   String get trialTitle => 'मुफ़्त आज़माएँ';
   @override
@@ -1203,8 +1203,8 @@ class _Hindi extends Strings {
   String get approvalTitle => 'असिस्टेंट के हर संदेश पर आपकी मंज़ूरी ज़रूरी है';
   @override
   String get approvalBody =>
-      'Sarvam असिस्टेंट ज़रूरी नहीं है और अभी बंद है। चालू करने पर भी यह सिर्फ़ वे शब्द भेज सकता है '
-      'जो आप एक तय सूची से चुनें, और हर संदेश पर आपकी मंज़ूरी लगती है।';
+      'Sarvam असिस्टेंट ज़रूरी नहीं है और अभी बंद है। चालू करने पर भी हर संदेश, स्क्रीनशॉट या रिकॉर्डिंग '
+      'तभी भेजी जाती है जब आप उसे देखकर Send once दबाएँ।';
   @override
   String get getStarted => 'शुरू करें';
 
