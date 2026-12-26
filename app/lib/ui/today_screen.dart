@@ -28,6 +28,7 @@ class TodayScreen extends StatefulWidget {
     this.discovery,
     this.intake,
     this.openCapture,
+    this.openRecap,
     this.voice,
     super.key,
   });
@@ -38,6 +39,9 @@ class TodayScreen extends StatefulWidget {
   /// Set together with [openCapture].
   final SharedIntake? intake;
   final VoidCallback? openCapture;
+
+  /// Null where nothing can be recorded.
+  final VoidCallback? openRecap;
 
   /// Set only in the browser demo.
   final VoiceDemo? voice;
@@ -66,13 +70,20 @@ class _TodayScreenState extends State<TodayScreen> {
     final s = Strings.of(controller.data.language);
     void addExpense() => showAddExpense(context, controller, discovery: widget.discovery);
 
-    final addScreenshot = widget.intake?.canPick ?? false
-        ? OutlinedButton.icon(
-            onPressed: widget.intake!.pick,
-            icon: const Icon(Icons.add_photo_alternate_outlined),
-            label: Text(s.addScreenshot),
-          )
-        : null;
+    final otherWays = [
+      if (widget.openRecap case final open?)
+        OutlinedButton.icon(
+          onPressed: open,
+          icon: const Icon(Icons.mic_none),
+          label: Text(s.addVoice),
+        ),
+      if (widget.intake?.canPick ?? false)
+        OutlinedButton.icon(
+          onPressed: widget.intake!.pick,
+          icon: const Icon(Icons.add_photo_alternate_outlined),
+          label: Text(s.addScreenshot),
+        ),
+    ];
 
     return ScreenBody(
       children: [
@@ -161,7 +172,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         if (ledger.all.isEmpty) ...[
           _FirstExpense(strings: s, onAdd: addExpense),
-          ?addScreenshot,
+          for (final way in otherWays) ...[way, const SizedBox(height: 10)],
           GoalPanel(controller: controller),
         ] else ...[
           if (controller.data.goal != null || controller.data.invalidGoal != null)
@@ -171,7 +182,7 @@ class _TodayScreenState extends State<TodayScreen> {
             icon: const Icon(Icons.add),
             label: Text(s.addExpense),
           ),
-          if (addScreenshot != null) ...[const SizedBox(height: 10), addScreenshot],
+          for (final way in otherWays) ...[const SizedBox(height: 10), way],
           if (widget.voice case final voice?) ...[
             const SizedBox(height: 14),
             LinkPanel(

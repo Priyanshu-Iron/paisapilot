@@ -38,8 +38,14 @@ IstDay? _readDay(String text, IstDay shot) {
   if (_dayFirst.firstMatch(text) case final m?) return _named(m[2]!, m[1]!, m[3], shot);
   if (_monthFirst.firstMatch(text) case final m?) return _named(m[1]!, m[2]!, m[3], shot);
   final word = _firstWord.stringMatch(text);
-  if (word == 'today' || word == 'आज') return shot;
-  if (word == 'yesterday' || word == 'कल') return shot.addDays(-1);
+  // "Kal" and "parson" can also be days to come, but a payment was made in the past.
+  final ago = switch (word) {
+    'today' || 'aaj' || 'आज' => 0,
+    'yesterday' || 'kal' || 'कल' => 1,
+    'parson' || 'parso' || 'परसों' => 2,
+    _ => null,
+  };
+  if (ago != null) return shot.addDays(-ago);
   final weekday = _indexOf(_weekdays, word, const [
     'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', //
   ]);

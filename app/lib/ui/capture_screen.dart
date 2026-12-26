@@ -11,12 +11,9 @@ import '../capture/waiting_files.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/ai_route.dart';
 import '../domain/calendar.dart';
-import '../domain/candidate.dart';
-import '../domain/entry.dart';
-import '../domain/matching.dart';
 import '../domain/media.dart';
-import '../domain/money.dart';
 import 'add_expense_sheet.dart';
+import 'found_payments.dart';
 import 'reading_editor.dart';
 import 'send_sheet.dart';
 import 'strings.dart';
@@ -34,7 +31,7 @@ class CaptureScreen extends StatefulWidget {
   State<CaptureScreen> createState() => _CaptureScreenState();
 }
 
-class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<CaptureScreen> {
+class _CaptureScreenState extends State<CaptureScreen> {
   LedgerController get _controller => widget.controller;
 
   /// What a single image is, if the person said.
@@ -47,12 +44,6 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
 
   /// The files [_reading] came from. They are gone from the queue by now.
   List<WaitingFile> _read = const [];
-  final _fixes = <int, ReadingFix>{};
-  final _ticks = <int, bool>{};
-
-  /// Rows that Sarvam was asked about, and whether it was sure they repeat a payment.
-  final _asked = <int, bool>{};
-
   @override
   void initState() {
     super.initState();
@@ -115,89 +106,6 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
     });
   }
 
-  /// What was found, compared with the ledger as it is now.
-  List<(Candidate, Match)> get _found {
-    final found = [
-      for (final (i, found) in _reading!.candidates.indexed)
-        if (_fixes[i] case final fix?) found.fixed(fix) else found,
-    ];
-    return [
-      for (final (i, (c, match)) in matchCandidates(found, _controller.data.entries).indexed)
-        (
-          c,
-          switch (match) {
-            MaybeSame(:final known) when _asked[i] ?? false => SamePayment(known),
-            Repeat(:final of) when _asked[i] ?? false => Repeat(of, sure: true),
-            _ => match,
-          },
-        ),
-    ];
-  }
-
-  /// Everything readable starts ticked, except what is already there or didn't go through.
-  bool _ticked(int i, Candidate found, Match match) =>
-      found.amountPaise != null &&
-      (_ticks[i] ??
-          switch (match) {
-            NewPayment() || MaybeSame() || Repeat(sure: false) => true,
-            SamePayment() || Repeat() || Excluded() => false,
-          });
-
-  Future<void> _ask(PairsPreview preview) async {
-    final many = preview.count == 1 ? 'this pair' : 'each of these ${preview.count} pairs';
-    final approved = await confirmSend(
-      context,
-      title: 'Ask about ${preview.count} unclear ${preview.count == 1 ? 'pair' : 'pairs'}?',
-      body: preview.body,
-      purpose:
-          'It goes ${Journey.now(_controller, '/v1/decide', preview.body).via} to Sarvam Prism, '
-          'which says how likely it is that $many is one payment.',
-      journey: Journey.now(_controller, '/v1/decide', preview.body),
-    );
-    if (!approved || !mounted) return;
-    setState(() {
-      _sending = true;
-      _problem = null;
-    });
-    CaptureOutcome<Set<int>> outcome;
-    try {
-      outcome = await _controller.askSame(preview);
-    } on StateError {
-      outcome = const CaptureStale();
-    }
-    if (!mounted) return;
-    setState(() {
-      _sending = false;
-      switch (outcome) {
-        case CaptureAnswer(value: final same):
-          for (final row in preview.rows) {
-            _asked[row] = same.contains(row);
-          }
-        case CaptureFailed(:final problem):
-          _problem = problem;
-        case CaptureStale():
-          _problem = AiProblem.notConnected;
-      }
-    });
-  }
-
-  Future<void> _edit(int i, Candidate found) async {
-    final fix = await editReading(
-      context,
-      amountPaise: found.amountPaise,
-      payee: found.payee,
-      at: found.at,
-      timeKnown: found.timeKnown,
-      now: _controller.clock(),
-    );
-    if (fix == null || !mounted) return;
-    setState(() {
-      _fixes[i] = fix;
-      // It may be another payment now, so the rows it was compared with start over too.
-      _asked.clear();
-    });
-  }
-
   Future<void> _changeDay(int page) async {
     final day = await pickDay(
       context,
@@ -205,53 +113,23 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
       now: _controller.clock(),
     );
     if (day == null || !mounted) return;
-    setState(() {
-      _reading = _reading!.takenOn(page, day);
-      _asked.clear();
-    });
-  }
-
-  Future<void> _add(List<FoundRow> rows) async {
-    if (!await store(() => _controller.addFound(rows)) || !mounted) return;
-    final count = rows.where((r) => r.add).length;
-    showUndo(
-      context,
-      count == 0 ? 'Nothing new to add.' : 'Added $count ${count == 1 ? 'payment' : 'payments'}.',
-      _controller,
-    );
-    Navigator.of(context).pop();
-  }
-
-  Future<void> _leave() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Leave without adding?'),
-        content: const Text('What was read is lost, and reading it again uses another request.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Leave')),
-        ],
-      ),
-    );
-    if (leave == true && mounted) Navigator.of(context).pop();
+    setState(() => _reading = _reading!.takenOn(page, day));
   }
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !_sending && !saving && (_reading?.candidates.isEmpty ?? true),
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop && !_sending && !saving) unawaited(_leave());
-    },
+    canPop: !_sending,
     child: Scaffold(
       appBar: AppBar(title: Text(_reading == null ? 'Add from screenshots' : 'Found payments')),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([_controller, widget.intake, widget.intake.waiting]),
           builder: (context, _) => switch (_reading) {
-            _ when _sending => const _Reading(),
+            _ when _sending => const SarvamWorking(
+              'Sarvam is reading. This usually takes a few seconds, and longer for many pages.',
+            ),
             null => _waitingPage(context),
-            _ => _foundPage(context),
+            final reading => _foundPage(context, reading),
           },
         ),
       ),
@@ -359,9 +237,8 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
     );
   }
 
-  Widget _foundPage(BuildContext context) {
-    final found = _found;
-    if (found.isEmpty) {
+  Widget _foundPage(BuildContext context, Reading reading) {
+    if (reading.candidates.isEmpty) {
       return ActionPage(
         action: [
           FilledButton(
@@ -376,264 +253,22 @@ class _CaptureScreenState extends State<CaptureScreen> with SavesChanges<Capture
         ],
       );
     }
-    final reading = _reading!;
-    final rows = <FoundRow>[
-      for (final (i, (c, match)) in found.indexed)
-        (found: c, match: match, add: _ticked(i, c, match)),
-    ];
-    final chosen = rows.where((r) => r.add).length;
-    final unclear = rows
-        .where(
-          (r) =>
-              r.add &&
-              (r.found.shaky ||
-                  switch (r.match) {
-                    MaybeSame() || Repeat(sure: false) => true,
-                    _ => false,
-                  }),
-        )
-        .length;
-    final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
-    final pairs = _asked.isEmpty ? _controller.previewPairs(found) : null;
-    return guardSave(
-      ActionPage(
-        action: [
-          if (saveFailed) SaveFailed(Strings.of(_controller.data.language).saveFailed),
-          if (unclear > 0)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text('$unclear will wait in Review until you check it.'),
-            ),
-          FilledButton(
-            onPressed: chosen == 0 && !onlyKnown ? null : () => _add(rows),
-            child: Text(onlyKnown ? 'Done' : 'Add $chosen'),
-          ),
-        ],
-        children: [
-          Text(
-            '${found.length} ${found.length == 1 ? 'payment' : 'payments'} found',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: 6),
-          const Text('Nothing is added until you say so. Tap a payment to change it.'),
-          const SizedBox(height: 12),
-          for (final (page, at) in reading.takenAt.indexed)
-            if (reading.countsFrom(page))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => _changeDay(page),
-                  icon: const Icon(Icons.event_outlined),
-                  label: Text('Screenshot from ${IstDay.of(at).shortDate}'),
-                ),
-              ),
-          if (_problem case final problem?)
-            SaveFailed(Strings.of(_controller.data.language).assistantProblem(problem)),
-          if (pairs != null)
+    return FoundPayments(
+      controller: _controller,
+      candidates: reading.candidates,
+      files: [for (final file in _read) file.file],
+      above: (_) => [
+        for (final (page, at) in reading.takenAt.indexed)
+          if (reading.countsFrom(page))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () => _ask(pairs),
-                icon: const Icon(Icons.compare_arrows),
-                label: Text(
-                  'Ask Sarvam about ${pairs.count} unclear ${pairs.count == 1 ? 'pair' : 'pairs'}',
-                ),
+                onPressed: () => _changeDay(page),
+                icon: const Icon(Icons.event_outlined),
+                label: Text('Screenshot from ${IstDay.of(at).shortDate}'),
               ),
             ),
-          for (final (i, (c, match)) in found.indexed)
-            _FoundRow(
-              c,
-              about: _about(match, asked: _asked.containsKey(i)),
-              file: c.page < _read.length ? _read[c.page].file : null,
-              ticked: _ticked(i, c, match),
-              onTick: c.amountPaise == null ? null : (on) => setState(() => _ticks[i] = on),
-              onEdit: () => _edit(i, c),
-            ),
-        ],
-      ),
+      ],
     );
   }
-}
-
-/// How a found payment relates to one that is already there, or null if it doesn't.
-String? _about(Match match, {required bool asked}) {
-  final unsure = asked ? ' Sarvam couldn’t tell.' : '';
-  return switch (match) {
-    SamePayment(:final known) =>
-      'Already added, ${switch (known.source) {
-        EntrySource.alert => 'from a payment alert',
-        EntrySource.screenshot => 'from a screenshot',
-        EntrySource.statement => 'from a statement',
-        EntrySource.voice => 'from a voice recap',
-        EntrySource.manual || EntrySource.import => 'by you',
-      }}',
-    MaybeSame(:final known) =>
-      'May be the same as ${known.merchant}, ${IstDay.of(known.at).shortDate}'
-          '${known.timeKnown ? ' ${istTime(known.at)}' : ''}${asked ? '.' : ''}$unsure',
-    Repeat(sure: true) => 'On another screenshot too',
-    Repeat() => 'May be on another screenshot too${asked ? '.' : ''}$unsure',
-    NewPayment() || Excluded() => null,
-  };
-}
-
-class _Reading extends StatelessWidget {
-  const _Reading();
-
-  @override
-  Widget build(BuildContext context) => ScreenBody(
-    children: [
-      const SizedBox(height: 60),
-      const Center(child: CircularProgressIndicator()),
-      const SizedBox(height: 24),
-      Semantics(
-        liveRegion: true,
-        child: const Text(
-          'Sarvam is reading. This usually takes a few seconds, and longer for many pages.',
-          textAlign: TextAlign.center,
-        ),
-      ),
-    ],
-  );
-}
-
-class _FoundRow extends StatelessWidget {
-  const _FoundRow(
-    this.found, {
-    required this.about,
-    required this.file,
-    required this.ticked,
-    required this.onTick,
-    required this.onEdit,
-  });
-
-  final Candidate found;
-
-  /// See [_about].
-  final String? about;
-  final MediaFile? file;
-  final bool ticked;
-  final void Function(bool on)? onTick;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final missing = found.amountPaise == null;
-    final warn = missing || found.shaky;
-    final box = (found.marks['amount_inr'] ?? found.marks['date'])?.box;
-    return Panel(
-      color: warn ? Quiet.amber : Colors.white,
-      onTap: onEdit,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Checkbox(
-                value: ticked,
-                semanticLabel: 'Add ${found.payee}',
-                onChanged: onTick == null ? null : (on) => onTick!(on ?? false),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(found.payee, style: Theme.of(context).textTheme.titleMedium),
-                    Text(
-                      [
-                        IstDay.of(found.at).label,
-                        if (found.timeKnown) istTime(found.at),
-                        if (found.direction == PaymentDirection.incoming) 'Money in',
-                        if (found.status == EntryStatus.failed) 'Failed',
-                        if (found.status == EntryStatus.pending) 'Pending',
-                      ].join(' · '),
-                      style: TextStyle(color: warn ? Quiet.amberInk : Quiet.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(missing ? '₹ ?' : formatPaise(found.amountPaise!), style: amountStyle),
-            ],
-          ),
-          if (about case final about?)
-            Padding(padding: const EdgeInsets.only(top: 6), child: Text(about)),
-          if (warn) ...[
-            if (file != null && file!.kind != MediaKind.pdf && box != null)
-              Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: _Spot(file!, box)),
-            Text(
-              missing ? 'Add an amount' : 'Not clear. Tap to check it.',
-              style: const TextStyle(color: Quiet.amberInk, fontWeight: FontWeight.w600),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The strip of the screenshot that a value was read from, with a frame around it.
-class _Spot extends StatelessWidget {
-  const _Spot(this.file, this.box);
-  final MediaFile file;
-  final (double, double, double, double) box;
-
-  @override
-  Widget build(BuildContext context) {
-    final (_, top, _, bottom) = box;
-    // Some room above and below, so the payment can be recognised.
-    final from = (top - 0.04).clamp(0.0, 1.0);
-    final height = (bottom + 0.04).clamp(0.0, 1.0) - from;
-    return Semantics(
-      label: 'Where this was on the screenshot',
-      image: true,
-      child: ExcludeSemantics(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Align(
-            alignment: Alignment(0, height >= 1 ? 0 : from / (1 - height) * 2 - 1),
-            heightFactor: height,
-            child: CustomPaint(
-              foregroundPainter: _Frame(box),
-              child: Image.memory(
-                file.bytes,
-                cacheWidth: 1000,
-                width: double.infinity,
-                fit: BoxFit.fitWidth,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Frame extends CustomPainter {
-  const _Frame(this.box);
-  final (double, double, double, double) box;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final (left, top, right, bottom) = box;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTRB(
-          left * size.width,
-          top * size.height,
-          right * size.width,
-          bottom * size.height,
-        ).inflate(4),
-        const Radius.circular(6),
-      ),
-      Paint()
-        ..color = Quiet.red
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Frame old) => old.box != box;
 }

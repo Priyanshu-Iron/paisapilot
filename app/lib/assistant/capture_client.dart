@@ -74,8 +74,8 @@ Map<String, Object?> _fields(
 };
 
 /// What Dictate made of a recording. [output] is null if it couldn't be turned into a list, and
-/// [degraded] says why [text] is only the raw words.
-typedef Dictated = ({String text, String? output, String? degraded});
+/// [degraded] says why [text] is only the raw words. [language] is what it heard, such as `hi-IN`.
+typedef Dictated = ({String text, String? output, String? degraded, String? language});
 
 /// Sends files the person has just approved, by whichever route they chose.
 class CaptureClient {
@@ -142,7 +142,15 @@ class CaptureClient {
           'output': final String? output,
           'degraded': final String? degraded,
         } =>
-          CaptureAnswer((text: text, output: output, degraded: degraded)),
+          CaptureAnswer((
+            text: text,
+            output: output,
+            degraded: degraded,
+            language: switch (answer) {
+              {'language_code': final String language} => language,
+              _ => null,
+            },
+          )),
         _ => null,
       },
       failed: CaptureFailed.new,

@@ -181,6 +181,47 @@ Future<bool> confirmSendFiles(
   );
 }
 
+/// Shows how long a recording is. Null unless the person taps "Send once". Otherwise it says
+/// whether the list may be read aloud too, which is a request of its own.
+Future<bool?> confirmSendRecording(
+  BuildContext context, {
+  required MediaFile recording,
+  required int seconds,
+  required Journey journey,
+}) async {
+  final readBack = ValueNotifier(true);
+  final approved = await _confirm(
+    context,
+    title: 'Send this recording?',
+    sent: [
+      Text(
+        'Will send a $seconds-second recording (${FileTile.sizeOf(recording)}) to Sarvam Dictate '
+        'once.',
+      ),
+      const SizedBox(height: 10),
+      const Text('Everything it picked up goes too, including other people’s voices.'),
+      const SizedBox(height: 6),
+      ValueListenableBuilder(
+        valueListenable: readBack,
+        builder: (context, on, _) => SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Read the list back to me'),
+          subtitle: const Text(
+            'One more request. It sends only the list, with names and amounts, to Sarvam Bulbul.',
+          ),
+          value: on,
+          onChanged: (on) => readBack.value = on,
+        ),
+      ),
+    ],
+    purpose:
+        'It goes ${journey.via} to Sarvam, which writes down what you spent and sends back a list. '
+        'PaisaPilot doesn’t keep the recording.',
+    journey: journey,
+  );
+  return approved ? readBack.value : null;
+}
+
 /// A small picture of a file with its size.
 class FileTile extends StatelessWidget {
   const FileTile(this.file, {super.key});

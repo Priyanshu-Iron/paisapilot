@@ -74,8 +74,8 @@ final _currency = RegExp(
   unicode: true,
 );
 
-/// Reads words the person typed or corrected, on the phone. It only guesses, so each one still
-/// needs a look.
+/// Reads words the person typed or corrected, on the phone. Only a phrase with exactly one amount
+/// counts as an expense.
 Recap readTyped(String text, {required DateTime now, required String batch}) {
   final candidates = <Candidate>[];
   final unclear = <String>[];
@@ -89,7 +89,9 @@ Recap readTyped(String text, {required DateTime now, required String batch}) {
       continue;
     }
     final name = phrase.replaceFirst(_amount, ' ').replaceAll(_currency, ' ');
-    candidates.add(_expense(paise, _nameOf(name, null), IstDay.of(now), batch: batch, shaky: true));
+    candidates.add(
+      _expense(paise, _nameOf(name, null), IstDay.of(now), batch: batch, shaky: false),
+    );
   }
   return (candidates: candidates, unclear: unclear, failed: false);
 }

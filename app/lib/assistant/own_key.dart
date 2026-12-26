@@ -266,6 +266,7 @@ class OwnKeyConnection extends Connection {
       'text': heard['text'],
       'transcript': heard['transcript'],
       'degraded': heard['degraded'],
+      'language_code': heard['language_code'],
       'output': switch (heard['output']) {
         {'degraded': null, 'text': final String output} => output,
         _ => null,

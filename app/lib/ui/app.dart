@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../demo/pretending.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import 'capture_screen.dart';
+import 'recap_screen.dart';
 import 'save_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -20,6 +22,7 @@ class PaisaPilotApp extends StatelessWidget {
     this.capture,
     this.discovery,
     this.intake,
+    this.recap,
     super.key,
   });
 
@@ -37,6 +40,9 @@ class PaisaPilotApp extends StatelessWidget {
   /// Where shared and picked screenshots arrive. Null where there is no way to add any.
   final SharedIntake? intake;
 
+  /// Null where nothing can be recorded.
+  final RecapTools? recap;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
@@ -48,6 +54,7 @@ class PaisaPilotApp extends StatelessWidget {
       capture: capture,
       discovery: discovery,
       intake: intake,
+      recap: recap,
     ),
   );
 }
@@ -59,12 +66,14 @@ class _Home extends StatefulWidget {
     required this.capture,
     required this.discovery,
     required this.intake,
+    required this.recap,
   });
   final LedgerController controller;
   final VoiceDemo? voice;
   final DeviceCapture? capture;
   final UpiDiscovery? discovery;
   final SharedIntake? intake;
+  final RecapTools? recap;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -115,6 +124,12 @@ class _HomeState extends State<_Home> {
     _capturing = false;
   }
 
+  Future<void> _openRecap() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => RecapScreen(controller: widget.controller, tools: widget.recap!),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -136,6 +151,7 @@ class _HomeState extends State<_Home> {
                 discovery: widget.discovery,
                 intake: widget.intake,
                 openCapture: _openCapture,
+                openRecap: widget.recap == null ? null : _openRecap,
                 voice: widget.voice,
               ),
               1 => TransactionsScreen(controller: widget.controller),

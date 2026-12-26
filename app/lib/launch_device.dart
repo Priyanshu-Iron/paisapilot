@@ -8,7 +8,10 @@ import 'package:path_provider/path_provider.dart';
 import 'app/ledger_controller.dart';
 import 'capture/alert_parser.dart';
 import 'capture/device_capture.dart';
+import 'capture/device_player.dart';
+import 'capture/device_recorder.dart';
 import 'capture/photo_picker.dart';
+import 'capture/recorder.dart';
 import 'capture/shared_intake.dart';
 import 'capture/waiting_files.dart';
 import 'data/device_code_store.dart';
@@ -36,12 +39,9 @@ Future<void> launch() async {
   const key = DeviceCodeStore.ownKey();
   final assistant = assistantFor(pass, offersTrial: buildOffersTrial);
   // An iPhone never backs up its cache folder. Android doesn't back up this app at all.
+  final cache = await getApplicationCacheDirectory();
   final waiting = WaitingFiles(
-    WaitingFolder(
-      Directory(
-        p.join((Platform.isIOS ? await getApplicationCacheDirectory() : support).path, 'waiting'),
-      ),
-    ),
+    WaitingFolder(Directory(p.join((Platform.isIOS ? cache : support).path, 'waiting'))),
     clock: DateTime.now,
     newId: newId,
   );
@@ -73,6 +73,10 @@ Future<void> launch() async {
         clock: DateTime.now,
         picker: Platform.isAndroid ? pickPhotos : null,
       ),
+      // Without Sarvam there is nobody to listen, and the build has no microphone permission.
+      recap: assistant == null && !buildOffersOwnKey
+          ? null
+          : RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()),
     ),
   );
 }

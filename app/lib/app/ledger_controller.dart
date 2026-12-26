@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
 import '../assistant/capture_client.dart';
@@ -7,6 +10,7 @@ import '../assistant/own_key.dart';
 import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
 import '../capture/extract_reader.dart';
+import '../capture/recap_reader.dart';
 import '../capture/waiting_files.dart';
 import '../data/ledger_store.dart';
 import '../domain/ai_route.dart';
@@ -15,6 +19,7 @@ import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/ledger.dart';
 import '../domain/matching.dart';
+import '../domain/media.dart';
 import '../domain/payment_app.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
@@ -47,21 +52,17 @@ final class StrategyPreview {
 }
 
 /// Exactly which files would be sent to be read. Creating one sends nothing.
-final class CapturePreview {
-  CapturePreview._(this._consent, this.kind, this.files);
+final class CapturePreview extends _Approval {
+  CapturePreview._(super._consent, this.kind, this.files);
 
-  final Object _consent;
   final ExtractKind kind;
   final List<WaitingFile> files;
-  bool _used = false;
 }
 
 /// Exactly what would be sent to ask whether unclear pairs are one payment. Creating one sends
 /// nothing.
-final class PairsPreview {
-  PairsPreview._(this._consent, this.rows, this.body);
-
-  final Object _consent;
+final class PairsPreview extends _Approval {
+  PairsPreview._(super._consent, this.rows, this.body);
 
   /// The places of the payments that are asked about.
   final List<int> rows;
@@ -69,7 +70,29 @@ final class PairsPreview {
 
   /// The complete request body, character for character.
   final String body;
-  bool _used = false;
+}
+
+/// Exactly which recording would be sent. Creating one sends nothing.
+final class RecapPreview extends _Approval {
+  RecapPreview._(super._consent, this.recording);
+
+  final MediaFile recording;
+  _ReadBack? _readBack;
+}
+
+/// Lets the list that came from a recording be read aloud once.
+final class _ReadBack extends _Approval {
+  _ReadBack(super._consent);
+}
+
+/// What Sarvam wrote down, and what this phone made of it. [hindi] is the language to answer in.
+typedef HeardRecap = ({String text, Recap recap, bool hindi});
+
+/// Something the person can approve. It counts once, and only while the assistant stays as it was.
+base class _Approval {
+  _Approval(this._consent);
+  final Object _consent;
+  var _used = false;
 }
 
 /// The app's single source of truth. Every screen reads [ledger], which is worked out again
@@ -545,9 +568,13 @@ class LedgerController extends ChangeNotifier {
         _ => null,
       };
 
-  /// Sends the approved files once. They are deleted when they have been read, and nothing is
-  /// added to the ledger before [addFound].
-  Future<CaptureOutcome<Reading>> sendCapture(CapturePreview approved) async {
+  /// Uses up [approved] with one [send]. [read] gets the answer unless the assistant was changed
+  /// in the meantime.
+  Future<CaptureOutcome<B>> _sendOnce<A, B>(
+    _Approval approved,
+    Future<CaptureOutcome<A>> Function(CaptureClient client) send,
+    FutureOr<B> Function(A answer) read,
+  ) async {
     bool current() => identical(approved._consent, assistantConsent);
     await _queue;
     final route = _route;
@@ -555,21 +582,70 @@ class LedgerController extends ChangeNotifier {
       throw StateError('This approval is no longer valid.');
     }
     approved._used = true;
-    final outcome = await CaptureClient(route)
-        .extract(approved.kind, [for (final file in approved.files) file.file]);
+    final outcome = await send(CaptureClient(route));
     await _queue;
-    if (!current()) return const CaptureStale();
-    switch (outcome) {
-      case CaptureStale():
-        return const CaptureStale();
-      case CaptureFailed(:final problem):
-        return CaptureFailed(problem);
-      case CaptureAnswer(value: final read):
-        await waiting?.remove(approved.files);
-        return CaptureAnswer(
-          Reading(read, takenAt: [for (final file in approved.files) file.takenAt], batch: newId()),
-        );
-    }
+    if (!current()) return CaptureStale<B>();
+    return switch (outcome) {
+      CaptureStale() => CaptureStale<B>(),
+      CaptureFailed(:final problem) => CaptureFailed<B>(problem),
+      CaptureAnswer(:final value) => CaptureAnswer(await read(value)),
+    };
+  }
+
+  /// Sends the approved files once. They are deleted when they have been read, and nothing is
+  /// added to the ledger before [addFound].
+  Future<CaptureOutcome<Reading>> sendCapture(CapturePreview approved) => _sendOnce(
+    approved,
+    (client) => client.extract(approved.kind, [for (final file in approved.files) file.file]),
+    (read) async {
+      await waiting?.remove(approved.files);
+      return Reading(
+        read,
+        takenAt: [for (final file in approved.files) file.takenAt],
+        batch: newId(),
+      );
+    },
+  );
+
+  /// Null unless the assistant is on.
+  RecapPreview? previewRecap(MediaFile recording) => switch (assistantConsent) {
+    final consent? when !trialOver => RecapPreview._(consent, recording),
+    _ => null,
+  };
+
+  /// Sends the approved recording once. With [readBack] the person has also agreed to one
+  /// [sayBack]. Nothing is added to the ledger before [addFound].
+  Future<CaptureOutcome<HeardRecap>> sendRecap(RecapPreview approved, {required bool readBack}) {
+    if (readBack && !approved._used) approved._readBack = _ReadBack(approved._consent);
+    return _sendOnce(approved, (client) => client.dictate(approved.recording), (heard) {
+      return (
+        text: heard.text,
+        // If finishing failed, the output wasn't made from the words.
+        recap: readRecap(
+          heard.degraded == null ? heard.output : null,
+          now: clock(),
+          batch: newId(),
+        ),
+        hindi: switch (heard.language) {
+          final language? => language == 'hi-IN',
+          null => _data.language == AppLanguage.hindi,
+        },
+      );
+    });
+  }
+
+  /// Has [text] read aloud as an MP3. Null if that wasn't approved with the recording.
+  Future<CaptureOutcome<Uint8List>?> sayBack(
+    RecapPreview approved,
+    ({String text, String language}) said,
+  ) async {
+    final readBack = approved._readBack;
+    if (readBack == null) return null;
+    return _sendOnce(
+      readBack,
+      (client) => client.readAloud(said.text, said.language),
+      (mp3) => mp3,
+    );
   }
 
   /// Null unless the assistant is on and something in [found] is unclear. Asks about up to 10.
@@ -593,26 +669,14 @@ class LedgerController extends ChangeNotifier {
 
   /// Asks Sarvam Prism once about every approved pair. Returns the places of those it is sure
   /// are one payment. Nothing in the ledger changes.
-  Future<CaptureOutcome<Set<int>>> askSame(PairsPreview approved) async {
-    bool current() => identical(approved._consent, assistantConsent);
-    await _queue;
-    final route = _route;
-    if (approved._used || route == null || !current()) {
-      throw StateError('This approval is no longer valid.');
-    }
-    approved._used = true;
-    final outcome = await CaptureClient(route).decide(approved.body, approved.count);
-    await _queue;
-    if (!current()) return const CaptureStale();
-    return switch (outcome) {
-      CaptureStale() => const CaptureStale(),
-      CaptureFailed(:final problem) => CaptureFailed(problem),
-      CaptureAnswer(value: final sure) => CaptureAnswer({
-        for (final (i, row) in approved.rows.indexed)
-          if (sure[i] >= sameAtLeast) row,
-      }),
-    };
-  }
+  Future<CaptureOutcome<Set<int>>> askSame(PairsPreview approved) => _sendOnce(
+    approved,
+    (client) => client.decide(approved.body, approved.count),
+    (sure) => {
+      for (final (i, row) in approved.rows.indexed)
+        if (sure[i] >= sameAtLeast) row,
+    },
+  );
 
   /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review, and a
   /// payment that was already here only learns where else it was seen.

@@ -86,6 +86,9 @@ void main() {
     expect(day('yesterday'), '2026-12-25');
     expect(day('2026-12-20'), '2026-12-20');
     expect(day('Friday'), '2026-12-25');
+    expect(day('aaj subah'), '2026-12-26');
+    expect(day('kal raat'), '2026-12-25');
+    expect(day('parson'), '2026-12-24');
     expect(day(null), '2026-12-26');
     for (final when in ['last month', '2027-01-05']) {
       expect(day(when), '2026-12-26');
@@ -126,8 +129,8 @@ void main() {
       expect(typed('20 chai\n60 auto'), [('Chai', 2000), ('Auto', 6000)]);
     });
 
-    test('wait in Review, because the phone only guesses', () {
-      expect(readTyped('chai 20', now: now, batch: 'b').candidates.single.shaky, isTrue);
+    test('need no second check once the person has confirmed the list', () {
+      expect(readTyped('chai 20', now: now, batch: 'b').candidates.single.shaky, isFalse);
     });
 
     test('a part with no amount or two is left for the person', () {
