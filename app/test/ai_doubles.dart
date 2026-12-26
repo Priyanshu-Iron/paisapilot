@@ -19,6 +19,7 @@ const direct = 'https://api.sarvam.ai/v2/chat/completions';
 final prompts = SarvamPrompts(
   prompts: readShared('prompts.json'),
   strategies: readShared('strategies.json'),
+  capture: readShared('capture.json'),
 );
 
 const planJson =
@@ -101,6 +102,6 @@ class FakeInternet {
         offersTrial: offersTrial,
       );
 
-  OwnKeyConnection ownKey(FakeCodeStore store) =>
-      OwnKeyConnection(newClient: client, store: store, prompts: prompts);
+  OwnKeyConnection ownKey(FakeCodeStore store, {Duration pollEvery = Duration.zero}) =>
+      OwnKeyConnection(newClient: client, store: store, prompts: prompts, pollEvery: pollEvery);
 }

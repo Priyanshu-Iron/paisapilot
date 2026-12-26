@@ -846,6 +846,14 @@ class _Hindi extends Strings {
     AiProblem.keyNotSaved => 'Key इस डिवाइस पर सुरक्षित नहीं रखी जा सकी, इसलिए सेव नहीं हुई।',
     AiProblem.keyUnreadable => 'सेव की हुई key पढ़ी नहीं जा सकी। उसे मिटाकर फिर से डालें।',
     AiProblem.keyStuck => 'Key इस डिवाइस से मिटाई नहीं जा सकी। फिर कोशिश करें।',
+    AiProblem.lockedPdf => 'इस PDF में पासवर्ड है। बिना पासवर्ड वाली कॉपी सेव करके उसे शेयर करें।',
+    AiProblem.tooLarge =>
+      'फ़ाइलें बहुत बड़ी हैं। हर फ़ाइल 5 MB तक और सब मिलाकर 20 MB तक हो सकती हैं।',
+    AiProblem.tooManyPages => 'पेज बहुत ज़्यादा हैं। एक बार में 10 तक भेजें।',
+    AiProblem.unsupportedFile => 'सिर्फ़ PNG, JPEG और PDF पढ़े जा सकते हैं।',
+    AiProblem.unreadable =>
+      'Sarvam इसे पढ़ नहीं सका। ज़्यादा साफ़ स्क्रीनशॉट आज़माएँ, या खुद टाइप करें।',
+    AiProblem.tooSlow => 'अपलोड में बहुत समय लगा। तेज़ कनेक्शन पर फिर कोशिश करें।',
   };
   @override
   String get connect => 'Sarvam कनेक्ट करें';

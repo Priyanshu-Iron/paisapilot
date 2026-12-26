@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show ChangeNotifier, protected;
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
+
+import '../domain/media.dart';
 
 enum AiProblem {
   invalidHints('Choose one or more distinct words from the list.'),
@@ -25,10 +28,22 @@ enum AiProblem {
   noCredits('Your Sarvam account has no credits left.'),
   keyNotSaved('This device couldn’t store the key safely, so it wasn’t kept.'),
   keyUnreadable('The saved key couldn’t be read. Erase it and enter it again.'),
-  keyStuck('The key couldn’t be erased from this device. Try again.');
+  keyStuck('The key couldn’t be erased from this device. Try again.'),
+  lockedPdf('That PDF has a password. Save a copy without one and share that.'),
+  tooLarge('Those files are too big. Each can be up to 5 MB, and 20 MB together.'),
+  tooManyPages('That’s too many pages. Send up to 10 at a time.'),
+  unsupportedFile('Only PNG and JPEG images and PDFs can be read.'),
+  unreadable('Sarvam couldn’t read that. Try a clearer screenshot, or type it in.'),
+  tooSlow('The upload took too long. Try again on a faster connection.');
 
   const AiProblem(this.text);
   final String text;
+
+  /// It was about what was sent, so the connection itself is fine.
+  bool get aboutFile => switch (this) {
+    lockedPdf || tooLarge || tooManyPages || unsupportedFile || unreadable => true,
+    _ => false,
+  };
 }
 
 /// Where one secret is kept: an access code, a trial token or a person's own key.
@@ -64,7 +79,7 @@ class MemoryCodeStore implements CodeStore {
 
 /// One way for an approved message to reach Sarvam, with the secret it needs.
 ///
-/// Each call makes one request, never follows a redirect and never retries. Nothing here runs by
+/// Each approval is sent once, never follows a redirect and is never sent again. Nothing here runs by
 /// itself, and nothing can be sent without the secret.
 abstract class Connection extends ChangeNotifier {
   Connection(this._newClient, this._store);
@@ -114,6 +129,31 @@ abstract class Connection extends ChangeNotifier {
     required T? Function(Object? answer) read,
     required T Function(AiProblem problem) failed,
   });
+
+  /// Sends [files] and [fields] as a form, to the gateway's [path] or its equivalent.
+  Future<T> postForm<T extends Object>(
+    String path, {
+    required Map<String, String> fields,
+    required List<MediaFile> files,
+    required Duration timeout,
+    required T? Function(Object? answer) read,
+    required T Function(AiProblem problem) failed,
+  });
+
+  /// The files are numbered, because their own names never leave the phone.
+  @protected
+  static http.MultipartRequest form(Uri to, Map<String, String> fields, List<MediaFile> files) =>
+      http.MultipartRequest('POST', to)
+        ..fields.addAll(fields)
+        ..files.addAll([
+          for (final (i, file) in files.indexed)
+            http.MultipartFile.fromBytes(
+              'file',
+              file.bytes,
+              filename: '${i + 1}.${file.kind.name}',
+              contentType: MediaType.parse(file.kind.mime),
+            ),
+        ]);
 
   /// Reads the saved secret. Sends nothing.
   Future<void> load() async {
@@ -226,12 +266,12 @@ abstract class Connection extends ChangeNotifier {
 
   /// Makes [request] once. Exactly one of the two results is null.
   ///
-  /// [refusal] names the problem in any answer that isn't a 200. Its second argument reads the
+  /// [refusal] names the problem in any answer that isn't a 200 or 201. Its second argument reads the
   /// body as JSON, or gives null if it is something else, such as a host's own error page.
   @protected
   static Future<(T?, AiProblem?)> sendOnce<T extends Object>(
     http.Client client,
-    http.Request request, {
+    http.BaseRequest request, {
     required Duration timeout,
     required T? Function(Object? answer) read,
     required AiProblem Function(int status, Object? Function() body) refusal,
@@ -243,7 +283,7 @@ abstract class Connection extends ChangeNotifier {
       onHeaders?.call(headers);
       // JSON is always UTF-8, whatever the headers say.
       Object? body() => jsonDecode(utf8.decode(bytes));
-      if (status != 200) {
+      if (status != 200 && status != 201) {
         return (
           null,
           refusal(status, () {

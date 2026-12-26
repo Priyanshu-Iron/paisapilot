@@ -42,6 +42,7 @@ Future<OwnKeyConnection> ownKeyConnection(CodeStore store) async => OwnKeyConnec
   prompts: SarvamPrompts(
     prompts: await bundledJson('prompts.json'),
     strategies: await bundledJson('strategies.json'),
+    capture: await bundledJson('capture.json'),
   ),
 );
 

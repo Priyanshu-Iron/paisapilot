@@ -1,14 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 
+import '../domain/media.dart';
 import 'gateway.dart';
 import 'prompts.dart';
 
 /// Sends approved messages straight to Sarvam with the person's own API key.
 ///
-/// The address is a constant, so the key has only one place to go. It never reaches the
+/// The addresses are constants, so the key has only one place to go. It never reaches the
 /// PaisaPilot gateway. Saving the key sends nothing: Sarvam has no free way to check one, so the
 /// first approved message shows whether it works.
 class OwnKeyConnection extends Connection {
@@ -16,12 +18,19 @@ class OwnKeyConnection extends Connection {
     required http.Client Function() newClient,
     required CodeStore store,
     required this.prompts,
+    this.pollEvery = const Duration(seconds: 4),
   }) : super(newClient, store);
 
   /// Sarvam's own documentation: https://docs.sarvam.ai/api-reference/chat/chat-completions-v2
   static final address = Uri.parse('https://api.sarvam.ai/v2/chat/completions');
 
+  /// https://docs.sarvam.ai/api-reference/doc-ai/job/extract
+  static final _jobs = Uri.parse('https://api.sarvam.ai/doc-ai/v1/job/');
+
   final SarvamPrompts prompts;
+
+  /// How long to wait before asking again whether pages have been read. Asking is free.
+  final Duration pollEvery;
 
   /// Sarvam doesn't document what a key looks like. This keeps out sentences, short passwords
   /// and anything that couldn't go in a header.
@@ -76,17 +85,128 @@ class OwnKeyConnection extends Connection {
         final content? => read(jsonDecode(content)),
         null => null,
       },
-      // Sarvam's own message may quote the request, so only the status is used. A redirect is no
-      // answer either.
-      refusal: (status, _) => switch (status) {
-        401 || 403 => AiProblem.keyRefused,
-        402 => AiProblem.noCredits,
-        429 => AiProblem.limitReached,
-        _ => AiProblem.noAnswer,
-      },
+      refusal: (status, _) => _refusal(status),
     );
     if (identical(started, session)) record(problem == AiProblem.invalidAnswer ? null : problem);
     return answer ?? failed(problem!);
+  }
+
+  /// Sarvam's own message may quote the request, so only the status is used. A redirect is no
+  /// answer either.
+  static AiProblem _refusal(int status) => switch (status) {
+    401 || 403 => AiProblem.keyRefused,
+    402 => AiProblem.noCredits,
+    429 => AiProblem.limitReached,
+    _ => AiProblem.noAnswer,
+  };
+
+  /// Reading pages is a job: hand them over, ask until it's done, then fetch the result.
+  @override
+  Future<T> postForm<T extends Object>(
+    String path, {
+    required Map<String, String> fields,
+    required List<MediaFile> files,
+    required Duration timeout,
+    required T? Function(Object? answer) read,
+    required T Function(AiProblem problem) failed,
+  }) async {
+    if (path != '/v1/extract') throw ArgumentError.value(path, 'path', 'This has no form');
+    final (client, key) = live ?? (null, null);
+    if (client == null || key == null) return failed(AiProblem.notConnected);
+    final started = session;
+    final clock = Stopwatch()..start();
+
+    Future<(A?, AiProblem?)> send<A extends Object>(
+      http.BaseRequest request,
+      A? Function(Object? answer) read, {
+      AiProblem Function(int status) refusal = _refusal,
+    }) async {
+      final left = timeout - clock.elapsed;
+      if (!identical(started, session)) return (null, AiProblem.notConnected);
+      if (left <= Duration.zero) return (null, AiProblem.noAnswer);
+      return Connection.sendOnce(
+        client,
+        request..headers['api-subscription-key'] = key,
+        timeout: left,
+        read: read,
+        refusal: (status, _) => refusal(status),
+      );
+    }
+
+    Future<(T?, AiProblem?)> run() async {
+      final (job, refused) = await send(
+        Connection.form(_jobs.resolve('extract'), prompts.extractForm(fields['kind']!), files)
+          ..headers['idempotency-key'] = _newKey(),
+        (answer) => switch (answer) {
+          {'job_id': final String id} when _jobId.hasMatch(id) => id,
+          _ => null,
+        },
+        refusal: (status) => switch (status) {
+          413 => AiProblem.tooLarge,
+          400 || 415 || 422 => AiProblem.unreadable,
+          _ => _refusal(status),
+        },
+      );
+      if (job == null) return (null, refused);
+
+      // The pages are paid for by now, so a dropped question isn't the end.
+      var dropped = 0;
+      int? pages;
+      while (pages == null) {
+        await Future<void>.delayed(pollEvery);
+        final (now, problem) = await send(
+          http.Request('GET', _jobs.resolve('$job/status')),
+          (answer) => switch (answer) {
+            {'status': final String status} => (
+              status,
+              switch (answer) {
+                {'usage': {'pages_succeeded': final int pages}} => pages,
+                _ => 0,
+              },
+            ),
+            _ => null,
+          },
+        );
+        if (now == null) {
+          if (problem == AiProblem.notConnected || ++dropped > 2) return (null, problem);
+          continue;
+        }
+        dropped = 0;
+        switch (now.$1) {
+          case 'completed' || 'partially_completed':
+            pages = now.$2;
+          case 'failed' || 'rejected' || 'cancelled':
+            return (null, AiProblem.unreadable);
+        }
+      }
+      return send(
+        http.Request('GET', _jobs.resolve('$job/results')),
+        (answer) => switch (answer) {
+          {'result': final Object result} => read({
+            'result': result,
+            'annotations': (answer as Map<String, Object?>)['annotations'] ?? <String, Object?>{},
+            'pages': pages,
+          }),
+          _ => null,
+        },
+      );
+    }
+
+    final (answer, problem) = await run();
+    if (identical(started, session)) {
+      final fine = problem == AiProblem.invalidAnswer || (problem?.aboutFile ?? false);
+      record(fine ? null : problem);
+    }
+    return answer ?? failed(problem!);
+  }
+
+  static final _jobId = RegExp(r'^[A-Za-z0-9_-]{1,80}$');
+
+  /// So that a submission Sarvam sees twice starts one job.
+  static String _newKey() {
+    final random = Random.secure();
+    return [for (var i = 0; i < 16; i++) random.nextInt(256).toRadixString(16).padLeft(2, '0')]
+        .join();
   }
 
   /// The model's finished answer. Its reasoning is ignored, and a cut-off answer is refused.

@@ -1,15 +1,28 @@
 import 'dart:convert';
 
-/// The fixed part of each request to Sarvam 105B, for a phone that sends its own.
+/// The fixed part of each request to Sarvam, for a phone that sends its own.
 ///
 /// The gateway holds the same files, and tests on both sides compare whole requests with the same
 /// examples. Nothing here comes from the person.
 final class SarvamPrompts {
-  SarvamPrompts({required this._prompts, required this._strategies});
+  SarvamPrompts({required this._prompts, required this._strategies, required this._capture});
 
-  /// `prompts.json` and `strategies.json`, as they are.
+  /// `prompts.json`, `strategies.json` and `capture.json`, as they are.
   final Map<String, dynamic> _prompts;
   final Map<String, dynamic> _strategies;
+  final Map<String, dynamic> _capture;
+
+  /// What Document AI Extract gets with the files. There is no `model`, because Sarvam refuses the
+  /// name it uses elsewhere.
+  Map<String, String> extractForm(String kind) {
+    final rules = _capture['extract'] as Map<String, dynamic>;
+    final asked = rules[kind] as Map<String, dynamic>;
+    return {
+      'schema': jsonEncode(asked['schema']),
+      'instructions': asked['instructions'] as String,
+      for (final name in const ['language', 'mode', 'output_format']) name: rules[name] as String,
+    };
+  }
 
   /// What Sarvam is told to do with [approved], the previewed message.
   String instructions(String path, String approved) => switch (path) {

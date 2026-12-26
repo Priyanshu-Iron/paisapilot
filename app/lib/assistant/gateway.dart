@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:http/http.dart' as http;
 
+import '../domain/media.dart';
 import 'connection.dart';
 
 export 'connection.dart';
@@ -139,23 +140,41 @@ class AssistantConnection extends Connection {
     required Duration timeout,
     required T? Function(Object? answer) read,
     required T Function(AiProblem problem) failed,
-  }) async {
+  }) => _ask(
+    http.Request('POST', _address.resolve(path))
+      ..headers['content-type'] = 'application/json'
+      ..body = body,
+    timeout,
+    read,
+    failed,
+  );
+
+  @override
+  Future<T> postForm<T extends Object>(
+    String path, {
+    required Map<String, String> fields,
+    required List<MediaFile> files,
+    required Duration timeout,
+    required T? Function(Object? answer) read,
+    required T Function(AiProblem problem) failed,
+  }) => _ask(Connection.form(_address.resolve(path), fields, files), timeout, read, failed);
+
+  Future<T> _ask<T extends Object>(
+    http.BaseRequest request,
+    Duration timeout,
+    T? Function(Object? answer) read,
+    T Function(AiProblem problem) failed,
+  ) async {
     final (client, code) = live ?? (null, null);
     if (client == null || code == null) return failed(AiProblem.notConnected);
     if (trialOver) return failed(_left == 0 ? AiProblem.trialUsed : AiProblem.trialEnded);
     final started = session;
-    final (answer, problem) = await _send(
-      client,
-      code,
-      http.Request('POST', _address.resolve(path))
-        ..headers['content-type'] = 'application/json'
-        ..body = body,
-      timeout,
-      read,
-    );
+    final (answer, problem) = await _send(client, code, request, timeout, read);
     if (identical(started, session)) {
-      // A bad answer from the model says nothing about the connection.
-      _recordReply(problem == AiProblem.invalidAnswer ? null : problem);
+      // A bad answer or file says nothing about the connection.
+      _recordReply(
+        problem == AiProblem.invalidAnswer || (problem?.aboutFile ?? false) ? null : problem,
+      );
     }
     return answer ?? failed(problem!);
   }
@@ -192,7 +211,7 @@ class AssistantConnection extends Connection {
   Future<(T?, AiProblem?)> _send<T extends Object>(
     http.Client client,
     String code,
-    http.Request request,
+    http.BaseRequest request,
     Duration timeout,
     T? Function(Object? answer) read,
   ) {
@@ -225,6 +244,12 @@ class AssistantConnection extends Connection {
     {'error': 'invalid_model_output'} => AiProblem.invalidAnswer,
     {'error': 'trial_used'} => AiProblem.trialUsed,
     {'error': 'trial_ended'} => AiProblem.trialEnded,
+    {'error': 'locked_pdf'} => AiProblem.lockedPdf,
+    {'error': 'too_large'} => AiProblem.tooLarge,
+    {'error': 'too_many_pages'} => AiProblem.tooManyPages,
+    {'error': 'unsupported_file'} => AiProblem.unsupportedFile,
+    {'error': 'unreadable'} => AiProblem.unreadable,
+    {'error': 'too_slow'} => AiProblem.tooSlow,
     _ => AiProblem.noAnswer,
   };
 }

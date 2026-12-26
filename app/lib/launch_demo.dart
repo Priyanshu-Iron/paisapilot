@@ -39,6 +39,7 @@ Future<DemoApp> demoApp() async {
   final prompts = SarvamPrompts(
     prompts: await bundledJson('prompts.json'),
     strategies: await bundledJson('strategies.json'),
+    capture: await bundledJson('capture.json'),
   );
   final sarvam = PretendSarvam(hints: hints, strategies: await bundledJson('strategies.json'));
   final hasGateway = assistantFor(MemoryCodeStore()) != null;
