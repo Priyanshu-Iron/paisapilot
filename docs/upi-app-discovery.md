@@ -21,7 +21,7 @@ The channel is `paisapilot/upi_apps`. Its only method is `installed`, which retu
 
 ## Rules
 
-- **Finding an app doesn't make it readable.** `supportedSources` in Kotlin and `AlertParser.platforms` in Dart still name the same four apps. Every other app is manual only, including every bank app.
+- **Finding an app doesn't make it readable.** Only the ten apps in `supportedSources` in Kotlin, `AlertParser.sources` in Dart and the manifest have a reader: four UPI apps and six bank apps. Every other app is manual only. A bank app with a reader is listed whenever it's installed, even if it opens no UPI links, and asks before its switch turns on.
 - **Nothing is opened or paid.** The link that is looked up has no payee or amount, and the channel has no method for opening an app.
 - **Nothing is sent.** The list stays in memory. The encrypted ledger keeps only the apps the person turns on, and the name of an app they choose for an expense. A Sarvam request has no field for either.
 - **A refresh never changes a choice.** An app that was picked and then uninstalled stays on, marked "Not found on this phone", until the person turns it off. If the look fails, no app is called missing.
@@ -58,7 +58,7 @@ An entry keeps the name it was saved with, even if the app is renamed or removed
 - **During an erase** the controller refuses new picks, and drops any that were still waiting, so none can reach the new ledger.
 - **On iPhone** there is no picker and Add expense offers the built-in choices. The browser demo has no `UpiDiscovery` at all.
 
-**Adding a fifth readable app** means changing `supportedSources`, the manifest's `<package>` list, `AlertParser.platforms` and `PaymentPlatform` together, after its parser is tested on made-up alerts. People who had picked it as a manual app must still turn its alerts on themselves.
+**Adding another readable app** means changing `supportedSources`, the manifest's `<package>` list and `AlertParser` together, after its parser is tested on made-up alerts. Take the package ID from the maker's own Google Play page. `source_lists_test.dart` fails if the three lists differ. A bank app goes in `AlertParser.bankApps`, which leaves Paid via empty, because a bank reports a debit whichever app made the payment. People who had picked it as a manual app must still turn its alerts on themselves.
 
 ## Checks to run
 
@@ -79,7 +79,8 @@ Then, on a phone:
 - [ ] Bank apps that handle UPI links are listed, and apps that don't are not
 - [ ] Installing and uninstalling an app shows up after switching back to PaisaPilot
 - [ ] A picked app that was uninstalled can be turned off
-- [ ] Setup with only a bank app turned on never opens notification access
+- [ ] Setup with only a manual app turned on never opens notification access
+- [ ] Turning on Kotak811 asks first, turns on nothing else, and its next debit appears once
 - [ ] Add expense offers a bank app that was never turned on
 - [ ] TalkBack reads each switch with its name and what it does
 - [ ] Choices survive an app update

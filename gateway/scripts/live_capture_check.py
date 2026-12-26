@@ -22,8 +22,9 @@ from paisapilot_gateway.sarvam import ClassifierError, SarvamClassifier
 from paisapilot_gateway.uploads import Upload
 from paisapilot_gateway.voice import recording
 
+# Both have the rupee sign.
 FONTS = (
-    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "/System/Library/Fonts/Geneva.ttf",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 )
 RECEIPT = [

@@ -16,7 +16,7 @@ import 'widgets.dart';
 /// Setup and Settings both show this, so the explanation is always the same.
 ///
 /// No alert is read until they turn on an app that has a reader here and give access in Android's
-/// own settings. Picking only other apps, such as a bank's, never leads to that access.
+/// own settings. Picking only apps without a reader never leads to that access.
 class CaptureSettings extends StatelessWidget {
   const CaptureSettings({
     required this.capture,
@@ -58,8 +58,8 @@ class CaptureSettings extends StatelessWidget {
     if (status.paused) return s.alertsPaused;
     if (!status.connected) return s.alertsConnecting;
     final names = [
-      for (final MapEntry(key: source, value: app) in AlertParser.platforms.entries)
-        if (status.chosen.contains(source)) app.label,
+      for (final source in AlertParser.sources)
+        if (status.chosen.contains(source)) AlertParser.nameOf(source)!,
     ];
     return s.alertsOn(names.join(', '));
   }
@@ -95,6 +95,7 @@ class CaptureSettings extends StatelessWidget {
             strings: s,
             discovery: discovery,
             sources: status?.chosen,
+            installedSources: status?.installed ?? const {},
             saved: controller.data.paymentApps,
             onSource: (package, on) => capture.choose(package, on: on),
             onManual: (app, on) => _keepInPaidVia(context, app, on),

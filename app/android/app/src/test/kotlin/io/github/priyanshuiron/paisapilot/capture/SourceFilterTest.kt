@@ -8,6 +8,7 @@ import org.junit.Test
 
 const val PHONEPE = "com.phonepe.app"
 const val PAYTM = "net.one97.paytm"
+const val KOTAK811 = "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge"
 
 class MapStore : Store {
     var writable = true
@@ -94,22 +95,60 @@ class SourceFilterTest {
     }
 
     @Test
-    fun `only the four payment apps can ever be chosen`() {
+    fun `only the listed payment and bank apps can ever be chosen`() {
         assertEquals(
             setOf(
                 "com.phonepe.app",
                 "com.google.android.apps.nbu.paisa.user",
                 "net.one97.paytm",
                 "in.org.npci.upiapp",
+                KOTAK811,
+                "com.msf.kbank.mobile",
+                "com.sbi.lotusintouch",
+                "com.hdfcbank.android.now",
+                "com.csam.icici.bank.imobile",
+                "com.axis.mobile",
             ),
             supportedSources,
         )
         filter.connected(now = 500)
-        for (other in listOf("com.android.shell", "com.google.android.apps.messaging", "COM.PHONEPE.APP")) {
+        for (other in listOf("com.android.shell", "com.google.android.apps.messaging",
+            "com.google.android.gm", "COM.PHONEPE.APP")) {
             filter.choose(other, on = true, now = 1_000)
             assertNull(reader.read(FakePosted(source = other, mayBeRead = false)))
         }
         assertEquals(emptySet<String>(), filter.chosen)
+    }
+
+    @Test
+    fun `a bank app is read only after that one app is chosen`() {
+        choosePhonePe()
+        val debit = FakePosted(
+            source = KOTAK811,
+            title = "₹73.00 paid to MIRA FERN",
+            body = "Amount debited from XX1234. Check out details.",
+        )
+        assertNull(reader.read(FakePosted(source = KOTAK811, mayBeRead = false)))
+        filter.choose(KOTAK811, on = true, now = 1_000)
+        val alert = reader.read(debit)!!
+        assertEquals(KOTAK811, alert.source)
+        assertEquals("₹73.00 paid to MIRA FERN", alert.title)
+        assertEquals("Amount debited from XX1234. Check out details.", alert.body)
+        assertEquals(setOf(PHONEPE, KOTAK811), filter.chosen)
+        assertNull(reader.read(FakePosted(source = "com.sbi.lotusintouch", mayBeRead = false)))
+        assertFalse(store.values.values.any { it.contains("MIRA") || it.contains("1234") })
+    }
+
+    @Test
+    fun `an update that supports more apps turns none of them on`() {
+        // What an earlier version left behind.
+        store.write("since:$PHONEPE", "1000")
+        val updated = SourceFilter(store) { true }
+        updated.connected(now = 1_500)
+        assertEquals(setOf(PHONEPE), updated.chosen)
+        val fresh = AlertReader(updated, NotificationIds(store))
+        assertNull(fresh.read(FakePosted(source = KOTAK811, mayBeRead = false)))
+        assertEquals(PHONEPE, fresh.read(FakePosted())!!.source)
     }
 
     @Test

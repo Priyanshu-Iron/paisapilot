@@ -61,7 +61,7 @@ class ManifestTest {
     }
 
     @Test
-    fun `names only the four apps whose alerts can be read`() {
+    fun `names only the apps whose alerts can be read`() {
         assertEquals(
             supportedSources,
             queries.all("package").map { it.getAttribute("android:name") }.toSet(),

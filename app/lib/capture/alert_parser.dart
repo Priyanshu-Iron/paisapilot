@@ -14,9 +14,25 @@ final _notAPayment = _re(
 );
 
 /// Usually an advert, but sometimes added to the end of a real payment.
-final _promotion = _re(r'\b(cashback|offer|discount|coupon|mandate)\b');
+final _promotion = _re(
+  r'\b(cashback|offer|discount|coupon|mandate|apply now|pre-?approved|eligible|instant loan'
+  r'|invest now|open now|limited period|can be credited|and win|stand a chance'
+  r'|credited (?:to your (?:bank )?account )?(?:instantly|in (?:minutes|seconds)|within))\b'
+  r'|\bup ?to (?:₹|rs\.?|inr)|(?:₹|\brs\.?|\binr)\s*[\d,.]+ off\b',
+);
+
+/// What a bank adds after a real debit. Its warning words describe no fraud, so they mustn't
+/// make [_notAPayment] refuse the payment before them.
+final _ifNotYou = _re(
+  r"\b(?:if (?:this |it )?(?:was |is )?not|if (?:this |it )?(?:wasn|isn)['’]t|not) "
+  r'(?:(?:done|made|initiated|authori[sz]ed) by )?you\b(?:(?!₹|\brs\b|\binr\b).)*',
+);
 final _moneyLeft = _re(r'\b(paid|debited|sent)\b');
-final _balance = _re(r'\b(?:avl|avbl|available)?\s*bal(?:ance)?\b[^₹\d]*(?:₹|rs\.?|inr)\s*[\d,.]+');
+
+/// What is left, or how much may be spent. Never an amount that was paid.
+final _balance = _re(
+  r'\b(?:avl|avbl|available)?\s*(?:bal(?:ance)?|limit|lmt)\b[^₹\d]*(?:₹|rs\.?|inr)\s*[\d,.]+',
+);
 final _address = RegExp(r'\S+@\S+');
 final _account = _re(r'(?:\byour\s+)?\b(?:a/c|ac|acct|account)\b\.?\s*(?:no\.?)?\s*[x*]*\d*');
 final _amount = _re(r'(?:₹|\brs\.?|\binr)\s*(\d(?:[\d,]*\d)?(?:\.\d+)?)');
@@ -231,14 +247,31 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
 class AlertParser {
   const AlertParser({required this.allowedSources, required this.newId});
 
-  /// The payment apps a person can choose on Android. `supportedSources` in Kotlin has the same
-  /// list. Look up only after the exact source passes the caller's allowlist.
+  /// The UPI apps a person can choose on Android. Look up only after the exact source passes the
+  /// caller's allowlist.
   static const platforms = {
     'com.phonepe.app': PaymentPlatform.phonePe,
     'com.google.android.apps.nbu.paisa.user': PaymentPlatform.googlePay,
     'net.one97.paytm': PaymentPlatform.paytm,
     'in.org.npci.upiapp': PaymentPlatform.bhim,
   };
+
+  /// Bank apps a person can choose, one by one. A bank reports a debit whichever UPI app made the
+  /// payment, so these never fill in Paid via.
+  static const bankApps = {
+    'com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge': 'Kotak811',
+    'com.msf.kbank.mobile': 'Kotak Bank (Old)',
+    'com.sbi.lotusintouch': 'YONO SBI',
+    'com.hdfcbank.android.now': 'HDFC Bank App',
+    'com.csam.icici.bank.imobile': 'ICICI iMobile',
+    'com.axis.mobile': 'Axis Mobile',
+  };
+
+  /// Every app whose alerts can be read. `supportedSources` in Kotlin and the manifest have the
+  /// same list, and a test compares them.
+  static final sources = {...platforms.keys, ...bankApps.keys};
+
+  static String? nameOf(String source) => platforms[source]?.label ?? bankApps[source];
 
   /// Apps the person has switched on. Text from any other app is not read.
   final Set<String> allowedSources;
@@ -395,7 +428,8 @@ class AlertParser {
         ].any((words) => words.hasMatch(clean));
   }
 
-  static bool _refused(String text) => _notAPayment.hasMatch(text) || _hindiRefusal.hasMatch(text);
+  static bool _refused(String text) =>
+      _notAPayment.hasMatch(text.replaceAll(_ifNotYou, ' ')) || _hindiRefusal.hasMatch(text);
 
   // Match before account redaction removes the recipient. Only this particular
   // "sent" is incoming. Other verbs on the line still count as evidence.

@@ -65,7 +65,7 @@ Show **2 of 3** and “How will you add expenses?” Lead with **Use manual entr
 
 **On Android,** say on the manual card that Paid via lists the UPI apps on the phone. Set up payment alerts opens the same controls as Settings, on the same page: the UPI apps on this phone, the scope of notification access, and a button to Android's settings that works only after an app whose alerts can be read is turned on.
 
-List what Android finds, not a fixed four. Under each name say whether PaisaPilot can read its alerts or it is **Manual only**, as every bank app is. Turning on only manual apps leads to **Continue with manual entry** and never to notification access. Keep a chosen app that has been uninstalled, marked “Not found on this phone”, until the person turns it off. If the look fails, say so and offer Try again.
+List what Android finds, not a fixed four. Under each name say whether PaisaPilot can read its alerts or it is **Manual only**. Before a bank app's alerts are turned on, explain what is read and offer **Not now**. Turning on only manual apps leads to **Continue with manual entry** and never to notification access. Keep a chosen app that has been uninstalled, marked “Not found on this phone”, until the person turns it off. If the look fails, say so and offer Try again.
 
 On return, show on, denied or unavailable. The main button reads **Continue** only when access is on, and **Continue with manual entry** otherwise. Granting access never enables microphone use or cloud processing.
 

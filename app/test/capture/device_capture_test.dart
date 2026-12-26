@@ -46,10 +46,7 @@ void main() {
       strategies: strategies,
       clock: () => at,
       newId: () => 'typed',
-      parser: AlertParser(
-        allowedSources: AlertParser.platforms.keys.toSet(),
-        newId: () => 'unused',
-      ),
+      parser: AlertParser(allowedSources: AlertParser.sources, newId: () => 'unused'),
     );
     await controller.load();
     capture = DeviceCapture(controller);
@@ -98,6 +95,70 @@ void main() {
     for (final part in ['fictional', 'bank', '9876', 'has sent', 'money received']) {
       expect(saved, isNot(contains(part)));
     }
+  });
+
+  group('Kotak811', () {
+    const title = '₹73.00 paid to MIRA FERN';
+    const body = 'Amount debited from XX1234. Check out details.';
+    Future<void> debit({String id = 'k1', DateTime? when}) =>
+        android.deliver(body, title: title, id: id, source: kotak811, at: when ?? at);
+
+    test('adds nothing until it is switched on, and then one payment', () async {
+      await debit();
+      expect(controller.data.entries, isEmpty);
+      await capture.choose(kotak811, on: true);
+      await debit();
+      final item = controller.ledger.all.single;
+      expect((item.entry.amountPaise, item.entry.merchant), (7300, 'Mira Fern'));
+      expect(item.state, EntryState.held, reason: 'the person says what it was for');
+      expect(controller.data.unreadAlerts, 0);
+      final saved = (await store.load()).toJson().toString();
+      for (final part in ['1234', 'debited', 'Check out', 'kotak']) {
+        expect(saved, isNot(contains(part)));
+      }
+      await controller.clarifyKind(item.entry.id, EntryKind.expense);
+      expect(controller.ledger.all.single.contributionPaise, 7300);
+    });
+
+    test('delivered twice is one payment, and posted again later is asked about', () async {
+      android.chosen.add(kotak811);
+      await debit();
+      await debit();
+      expect(controller.data.entries, hasLength(1));
+      await controller.clarifyKind('k1', EntryKind.expense);
+      await debit(when: at.add(const Duration(seconds: 20)));
+      final again = controller.ledger.all.singleWhere((r) => r.entry.id != 'k1');
+      expect((again.review, again.relatedId), (ReviewReason.possibleDuplicate, 'k1'));
+      expect(controller.ledger.all.fold(0, (sum, r) => sum + r.contributionPaise), 7300);
+    });
+
+    test('and the UPI app that paid are never both counted', () async {
+      android.chosen.addAll([googlePay, kotak811]);
+      await android.deliver('You paid ₹73.00 to FERN STALL', source: googlePay, id: 'g1', at: at);
+      await debit(when: at.add(const Duration(seconds: 5)));
+      int spent() => controller.ledger.all.fold(0, (sum, r) => sum + r.contributionPaise);
+      ResolvedEntry fromBank() => controller.ledger.all.singleWhere((r) => r.entry.id == 'k1');
+      expect(spent(), 7300);
+      expect(fromBank().review, ReviewReason.possibleDuplicate);
+      expect(fromBank().relatedId, 'g1');
+      await controller.decideDuplicate('k1', DuplicateDecision.duplicate);
+      expect((fromBank().state, spent()), (EntryState.duplicate, 7300));
+      await controller.decideDuplicate('k1', DuplicateDecision.separate);
+      await controller.clarifyKind('k1', EntryKind.expense);
+      expect(spent(), 14600, reason: 'only once the person says they are two payments');
+    });
+
+    test('adverts add neither a payment nor a miss', () async {
+      android.chosen.add(kotak811);
+      await android.deliver(
+        'Get ₹5,00,000 credited to your account in minutes.',
+        title: 'Pre-approved loan',
+        source: kotak811,
+        at: at,
+      );
+      expect(controller.data.entries, isEmpty);
+      expect(controller.data.unreadAlerts, 0);
+    });
   });
 
   test('a marketing alert with a price records neither a payment nor a miss', () async {

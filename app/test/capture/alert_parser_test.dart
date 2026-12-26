@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/domain/entry.dart';
 
+import '../fake_android.dart' show kotak811;
+
 const allowed = 'com.example.pay';
 final at = DateTime.parse('2026-11-22T11:05:00+05:30');
 
@@ -433,5 +435,68 @@ void main() {
 
   test('uses a placeholder when no payee is readable', () {
     expect(read('₹120 debited via UPI. Ref 512345678901')!.merchant, 'Unknown payee');
+  });
+
+  group('a bank app', () {
+    Entry? bank(String title, [String body = '']) => AlertParser(
+      allowedSources: AlertParser.sources,
+      newId: () => 'bank',
+    ).parse(source: kotak811, text: '$title $body'.trim(), parts: [title, body], receivedAt: at);
+
+    test('debit is one payment out, with nothing about the account kept', () {
+      final e = bank('₹73.00 paid to MIRA FERN', 'Amount debited from XX1234. Check out details.')!;
+      expect(e.amountPaise, 7300);
+      expect(e.merchant, 'Mira Fern');
+      expect((e.direction, e.status), (PaymentDirection.outgoing, EntryStatus.settled));
+      expect(e.kind, EntryKind.unknown, reason: 'a name alone does not say what it was for');
+      expect(e.conflicting, isFalse);
+      // The account can be used from any UPI app, so the bank can't say which one it was.
+      expect(e.paymentPlatform, PaymentPlatform.unknown);
+      expect(e.toJson().toString(), isNot(contains('1234')));
+    });
+
+    test('debit still counts when the bank adds what to do if it wasn’t you', () {
+      for (final tail in [
+        'Not you? Report fraud on 1800 000 0000',
+        'If this was not done by you, report the unauthorised transaction.',
+        'Not done by you? Block your card.',
+      ]) {
+        final e = bank('₹73.00 paid to MIRA FERN', 'Amount debited from XX1234. $tail');
+        expect((e?.amountPaise, e?.merchant, e?.status), (7300, 'Mira Fern', EntryStatus.settled));
+      }
+    });
+
+    test('card purchase ignores the limit that is left', () {
+      final e = bank('₹73.00 spent at GULMOHAR STORE', 'Avl limit: ₹41,000.00')!;
+      expect((e.amountPaise, e.kind), (7300, EntryKind.expense));
+    });
+
+    const notPayments = {
+      'a loan advert': ('Need money?', 'Get ₹5,00,000 credited to your account in minutes.'),
+      'a pre-approved loan': ('Pre-approved loan', '₹2,00,000 can be credited today. Apply now!'),
+      'an instant loan': ('Instant loan', 'Up to ₹2,00,000 credited to your account.'),
+      'money off': ('Weekend deal', '₹100 off on your next UPI payment'),
+      'a contest': ('Pay and win', 'Make a UPI payment of ₹100 and win a scooter'),
+      'cashback': ('Kotak811', 'Pay ₹500 by UPI and get ₹50 cashback'),
+      'a deposit advert': ('Grow your savings', 'Open an FD of ₹10,000 and earn 7% interest'),
+      'a new payment limit': ('Limit updated', 'Your UPI payment limit is now ₹1,00,000'),
+      'a balance': ('Account update', 'Available balance in a/c XX1234 is ₹5,432.10'),
+      'a password': ('OTP', '482913 is your OTP to pay ₹73 to MIRA FERN'),
+      'a request': ('Payment request', 'MIRA FERN has requested ₹73. Tap to pay.'),
+      'a debit to come': ('AutoPay', '₹73 will be debited on 5 Jan for TUNE BOX'),
+      'a bill': ('Card bill', 'Your bill of ₹2,340 is due on 5 Jan. Pay now.'),
+    };
+    notPayments.forEach((name, alert) {
+      test('$name is neither a payment nor a miss', () {
+        expect(bank(alert.$1, alert.$2), isNull);
+        expect(parser.looksLikePayment('${alert.$1} ${alert.$2}'), isFalse);
+      });
+    });
+
+    test('debit with an advert attached is reported as missed, not dropped quietly', () {
+      const text = '₹73.00 paid to MIRA FERN. Pre-approved loan for you. Apply now!';
+      expect(bank(text), isNull);
+      expect(parser.looksLikePayment(text), isTrue);
+    });
   });
 }

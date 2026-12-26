@@ -189,6 +189,10 @@ abstract class Strings {
   String get appAlertsUnknown;
   String get appManualOnly;
   String get appMissing;
+  String bankConsentTitle(String app);
+  String get bankConsentBody;
+  String bankConsentAllow(String app);
+  String get notNow;
 
   // Payment alerts
   String get alertsTitle;
@@ -619,6 +623,18 @@ class _English extends Strings {
   String get appManualOnly => 'Manual only. You add these payments yourself.';
   @override
   String get appMissing => 'Not found on this phone. Turn it off to remove it.';
+  @override
+  String bankConsentTitle(String app) => 'Read payment alerts from $app?';
+  @override
+  String get bankConsentBody =>
+      'Bank apps also send balances, passwords and offers. PaisaPilot looks at each notification '
+      'from this app on this phone, keeps the shop, amount, time and reference of a payment, and '
+      'drops the rest. None of it is sent anywhere. This turns on only this app. We’ve only '
+      'tested made-up alerts, so check what gets recorded.';
+  @override
+  String bankConsentAllow(String app) => 'Allow for $app';
+  @override
+  String get notNow => 'Not now';
 
   @override
   String get alertsTitle => 'Payment alerts';
@@ -676,8 +692,9 @@ class _English extends Strings {
   @override
   String get queueNote =>
       'Up to 50 alerts, including their text, can wait in memory for up to 30 seconds for an '
-      'open ledger. Pausing or losing access clears the queue. After a restart or disconnect we '
-      'only read new alerts. Add missed payments by hand.';
+      'open ledger. Any that are dropped are counted here, without their text. Pausing or losing '
+      'access clears the queue. After a restart or disconnect we only read new alerts. Add missed '
+      'payments by hand.';
 
   @override
   String get today => 'Today';
@@ -1119,6 +1136,18 @@ class _Hindi extends Strings {
   String get appManualOnly => 'इसके अलर्ट नहीं पढ़े जाते। इसके पेमेंट आप खुद जोड़ते हैं।';
   @override
   String get appMissing => 'इस फ़ोन में नहीं मिला। सूची से हटाने के लिए इसे बंद करें।';
+  @override
+  String bankConsentTitle(String app) => '$app के पेमेंट अलर्ट पढ़ें?';
+  @override
+  String get bankConsentBody =>
+      'बैंक के ऐप बैलेंस, पासवर्ड और ऑफ़र भी भेजते हैं। PaisaPilot इस ऐप का हर नोटिफ़िकेशन इसी फ़ोन '
+      'पर देखता है, पेमेंट की दुकान, रकम, समय और रेफ़रेंस रखता है और बाकी छोड़ देता है। इसमें से कुछ '
+      'भी कहीं नहीं भेजा जाता। इससे सिर्फ़ यही ऐप चालू होता है। अब तक हमने सिर्फ़ बनाए हुए अलर्ट पर '
+      'जाँचा है, इसलिए देखते रहें कि क्या दर्ज हो रहा है।';
+  @override
+  String bankConsentAllow(String app) => '$app के लिए अनुमति दें';
+  @override
+  String get notNow => 'अभी नहीं';
 
   @override
   String get alertsTitle => 'पेमेंट अलर्ट';
@@ -1176,7 +1205,7 @@ class _Hindi extends Strings {
   @override
   String get queueNote =>
       'ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 30 सेकंड तक मेमोरी में रुक सकते हैं ताकि हिसाब '
-      'खुलने पर दर्ज हों। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
+      'खुलने पर दर्ज हों। जो छूट जाएँ, उनकी सिर्फ़ गिनती यहाँ दिखती है। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
       'के बाद हम सिर्फ़ नए अलर्ट पढ़ते हैं। छूटे हुए पेमेंट खुद जोड़ें।';
 
   @override

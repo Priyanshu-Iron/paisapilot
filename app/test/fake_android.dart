@@ -7,6 +7,8 @@ import 'package:paisapilot/capture/device_capture.dart';
 
 const phonePe = 'com.phonepe.app';
 const paytm = 'net.one97.paytm';
+const googlePay = 'com.google.android.apps.nbu.paisa.user';
+const kotak811 = 'com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge';
 
 /// Stands in for the Kotlin side of the capture channel, which only exists on a phone.
 class FakeAndroid {

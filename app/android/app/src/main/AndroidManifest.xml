@@ -66,10 +66,16 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="upi" android:host="pay"/>
         </intent>
-        <!-- The only four apps whose alerts can be read. Lets capture report which is installed. -->
+        <!-- The only apps whose alerts can be read. Lets capture report which are installed. -->
         <package android:name="com.phonepe.app"/>
         <package android:name="com.google.android.apps.nbu.paisa.user"/>
         <package android:name="net.one97.paytm"/>
         <package android:name="in.org.npci.upiapp"/>
+        <package android:name="com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge"/>
+        <package android:name="com.msf.kbank.mobile"/>
+        <package android:name="com.sbi.lotusintouch"/>
+        <package android:name="com.hdfcbank.android.now"/>
+        <package android:name="com.csam.icici.bank.imobile"/>
+        <package android:name="com.axis.mobile"/>
     </queries>
 </manifest>

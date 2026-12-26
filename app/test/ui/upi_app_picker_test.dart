@@ -32,6 +32,7 @@ void main() {
     bool fails = false,
     bool supported = true,
     bool captureAnswers = true,
+    Set<String> alertApps = const {},
     AppLanguage language = AppLanguage.english,
     Size size = const Size(392, 1200),
   }) async {
@@ -41,6 +42,7 @@ void main() {
     addTearDown(tester.view.reset);
     android = FakeAndroid()
       ..chosen = {...chosen}
+      ..installed = {...alertApps}
       ..statusAvailable = captureAnswers;
     upi = FakeUpiApps(installed)..fails = fails;
     controller = LedgerController(
@@ -49,10 +51,7 @@ void main() {
       strategies: strategies,
       clock: () => DateTime.utc(2026, 11, 22),
       newId: () => 'typed',
-      parser: AlertParser(
-        allowedSources: AlertParser.platforms.keys.toSet(),
-        newId: () => 'unused',
-      ),
+      parser: AlertParser(allowedSources: AlertParser.sources, newId: () => 'unused'),
     );
     await controller.load();
     capture = DeviceCapture(controller);
@@ -73,6 +72,7 @@ void main() {
                     strings: Strings.of(controller.data.language),
                     discovery: discovery,
                     sources: capture.status?.chosen,
+                    installedSources: capture.status?.installed ?? const {},
                     saved: controller.data.paymentApps,
                     onSource: (package, on) => capture.choose(package, on: on),
                     onManual: (app, on) => controller.usePaymentApp(app, on: on),
@@ -122,6 +122,59 @@ void main() {
     expect(android.chosen, isEmpty);
     expect(android.calls, isNot(contains('setSource')));
     expect(android.calls, isNot(contains('openAccessSettings')));
+  });
+
+  group('a bank app with a reader', () {
+    const sbi = 'com.sbi.lotusintouch';
+
+    testWidgets('is listed even if it opens no UPI links, and starts off', (tester) async {
+      await start(tester, installed: const [phonePeApp], alertApps: {kotak811});
+      expect(isOn(tester, 'Kotak811'), isFalse);
+      expect(row('YONO SBI'), findsNothing, reason: 'it is not on this phone');
+    });
+
+    testWidgets('is read only after its own explanation is accepted', (tester) async {
+      await start(tester, alertApps: {kotak811, sbi});
+      await tap(tester, row('Kotak811'));
+      expect(find.text(Strings.english.bankConsentTitle('Kotak811')), findsOneWidget);
+      expect(find.text(Strings.english.bankConsentBody), findsOneWidget);
+      expect(android.chosen, isEmpty);
+      await tap(tester, find.text(Strings.english.notNow));
+      expect(isOn(tester, 'Kotak811'), isFalse);
+      expect(android.calls, isNot(contains('setSource')));
+
+      await tap(tester, row('Kotak811'));
+      await tap(tester, find.text(Strings.english.bankConsentAllow('Kotak811')));
+      expect(android.chosen, {kotak811}, reason: 'the other bank stays off');
+      expect(isOn(tester, 'YONO SBI'), isFalse);
+      expect(controller.data.paymentApps, isEmpty);
+
+      await tap(tester, row('Kotak811'));
+      expect(android.chosen, isEmpty, reason: 'turning it off needs no question');
+    });
+
+    testWidgets('that was picked for Paid via before an update stays off', (tester) async {
+      final before = PaymentApp.of(kotak811, 'Kotak811')!;
+      await start(tester, saved: [before], alertApps: {kotak811});
+      expect(isOn(tester, 'Kotak811'), isFalse);
+      expect(android.chosen, isEmpty);
+    });
+
+    testWidgets('explains itself in Hindi and fits a small phone', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await start(
+        tester,
+        alertApps: {kotak811},
+        language: AppLanguage.hindi,
+        size: const Size(320, 568),
+      );
+      await tester.ensureVisible(row('Kotak811'));
+      await tap(tester, row('Kotak811'));
+      expect(find.text(Strings.hindi.bankConsentBody), findsOneWidget);
+      expect(find.text(Strings.english.bankConsentBody), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('an app with a reader goes to alert capture and not to the ledger', (tester) async {

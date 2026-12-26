@@ -212,9 +212,16 @@ class _Resolver {
         return hold(ReviewReason.unclearStatus);
       case EntryStatus.unknown || EntryStatus.settled:
     }
-    if ((kind == EntryKind.expense || kind == EntryKind.refund) &&
+    // A bank rarely says what a debit was for. Ask first whether another app already reported it.
+    final comparedAs =
+        kind == EntryKind.unknown &&
+            entry.isBankAlert &&
+            entry.direction == PaymentDirection.outgoing
+        ? EntryKind.expense
+        : kind;
+    if ((comparedAs == EntryKind.expense || comparedAs == EntryKind.refund) &&
         entry.duplicateDecision != DuplicateDecision.separate) {
-      final match = _earlierRecordOf(entry, kind);
+      final match = _earlierRecordOf(entry, comparedAs);
       if (match != null) {
         return entry.duplicateDecision == DuplicateDecision.duplicate
             ? ResolvedEntry(entry, EntryState.duplicate, relatedId: match.id)
@@ -281,13 +288,19 @@ class _Resolver {
         .map((r) => r.entry)
         .where(
           (other) =>
-              other.merchantKey == entry.merchantKey &&
+              // The bank and the UPI app often name the same shop differently.
+              (other.merchantKey == entry.merchantKey ||
+                  other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
+                  entry.duplicateDecision == DuplicateDecision.duplicate) &&
               other.amountPaise == entry.amountPaise &&
               (other.reference == null || entry.reference == null) &&
               entry.at.difference(other.at) <= duplicateWindow,
         )
         .firstOrNull;
   }
+
+  static bool _bothAlerts(Entry a, Entry b) =>
+      a.source == EntrySource.alert && b.source == EntrySource.alert;
 
   ResolvedEntry? _purchaseFor(Entry refund) {
     // Some refunds quote the purchase, others carry a new transaction reference.

@@ -6,12 +6,18 @@ interface AlertReceiver {
     fun take(alert: Alert, attempt: Long, done: (Delivery) -> Unit)
 }
 
-/** Main thread only. The timer and acknowledgement closures never capture an alert. */
+/**
+ * Main thread only. The timer and acknowledgement closures never capture an alert.
+ *
+ * Alerts live in memory. [store] gets one number, so a loss still shows after Android has stopped
+ * the app: how many were missed, counting those that were waiting at the time.
+ */
 class AlertQueue(
     private val now: () -> Long,
     private val schedule: (Long, () -> Unit) -> Unit,
     private val allowed: (Alert) -> Boolean,
     private val changed: () -> Unit,
+    private val store: Store,
     private val limit: Int = 50,
 ) {
     private class Item(val alert: Alert, val expires: Long) {
@@ -28,7 +34,7 @@ class AlertQueue(
     private var sending: Item? = null
     private var attempt = 0L
 
-    var missed = 0
+    var missed = store.read(MISSED)?.toIntOrNull() ?: 0
         private set
     val unsaved get() = waiting.any { it.retryAt > 0 }
     var stalled = false
@@ -44,8 +50,14 @@ class AlertQueue(
             if (index < 0) return
         }
         waiting.add(Item(alert, now() + LIFETIME))
+        remember()
         schedule(LIFETIME, ::sendNext)
         sendNext()
+    }
+
+    private fun remember() {
+        val count = missed + waiting.size
+        store.write(MISSED, if (count == 0) null else count.toString())
     }
 
     fun connect(to: AlertReceiver) {
@@ -62,12 +74,14 @@ class AlertQueue(
             waiting.remove(item)
             missed++
             stalled = true
+            remember()
         }
     }
 
     fun dropFrom(source: String) {
         if (sending?.alert?.source == source) sending = null
         waiting.removeAll { it.alert.source == source }
+        remember()
         sendNext()
     }
 
@@ -76,6 +90,7 @@ class AlertQueue(
         missed = if (erase) 0 else missed + waiting.size
         stalled = false
         waiting.clear()
+        remember()
     }
 
     fun valid(to: AlertReceiver, token: Long): Boolean {
@@ -90,6 +105,7 @@ class AlertQueue(
         if (waiting.size != before) {
             if (sending !in waiting) sending = null
             missed += before - waiting.size
+            remember()
             changed()
         }
     }
@@ -135,6 +151,7 @@ class AlertQueue(
                 if (result == Delivery.UNSAVED) stalled = true
             }
         }
+        remember()
         if (result != Delivery.SAVED || item.tries > 1 || wasStalled) changed()
         sendNext()
     }
@@ -143,5 +160,6 @@ class AlertQueue(
         const val LIFETIME = 30_000L
         const val TIMEOUT = 5_000L
         const val MAX_TRIES = 3
+        const val MISSED = "missed"
     }
 }

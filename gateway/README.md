@@ -40,15 +40,27 @@ uv run --env-file .env python scripts/live_strategy_check.py
 uv run --env-file .env python scripts/live_voice_check.py
 uv run --env-file .env python scripts/live_gateway_check.py
 uv run --env-file .env python scripts/live_choice_check.py
+uv run --with pillow --env-file .env python scripts/live_capture_check.py
 ```
 
 `live_choice_check.py` runs the phone app with your key as a person's own key, then through a free trial from a local gateway with a real Postgres. It makes at most two calls, and needs `flutter` on the PATH.
 
 `live_check.py` sends three fictional examples, `live_strategy_check.py` four, `live_voice_check.py` five and `live_gateway_check.py` at most four. All use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
 
+`live_capture_check.py` sends one made-up item to each of the four capture endpoints. It ran once, on 26 December 2026, and all four answers passed the gateway's checks. The cost is worked out from the usage Sarvam reported and its price list, before GST:
+
+| Call | Sent | Time | Usage | Cost |
+| --- | --- | --- | --- | --- |
+| Document AI Extract | A drawn receipt, one page | 3.6 s | 1 page | ₹1.00 |
+| Dictate | A recording in a computer voice | 1.6 s | 2.456 s of audio | ₹0.02 |
+| Bulbul v4 Flash | "1 kharcha: metro ₹60. Sahi hai?" | 0.6 s | 31 characters | ₹0.06 |
+| Prism | One pair of made-up records | 0.7 s | 143 tokens | under ₹0.01 |
+
+Every field on the receipt was read correctly. Extract gave the date and time a confidence of 0.79, because it had reformatted them.
+
 ## What it accepts
 
-Everything except `/healthz` needs `Authorization: Bearer <access code>`, which is checked before the body is read. `GET /v1/status` answers `{"assistant": "ready"}` if the code works and there is budget left. It costs nothing and doesn't contact Sarvam.
+Everything except `/healthz` and `/health`, which are the same, needs `Authorization: Bearer <access code>`, which is checked before the body is read. `GET /v1/status` answers `{"assistant": "ready"}` if the code works and there is budget left. It costs nothing and doesn't contact Sarvam.
 
 `POST /v1/classify` with one to five words from [`purpose_hints.json`](../shared/purpose_hints.json):
 
@@ -96,9 +108,20 @@ This request sets no `response_format`, because Sarvam 105B then answers without
 {"format": "mp3", "audio": "//PAxABV..."}
 ```
 
-The recordings and text ship inside the gateway, so neither route can take audio, a file or text. `scripts/make_voice_recordings.py` made the recordings from the text in `voice.json`. To change one, delete its MP3 in `shared/voice`, run the script and then `tool/sync_shared.sh`.
+The recordings and text ship inside the gateway, so neither voice route can take audio, a file or text. `scripts/make_voice_recordings.py` made the recordings from the text in `voice.json`. To change one, delete its MP3 in `shared/voice`, run the script and then `tool/sync_shared.sh`.
 
-Anything else is refused before Sarvam is called: unlisted words or codes, amounts, names, payment addresses, uploads, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
+Four routes take something of the person's own, after they approve it. They need the `capture` scope, which free trials have. Make a code with `new-code NAME --days N --capture`:
+
+| Route | Accepts | Returns |
+| --- | --- | --- |
+| `POST /v1/extract` | A form with `kind` (`receipt`, `history` or `statement`) and up to 10 `file` parts: PNG, JPEG or PDF, 5 MB each, 20 MB and 10 pages in all | `result`, `annotations` and the number of `pages` read |
+| `POST /v1/dictate` | A form with one `file` up to 1 MB and 30 seconds, and an optional `language_code` | `text`, `transcript`, `degraded`, `output`, `language_code` and `seconds` |
+| `POST /v1/tts` | `text` up to 500 characters and a `language_code` | The same as `/v1/voice/speak` |
+| `POST /v1/decide` | 1 to 10 `pairs` of records, each with only an amount, direction, date, time, name and source | `same`, a probability for each pair |
+
+The schemas, instructions and models are fixed in [`capture.json`](../shared/capture.json), so a caller can't use the key for anything else. Files are judged by their first bytes, held in memory, renamed to a number and dropped after the reply. They are never written to disk or logged.
+
+Anything else is refused before Sarvam is called: unlisted words or codes, extra fields, and bodies over 1 KB on the older routes. Errors return a code and never repeat the input. Each approval makes one provider request. The capture routes repeat it once if Sarvam turns it away and names a wait of 10 seconds or less, and never after a timeout. Extract then also asks how its job is going, which is free.
 
 ## Free trials
 
@@ -136,13 +159,13 @@ These apply to everyone, trials included.
 
 | Control | How it works |
 | --- | --- |
-| Access codes | One per person or device, about 138 random bits. The settings hold only a SHA-256 of each. Codes last up to 90 days and cover `text`, or `text` and `voice` |
-| Total budget | ₹20 by default, and never more than ₹100. It doesn't reset. Reserved before each call, and not returned if the call fails |
-| Daily budget | ₹5 by default. Resets at midnight in India |
-| Reserved per call | Category ₹0.05, strategy ₹1, transcription ₹0.25, reading ₹1.50. A test keeps each above the listed price of the longest possible call, including GST, as checked on 26 December 2026 |
-| Rate | 6 calls a minute and 40 a day for each code |
-| At once | 2 calls. More are refused rather than queued |
-| Time | 18 seconds for a category, 43 for a strategy and 33 for voice |
+| Access codes | One per person or device, about 138 random bits. The settings hold only a SHA-256 of each. Codes last up to 90 days and cover `text`, with `voice` or `capture` if you add them |
+| Total budget | ₹20 by default, ₹300 in `render.yaml`, and never more than ₹300. It doesn't reset. Reserved before each call, and not returned if the call fails |
+| Daily budget | ₹5 by default, ₹75 in `render.yaml`. Resets at midnight in India |
+| Reserved per call | Category ₹0.05, strategy ₹1, transcription ₹0.25, reading ₹1.50, a page ₹1.20, a recap ₹0.30, a read-back ₹1.20 and unclear pairs ₹0.12. A test keeps each above the listed price of the longest possible call, including GST, as checked on 26 December 2026 |
+| Rate | 6 calls a minute and 40 a day for each code. 10 page requests and 20 recaps an hour for each internet address, counted in memory as salted hashes and never stored |
+| At once | 2 calls, and 2 page requests beside them. More are refused rather than queued |
+| Time | 18 seconds for a category, 43 for a strategy, 33 for voice samples and up to 180 for pages |
 | Models and length | Fixed in the code. A caller can't change them |
 
 **The store has to be prepared by hand.** The counters and trials live in SQLite or Postgres, so they survive a restart. The gateway never creates them. If the store is missing, wiped, expired or unreachable, it answers `quota_unavailable` and makes no billed call. Several gateways can share a Postgres store without passing the cap.
@@ -160,7 +183,7 @@ To turn everything off, remove `SARVAM_API_KEY`. To end one code, remove its ent
 | Setting | Value |
 | --- | --- |
 | Free trials | 10 in total, with up to 10 requests each |
-| Budget | ₹5 a day and ₹20 in total, shared by everyone |
+| Budget | ₹5 a day and ₹20 in total, shared by everyone. ₹75 and ₹300 once this version is deployed |
 | Without a pass | `/healthz` answers. Everything else, except asking for a trial, gets 401 |
 
 The budget and trial counters were prepared before the Sarvam key was added. One made-up strategy request then returned a two-step plan from the real Sarvam 105B, and `x-trial-left` went from 10 to 9. It was still 9 after a restart. That check used one of the 10 trials and ₹1 of the budget.

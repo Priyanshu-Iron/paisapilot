@@ -1,14 +1,24 @@
 package io.github.priyanshuiron.paisapilot.capture
 
 /**
- * The only apps whose alerts can ever be read. `AlertParser.platforms` in Dart has the same list,
- * and so does the manifest.
+ * The only apps whose alerts can ever be read: four UPI apps, then six bank apps. Each bank app's
+ * ID is from the bank's own Google Play page, checked on 26 December 2026. None is on until the
+ * person chooses it.
+ *
+ * `AlertParser.sources` in Dart has the same list, and so does the manifest. A Dart test compares
+ * all three.
  */
 val supportedSources = setOf(
     "com.phonepe.app",
     "com.google.android.apps.nbu.paisa.user",
     "net.one97.paytm",
     "in.org.npci.upiapp",
+    "com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge",
+    "com.msf.kbank.mobile",
+    "com.sbi.lotusintouch",
+    "com.hdfcbank.android.now",
+    "com.csam.icici.bank.imobile",
+    "com.axis.mobile",
 )
 
 /** Small values kept between runs: preferences on a phone, a map in tests. Never alert text. */

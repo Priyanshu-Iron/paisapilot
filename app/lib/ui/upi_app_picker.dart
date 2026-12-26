@@ -36,9 +36,10 @@ typedef _Row = ({PaymentApp app, bool readsAlerts, bool on, bool missing});
 
 /// Lets a person say which of the UPI apps on their phone they use.
 ///
-/// Turning on an app that `AlertParser` can read calls [onSource]. Any other app, such as a bank's,
-/// calls [onManual], which should only keep its name in Paid via. An app that was picked stays
-/// listed after it is uninstalled, so it can still be turned off.
+/// Turning on an app that `AlertParser` can read calls [onSource]. A bank app asks first, each one
+/// by itself, because a bank also sends balances and offers. Any other app calls [onManual], which
+/// should only keep its name in Paid via. An app that was picked stays listed after it is
+/// uninstalled, so it can still be turned off.
 ///
 /// It never asks for notification access, opens another app or starts a payment.
 class UpiAppPicker extends StatefulWidget {
@@ -49,6 +50,7 @@ class UpiAppPicker extends StatefulWidget {
     required this.saved,
     required this.onSource,
     required this.onManual,
+    this.installedSources = const {},
     super.key,
   });
 
@@ -59,6 +61,10 @@ class UpiAppPicker extends StatefulWidget {
 
   /// Packages whose alerts are on. Null if capture can't say, which locks their switches.
   final Set<String>? sources;
+
+  /// Apps with a reader that capture found on this phone. A bank app may open no UPI links, and
+  /// then [discovery] doesn't know about it.
+  final Set<String> installedSources;
 
   /// Picked apps whose alerts can't be read.
   final List<PaymentApp> saved;
@@ -76,27 +82,30 @@ class _UpiAppPickerState extends State<UpiAppPicker> with LooksForUpiApps<UpiApp
   /// Everything that is installed or picked, apps with a reader first.
   List<_Row> _rows() {
     final UpiAppPicker(:discovery, :sources, :saved) = widget;
-    const readable = AlertParser.platforms;
+    final readable = AlertParser.sources;
     final looked = discovery.state == UpiDiscoveryState.ready;
-    final installed = {for (final app in discovery.apps) app.package};
+    final installed = {
+      for (final app in discovery.apps) app.package,
+      ...widget.installedSources.where(AlertParser.bankApps.containsKey),
+    };
     final picked = {
       ...?sources,
       for (final app in saved)
-        if (!readable.containsKey(app.package)) app.package,
+        if (!readable.contains(app.package)) app.package,
     };
     final apps = {
       for (final app in [...discovery.apps, ...saved])
-        if (!readable.containsKey(app.package)) app.package: app,
+        if (!readable.contains(app.package)) app.package: app,
       // Known by package, so another app's choice of name can't stand in for one of these.
-      for (final MapEntry(key: package, value: platform) in readable.entries)
+      for (final package in readable)
         if (installed.contains(package) || picked.contains(package))
-          package: PaymentApp.of(package, platform.label)!,
+          package: PaymentApp.of(package, AlertParser.nameOf(package))!,
     };
     final rows = <_Row>[
       for (final app in apps.values)
         (
           app: app,
-          readsAlerts: readable.containsKey(app.package),
+          readsAlerts: readable.contains(app.package),
           on: picked.contains(app.package),
           // Only a completed look can say that an app is gone.
           missing: looked && !installed.contains(app.package),
@@ -117,8 +126,35 @@ class _UpiAppPickerState extends State<UpiAppPicker> with LooksForUpiApps<UpiApp
     return widget.sources == null ? s.appAlertsUnknown : s.appReadsAlerts;
   }
 
-  void _change(_Row row, bool on) =>
-      row.readsAlerts ? widget.onSource(row.app.package, on) : widget.onManual(row.app, on);
+  Future<void> _change(_Row row, bool on) async {
+    final PaymentApp(:package, :name) = row.app;
+    if (!row.readsAlerts) return widget.onManual(row.app, on);
+    if (on && AlertParser.bankApps.containsKey(package) && !await _allows(name)) return;
+    if (mounted) widget.onSource(package, on);
+  }
+
+  Future<bool> _allows(String app) async {
+    final s = widget.strings;
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (context) => Speech(
+        s,
+        child: AlertDialog(
+          scrollable: true,
+          title: Text(s.bankConsentTitle(app)),
+          content: Text(s.bankConsentBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s.notNow)),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(s.bankConsentAllow(app)),
+            ),
+          ],
+        ),
+      ),
+    );
+    return allowed ?? false;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

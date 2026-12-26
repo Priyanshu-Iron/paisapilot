@@ -22,7 +22,7 @@ class UpiHandler(
  * The apps behind [handlers], one each, in the order Android gave them.
  *
  * This says nothing about reading alerts. Only `supportedSources` in the capture package decides
- * that, so a bank app found here stays manual.
+ * that, so any other app found here stays manual.
  */
 fun upiApps(handlers: List<UpiHandler>): List<Map<String, String?>> = handlers
     .filter { it.enabled && it.installed && it.exported }

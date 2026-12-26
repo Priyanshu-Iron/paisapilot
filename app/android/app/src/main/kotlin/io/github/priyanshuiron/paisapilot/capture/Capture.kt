@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 
 /**
  * What the notification listener and the screen share. Both run in one process, on its main thread.
@@ -29,6 +30,7 @@ class Capture private constructor(private val context: Context) {
         schedule = { delay, work -> handler.postDelayed({ work() }, delay) },
         allowed = { filter.accepts(it.source, it.postedAtMs) },
         changed = { screen?.changed() },
+        store = store,
     )
     private val listener = ComponentName(context, AlertListener::class.java)
     private var isConnected = false
@@ -76,6 +78,10 @@ class Capture private constructor(private val context: Context) {
     fun open(screen: CaptureChannel) {
         this.screen = screen
         queue.connect(screen)
+        // Android can leave the listener unbound after an update, with access still given.
+        if (checkAccess() && !isConnected) {
+            runCatching { NotificationListenerService.requestRebind(listener) }
+        }
     }
 
     /** Does nothing if another screen has taken over. */

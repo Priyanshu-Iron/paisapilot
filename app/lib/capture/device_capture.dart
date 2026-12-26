@@ -47,7 +47,7 @@ class CaptureStatus {
   /// Trying again hasn't helped.
   final bool stalled;
 
-  /// Alerts dropped, expired or rejected in this session.
+  /// Alerts dropped, expired or rejected since the last erase. Only the number is kept.
   final int missed;
 }
 

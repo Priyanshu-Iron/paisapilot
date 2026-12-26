@@ -75,7 +75,7 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [x] Android debug APK and signed beta v0.1.0 installed and launched on a physical Moto Edge 70 (25 December). Persistence and notification capture not yet verified.
 - [x] Kotlin notification listener with app selection, pause and revoke, tested with made-up alerts
 - [x] Welcome, capture choice and savings goal screens, with Hindi for setup, goals, payment alerts, the menu and Today's main labels
-- [x] [UPI app discovery](upi-app-discovery.md) in setup, Settings and Add expense. Extra bank apps are manual only
+- [x] [UPI app discovery](upi-app-discovery.md) in setup, Settings and Add expense. Apps without an alert reader are manual only
 - [x] CI passing on both feature branches, with 469 Flutter and 45 Kotlin tests passing locally
 
 ### 25 Dec · First release, v0.1.0

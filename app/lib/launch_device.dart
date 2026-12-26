@@ -42,9 +42,7 @@ Future<void> launch() async {
     clock: DateTime.now,
     newId: newId,
     // Kotlin passes on only the apps the person chose. This is the most they can choose from.
-    parser: readsAlerts
-        ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
-        : null,
+    parser: readsAlerts ? AlertParser(allowedSources: AlertParser.sources, newId: newId) : null,
     assistant: assistant,
     ownKey: buildOffersOwnKey ? await ownKeyConnection(key) : null,
     inactiveStores: [if (assistant == null) pass, if (!buildOffersOwnKey) key],

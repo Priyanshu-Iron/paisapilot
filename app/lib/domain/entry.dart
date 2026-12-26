@@ -152,6 +152,9 @@ class Entry {
   /// What to show after "Paid via".
   String get paidVia => paymentApp ?? paymentPlatform.label;
 
+  /// Whether a bank app reported this. The UPI apps always say which app paid, and a bank can't.
+  bool get isBankAlert => source == EntrySource.alert && paymentPlatform == PaymentPlatform.unknown;
+
   /// [paymentApp] belongs to [paymentPlatform], so a new platform replaces both.
   Entry withDecision({
     PaymentPlatform? paymentPlatform,

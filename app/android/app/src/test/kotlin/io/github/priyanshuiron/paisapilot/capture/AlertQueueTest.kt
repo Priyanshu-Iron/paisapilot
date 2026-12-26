@@ -6,12 +6,14 @@ import org.junit.Test
 class AlertQueueTest {
     private var time = 0L
     private var allowed = true
+    private val store = MapStore()
     private val tasks = mutableListOf<Pair<Long, () -> Unit>>()
     private fun createQueue(limit: Int = 50) = AlertQueue(
         now = { time },
         schedule = { delay, run -> tasks.add(time + delay to run) },
         allowed = { allowed },
         changed = {},
+        store = store,
         limit = limit,
     )
     private val queue = createQueue(3)
@@ -183,5 +185,39 @@ class AlertQueueTest {
         queue.clear()
         queue.connect(screen)
         assertEquals(listOf("b"), screen.seen)
+    }
+
+    @Test
+    fun `an alert that no screen takes in time is lost, and that is remembered`() {
+        add("bank debit", source = KOTAK811)
+        advance(29_999)
+        assertEquals(0, queue.missed)
+        advance(1)
+        assertEquals(1, queue.missed)
+        val screen = Screen()
+        queue.connect(screen)
+        assertEquals("it is never delivered late", emptyList<String>(), screen.seen)
+        assertEquals("the count outlives the process", 1, createQueue().missed)
+    }
+
+    @Test
+    fun `alerts that were waiting when Android stopped the app count as missed`() {
+        add("a", "b")
+        val screen = Screen()
+        queue.connect(screen)
+        screen.replies[0](Delivery.SAVED)
+        assertEquals("only b was still waiting", 1, createQueue().missed)
+        screen.replies[1](Delivery.SAVED)
+        assertEquals(0, createQueue().missed)
+    }
+
+    @Test
+    fun `the remembered count is only a number, and erasing forgets it`() {
+        add("a", source = KOTAK811)
+        assertEquals(listOf("1"), store.values.values.toList())
+        queue.clear()
+        assertEquals(1, createQueue().missed)
+        queue.clear(erase = true)
+        assertEquals(0, createQueue().missed)
     }
 }

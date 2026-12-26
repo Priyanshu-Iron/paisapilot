@@ -90,7 +90,7 @@ void main() {
       newId: () => 'typed',
       parser: android == null
           ? null
-          : AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: () => 'unused'),
+          : AlertParser(allowedSources: AlertParser.sources, newId: () => 'unused'),
       assistant: assistant,
     );
     await tester.pumpWidget(
@@ -237,6 +237,19 @@ void main() {
       }
       expect(find.text(english.appReadsAlerts), findsOneWidget);
       expect(find.text(english.appManualOnly), findsNWidgets(2));
+    });
+
+    testWidgets('turns on Kotak811 alone and names it', (tester) async {
+      final android = FakeAndroid()
+        ..access = true
+        ..connected = true
+        ..installed = {phonePe, kotak811};
+      await start(tester, android: android);
+      await openSettings(tester);
+      await tap(tester, appSwitch('Kotak811'));
+      await tap(tester, find.text(english.bankConsentAllow('Kotak811')));
+      expect(android.chosen, {kotak811});
+      expect(find.text(english.alertsOn('Kotak811')), findsOneWidget);
     });
 
     testWidgets('puts a bank app in Paid via without asking for alert access', (tester) async {

@@ -34,7 +34,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from four of them: PhonePe, Google Pay, Paytm and BHIM. Turn on the ones you want and explicitly allow notification access in Settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. The next release adds six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
@@ -185,10 +185,12 @@ Implemented and verified by 1,178 tests (744 Flutter, 387 gateway and 47 Kotlin)
 - [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
 
 - [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
+- [x] Debit alerts from six bank apps, for the next release. Adverts, balances, passwords and requests are dropped. If a bank and a UPI app report the same payment, it's counted once and you're asked about the other. Tested only with made-up alerts
 
 Not yet:
 
 - [ ] Update a phone to v0.3.1, check that it opens, and try all three Sarvam choices
+- [ ] Bank app alerts on a real phone. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. The fix hasn't been tried on a phone yet, and we haven't seen how the other five banks word their alerts
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] Local file import on iOS
@@ -196,7 +198,7 @@ Not yet:
 
 ### Android capture: privacy and coverage
 
-Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. A restart or disconnection can interrupt capture. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and can miss payments. If a selected app posts no notification, PaisaPilot cannot capture that payment. Add any missing expenses manually.
+Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. **If PaisaPilot has been closed, a payment alert that waits longer than that is lost.** Settings then shows how many were missed. Only that number is saved, so it survives a restart. A restart or disconnection can interrupt capture. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and can miss payments. If a selected app posts no notification, PaisaPilot cannot capture that payment. Add any missing expenses manually.
 
 **Payment review, new in v0.3.1.** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a captured purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. These decisions stay on the phone.
 
