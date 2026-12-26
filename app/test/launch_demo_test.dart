@@ -358,4 +358,22 @@ void main() {
       expect(code.replaceAll('_PretendClient(', ''), isNot(contains(way)));
     }
   });
+
+  testWidgets('missed payments are found from saved examples only', (tester) async {
+    await open(tester);
+    await skip(tester);
+    await menu(tester, words.missed);
+    expect(
+      find.text('These are saved examples. Nothing on this page is sent to Sarvam.'),
+      findsOneWidget,
+    );
+    expect(find.text('Read it live'), findsNothing);
+    await tester.tap(find.text('Saved example').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved example, not live'), findsOneWidget);
+    await tapText(tester, 'Add 1');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text(words.webDemo), findsOneWidget);
+  });
 }

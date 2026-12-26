@@ -22,10 +22,19 @@ import 'widgets.dart';
 
 /// From shared screenshots to entries: check, approve, look over what was found, add.
 class CaptureScreen extends StatefulWidget {
-  const CaptureScreen({required this.controller, required this.intake, this.discovery, super.key});
+  const CaptureScreen({
+    required this.controller,
+    required this.intake,
+    this.discovery,
+    this.savedExample,
+    super.key,
+  });
   final LedgerController controller;
   final SharedIntake intake;
   final UpiDiscovery? discovery;
+
+  /// Opens a prepared answer instead. Only the web page for judges has any.
+  final VoidCallback? savedExample;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -38,6 +47,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
   ExtractKind? _kind;
   var _waking = false;
   var _sending = false;
+
+  /// Something was sent before, even if no answer came back.
+  var _tried = false;
   AiProblem? _problem;
 
   Reading? _reading;
@@ -82,7 +94,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     );
     if (!approved || !mounted) return;
     setState(() {
-      _sending = true;
+      _sending = _tried = true;
       _problem = null;
     });
     CaptureOutcome<Reading> outcome;
@@ -164,7 +176,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
         if (files.isNotEmpty)
           Text(
             on
-                ? 'Nothing has been sent. Take out anything you don’t want Sarvam to read.'
+                ? '${_tried ? '' : 'Nothing has been sent. '}Take out anything you don’t want Sarvam '
+                      'to read.'
                 : 'Sarvam is off, so nothing is sent. These wait on this phone for up to 7 days. '
                       'You can turn on Sarvam in Settings, or type the payment in.',
           )
@@ -172,6 +185,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
           const Text('Share a payment screenshot with PaisaPilot, or add one from Today.'),
         if (problem != null)
           SaveFailed(Strings.of(_controller.data.language).assistantProblem(problem)),
+        if (problem != null && widget.savedExample != null)
+          TextButton(
+            onPressed: widget.savedExample,
+            child: const Text('See the saved example instead'),
+          ),
         if (files.isNotEmpty && on && _waking)
           Padding(
             padding: const EdgeInsets.only(top: 10),
@@ -265,7 +283,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
               child: TextButton.icon(
                 onPressed: () => _changeDay(page),
                 icon: const Icon(Icons.event_outlined),
-                label: Text('Screenshot from ${IstDay.of(at).shortDate}'),
+                label: Text(
+                  'Screenshot ${reading.takenAt.length > 1 ? '${page + 1} ' : ''}from '
+                  '${IstDay.of(at).shortDate}',
+                ),
               ),
             ),
       ],

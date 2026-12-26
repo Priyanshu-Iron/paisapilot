@@ -1,0 +1,916 @@
+{
+ "about": "Made up. Drawn and written by tool/make_samples.py. The answers are prepared, not live readings.",
+ "images": [
+  {
+   "title": "A receipt",
+   "detail": "One payment that no alert caught",
+   "kind": "receipt",
+   "files": [
+    "receipt.png"
+   ],
+   "prepared": {
+    "result": {
+     "payee_name": "Marigold Pharmacy",
+     "amount_inr": 112,
+     "direction": "debit",
+     "date": "Today",
+     "time": "6:40 PM",
+     "status": "Payment successful",
+     "upi_reference": "900000000112",
+     "app_name": "LeafPay"
+    },
+    "annotations": {
+     "payee_name": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.2375,
+         0.4656,
+         0.7625,
+         0.4969
+        ]
+       }
+      ]
+     },
+     "amount_inr": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3528,
+         0.3508,
+         0.6472,
+         0.4031
+        ]
+       }
+      ]
+     },
+     "date": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3514,
+         0.5852,
+         0.6472,
+         0.6086
+        ]
+       }
+      ]
+     },
+     "time": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3514,
+         0.5852,
+         0.6472,
+         0.6086
+        ]
+       }
+      ]
+     },
+     "status": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.2597,
+         0.2789,
+         0.7403,
+         0.307
+        ]
+       }
+      ]
+     },
+     "upi_reference": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3069,
+         0.6414,
+         0.6931,
+         0.6562
+        ]
+       }
+      ]
+     }
+    },
+    "pages": 1
+   }
+  },
+  {
+   "title": "A payment list",
+   "detail": "Two screenshots that overlap, with payments the ledger already has",
+   "kind": "history",
+   "files": [
+    "history_1.png",
+    "history_2.png"
+   ],
+   "prepared": {
+    "result": {
+     "source": "LeafPay",
+     "rows": [
+      {
+       "payee_name": "Gulmohar Meals",
+       "amount_inr": 140,
+       "direction": "debit",
+       "date": "Today",
+       "time": "1:10 PM",
+       "status": null
+      },
+      {
+       "payee_name": "Fern Tea Stall",
+       "amount_inr": 20,
+       "direction": "debit",
+       "date": "Today",
+       "time": "9:05 AM",
+       "status": null
+      },
+      {
+       "payee_name": "Neem Books",
+       "amount_inr": 250,
+       "direction": "debit",
+       "date": "Yesterday",
+       "time": "7:45 PM",
+       "status": "Failed"
+      },
+      {
+       "payee_name": "Banyan Basket",
+       "amount_inr": 308,
+       "direction": "debit",
+       "date": "Yesterday",
+       "time": "6:15 PM",
+       "status": null
+      },
+      {
+       "payee_name": "Banyan Basket",
+       "amount_inr": 308,
+       "direction": "debit",
+       "date": "Yesterday",
+       "time": "6:15 PM",
+       "status": null
+      },
+      {
+       "payee_name": "R K Traders",
+       "amount_inr": 85,
+       "direction": "debit",
+       "date": "Yesterday",
+       "time": "4:20 PM",
+       "status": null
+      },
+      {
+       "payee_name": "Asha",
+       "amount_inr": 500,
+       "direction": "credit",
+       "date": "Yesterday",
+       "time": "11:30 AM",
+       "status": null
+      }
+     ]
+    },
+    "annotations": {
+     "rows": [
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.1875,
+           0.5181,
+           0.207
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.2031,
+           0.9444,
+           0.2219
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.2031,
+           0.9444,
+           0.2219
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.1477,
+           0.1708,
+           0.1703
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.2234,
+           0.2875,
+           0.2367
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.2844,
+           0.4528,
+           0.3039
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8375,
+           0.3,
+           0.9444,
+           0.3187
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8375,
+           0.3,
+           0.9444,
+           0.3187
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.1477,
+           0.1708,
+           0.1703
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.3203,
+           0.2875,
+           0.3336
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.4547,
+           0.4361,
+           0.4742
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.4703,
+           0.9444,
+           0.4891
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.4703,
+           0.9444,
+           0.4891
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.4148,
+           0.2444,
+           0.4375
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.4898,
+           0.4208,
+           0.5039
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.5516,
+           0.4833,
+           0.5773
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.5672,
+           0.9444,
+           0.5859
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.5672,
+           0.9444,
+           0.5859
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.4148,
+           0.2444,
+           0.4375
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "1.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.5875,
+           0.2875,
+           0.6008
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.1875,
+           0.4833,
+           0.2133
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.2031,
+           0.9444,
+           0.2219
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8111,
+           0.2031,
+           0.9444,
+           0.2219
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.1477,
+           0.2444,
+           0.1703
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.2234,
+           0.2875,
+           0.2367
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.2844,
+           0.4083,
+           0.3039
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8375,
+           0.3,
+           0.9444,
+           0.3187
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8375,
+           0.3,
+           0.9444,
+           0.3187
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.1477,
+           0.2444,
+           0.1703
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.3203,
+           0.2875,
+           0.3336
+          ]
+         }
+        ]
+       }
+      },
+      {
+       "payee_name": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.3812,
+           0.2681,
+           0.4008
+          ]
+         }
+        ]
+       },
+       "amount_inr": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8,
+           0.3969,
+           0.9444,
+           0.4156
+          ]
+         }
+        ]
+       },
+       "direction": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.8,
+           0.3969,
+           0.9444,
+           0.4156
+          ]
+         }
+        ]
+       },
+       "date": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.0556,
+           0.1477,
+           0.2444,
+           0.1703
+          ]
+         }
+        ]
+       },
+       "time": {
+        "confidence": 1.0,
+        "sources": [
+         {
+          "filename": "2.png",
+          "page_num": 1,
+          "bbox_norm": [
+           0.1611,
+           0.4172,
+           0.3069,
+           0.4305
+          ]
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "pages": 2
+   }
+  },
+  {
+   "title": "A smudged receipt",
+   "detail": "An amount that can’t be read for sure",
+   "kind": "receipt",
+   "files": [
+    "smudged.png"
+   ],
+   "prepared": {
+    "result": {
+     "payee_name": "Sri Print Point",
+     "amount_inr": 165,
+     "direction": "debit",
+     "date": "Today",
+     "time": "4:05 PM",
+     "status": "Payment successful",
+     "upi_reference": "900000000185",
+     "app_name": "LeafPay"
+    },
+    "annotations": {
+     "payee_name": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3139,
+         0.4656,
+         0.6861,
+         0.4891
+        ]
+       }
+      ]
+     },
+     "amount_inr": {
+      "confidence": 0.46,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3528,
+         0.3508,
+         0.6472,
+         0.4039
+        ]
+       }
+      ]
+     },
+     "date": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3514,
+         0.5852,
+         0.6472,
+         0.6086
+        ]
+       }
+      ]
+     },
+     "time": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3514,
+         0.5852,
+         0.6472,
+         0.6086
+        ]
+       }
+      ]
+     },
+     "status": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.2597,
+         0.2789,
+         0.7403,
+         0.307
+        ]
+       }
+      ]
+     },
+     "upi_reference": {
+      "confidence": 1.0,
+      "sources": [
+       {
+        "filename": "1.png",
+        "page_num": 1,
+        "bbox_norm": [
+         0.3069,
+         0.6414,
+         0.6931,
+         0.6562
+        ]
+       }
+      ]
+     }
+    },
+    "pages": 1
+   }
+  }
+ ],
+ "recordings": [
+  {
+   "title": "Metro, in Hindi",
+   "file": "sample_metro_hindi.mp3",
+   "seconds": 2,
+   "prepared": {
+    "text": "मैंने गुलमोहर मेट्रो में ₹60 दिए।",
+    "output": "{\"expenses\":[{\"amount_inr\":60,\"what\":\"metro\",\"payee\":\"Gulmohar Metro\",\"when\":null,\"paid_by\":null}],\"unclear\":[]}",
+    "language_code": "hi-IN"
+   }
+  },
+  {
+   "title": "Café, in English",
+   "file": "sample_cafe_english.mp3",
+   "seconds": 4,
+   "prepared": {
+    "text": "I paid ₹240 at Neem Café.",
+    "output": "{\"expenses\":[{\"amount_inr\":240,\"what\":\"café\",\"payee\":\"Neem Café\",\"when\":null,\"paid_by\":null}],\"unclear\":[]}",
+    "language_code": "en-IN"
+   }
+  }
+ ],
+ "ledger": [
+  {
+   "days_ago": 0,
+   "time": "09:04",
+   "merchant": "Fern Tea Stall",
+   "category": "food",
+   "rupees": 20,
+   "source": "alert",
+   "app": "phonePe"
+  },
+  {
+   "days_ago": 0,
+   "time": "08:40",
+   "merchant": "Gulmohar Metro",
+   "category": "travel",
+   "rupees": 60,
+   "source": "alert",
+   "app": "googlePay"
+  },
+  {
+   "days_ago": 1,
+   "time": "16:21",
+   "merchant": "RKT SAMPLE STORE",
+   "category": "shopping",
+   "rupees": 85,
+   "source": "alert",
+   "app": "unknown"
+  },
+  {
+   "days_ago": 1,
+   "time": "08:41",
+   "merchant": "Gulmohar Metro",
+   "category": "travel",
+   "rupees": 60,
+   "source": "alert",
+   "app": "googlePay"
+  },
+  {
+   "days_ago": 2,
+   "time": "13:15",
+   "merchant": "Gulmohar Meals",
+   "category": "food",
+   "rupees": 140,
+   "source": "alert",
+   "app": "phonePe"
+  }
+ ]
+}

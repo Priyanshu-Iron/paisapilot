@@ -9,6 +9,7 @@ import 'assistant/own_key.dart';
 import 'assistant/prompts.dart';
 import 'domain/purpose_hints.dart';
 import 'domain/strategy.dart';
+import 'ui/theme.dart' show hindiFont;
 
 /// The assistant is part of the build only when a gateway address is given to it. An address that
 /// isn't allowed leaves it out too. The access code is never part of the build.
@@ -45,6 +46,17 @@ Future<OwnKeyConnection> ownKeyConnection(CodeStore store) async => OwnKeyConnec
     capture: await bundledJson('capture.json'),
   ),
 );
+
+void showFontLicense() => LicenseRegistry.addLicense(() async* {
+  yield LicenseEntryWithLineBreaks(const [
+    'Noto Sans',
+  ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+});
+
+/// A web page may not fetch a font, so it brings its own.
+Future<void> loadHindiFont() => (FontLoader(
+  hindiFont,
+)..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'))).load();
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

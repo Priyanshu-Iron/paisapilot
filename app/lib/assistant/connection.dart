@@ -197,6 +197,10 @@ abstract class Connection extends ChangeNotifier {
     }
   }
 
+  /// For a request that needs no secret and may outlive the connection. The caller closes it.
+  @protected
+  http.Client spare() => _newClient();
+
   /// Starts over with a new client that has no secret yet.
   @protected
   http.Client begin() {

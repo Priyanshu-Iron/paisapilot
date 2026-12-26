@@ -121,7 +121,7 @@ class _RecapScreenState extends State<RecapScreen> {
           });
         case false:
           _note =
-              'PaisaPilot can’t use the microphone. You can allow it in the phone’s settings, or '
+              'PaisaPilot can’t use the microphone. You can allow it in your settings, or '
               'type here instead.';
           _stage = widget.balance ? _Stage.ready : _Stage.typing;
         case null:

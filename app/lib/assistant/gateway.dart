@@ -136,16 +136,19 @@ class AssistantConnection extends Connection {
   /// Wakes a free host that has gone to sleep, and says whether it answered. The request carries no
   /// code and nothing about the person, and never reaches Sarvam.
   Future<bool> wake() async {
-    final client = live?.$1;
-    if (client == null) return false;
-    final (awake, _) = await Connection.sendOnce<bool>(
-      client,
-      http.Request('GET', _address.resolve('/health')),
-      timeout: checkTimeout,
-      read: (_) => true,
-      refusal: (_, _) => AiProblem.noAnswer,
-    );
-    return awake ?? false;
+    final client = spare();
+    try {
+      final (awake, _) = await Connection.sendOnce<bool>(
+        client,
+        http.Request('GET', _address.resolve('/health')),
+        timeout: checkTimeout,
+        read: (_) => true,
+        refusal: (_, _) => AiProblem.noAnswer,
+      );
+      return awake ?? false;
+    } finally {
+      client.close();
+    }
   }
 
   @override

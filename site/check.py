@@ -1,4 +1,4 @@
-"""Check the static source, or pass the assembled project directory to check the demo too."""
+"""Check the static source, or pass the assembled project directory to check both web apps too."""
 
 from html.parser import HTMLParser
 import json
@@ -11,6 +11,13 @@ import xml.etree.ElementTree as ET
 
 HOME = "https://priyanshu-iron.github.io/paisapilot/"
 DEMO = HOME + "demo/"
+LIVE = HOME + "live/"
+GATEWAY = "https://paisapilot-gateway.onrender.com"
+# Only named in Flutter's own messages. The page's policy stops the app from reaching them.
+FLUTTER = {"https://" + host for host in (
+    "api.flutter.dev", "docs.flutter.dev", "flutter.dev", "fonts.gstatic.com", "pub.dev")}
+# A Sarvam key, or an access code or trial for the gateway.
+SECRET = re.compile(r"\bsk_[A-Za-z0-9_]{8,}|\b[2-9a-km-np-z]{4}(?:-[2-9a-km-np-z]{4}){6}\b")
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
 RELEASE = REPO + "/releases/download/v0.3.1/"
 DOWNLOADS = (RELEASE + "paisapilot-v0.3.1.apk", RELEASE + "SHA256SUMS")
@@ -66,11 +73,11 @@ def landing(root):
     ids = [a["id"] for _, a in page.tags if "id" in a]
     require(len(set(ids)) == len(ids), "Duplicate id")
     links = [a["href"] for a in page.all("a")]
-    require("demo/" in links, "Demo link missing")
+    require("demo/" in links and "live/" in links, "Demo or live link missing")
     for href in DOWNLOADS:
         require(href in links, f"Release link missing: {href}")
     for href in links + [a["href"] for a in page.all("use")]:
-        require(href in (REPO, *DOWNLOADS) or (href == "demo/" and urljoin(HOME, href) == DEMO)
+        require(href in (REPO, *DOWNLOADS) or href in ("demo/", "live/")
                 or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
     for img in page.all("img"):
         require("alt" in img and img.get("width") and img.get("height"), "Check image markup")
@@ -87,27 +94,29 @@ def landing(root):
     print("Landing page, assets, links, social metadata and sitemap passed.")
 
 
-def home_link(root):
+def home_link(root, page_url):
     """The way home is plain HTML beside Flutter's host, so it needs neither the app nor history."""
     page = Page(root)
     links = page.all("a")
     labels = re.findall(r"<a\b[^>]*>(.*?)</a>", page.source, re.S)
-    require(len(links) == len(labels) == 1 and "Back to Home" in labels[0], "Demo needs one Back to Home link")
-    require(urljoin(DEMO, links[0].get("href", "")) == HOME, "Back to Home must open the project page")
+    require(len(links) == len(labels) == 1 and "Back to Home" in labels[0], "Needs one Back to Home link")
+    require(urljoin(page_url, links[0].get("href", "")) == HOME, "Back to Home must open the project page")
     require(not links[0].keys() & {"onclick", "target", "tabindex", "hidden", "aria-hidden"},
             "Back to Home must stay a normal keyboard-accessible link")
     host = re.search(r'hostElement:\s*document\.getElementById\("([\w-]+)"\)',
                      (root / "flutter_bootstrap.js").read_text(encoding="utf-8"))
     require(host and f'<div id="{host[1]}"></div>' in page.source, "Flutter needs its own empty host element")
     # Flutter only manages the viewport tag when it owns the full page.
-    require("width=device-width" in page.meta.get("viewport", ""), "Demo needs a mobile viewport")
-    print("Demo home link and Flutter host passed.")
+    require("width=device-width" in page.meta.get("viewport", ""), "Needs a mobile viewport")
+    print("Home link and Flutter host passed.")
 
 
-def demo(root):
+def web_app(root, page_url, reach, addresses, assets):
+    """[reach] is what its policy allows, and [addresses] is all it may name besides Flutter's own."""
     page = Page(root)
-    require(page.all("base") == [{"href": "/paisapilot/demo/"}], "Wrong demo base")
-    require(page.meta["robots"].startswith("noindex"), "Demo must be excluded from indexing")
+    require(page.all("base") == [{"href": page_url.removeprefix("https://priyanshu-iron.github.io")}],
+            "Wrong base")
+    require(page.meta["robots"].startswith("noindex"), "Must be excluded from indexing")
     for tag, attrs in page.tags:
         if tag in ("script", "link", "img"):
             local(root, attrs.get("src") or attrs["href"])
@@ -116,32 +125,53 @@ def demo(root):
     main = re.search(r'"mainJsPath"\s*:\s*"([^"]+)"', loader)
     require(main, "Missing Flutter entry point")
     for asset in (main[1], "canvaskit/canvaskit.wasm",
-                  "assets/assets/shared/canonical_week.json", "assets/assets/shared/purpose_hints.json",
-                  "assets/assets/shared/strategies.json", "assets/assets/demo/NotoSansDevanagari-Regular.ttf",
-                  "assets/assets/voice/voice.json"):
+                  "assets/assets/shared/purpose_hints.json", "assets/assets/shared/strategies.json",
+                  "assets/assets/demo/NotoSansDevanagari-Regular.ttf", *assets):
         local(root, asset)
+    samples = json.loads((root / "assets/assets/samples/samples.json").read_text(encoding="utf-8"))
+    for name in [f for image in samples["images"] for f in image["files"]]:
+        local(root, "assets/assets/samples/" + name)
+    for clip in samples["recordings"]:
+        local(root, "assets/assets/voice/" + clip["file"])
+    policy = [a["content"] for a in page.all("meta") if a.get("http-equiv") == "Content-Security-Policy"]
+    require(policy == [f"connect-src {' '.join(("'self' blob: data:", *reach))}; "
+                       "font-src 'self' blob: data:"], "May only load its own files and " + str(reach))
+    code = (root / main[1]).read_text(encoding="utf-8")
+    named = set(re.findall(r"(?:https?|wss?)://[A-Za-z0-9.-]+", code))
+    require(named - FLUTTER == addresses, f"Unexpected addresses: {named - FLUTTER ^ addresses}")
+    manifest = json.loads((root / "manifest.json").read_text())
+    require(urljoin(page_url, manifest["start_url"]) == page_url, "Home screen must open the page")
+    for icon in manifest["icons"]:
+        local(root, icon["src"])
+    print("Base, indexing, local renderer, addresses, samples and manifest passed.")
+
+
+def demo(root):
+    web_app(root, DEMO, (), {"https://sample-gateway.invalid", "https://api.sarvam.ai"},
+            ("assets/assets/shared/canonical_week.json", "assets/assets/voice/voice.json"))
     voice = json.loads((root / "assets/assets/voice/voice.json").read_text(encoding="utf-8"))
     for clip in voice["samples"] + voice["passages"]:
         local(root, "assets/assets/voice/" + clip["recording"])
-    policy = [a["content"] for a in page.all("meta") if a.get("http-equiv") == "Content-Security-Policy"]
-    require(policy and "connect-src 'self' blob: data:;" in policy[0], "Demo may only load its own files")
-    code = (root / main[1]).read_text(encoding="utf-8")
-    require("sample-gateway.invalid" in code and "onrender.com" not in code,
+    require("onrender.com" not in (root / "main.dart.js").read_text(encoding="utf-8"),
             "The published demo must use the pretend gateway")
-    manifest = json.loads((root / "manifest.json").read_text())
-    require(urljoin(DEMO, manifest["start_url"]) == DEMO, "Home screen must open the sample")
-    for icon in manifest["icons"]:
-        local(root, icon["src"])
-    print("Demo base, indexing, local renderer, pretend gateway, sample data and manifest passed.")
+
+
+def live(root):
+    web_app(root, LIVE, (GATEWAY,), {GATEWAY}, ())
+    for path in root.rglob("*"):
+        if path.suffix in (".js", ".json", ".html"):
+            require(not SECRET.search(path.read_text(encoding="utf-8")), f"Looks like a key: {path}")
+    print("Nothing on the live page looks like a key.")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 1:
         site = Path(__file__).resolve().parent
         landing(site / "public")
-        home_link(site.parent / "app/web")
+        home_link(site.parent / "app/web", DEMO)
     else:
         project = Path(sys.argv[1])
         landing(project)
-        demo(project / "demo")
-        home_link(project / "demo")
+        for page, url, check in (("demo", DEMO, demo), ("live", LIVE, live)):
+            check(project / page)
+            home_link(project / page, url)

@@ -367,6 +367,12 @@ class EntryRow extends StatelessWidget {
 }
 
 /// Confirms a change and offers to take it back.
+/// Opens [page] without a message from before over its buttons.
+Future<void> openClear(BuildContext context, Widget page) {
+  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+}
+
 void showUndo(BuildContext context, String message, LedgerController controller) {
   final messenger = ScaffoldMessenger.of(context);
   final s = Strings.of(controller.data.language);

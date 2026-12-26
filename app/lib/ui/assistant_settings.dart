@@ -45,17 +45,6 @@ class _AssistantSettingsState extends State<AssistantSettings> {
     }
   }
 
-  Future<void> _connect(Strings s) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Quiet.canvas,
-    builder: (_) => Speech(
-      s,
-      child: _ConnectSheet(controller: _controller, strings: s),
-    ),
-  );
-
   Future<void> _disconnect(Strings s) async {
     final sure = await showDialog<bool>(
       context: context,
@@ -127,7 +116,10 @@ class _AssistantSettingsState extends State<AssistantSettings> {
             Text(s.assistantConsent),
             const SizedBox(height: 8),
             if (!connected && !leftover)
-              FilledButton(onPressed: () => _connect(s), child: Text(s.connect)),
+              FilledButton(
+                onPressed: () => connectWithCode(context, _controller),
+                child: Text(s.connect),
+              ),
             if (on)
               TextButton(
                 onPressed: _checking ? null : () => _check(assistant),
@@ -140,6 +132,21 @@ class _AssistantSettingsState extends State<AssistantSettings> {
       ),
     );
   }
+}
+
+/// Asks for an access code and checks it with the gateway.
+Future<void> connectWithCode(BuildContext context, LedgerController controller) {
+  final s = Strings.of(controller.data.language);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Quiet.canvas,
+    builder: (_) => Speech(
+      s,
+      child: _ConnectSheet(controller: controller, strings: s),
+    ),
+  );
 }
 
 class _ConnectSheet extends StatefulWidget {

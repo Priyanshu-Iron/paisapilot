@@ -170,8 +170,8 @@ Future<bool> confirmSendFiles(
       Wrap(spacing: 10, runSpacing: 10, children: [for (final file in files) FileTile(file)]),
       const SizedBox(height: 14),
       const Text(
-        'Everything in them goes too, such as names, UPI IDs and balances. File names stay on this '
-        'phone.',
+        'Everything in them goes too, such as names, UPI IDs and balances. File names '
+        'aren’t sent.',
       ),
     ],
     purpose:

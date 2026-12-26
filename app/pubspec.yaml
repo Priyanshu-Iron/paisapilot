@@ -40,6 +40,9 @@ flutter:
       platforms: [web]
     - path: assets/demo/
       platforms: [web]
+    # Made by tool/make_samples.py.
+    - path: assets/samples/
+      platforms: [web]
   # Bundled so the app never fetches a font over the network.
   fonts:
     - family: Noto Sans

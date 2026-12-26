@@ -376,13 +376,21 @@ void main() {
     }
     final manifest = File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest, isNot(contains('RECORD_AUDIO')));
-    final code = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .map((f) => f.readAsStringSync())
-        .join();
+    final code = {
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+        f.path: f.readAsStringSync(),
+    };
+    // Only the live web page can choose files or record in a browser, and nothing else can reach it.
+    const live = 'lib/launch_live.dart';
+    for (final only in ['browser_files.dart', 'browser_recorder.dart', 'launch_live.dart']) {
+      expect([
+        for (final MapEntry(key: path, value: text) in code.entries)
+          if (text.contains("$only'")) path,
+      ], only == 'launch_live.dart' ? isEmpty : [live]);
+    }
+    code.remove('lib/capture/browser_files.dart');
     for (final way in ['getUserMedia', 'MediaRecorder', 'HTMLInputElement', 'FilePicker']) {
-      expect(code, isNot(contains(way)));
+      expect(code.values.join(), isNot(contains(way)));
     }
   });
 }

@@ -23,6 +23,7 @@ abstract class DemoWords {
   String get skip;
   String get loadWeek;
   String get playAlert;
+  String get missed;
   String get startAgain;
   String get startAgainDetail;
   String get keepGoing;
@@ -95,6 +96,8 @@ class _English extends DemoWords {
   String get loadWeek => 'Load sample week';
   @override
   String get playAlert => 'Play a sample alert';
+  @override
+  String get missed => 'Find missed payments';
   @override
   String get startAgain => 'Start again';
   @override
@@ -206,6 +209,8 @@ class _Hindi extends DemoWords {
   String get loadWeek => 'नमूना हफ़्ता जोड़ें';
   @override
   String get playAlert => 'नमूना अलर्ट चलाएँ';
+  @override
+  String get missed => 'छूटे हुए भुगतान ढूँढें';
   @override
   String get startAgain => 'फिर से शुरू करें';
   @override

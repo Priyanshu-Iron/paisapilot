@@ -18,6 +18,7 @@ import '../ui/strings.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 import 'demo.dart';
+import 'missed_page.dart';
 import 'pretend_phone.dart';
 import 'pretend_settings.dart';
 import 'pretending.dart';
@@ -39,6 +40,7 @@ class DemoApp extends StatefulWidget {
     required this.connect,
     required this.pretendSarvam,
     required this.voiceFor,
+    required this.missed,
     super.key,
   });
 
@@ -53,6 +55,9 @@ class DemoApp extends StatefulWidget {
   /// Whether [connect] leads to prepared answers and not to a real gateway.
   final bool pretendSarvam;
   final VoiceDemo Function(LedgerController controller) voiceFor;
+
+  /// Starts a visit to the "Missed payments" page, which has a ledger of its own.
+  final MissedPayments Function() missed;
 
   @override
   State<DemoApp> createState() => _DemoAppState();
@@ -159,6 +164,18 @@ class _DemoAppState extends State<DemoApp> {
     ),
   );
 
+  Future<void> _findMissed() async {
+    _session.voice.player.stop();
+    final visit = widget.missed();
+    await visit.loaded;
+    if (!mounted) return visit.dispose();
+    final route = MaterialPageRoute<void>(builder: (_) => MissedPage(visit));
+    unawaited(_navigator.currentState!.push(route));
+    // The page is still on the screen while it slides away.
+    await route.completed;
+    visit.dispose();
+  }
+
   Future<void> _about() => showDialog<void>(
     context: _navigator.currentContext!,
     builder: (context) => Speech(
@@ -250,6 +267,7 @@ class _DemoAppState extends State<DemoApp> {
       menu: {
         if (canPlay && !playFirst) _words.playAlert: _playAlert,
         if (!settingUp && !loaded && playFirst) _words.loadWeek: _loadWeek,
+        _words.missed: _findMissed,
         _words.startAgain: _startAgain,
         _words.about: _about,
       },

@@ -11,12 +11,13 @@ import 'assistant/voice_client.dart';
 import 'demo/clip_player_none.dart' if (dart.library.js_interop) 'demo/clip_player_web.dart';
 import 'demo/demo.dart';
 import 'demo/demo_app.dart';
+import 'demo/missed_page.dart';
 import 'demo/pretend_phone.dart';
 import 'demo/pretend_sarvam.dart';
+import 'demo/samples.dart';
 import 'demo/voice_demo.dart';
 import 'domain/voice.dart';
 import 'launch.dart';
-import 'ui/theme.dart' show hindiFont;
 
 /// Where Android would be. A browser has no payment apps or alerts to read.
 final phone = PretendPhone();
@@ -46,10 +47,8 @@ Future<DemoApp> demoApp() async {
   final catalog = VoiceCatalog.fromJson(
     jsonDecode(await rootBundle.loadString('assets/voice/voice.json')) as Map<String, dynamic>,
   );
-  // The page may not fetch a font.
-  final hindi = FontLoader(hindiFont)
-    ..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'));
-  await hindi.load();
+  await loadHindiFont();
+  final samples = await Samples.load(rootBundle);
   final player = browserPlayer();
   return DemoApp(
     week: Demo.fromJson(await bundledJson('canonical_week.json')),
@@ -68,6 +67,13 @@ Future<DemoApp> demoApp() async {
             ),
             ownKey: OwnKeyConnection(newClient: sarvam.client, store: key, prompts: prompts),
           ),
+    missed: () => MissedPayments(
+      samples: samples,
+      hints: hints,
+      strategies: strategies,
+      now: DateTime.now,
+      player: player,
+    ),
     voiceFor: (controller) => VoiceDemo(
       controller: controller,
       catalog: catalog,

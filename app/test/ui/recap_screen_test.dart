@@ -481,4 +481,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Add by voice'), findsNothing);
   });
+
+  testWidgets('an earlier message doesn’t cover Discard', (tester) async {
+    await start(tester);
+    answer();
+    await record(tester);
+    await tap(tester, 'Send once');
+    await tap(tester, 'Confirm 3');
+    expect(find.text('Undo'), findsOneWidget);
+    await tap(tester, 'Add by voice');
+    await tester.tap(find.text('Start recording'));
+    // The timer runs, so the page never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Undo'), findsNothing);
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(recorder.log.last, 'cancel');
+  });
 }

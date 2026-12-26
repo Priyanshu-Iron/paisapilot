@@ -15,6 +15,7 @@ import 'strings.dart';
 import 'theme.dart';
 import 'today_screen.dart';
 import 'transactions_screen.dart';
+import 'widgets.dart';
 
 class PaisaPilotApp extends StatelessWidget {
   const PaisaPilotApp({
@@ -126,13 +127,12 @@ class _HomeState extends State<_Home> {
   Future<void> _openCapture() async {
     if (_capturing) return;
     _capturing = true;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CaptureScreen(
-          controller: widget.controller,
-          intake: widget.intake!,
-          discovery: widget.discovery,
-        ),
+    await openClear(
+      context,
+      CaptureScreen(
+        controller: widget.controller,
+        intake: widget.intake!,
+        discovery: widget.discovery,
       ),
     );
     _capturing = false;
@@ -145,11 +145,7 @@ class _HomeState extends State<_Home> {
   Future<void> _openRecap() async {
     if (_recapping) return;
     _recapping = true;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => RecapScreen(controller: widget.controller, tools: widget.recap!),
-      ),
-    );
+    await openClear(context, RecapScreen(controller: widget.controller, tools: widget.recap!));
     _recapping = false;
   }
 
