@@ -176,6 +176,7 @@ class _HomeState extends State<_Home> {
                 openCapture: _openCapture,
                 openRecap: widget.recap == null ? null : _openRecap,
                 reminder: widget.reminder,
+                recap: widget.recap,
                 voice: widget.voice,
               ),
               1 => TransactionsScreen(controller: widget.controller),

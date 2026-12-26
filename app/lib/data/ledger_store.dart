@@ -1,4 +1,5 @@
 import '../domain/ai_route.dart';
+import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/payment_app.dart';
@@ -19,6 +20,7 @@ class LedgerData {
     this.paymentApps = const [],
     this.language = AppLanguage.english,
     this.setup = SetupStage.fresh,
+    this.balances = const [],
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) {
@@ -52,6 +54,10 @@ class LedgerData {
       },
       language: AppLanguage.values.asNameMap()[json['language']] ?? AppLanguage.english,
       setup: _setupFrom(json),
+      balances: switch (json['balances']) {
+        final List<dynamic> all => all.map(BalanceCheck.tryParse).nonNulls.toList(),
+        _ => const [],
+      },
     );
   }
 
@@ -88,6 +94,9 @@ class LedgerData {
   final AppLanguage language;
   final SetupStage setup;
 
+  /// The last two bank balances the person gave, oldest first.
+  final List<BalanceCheck> balances;
+
   int get unreadAlerts => unreadDeliveries.length;
 
   /// Only a ledger nobody has used gets first-time setup. [paymentApps] doesn't count, because
@@ -100,7 +109,8 @@ class LedgerData {
       goal == null &&
       invalidGoal == null &&
       !aiEnabled &&
-      unreadDeliveries.isEmpty;
+      unreadDeliveries.isEmpty &&
+      balances.isEmpty;
 
   LedgerData copyWith({
     List<Entry>? entries,
@@ -113,6 +123,7 @@ class LedgerData {
     List<PaymentApp>? paymentApps,
     AppLanguage? language,
     SetupStage? setup,
+    List<BalanceCheck>? balances,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
@@ -125,6 +136,7 @@ class LedgerData {
     paymentApps: paymentApps ?? this.paymentApps,
     language: language ?? this.language,
     setup: setup ?? this.setup,
+    balances: balances ?? this.balances,
   );
 
   Map<String, dynamic> toJson() => {
@@ -138,6 +150,7 @@ class LedgerData {
     'payment_apps': [for (final app in paymentApps) app.toJson()],
     'language': language.name,
     'setup': setup.name,
+    'balances': [for (final b in balances) b.toJson()],
   };
 }
 

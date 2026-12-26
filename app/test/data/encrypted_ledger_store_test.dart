@@ -10,6 +10,7 @@ import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/ai_route.dart';
 import 'package:paisapilot/domain/calendar.dart';
+import 'package:paisapilot/domain/coverage.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/payment_app.dart';
@@ -136,6 +137,7 @@ void main() {
       paymentApps: [PaymentApp.of('com.example.kotak', 'Kotak Bank')!],
       language: AppLanguage.hindi,
       setup: SetupStage.done,
+      balances: [BalanceCheck(at: DateTime.utc(2026, 12, 26, 9), paise: 81000)],
     );
     // Every setting is away from its default, so one that is dropped can't go unnoticed.
     final defaults = const LedgerData().toJson();

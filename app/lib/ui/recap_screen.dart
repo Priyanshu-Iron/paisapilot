@@ -23,9 +23,14 @@ enum _Stage { ready, recording, recorded, sending, typing, found }
 /// From a few spoken words to entries: record, approve, look over the list, confirm. Typing does
 /// the same without Sarvam.
 class RecapScreen extends StatefulWidget {
-  const RecapScreen({required this.controller, required this.tools, super.key});
+  const RecapScreen({required this.controller, required this.tools, super.key}) : balance = false;
+
+  /// Listens for one amount, the bank balance, and closes with it in paise. Saves nothing.
+  const RecapScreen.balance({required this.controller, required this.tools, super.key})
+    : balance = true;
   final LedgerController controller;
   final RecapTools tools;
+  final bool balance;
 
   @override
   State<RecapScreen> createState() => _RecapScreenState();
@@ -118,7 +123,7 @@ class _RecapScreenState extends State<RecapScreen> {
           _note =
               'PaisaPilot can’t use the microphone. You can allow it in the phone’s settings, or '
               'type here instead.';
-          _stage = _Stage.typing;
+          _stage = widget.balance ? _Stage.ready : _Stage.typing;
         case null:
           _note = 'The microphone couldn’t be started. Try again, or type it.';
       }
@@ -163,6 +168,7 @@ class _RecapScreenState extends State<RecapScreen> {
       context,
       recording: clip,
       seconds: _seconds,
+      forBalance: widget.balance,
       journey: Journey.now(_controller, '/v1/dictate', ''),
     );
     if (readBack == null || !mounted) return;
@@ -177,6 +183,20 @@ class _RecapScreenState extends State<RecapScreen> {
       outcome = const CaptureStale();
     }
     if (!mounted) return;
+    if (widget.balance && outcome is CaptureAnswer<HeardRecap>) {
+      final heard = outcome.value.text;
+      if (amountIn(heard) case final paise?) {
+        Navigator.of(context).pop(paise);
+        return;
+      }
+      setState(() {
+        _stage = _Stage.ready;
+        _note = heard.trim().isEmpty
+            ? 'Sarvam didn’t hear anything. Say it again, or type it.'
+            : 'Sarvam heard “${heard.trim()}”, without one clear amount. Say it again, or type it.';
+      });
+      return;
+    }
     setState(() {
       _stage = _Stage.recorded;
       switch (outcome) {
@@ -250,18 +270,28 @@ class _RecapScreenState extends State<RecapScreen> {
       'No price for ${phrases.map((p) => '“$p”').join(', ')}. Only things with one price can be '
       'added.';
 
-  void _type() => setState(() {
-    _note = null;
-    _fromSarvam = false;
-    _stage = _Stage.typing;
-  });
+  void _type() {
+    // The sheet below has a field for the balance.
+    if (widget.balance) return Navigator.of(context).pop();
+    setState(() {
+      _note = null;
+      _fromSarvam = false;
+      _stage = _Stage.typing;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
     canPop: _stage != _Stage.sending,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(_stage == _Stage.found ? 'Check your expenses' : 'Say what you spent'),
+        title: Text(
+          widget.balance
+              ? 'Say your balance'
+              : _stage == _Stage.found
+              ? 'Check your expenses'
+              : 'Say what you spent',
+        ),
       ),
       body: SafeArea(
         child: ListenableBuilder(
@@ -298,11 +328,12 @@ class _RecapScreenState extends State<RecapScreen> {
       OutlinedButton(onPressed: _type, child: const Text('Type it instead')),
     ],
     children: [
-      _title(context, 'Anything missed today?'),
+      _title(context, widget.balance ? 'What does your bank say now?' : 'Anything missed today?'),
       const SizedBox(height: 6),
-      const Text(
-        'Say each thing and its price, such as “chai bees, auto saath”. Up to 30 seconds. Nothing '
-        'is sent until you approve it.',
+      Text(
+        '${widget.balance ? 'Say only the amount.' : 'Say each thing and its price, such as '
+                  '“chai bees, auto saath”. Up to 30 seconds.'} '
+        'Nothing is sent until you approve it.',
       ),
       if (_note case final note?) _Note(note),
     ],

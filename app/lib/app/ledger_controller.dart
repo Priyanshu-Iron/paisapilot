@@ -15,6 +15,7 @@ import '../capture/waiting_files.dart';
 import '../data/ledger_store.dart';
 import '../domain/ai_route.dart';
 import '../domain/candidate.dart';
+import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
 import '../domain/ledger.dart';
@@ -372,6 +373,19 @@ class LedgerController extends ChangeNotifier {
       await _commit(reverse(_data), undo: null);
     });
   }
+
+  /// Remembers what the bank says now, and the time before. Adds nothing to the ledger.
+  Future<void> checkBalance(int paise) =>
+      _setBalances([?_data.balances.lastOrNull, BalanceCheck(at: clock(), paise: paise)]);
+  Future<void> forgetBalances() => _setBalances(const []);
+
+  Future<void> _setBalances(List<BalanceCheck> balances) => _write(() {
+    final before = _data.balances;
+    return _commit(
+      _data.copyWith(balances: balances),
+      undo: (d) => d.copyWith(balances: before),
+    );
+  });
 
   Future<void> setPlan(SavingsPlan plan) => _change((d) => d.copyWith(plan: () => plan));
   Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));

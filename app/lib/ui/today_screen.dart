@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
@@ -12,6 +13,7 @@ import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
 import 'capture_settings.dart';
+import 'coverage_card.dart';
 import 'entry_screen.dart';
 import 'goal.dart';
 import 'review_screen.dart';
@@ -31,6 +33,7 @@ class TodayScreen extends StatefulWidget {
     this.openCapture,
     this.openRecap,
     this.reminder,
+    this.recap,
     this.voice,
     super.key,
   });
@@ -45,6 +48,7 @@ class TodayScreen extends StatefulWidget {
   /// Null where nothing can be recorded.
   final VoidCallback? openRecap;
   final EveningReminder? reminder;
+  final RecapTools? recap;
 
   /// Set only in the browser demo.
   final VoiceDemo? voice;
@@ -213,6 +217,8 @@ class _TodayScreenState extends State<TodayScreen> {
               showDate: true,
               onTap: () => openEntry(context, controller, r.entry.id),
             ),
+          const SizedBox(height: 10),
+          CoverageCard(controller: controller, recap: widget.recap),
         ],
       ],
     );

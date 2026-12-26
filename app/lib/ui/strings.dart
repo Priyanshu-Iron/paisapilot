@@ -1,3 +1,4 @@
+import '../domain/entry.dart';
 import '../assistant/gateway.dart' show AiProblem;
 import '../domain/setup.dart';
 
@@ -219,6 +220,24 @@ abstract class Strings {
   String remindAt(String time);
   String get remindChange;
   String get remindBlocked;
+  String get coverageTitle;
+  String get coverageNone;
+  String get coverageHeld;
+  String get checkBalance;
+  String get balanceLeavesOut;
+  String get balanceDetail;
+  String get balanceNow;
+  String get balanceUnclear;
+  String get balanceSay;
+  String get balanceSave;
+  String get balancesForget;
+  String get balancesForgotten;
+  String coverageTally(int count, String total);
+  String balanceFirst(String balance);
+  String balanceGap(String amount, String since);
+  String balanceMore(String amount, String since);
+  String balanceFits(String since);
+  String sourceName(EntrySource source);
   String get alertsNotRunning;
   String lastAlert(String when);
   String unreadAlerts(int count);
@@ -706,6 +725,54 @@ class _English extends Strings {
   String get remindChange => 'Change time';
   @override
   String get remindBlocked => 'Allow notifications for PaisaPilot in the phone’s settings first.';
+  @override
+  String get coverageTitle => 'Recorded today';
+  @override
+  String get coverageNone => 'No payments recorded today yet.';
+  @override
+  String get coverageHeld => 'Waiting in Review';
+  @override
+  String get checkBalance => 'Check bank balance';
+  @override
+  String get balanceLeavesOut =>
+      'Cash and card payments aren’t part of this, and nothing is added for you.';
+  @override
+  String get balanceDetail =>
+      'Type the balance your bank shows now. PaisaPilot compares it with the last one. It stays on this device.';
+  @override
+  String get balanceNow => 'Balance now';
+  @override
+  String get balanceUnclear => 'Enter an amount such as 12,450';
+  @override
+  String get balanceSay => 'Say it';
+  @override
+  String get balanceSave => 'Save balance';
+  @override
+  String get balancesForget => 'Forget balances';
+  @override
+  String get balancesForgotten => 'Balances forgotten.';
+  @override
+  String coverageTally(int count, String total) =>
+      '$count ${count == 1 ? 'payment' : 'payments'} · $total';
+  @override
+  String balanceFirst(String balance) =>
+      'Balance noted: $balance. Check again later to see what is missing.';
+  @override
+  String balanceGap(String amount, String since) => '$amount isn’t explained since $since';
+  @override
+  String balanceMore(String amount, String since) =>
+      '$amount more came in than was recorded since $since';
+  @override
+  String balanceFits(String since) => 'Everything since $since is explained';
+  @override
+  String sourceName(EntrySource source) => switch (source) {
+    EntrySource.alert => 'Payment alerts',
+    EntrySource.screenshot => 'Screenshots',
+    EntrySource.voice => 'Voice',
+    EntrySource.manual => 'Added by you',
+    EntrySource.statement => 'Statements',
+    EntrySource.import => 'Imported',
+  };
   @override
   String get alertsNotRunning => 'Payment alerts are off. Add missed payments by hand.';
   @override
@@ -1262,6 +1329,52 @@ class _Hindi extends Strings {
   String get remindChange => 'समय बदलें';
   @override
   String get remindBlocked => 'पहले फ़ोन की सेटिंग में PaisaPilot को नोटिफ़िकेशन की अनुमति दें।';
+  @override
+  String get coverageTitle => 'आज दर्ज हुआ';
+  @override
+  String get coverageNone => 'आज अभी कोई पेमेंट दर्ज नहीं हुआ।';
+  @override
+  String get coverageHeld => 'जाँच का इंतज़ार';
+  @override
+  String get checkBalance => 'बैंक बैलेंस मिलाएँ';
+  @override
+  String get balanceLeavesOut =>
+      'नकद और कार्ड के पेमेंट इसमें नहीं हैं, और अपने आप कुछ नहीं जोड़ा जाता।';
+  @override
+  String get balanceDetail =>
+      'बैंक अभी जो बैलेंस दिखाता है, वह लिखें। PaisaPilot उसे पिछले बैलेंस से मिलाता है। यह इसी डिवाइस पर रहता है।';
+  @override
+  String get balanceNow => 'अभी का बैलेंस';
+  @override
+  String get balanceUnclear => '12,450 जैसी रकम लिखें';
+  @override
+  String get balanceSay => 'बोलें';
+  @override
+  String get balanceSave => 'बैलेंस सेव करें';
+  @override
+  String get balancesForget => 'बैलेंस भुला दें';
+  @override
+  String get balancesForgotten => 'बैलेंस हटा दिए गए।';
+  @override
+  String coverageTally(int count, String total) => '$count पेमेंट · $total';
+  @override
+  String balanceFirst(String balance) =>
+      'बैलेंस नोट हुआ: $balance। बाद में फिर मिलाएँ, तो पता चलेगा कि क्या छूटा।';
+  @override
+  String balanceGap(String amount, String since) => '$since से $amount का हिसाब नहीं मिला';
+  @override
+  String balanceMore(String amount, String since) => '$since से दर्ज रकम से $amount ज़्यादा आए';
+  @override
+  String balanceFits(String since) => '$since से अब तक का पूरा हिसाब मिल गया';
+  @override
+  String sourceName(EntrySource source) => switch (source) {
+    EntrySource.alert => 'पेमेंट अलर्ट',
+    EntrySource.screenshot => 'स्क्रीनशॉट',
+    EntrySource.voice => 'बोलकर',
+    EntrySource.manual => 'आपने जोड़े',
+    EntrySource.statement => 'स्टेटमेंट',
+    EntrySource.import => 'बाहर से लाए गए',
+  };
   @override
   String get alertsNotRunning => 'पेमेंट अलर्ट बंद हैं। छूटे हुए पेमेंट खुद जोड़ें।';
   @override

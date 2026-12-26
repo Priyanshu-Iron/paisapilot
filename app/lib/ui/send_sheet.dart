@@ -188,8 +188,9 @@ Future<bool?> confirmSendRecording(
   required MediaFile recording,
   required int seconds,
   required Journey journey,
+  bool forBalance = false,
 }) async {
-  final readBack = ValueNotifier(true);
+  final readBack = ValueNotifier(!forBalance);
   final approved = await _confirm(
     context,
     title: 'Send this recording?',
@@ -201,21 +202,23 @@ Future<bool?> confirmSendRecording(
       const SizedBox(height: 10),
       const Text('Everything it picked up goes too, including other people’s voices.'),
       const SizedBox(height: 6),
-      ValueListenableBuilder(
-        valueListenable: readBack,
-        builder: (context, on, _) => SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Read the list back to me'),
-          subtitle: const Text(
-            'One more request. It sends only the list, with names and amounts, to Sarvam Bulbul.',
+      if (!forBalance)
+        ValueListenableBuilder(
+          valueListenable: readBack,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Read the list back to me'),
+            subtitle: const Text(
+              'One more request. It sends only the list, with names and amounts, to Sarvam Bulbul.',
+            ),
+            value: on,
+            onChanged: (on) => readBack.value = on,
           ),
-          value: on,
-          onChanged: (on) => readBack.value = on,
         ),
-      ),
     ],
     purpose:
-        'It goes ${journey.via} to Sarvam, which writes down what you spent and sends back a list. '
+        'It goes ${journey.via} to Sarvam, which writes down '
+        '${forBalance ? 'the balance you said' : 'what you spent and sends back a list'}. '
         'PaisaPilot doesn’t keep the recording.',
     journey: journey,
   );

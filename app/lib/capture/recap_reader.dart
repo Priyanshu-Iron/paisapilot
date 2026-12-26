@@ -96,6 +96,12 @@ Recap readTyped(String text, {required DateTime now, required String batch}) {
   return (candidates: candidates, unclear: unclear, failed: false);
 }
 
+/// The one amount in [text]. Null if there is none, or more than one.
+int? amountIn(String text) {
+  final amounts = _amount.allMatches(_latinDigits(text)).toList();
+  return amounts.length == 1 ? parseRupees(amounts.single[0]!) : null;
+}
+
 /// The most the gateway reads aloud. The same as `max_speech` in `shared/capture.json`.
 const _longestReadBack = 500;
 
