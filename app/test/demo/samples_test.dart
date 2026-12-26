@@ -8,9 +8,12 @@ import 'package:paisapilot/capture/recap_reader.dart';
 import 'package:paisapilot/demo/samples.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/matching.dart';
 
 /// The made-up screenshots and recordings that go with the web pages.
+import '../shared.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final now = DateTime.parse('2026-12-26T21:00:00+05:30');
@@ -25,7 +28,11 @@ void main() {
       batch: 'b',
     ).candidates;
     return [
-      for (final (c, match) in matchCandidates(found, samples.ledger(now))) (c.amountPaise, match),
+      for (final (c, match) in matchCandidates(
+        found,
+        Ledger.resolve(samples.ledger(now), rules: const {}, hints: hints),
+      ))
+        (c.amountPaise, match),
     ];
   }
 

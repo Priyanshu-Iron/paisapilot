@@ -70,7 +70,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
         if (_fixes[i] case final fix?) found.fixed(fix) else found,
     ];
     return [
-      for (final (i, (c, match)) in matchCandidates(found, _controller.data.entries).indexed)
+      for (final (i, (c, match)) in matchCandidates(found, _controller.ledger).indexed)
         (
           c,
           switch (match) {

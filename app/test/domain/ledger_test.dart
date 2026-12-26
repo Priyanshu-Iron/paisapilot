@@ -399,6 +399,56 @@ void main() {
     });
   });
 
+  group('records from different places', () {
+    Entry record(
+      String id, {
+      EntrySource source = EntrySource.alert,
+      PaymentPlatform platform = PaymentPlatform.phonePe,
+      String merchant = 'Fern Tea',
+      String at = '09:00',
+      String? reference,
+    }) => Entry(
+      id: id,
+      source: source,
+      paymentPlatform: platform,
+      at: DateTime.parse('2026-11-22T$at:00+05:30'),
+      merchant: merchant,
+      amountPaise: 2000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      reference: reference,
+    );
+
+    test('a statement’s leading zeros are the same reference', () {
+      final ledger = resolve([
+        record('a', reference: '900000000001'),
+        record('b', source: EntrySource.statement, at: '12:00', reference: '0000900000000001'),
+      ]);
+      expect(ledger['b']!.state, EntryState.merged);
+      expect(week(ledger).netPaise, 2000);
+    });
+
+    test('two kinds of reference are no proof of two payments', () {
+      Ledger withOther(String other) => resolve([
+        record('a', reference: '900000000001'),
+        record('b', at: '09:04', reference: other),
+      ]);
+      expect(withOther('S83620417')['b']!.review, ReviewReason.possibleDuplicate);
+      expect(week(withOther('S83620417')).netPaise, 2000);
+      expect(week(withOther('900000000002')).netPaise, 4000);
+    });
+
+    test('a screenshot of the bank’s payment doesn’t count the app’s alert too', () {
+      final ledger = resolve([
+        record('bank', platform: PaymentPlatform.unknown, reference: '1', merchant: 'Ramesh'),
+        record('shot', source: EntrySource.screenshot, reference: '1', merchant: 'Ramesh'),
+        record('app', at: '09:01'),
+      ]);
+      expect(ledger['app']!.review, ReviewReason.possibleDuplicate);
+      expect(week(ledger).netPaise, 2000);
+    });
+  });
+
   group('one batch', () {
     Entry read(String id, String at, {String? batch = 'b', String? maybe}) => Entry(
       id: id,
@@ -437,6 +487,18 @@ void main() {
       final ledger = resolve([bank, read('a', '12:00', maybe: 'bank')]);
       expect(ledger['a']!.review, ReviewReason.possibleDuplicate);
       expect(ledger['a']!.relatedId, 'bank');
+    });
+
+    test('a possible copy of a transfer waits, and of money in doesn’t', () {
+      for (final (kind, state) in [
+        (EntryKind.transfer, EntryState.held),
+        (EntryKind.topUp, EntryState.held),
+        (EntryKind.income, EntryState.counted),
+      ]) {
+        final sent = entry('sent', at: '2026-11-22T09:00:00+05:30', paise: 2000, kind: kind);
+        final ledger = resolve([sent, read('a', '12:00', maybe: 'sent')]);
+        expect(ledger['a']!.state, state, reason: '$kind');
+      }
     });
   });
 }

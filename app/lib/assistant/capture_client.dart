@@ -5,7 +5,6 @@ import '../capture/extract_reader.dart';
 import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
-import '../domain/matching.dart';
 import '../domain/media.dart';
 import 'connection.dart';
 

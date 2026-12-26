@@ -56,6 +56,27 @@ enum EntryStatus {
 
 enum DuplicateDecision { duplicate, separate }
 
+/// How [reference] is compared. A statement can fill it up with zeros in front.
+String referenceKey(String reference) =>
+    reference.toUpperCase().replaceFirst(RegExp(r'^0+(?=.)'), '');
+
+/// Whether two references name one payment. Null if they can't tell: UPI, the app and the bank
+/// each give the same payment a number of their own, and those look different.
+bool? sameReference(String? a, String? b) {
+  if (a == null || b == null) return null;
+  final (one, other) = (referenceKey(a), referenceKey(b));
+  if (one == other) return true;
+  String look(String key) => key.replaceAll(RegExp(r'\d'), '9').replaceAll(RegExp(r'[A-Z]'), 'A');
+  return look(one) == look(other) ? false : null;
+}
+
+/// Which way the money went, as far as anyone has said.
+PaymentDirection directionOf(Entry e) => switch (e.userKind ?? e.kind) {
+  EntryKind.income || EntryKind.refund => PaymentDirection.incoming,
+  EntryKind.expense || EntryKind.transfer || EntryKind.topUp => PaymentDirection.outgoing,
+  EntryKind.unknown => e.direction,
+};
+
 /// One recorded event plus whatever the person has said about it.
 ///
 /// Totals, categories and review reasons are derived from entries every time and never
@@ -179,6 +200,7 @@ class Entry {
   String get paidVia => paymentApp ?? paymentPlatform.label;
 
   /// Whether a bank app reported this. The UPI apps always say which app paid, and a bank can't.
+  /// The ledger compares the two, so nothing that is learned later may fill in the app.
   bool get isBankAlert => source == EntrySource.alert && paymentPlatform == PaymentPlatform.unknown;
 
   /// [paymentApp] belongs to [paymentPlatform], so a new platform replaces both.
@@ -234,7 +256,7 @@ class Entry {
     return Entry(
       id: id,
       source: source,
-      paymentPlatform: paymentPlatform == PaymentPlatform.unknown
+      paymentPlatform: paymentPlatform == PaymentPlatform.unknown && !isBankAlert
           ? other.platform
           : paymentPlatform,
       paymentApp: paymentApp,

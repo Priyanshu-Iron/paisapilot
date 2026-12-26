@@ -157,12 +157,21 @@ class _Resolver {
   Iterable<_Payment> _combineRecords(List<Entry> ordered) sync* {
     final groups = <Object, List<Entry>>{};
     for (final e in ordered) {
-      final key = e.reference == null ? e.id : (e.reference, e.kind == EntryKind.refund);
+      final key = e.reference == null
+          ? e.id
+          : (referenceKey(e.reference!), e.kind == EntryKind.refund);
       groups.putIfAbsent(key, () => []).add(e);
     }
     for (final records in groups.values) {
       final first = records.first;
-      final paid = records.where((e) => e.paymentPlatform != PaymentPlatform.unknown).firstOrNull;
+      final paid = records
+          .where(
+            (e) =>
+                e.paymentPlatform != PaymentPlatform.unknown &&
+                // See [Entry.isBankAlert].
+                (e.source == EntrySource.alert || !first.isBankAlert),
+          )
+          .firstOrNull;
       for (final extra in records.skip(1)) {
         _done[extra.id] = ResolvedEntry(extra, EntryState.merged, relatedId: first.id);
       }
@@ -281,14 +290,12 @@ class _Resolver {
   Entry? _earlierRecordOf(Entry entry, EntryKind kind) {
     // A reused slot can also point to a still-pending or out-of-order payment.
     final named = _entries[entry.maybeSameAs];
-    final namedKind = named?.userKind ?? named?.kind;
+    final way = kind == EntryKind.refund ? PaymentDirection.incoming : PaymentDirection.outgoing;
     if (named != null &&
-        // Nobody may have said yet what a bank's debit was for.
-        (namedKind == kind || namedKind == EntryKind.unknown) &&
+        // What it was for doesn't matter. One payment can be a transfer here and a purchase there.
+        (directionOf(named) == way || directionOf(named) == PaymentDirection.unknown) &&
         (named.userStatus ?? named.status) != EntryStatus.failed &&
-        (named.reference == null ||
-            entry.reference == null ||
-            named.reference == entry.reference)) {
+        sameReference(named.reference, entry.reference) != false) {
       return named;
     }
     final state = kind == EntryKind.refund ? EntryState.refunded : EntryState.counted;
@@ -304,7 +311,7 @@ class _Resolver {
               other.amountPaise == entry.amountPaise &&
               // One list or recap shows each payment once, so two there are two.
               (entry.batch == null || other.batch != entry.batch) &&
-              (other.reference == null || entry.reference == null) &&
+              sameReference(other.reference, entry.reference) != false &&
               entry.at.difference(other.at) <= duplicateWindow,
         )
         .firstOrNull;
@@ -316,9 +323,10 @@ class _Resolver {
   ResolvedEntry? _purchaseFor(Entry refund) {
     // Some refunds quote the purchase, others carry a new transaction reference.
     // Never redirect a known reference, even if another purchase could cover more.
+    bool quoted(Entry e) => sameReference(e.reference, refund.reference) ?? false;
     if (refund.reference != null &&
-        _entries.values.any((e) => e.kind != EntryKind.refund && e.reference == refund.reference)) {
-      final purchase = _countedPurchases.where((e) => e.reference == refund.reference).singleOrNull;
+        _entries.values.any((e) => e.kind != EntryKind.refund && quoted(e))) {
+      final purchase = _countedPurchases.where(quoted).singleOrNull;
       if (purchase == null || _refundable[purchase.id]! < refund.amountPaise) return null;
       if (refund.merchant != unknownPayee &&
           purchase.merchant != unknownPayee &&

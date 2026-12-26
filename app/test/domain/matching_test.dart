@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/domain/candidate.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/matching.dart';
+
+import '../shared.dart';
 
 DateTime ist(String at) => DateTime.parse('2026-12-${at.replaceFirst(' ', 'T')}:00+05:30');
 
@@ -45,6 +48,7 @@ Entry known(
   EntrySource source = EntrySource.alert,
   EntryStatus status = EntryStatus.settled,
   PaymentPlatform platform = PaymentPlatform.phonePe,
+  String? maybe,
 }) {
   final timed = when.contains(' ');
   return Entry(
@@ -59,12 +63,16 @@ Entry known(
     status: status,
     reference: reference,
     paymentPlatform: platform,
+    maybeSameAs: maybe,
   );
 }
 
 /// `new`, `same k`, `maybe k`, `repeat 0`, `maybe repeat 0` or `out`.
 List<String> verdicts(List<Candidate> candidates, [List<Entry> ledger = const []]) => [
-  for (final (_, match) in matchCandidates(candidates, ledger))
+  for (final (_, match) in matchCandidates(
+    candidates,
+    Ledger.resolve(ledger, rules: const {}, hints: hints),
+  ))
     switch (match) {
       NewPayment() => 'new',
       SamePayment(:final known) => 'same ${known.id}',
@@ -106,6 +114,26 @@ void main() {
     test('two different ones are different payments', () {
       final c = found('25 09:05', reference: '900000000002');
       expect(one(c, known('25 09:05', reference: '900000000001')), 'new');
+    });
+
+    test('leading zeros on a statement don’t make another one', () {
+      final c = found('24', payee: 'Unrelated', reference: '0000900000000001');
+      expect(one(c, known('25 09:05', reference: '900000000001')), 'same k');
+      expect(one(c, known('25 09:05', reference: '900000000002')), 'new');
+    });
+
+    test('two different kinds of number say nothing, so the time and name decide', () {
+      for (final own in ['T2512251000123456789012', 'S83620417', 'CICAGOJQ9ZTXHG']) {
+        final alert = known('25 09:05', reference: '900000000001');
+        expect(one(found('25 09:07', reference: own), alert), 'same k', reason: own);
+        expect(one(found('25', reference: own), alert), 'maybe k', reason: own);
+        expect(one(found('25 11:07', reference: own), alert), 'new', reason: own);
+      }
+    });
+
+    test('two different numbers of one kind are different payments', () {
+      final alert = known('25 09:05', reference: 'T2512250905123456789012');
+      expect(one(found('25 09:06', reference: 'T2512250906123456789012'), alert), 'new');
     });
 
     test('one missing falls back to the other rules', () {
@@ -184,14 +212,31 @@ void main() {
       expect(one(found('25'), known('23 23:59')), 'new');
     });
 
-    test('no shared word is another payment', () {
-      expect(one(found('25', payee: 'Neem Books'), known('25 09:05')), 'new');
+    test('no shared word is another payment if payment apps wrote both names', () {
+      final c = found('25', payee: 'Neem Books', platform: PaymentPlatform.phonePe);
+      expect(one(c, known('25 09:05')), 'new');
+    });
+
+    test('a bank’s name for a shop, or a person’s, can be anything', () {
+      final app = found('25', payee: 'Sharma Tea Stall', platform: PaymentPlatform.phonePe);
+      final statement = found('25', payee: 'Sharma Tea Stall', source: EntrySource.statement);
+      final bank = known('25 10:00', payee: 'Ramesh Kirana', platform: PaymentPlatform.unknown);
+      final typed = known('25 21:00', payee: 'Chai', source: EntrySource.manual);
+      expect(one(app, bank), 'maybe k');
+      expect(one(app, typed), 'maybe k');
+      expect(one(statement, known('25 10:00')), 'maybe k');
+      // A screenshot that doesn't say which app it is from may be a bank's.
+      expect(one(found('25', payee: 'Sharma Tea Stall'), known('25 10:00')), 'maybe k');
+      expect(one(app, known('24 10:00', payee: 'Ramesh Kirana')), 'new', reason: 'another day');
     });
 
     test('store, shop and upi don’t count as a shared word', () {
       for (final word in ['Store', 'Shop', 'UPI', 'Payment', 'The', 'Pvt Ltd']) {
         expect(
-          one(found('25', payee: 'Neem $word'), known('25 09:05', payee: 'Gulmohar $word')),
+          one(
+            found('25', payee: 'Neem $word', platform: PaymentPlatform.phonePe),
+            known('25 09:05', payee: 'Gulmohar $word'),
+          ),
           'new',
           reason: word,
         );
@@ -345,6 +390,21 @@ void main() {
       );
     });
 
+    test('a row on every image is still one payment', () {
+      expect(verdicts([for (var i = 0; i < 4; i++) found('25 09:05', page: i)]), [
+        'new',
+        'repeat 0',
+        'repeat 0',
+        'repeat 0',
+      ]);
+      expect(
+        verdicts([
+          for (var i = 0; i < 3; i++) ...[found('25 09:05', page: i), found('25 09:05', page: i)],
+        ]),
+        ['new', 'new', 'repeat 0', 'repeat 1', 'repeat 0', 'repeat 1'],
+      );
+    });
+
     test('the same reference twice is one payment, even on one image', () {
       expect(
         verdicts([
@@ -372,6 +432,43 @@ void main() {
     expect(verdicts([found('25 09:05')], [copy]), ['new']);
   });
 
+  group('two records of one payment', () {
+    // The ledger asks whether these are one, and counts only the first.
+    final bank = known(
+      '25 09:05',
+      id: 'bank',
+      payee: 'Ramesh Kirana',
+      platform: PaymentPlatform.unknown,
+    );
+    final app = known('25 09:06', id: 'app');
+
+    test('match one row, so a second payment isn’t lost', () {
+      expect(verdicts([found('25 09:06'), found('25 09:07')], [bank, app]), ['same app', 'new']);
+    });
+
+    test('with the same reference too', () {
+      final records = [
+        known('25 09:05', id: 'one', reference: '900000000001'),
+        known('25 09:06', id: 'two', reference: '900000000001'),
+      ];
+      expect(verdicts([found('25 09:05'), found('25 09:06')], records), ['same one', 'new']);
+    });
+
+    test('can still both be found by their own references', () {
+      final (a, b) = ('900000000001', '900000000002');
+      expect(
+        verdicts(
+          [found('25 09:05', reference: a), found('25 09:06', reference: b)],
+          [
+            known('25 09:05', id: 'one', reference: a),
+            known('25 09:06', id: 'two', reference: b, maybe: 'one'),
+          ],
+        ),
+        ['same one', 'same two'],
+      );
+    });
+  });
+
   group('what a match adds to the known entry', () {
     test('its source, and only what was missing', () {
       final bank = known('25 09:05', payee: unknownPayee, platform: PaymentPlatform.unknown);
@@ -381,13 +478,22 @@ void main() {
       expect((both.merchant, both.reference), ('Fern Tea', '900000000001'));
       expect(both.source, EntrySource.alert);
       expect(both.alsoFrom, {EntrySource.screenshot});
-      expect((both.paymentPlatform, both.at), (PaymentPlatform.paytm, bank.at));
+      expect(both.at, bank.at);
       final named = known(
         '25 09:05',
         reference: '900000000002',
       ).alsoSeen(found('25 09:06', payee: 'Neem', paise: 9900, reference: '900000000001'));
       expect((named.merchant, named.reference), ('Fern Tea', '900000000002'));
       expect(named.amountPaise, 2000);
+    });
+
+    test('which app paid, unless a bank reported it', () {
+      // The ledger compares a bank's alert with the payment app's own one.
+      final bank = known('25 09:05', platform: PaymentPlatform.unknown);
+      final heard = known('25', source: EntrySource.voice, platform: PaymentPlatform.unknown);
+      final read = found('25 09:06', platform: PaymentPlatform.paytm);
+      expect(bank.alsoSeen(read).isBankAlert, isTrue);
+      expect(heard.alsoSeen(read).paymentPlatform, PaymentPlatform.paytm);
     });
 
     test('a pending payment that went through', () {

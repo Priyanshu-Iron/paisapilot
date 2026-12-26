@@ -1,7 +1,7 @@
 import 'calendar.dart';
 import 'candidate.dart';
 import 'entry.dart';
-import 'ledger.dart' show duplicateWindow;
+import 'ledger.dart';
 
 /// How a found payment relates to what is already recorded. Worked out on the phone.
 sealed class Match {
@@ -46,11 +46,12 @@ typedef FoundRow = ({Candidate found, Match match, bool add});
 /// `same_at_least` in `shared/capture.json`.
 const sameAtLeast = 0.9;
 
-/// Says for each of [found] whether it is new. An entry in [ledger] matches at most one of them,
-/// and the surest match wins, then the nearest in time.
-List<(Candidate, Match)> matchCandidates(List<Candidate> found, List<Entry> ledger) {
+/// Says for each of [found] whether it is new. A payment in [ledger] matches at most one of them,
+/// however many records it has. The surest match wins, then the nearest in time.
+List<(Candidate, Match)> matchCandidates(List<Candidate> found, Ledger ledger) {
   final matches = List<Match?>.filled(found.length, null);
-  final usedRows = <int>{};
+  // Two rows on one image can each have a copy on every other image.
+  final copied = <(int row, int page)>{};
   for (final (i, c) in found.indexed) {
     if (c.status == EntryStatus.failed || c.status == EntryStatus.pending) {
       matches[i] = const Excluded();
@@ -59,21 +60,24 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> found, List<Entry> ledg
     for (var j = 0; j < i; j++) {
       if (matches[j] is Excluded || matches[j] is Repeat) continue;
       final sure = _repeats(found[j], c);
-      // Two rows on one image can each have a copy on the next.
-      if (sure == null || usedRows.contains(j) && !_sameReference(found[j], c)) continue;
-      usedRows.add(j);
+      if (sure == null || !copied.add((j, c.page)) && !_sameReference(found[j], c)) continue;
       matches[i] = Repeat(j, sure: sure);
       break;
     }
   }
 
-  final pairs = <({int row, Entry entry, _Likeness likeness, Duration apart})>[
+  final pairs = [
     for (final (i, c) in found.indexed)
       if (matches[i] == null)
-        for (final entry in ledger)
-          if (_live(entry))
-            if (_compare(c, entry) case final likeness?)
-              (row: i, entry: entry, likeness: likeness, apart: c.at.difference(entry.at).abs()),
+        for (final known in ledger.all)
+          if (_live(known.entry))
+            if (_compare(c, known.entry) case final likeness?)
+              (
+                row: i,
+                known: known,
+                likeness: likeness,
+                apart: c.at.difference(known.entry.at).abs(),
+              ),
   ];
   // Rows and entries break ties, so the answer never depends on how the list was sorted.
   pairs.sort((a, b) {
@@ -84,11 +88,14 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> found, List<Entry> ledg
     ]) {
       if (order != 0) return order;
     }
-    return a.entry.id.compareTo(b.entry.id);
+    return a.known.entry.id.compareTo(b.known.entry.id);
   });
-  final usedEntries = <String>{};
-  for (final (:row, :entry, :likeness, apart: _) in pairs) {
-    if (matches[row] != null || !usedEntries.add(entry.id)) continue;
+  final used = <String>{};
+  for (final (:row, :known, :likeness, apart: _) in pairs) {
+    if (matches[row] != null) continue;
+    // A reference says which record it is, even while another may be the same payment.
+    if (!used.add(_paymentOf(known, ledger)) && likeness != _Likeness.reference) continue;
+    final entry = known.entry;
     matches[row] = likeness == _Likeness.maybe ? MaybeSame(entry) : SamePayment(entry);
   }
   return [for (final (i, c) in found.indexed) (c, matches[i] ?? const NewPayment())];
@@ -101,14 +108,25 @@ bool _live(Entry e) =>
     (e.userStatus ?? e.status) != EntryStatus.failed &&
     e.duplicateDecision != DuplicateDecision.duplicate;
 
+/// The ID that every record of one payment has in common. Until the person has decided, a possible
+/// duplicate goes with the payment it may repeat.
+String _paymentOf(ResolvedEntry record, Ledger ledger) {
+  final passed = <String>{};
+  while (passed.add(record.entry.id) &&
+      (record.state == EntryState.merged || record.review == ReviewReason.possibleDuplicate)) {
+    record = ledger[record.relatedId!]!;
+  }
+  return record.entry.id;
+}
+
 bool _sameReference(Candidate a, Candidate b) =>
-    a.reference != null && a.reference == b.reference && a.direction == b.direction;
+    a.direction == b.direction && (sameReference(a.reference, b.reference) ?? false);
 
 /// Whether [later] shows the payment in [first] again. Null if it's another payment.
 bool? _repeats(Candidate first, Candidate later) {
   if (_sameReference(first, later)) return true;
   if (first.page == later.page ||
-      first.reference != null && later.reference != null ||
+      sameReference(first.reference, later.reference) == false ||
       first.amountPaise == null ||
       first.amountPaise != later.amountPaise ||
       first.direction != later.direction ||
@@ -121,13 +139,6 @@ bool? _repeats(Candidate first, Candidate later) {
   return first.timeKnown;
 }
 
-/// Which way the money went, as far as anyone has said.
-PaymentDirection directionOf(Entry e) => switch (e.userKind ?? e.kind) {
-  EntryKind.income || EntryKind.refund => PaymentDirection.incoming,
-  EntryKind.expense || EntryKind.transfer || EntryKind.topUp => PaymentDirection.outgoing,
-  EntryKind.unknown => e.direction,
-};
-
 /// Null if they are different payments.
 _Likeness? _compare(Candidate c, Entry e) {
   final direction = directionOf(e);
@@ -136,8 +147,12 @@ _Likeness? _compare(Candidate c, Entry e) {
       direction != PaymentDirection.unknown) {
     return null;
   }
-  if (c.reference != null && e.reference != null) {
-    return c.reference == e.reference ? _Likeness.reference : null;
+  switch (sameReference(c.reference, e.reference)) {
+    case true:
+      return _Likeness.reference;
+    case false:
+      return null;
+    case null:
   }
   if (c.amountPaise != e.amountPaise || !_paidAlike(c, e)) return null;
 
@@ -149,11 +164,10 @@ _Likeness? _compare(Candidate c, Entry e) {
     if (apart > duplicateWindow) return null;
     return alike || unnamed ? _Likeness.time : _Likeness.maybe;
   }
-  final sameDay = IstDay.of(c.at) == IstDay.of(e.at);
-  // People say "chai", and the alert names the stall.
-  if ((c.source == EntrySource.voice || e.source == EntrySource.voice || unnamed) && sameDay) {
-    return _Likeness.maybe;
-  }
+  // Payment apps mostly agree on a name. A bank may name the owner, and people say "chai".
+  final comparable =
+      !unnamed && _appNamed(c.source, c.platform) && _appNamed(e.source, e.paymentPlatform);
+  if (!comparable && IstDay.of(c.at) == IstDay.of(e.at)) return _Likeness.maybe;
   return alike &&
           apart <= const Duration(hours: 36) &&
           c.source != EntrySource.voice &&
@@ -161,6 +175,11 @@ _Likeness? _compare(Candidate c, Entry e) {
       ? _Likeness.maybe
       : null;
 }
+
+/// Whether a payment app wrote the name. Only a bank's records don't say which app paid.
+bool _appNamed(EntrySource source, PaymentPlatform platform) =>
+    (source == EntrySource.alert || source == EntrySource.screenshot) &&
+    platform != PaymentPlatform.unknown;
 
 /// False if one was paid in cash or by card and the other can't have been.
 bool _paidAlike(Candidate c, Entry e) {

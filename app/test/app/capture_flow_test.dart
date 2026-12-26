@@ -11,6 +11,7 @@ import 'package:paisapilot/capture/extract_reader.dart';
 import 'package:paisapilot/capture/waiting_files.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/ai_route.dart';
+import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/candidate.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
@@ -24,11 +25,11 @@ import '../shared.dart';
 final png = MediaFile.tryRead(Uint8List.fromList([...latin1.encode('\x89PNG\r\n\x1a\n'), 1]))!;
 final taken = DateTime.parse('2026-12-26T21:00:00+05:30');
 
-http.Response reading(List<Map<String, Object?>> rows, {double confidence = 1}) =>
+http.Response reading(List<Map<String, Object?>> rows, {double confidence = 1, String? app}) =>
     http.Response.bytes(
       utf8.encode(
         jsonEncode({
-          'result': {'rows': rows},
+          'result': {'source': app, 'rows': rows},
           'annotations': {
             'rows': [
               for (final _ in rows)
@@ -86,7 +87,7 @@ void main() {
 
   /// Ticks everything the way the screen does.
   List<FoundRow> all(List<Candidate> found) => [
-    for (final (c, match) in matchCandidates(found, controller.data.entries))
+    for (final (c, match) in matchCandidates(found, controller.ledger))
       (found: c, match: match, add: match is NewPayment || match is MaybeSame),
   ];
 
@@ -120,6 +121,50 @@ void main() {
     await controller.undo();
     expect(controller.data.entries.single.merchant, 'Bus');
   });
+
+  test(
+    'Done on a payment that both the bank and the app reported doesn’t count it twice',
+    () async {
+      Entry alert(String id, String name, PaymentPlatform platform, String at) => Entry(
+        id: id,
+        source: EntrySource.alert,
+        paymentPlatform: platform,
+        at: DateTime.parse('2026-12-26T$at:00+05:30'),
+        merchant: name,
+        amountPaise: 2000,
+        kind: EntryKind.expense,
+        status: EntryStatus.settled,
+      );
+      controller = LedgerController(
+        store: MemoryLedgerStore(
+          LedgerData(
+            aiEnabled: true,
+            entries: [
+              alert('bank', 'Ramesh Kirana', PaymentPlatform.unknown, '09:05'),
+              alert('app', 'Fern Tea', PaymentPlatform.phonePe, '09:07'),
+            ],
+          ),
+        ),
+        hints: hints,
+        strategies: strategies,
+        clock: () => taken,
+        newId: () => 'e${++ids}',
+        assistant: internet.gateway(FakeCodeStore(accessCode)),
+        waiting: waiting,
+      );
+      await controller.load();
+      int spent() => controller.ledger.summary(Period.week(taken)).netPaise;
+      expect(spent(), 2000);
+      internet.instead = (_) async => reading([
+        {...tea, 'payee_name': 'Ramesh Kirana'},
+      ], app: 'PhonePe');
+      final rows = all(await read());
+      expect(rows.single.match, isA<SamePayment>());
+      await controller.addFound(rows);
+      expect(spent(), 2000);
+      expect(controller.ledger.needsReview.map((r) => r.entry.id), ['app']);
+    },
+  );
 
   test('turning the assistant off ends an approval and drops an answer on its way', () async {
     final stale = controller.previewCapture(ExtractKind.history, waiting.files)!;
@@ -273,7 +318,7 @@ void main() {
         tea,
         {...tea, 'time': null, 'payee_name': 'Gulmohar'},
       ]);
-      final found = matchCandidates(await read(), controller.data.entries);
+      final found = matchCandidates(await read(), controller.ledger);
       internet.sent.clear();
       return (controller.previewPairs(found)!, found);
     }
