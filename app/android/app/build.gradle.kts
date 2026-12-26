@@ -64,7 +64,7 @@ dependencies {
 
 // The app would leave the assistant out of such a release. Say so now instead.
 gradle.taskGraph.whenReady {
-    val releasing = allTasks.any { it.project == project && it.name == "assembleRelease" }
+    val releasing = allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }
     if (releasing && gateway.isNotEmpty() && !Regex("https://[a-z0-9.-]+/?").matches(gateway)) {
         throw GradleException("PAISAPILOT_GATEWAY must be https with nothing after the host.")
     }

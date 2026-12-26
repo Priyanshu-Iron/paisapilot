@@ -104,12 +104,19 @@ async def _once[T](call: Awaitable[T]) -> T:
     except ValidationError:
         # The SDK couldn't read the reply. Its message would quote it.
         raise ClassifierError("invalid_model_output") from None
+    except ValueError:
+        # The reply wasn't readable text.
+        raise ClassifierError("upstream_failed") from None
 
 
 class SarvamClassifier:
     def __init__(self, api_key: str, http: httpx.AsyncClient | None = None) -> None:
         self._client = AsyncSarvamAI(
-            api_subscription_key=api_key, timeout=TIMEOUT_SECONDS, httpx_client=http
+            api_subscription_key=api_key,
+            timeout=TIMEOUT_SECONDS,
+            # A redirect would repeat the call and take the key along.
+            follow_redirects=False,
+            httpx_client=http,
         )
 
     async def classify(self, hints: list[str]) -> ClassifyResult:

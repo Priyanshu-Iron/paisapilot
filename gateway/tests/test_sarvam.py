@@ -102,3 +102,18 @@ def test_rejects_truncated_output(sarvam):
     with pytest.raises(ClassifierError) as error:
         classify(sarvam)
     assert error.value.code == "invalid_model_output"
+
+
+def test_the_key_is_never_sent_on_to_another_address():
+    ours = SarvamClassifier(FAKE_KEY)._client._client_wrapper.httpx_client.httpx_client
+    assert ours.follow_redirects is False
+
+
+def test_an_unreadable_reply_becomes_a_code():
+    def garbled(_):
+        return httpx.Response(200, content=b'{"id": "\xff"}')
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(garbled))
+    with pytest.raises(ClassifierError) as raised:
+        asyncio.run(SarvamClassifier(FAKE_KEY, http).classify(["print"]))
+    assert raised.value.code == "upstream_failed"

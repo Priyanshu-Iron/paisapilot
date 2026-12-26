@@ -112,7 +112,7 @@ Anything else is refused before Sarvam is called: unlisted words or codes, amoun
 
 **The store has to be prepared by hand.** The counters live in SQLite or Postgres, so they survive a restart. The gateway never creates them. If the store is missing, wiped, expired or unreachable, it answers `quota_unavailable` and makes no billed call. Several gateways can share a Postgres store without passing the cap.
 
-**What the store holds.** Paise reserved in total and today, and how often each code was used today and in each minute of today. Each code appears under the label you gave it, so use `phone` and not a person's name. The first call of a new day deletes the older counters. No request, answer, address or access code is stored or logged.
+**What the store holds.** Paise reserved in total and today, and how often each code was used, by day and by minute. Each code appears under the label you gave it, so use `phone` and not a person's name. Each call deletes counters from before yesterday. No request, answer, address or access code is stored or logged.
 
 **What it can't do.** Reserved amounts are upper estimates, not Sarvam's bill. Sarvam calls 105B's current price introductory, through the end of 2026, so check `COST_PAISE` in `quota.py` against the [price list](https://docs.sarvam.ai/api/pricing) in January. We found no spending cap per key on that page, so keep the prepaid balance small. Anyone who has a code can use it until it expires or you remove it, within the same budget.
 

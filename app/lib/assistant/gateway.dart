@@ -78,6 +78,7 @@ class AssistantConnection extends ChangeNotifier {
   String? _code;
 
   /// Changes whenever the connection ends, so late answers can be told apart.
+  Object get session => _session;
   var _session = Object();
 
   String get host => _address.host;
@@ -247,6 +248,9 @@ class AssistantConnection extends ChangeNotifier {
       return (null, AiProblem.offline);
     } on FormatException {
       return (null, AiProblem.invalidAnswer);
+    } on Object {
+      // Such as a certificate that can't be trusted, which package:http doesn't wrap.
+      return (null, AiProblem.noAnswer);
     }
   }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show HandshakeException;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -153,6 +154,10 @@ void main() {
         (_) async => http.Response('', 302, headers: {'location': 'https://elsewhere.example'}),
         AiProblem.invalidAnswer,
       ),
+      'a certificate it can’t trust': (
+        (_) async => throw const HandshakeException('bad certificate'),
+        AiProblem.noAnswer,
+      ),
       'a login page': ((_) async => http.Response('<html>', 200), AiProblem.invalidAnswer),
       'another service': ((_) async => http.Response('{"ok":true}', 200), AiProblem.invalidAnswer),
     };
@@ -293,6 +298,15 @@ void main() {
       expect(controller.data.aiEnabled, isFalse);
     });
 
+    test('cancelling before the check starts sends and saves nothing', () async {
+      await controller.setAiEnabled(true);
+      final connecting = controller.connectAssistant(accessCode);
+      connection.release();
+      expect(await connecting, AiProblem.notConnected);
+      expect(sent, isEmpty);
+      expect((saved.code, controller.hasAssistant), (null, false));
+    });
+
     test('while it is off, neither question can reach the network', () async {
       await controller.connectAssistant(accessCode);
       sent.clear();
@@ -367,6 +381,15 @@ void main() {
       await controller.eraseAll();
       expect(saved.code, isNull);
       expect((controller.hasAssistant, controller.data.aiEnabled), (false, false));
+    });
+
+    test('an erase that fails has still deleted the code', () async {
+      await controller.connectAssistant(accessCode);
+      await expectLater(
+        controller.eraseAll(clearCapture: () async => throw Exception('busy')),
+        throwsException,
+      );
+      expect((saved.code, controller.hasAssistant), (null, false));
     });
 
     test('the code is never written to the ledger', () async {

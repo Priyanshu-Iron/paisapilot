@@ -147,9 +147,24 @@ def test_only_counters_are_kept_and_old_ones_are_deleted(store):
         ("calls:phone", "2026-12-26"): 1,
         ("calls:phone", "2026-12-26T12:00"): 1,
     }
-    now += timedelta(days=1)
+    now += timedelta(days=2)
     asyncio.run(quota.reserve("classify", "phone"))
-    assert {period[:10] for _, period in store.read()} == {"total", "2026-12-27"}
+    assert {period[:10] for _, period in store.read()} == {"total", "2026-12-28"}
+
+
+def test_calls_on_either_side_of_midnight_cannot_restart_a_daily_cap(store):
+    """A late call, or a second gateway with a slow clock, still counts as yesterday."""
+    before = datetime(2026, 12, 26, 18, 29, 59, tzinfo=UTC)
+    limits = replace(ROOMY, daily_paise=COST_PAISE["strategy"])
+    paid = 0
+    for turn in range(10):
+        clock = before if turn % 2 else before + timedelta(seconds=2)
+        try:
+            asyncio.run(Quota(store, limits, lambda now=clock: now).reserve("strategy", "phone"))
+            paid += 1
+        except ClassifierError as error:
+            assert error.code == "budget_reached"
+    assert paid == 2, "one for each day"
 
 
 def test_a_store_that_was_never_prepared_or_was_wiped_refuses_billed_calls(

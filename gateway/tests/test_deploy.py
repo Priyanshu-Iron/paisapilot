@@ -127,3 +127,9 @@ def test_the_budget_is_prepared_by_hand_and_shown(monkeypatch, tmp_path, capsys)
     assert "already" in capsys.readouterr().out
     assert admin.main(["show-budget"]) == 0
     assert "budget total: 0" in capsys.readouterr().out
+
+
+def test_a_key_pasted_with_a_smart_quote_stops_the_gateway(settings):
+    with pytest.raises(ValueError, match="SARVAM_API_KEY") as raised:
+        settings(SARVAM_API_KEY="“secret-part”")
+    assert "secret-part" not in str(raised.value)

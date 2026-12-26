@@ -266,7 +266,10 @@ class LedgerController extends ChangeNotifier {
   /// Checks [code] with the gateway and keeps it if it works. The assistant stays off until
   /// [setAiEnabled], even if it was on during an earlier connection.
   Future<AiProblem?> connectAssistant(String code) async {
+    final session = assistant!.session;
     if (_data.aiEnabled) await setAiEnabled(false);
+    // It may have been cancelled during that write.
+    if (erasing || !identical(session, assistant!.session)) return AiProblem.notConnected;
     return assistant!.connect(code);
   }
 
@@ -335,8 +338,9 @@ class LedgerController extends ChangeNotifier {
     notifyListeners();
     try {
       await _inOrder(() async {
-        await clearCapture?.call();
+        // First, so the code is gone even if the rest fails.
         await assistant?.disconnect();
+        await clearCapture?.call();
         _loaded = false;
         try {
           await _store.erase();

@@ -254,6 +254,8 @@ def from_environment() -> FastAPI:
     A missing setting turns billed calls off. One that can't be read stops the gateway.
     """
     key = os.environ.get("SARVAM_API_KEY", "").strip()
+    if not (key.isascii() and key.isprintable()):
+        raise ValueError("SARVAM_API_KEY has a character that a key can't have")
     store = store_from(os.environ.get("PAISAPILOT_QUOTA", "").strip())
     limits = Limits.checked(
         _paise("PAISAPILOT_TOTAL_PAISE", Limits.total_paise),

@@ -38,8 +38,11 @@ class _AssistantSettingsState extends State<AssistantSettings> {
 
   Future<void> _check(AssistantConnection assistant) async {
     setState(() => _checking = true);
-    await assistant.check();
-    if (mounted) setState(() => _checking = false);
+    try {
+      await assistant.check();
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
   }
 
   Future<void> _connect(Strings s) => showModalBottomSheet<void>(

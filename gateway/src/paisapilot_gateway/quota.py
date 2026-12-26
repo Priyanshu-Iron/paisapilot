@@ -1,8 +1,8 @@
 """The spending cap. It is charged before each call to Sarvam, and is the only thing stored.
 
-The store holds counters: paise reserved in total and today, and how often each code was used
-today. The gateway never creates it. A person prepares it once with `admin prepare-budget`, so a
-store that is missing, wiped, expired or unreachable means no billed calls, not a new budget.
+The store holds counters: paise reserved in total and by day, and how often each code was used.
+The gateway never creates it. A person prepares it once with `admin prepare-budget`, so a store
+that is missing, wiped, expired or unreachable means no billed calls, not a new budget.
 """
 
 import asyncio
@@ -12,7 +12,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -115,9 +115,11 @@ def _take(run: Run, charges: list[Charge], today: str) -> None:
             (charge.scope, charge.period, charge.amount, charge.cap),
         ).rowcount:
             raise CapReached(charge.scope)
+    # Yesterday's stay, in case another call or gateway is still on that side of midnight.
+    yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
     run(
-        "DELETE FROM gateway_usage WHERE period <> 'total' AND substr(period, 1, 10) <> ?",
-        (today,),
+        "DELETE FROM gateway_usage WHERE period <> 'total' AND substr(period, 1, 10) < ?",
+        (yesterday,),
     )
 
 
@@ -170,6 +172,11 @@ class PostgresStore:
         return psycopg.connect(
             self.url,
             connect_timeout=5,
+            # A dropped connection must not hold a thread for as long as TCP would wait.
+            tcp_user_timeout=10_000,
+            keepalives_idle=5,
+            keepalives_interval=5,
+            keepalives_count=2,
             options="-c statement_timeout=5000 -c lock_timeout=5000",
         )
 
