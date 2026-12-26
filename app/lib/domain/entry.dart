@@ -19,7 +19,7 @@ enum Category {
   static List<Category> get choices => values.where((c) => c != uncategorised).toList();
 }
 
-enum EntrySource { manual, alert, import }
+enum EntrySource { manual, alert, import, screenshot, voice, statement }
 
 /// How the payment was made, independent of how it reached the ledger.
 enum PaymentPlatform {
@@ -75,6 +75,10 @@ class Entry {
     this.updatedAt,
     this.maybeSameAs,
     this.conflicting = false,
+    this.timeKnown = true,
+    this.needsCheck = false,
+    this.batch,
+    this.alsoFrom = const {},
     this.userCategory,
     this.userKind,
     this.userStatus,
@@ -104,6 +108,13 @@ class Entry {
     },
     maybeSameAs: json['maybe_same_as'] as String?,
     conflicting: json['conflicting'] == true,
+    timeKnown: json['time_known'] != false,
+    needsCheck: json['needs_check'] == true,
+    batch: json['batch'] as String?,
+    alsoFrom: {
+      for (final name in json['also_from'] as List<dynamic>? ?? const [])
+        EntrySource.values.byName(name as String),
+    },
     userCategory: _named(Category.values, json['category']),
     userKind: _named(EntryKind.values, json['user_kind']),
     userStatus: _named(EntryStatus.values, json['user_status']),
@@ -137,6 +148,19 @@ class Entry {
 
   /// Updates to the same alert disagreed, so it can't count until the person has checked it.
   final bool conflicting;
+
+  /// False if only the day is known. [at] is then noon.
+  final bool timeKnown;
+
+  /// The amount, date or status wasn't read clearly, so it can't count until the person has
+  /// checked it.
+  final bool needsCheck;
+
+  /// Shared by everything saved from one set of screenshots or one recap.
+  final String? batch;
+
+  /// Other places that reported this same payment.
+  final Set<EntrySource> alsoFrom;
 
   final Category? userCategory;
   final EntryKind? userKind;
@@ -208,6 +232,10 @@ class Entry {
     updatedAt: updatedAt,
     maybeSameAs: maybeSameAs,
     conflicting: conflicting,
+    timeKnown: timeKnown,
+    needsCheck: needsCheck,
+    batch: batch,
+    alsoFrom: alsoFrom,
     userCategory: category,
     userKind: kind,
     userStatus: status,
@@ -230,6 +258,10 @@ class Entry {
     if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
     if (maybeSameAs != null) 'maybe_same_as': maybeSameAs,
     if (conflicting) 'conflicting': true,
+    if (!timeKnown) 'time_known': false,
+    if (needsCheck) 'needs_check': true,
+    if (batch != null) 'batch': batch,
+    if (alsoFrom.isNotEmpty) 'also_from': [for (final source in alsoFrom) source.name],
     if (userCategory != null) 'category': userCategory!.name,
     if (userKind != null) 'user_kind': userKind!.name,
     if (userStatus != null) 'user_status': userStatus!.name,

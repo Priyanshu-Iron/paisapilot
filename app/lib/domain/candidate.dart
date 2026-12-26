@@ -1,0 +1,77 @@
+import 'entry.dart';
+
+/// What Sarvam said about one value it read.
+class Mark {
+  const Mark(this.confidence, this.box);
+
+  /// From 0 to 1.
+  final double confidence;
+
+  /// Left, top, right and bottom, each from 0 to 1 across the page. Null if it wasn't given.
+  final (double, double, double, double)? box;
+}
+
+/// A payment that was read or heard but isn't in the ledger. The person decides whether to add it.
+class Candidate {
+  const Candidate({
+    required this.amountPaise,
+    required this.direction,
+    required this.at,
+    required this.timeKnown,
+    required this.payee,
+    required this.source,
+    required this.status,
+    required this.shaky,
+    required this.batch,
+    this.reference,
+    this.platform = PaymentPlatform.unknown,
+    this.page = 0,
+    this.marks = const {},
+  });
+
+  /// Null if no exact amount could be read.
+  final int? amountPaise;
+  final PaymentDirection direction;
+
+  /// Noon if [timeKnown] is false.
+  final DateTime at;
+  final bool timeKnown;
+  final String payee;
+  final String? reference;
+  final EntrySource source;
+  final EntryStatus status;
+  final PaymentPlatform platform;
+
+  /// Something that decides the total wasn't read clearly.
+  final bool shaky;
+
+  /// One share or recap.
+  final String batch;
+
+  /// Which of the shared files this is on, counting from 0.
+  final int page;
+
+  /// By the name of the value in `shared/capture.json`.
+  final Map<String, Mark> marks;
+
+  /// Only for a candidate with an amount.
+  Entry toEntry(String id) => Entry(
+    id: id,
+    source: source,
+    paymentPlatform: platform,
+    at: at,
+    merchant: payee,
+    amountPaise: amountPaise!,
+    kind: switch (direction) {
+      PaymentDirection.outgoing => EntryKind.expense,
+      PaymentDirection.incoming => EntryKind.income,
+      PaymentDirection.unknown => EntryKind.unknown,
+    },
+    direction: direction,
+    status: status,
+    reference: reference,
+    timeKnown: timeKnown,
+    needsCheck: shaky,
+    batch: batch,
+  );
+}

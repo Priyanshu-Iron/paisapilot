@@ -144,6 +144,9 @@ class _Header extends StatelessWidget {
       EntrySource.manual => 'Added by you',
       EntrySource.alert => s.fromAlert,
       EntrySource.import => 'Imported by you',
+      EntrySource.screenshot => s.fromScreenshot,
+      EntrySource.voice => s.fromVoice,
+      EntrySource.statement => s.fromStatement,
     };
     return Panel(
       child: Column(

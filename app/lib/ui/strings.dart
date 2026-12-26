@@ -42,6 +42,9 @@ abstract class Strings {
   String get typeSaved;
   String get paymentRef;
   String get fromAlert;
+  String get fromScreenshot;
+  String get fromVoice;
+  String get fromStatement;
 
   // Shared
   String get back;
@@ -286,6 +289,12 @@ class _English extends Strings {
   String get paymentRef => 'Reference';
   @override
   String get fromAlert => 'From a payment alert';
+  @override
+  String get fromScreenshot => 'Read from a screenshot';
+  @override
+  String get fromVoice => 'From a voice recap';
+  @override
+  String get fromStatement => 'Read from a statement';
 
   @override
   String get androidBackup =>
@@ -777,6 +786,12 @@ class _Hindi extends Strings {
   String get paymentRef => 'रेफ़रेंस';
   @override
   String get fromAlert => 'पेमेंट अलर्ट से';
+  @override
+  String get fromScreenshot => 'स्क्रीनशॉट से पढ़ा गया';
+  @override
+  String get fromVoice => 'बोलकर बताया गया';
+  @override
+  String get fromStatement => 'स्टेटमेंट से पढ़ा गया';
 
   @override
   String get androidBackup =>

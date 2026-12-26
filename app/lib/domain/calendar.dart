@@ -24,10 +24,19 @@ class IstDay implements Comparable<IstDay> {
     return IstDay._(DateTime.utc(local.year, local.month, local.day));
   }
 
+  /// Null if there is no such date, such as 31 February.
+  static IstDay? tryDate(int year, int month, int day) {
+    final date = DateTime.utc(year, month, day);
+    return date.month == month && date.day == day ? IstDay._(date) : null;
+  }
+
   /// Midnight of the calendar date, held in UTC only so date arithmetic has no DST.
   final DateTime _date;
 
   DateTime get start => _date.subtract(_ist);
+
+  /// Stands in for a time that isn't known.
+  DateTime get noon => start.add(const Duration(hours: 12));
   int get year => _date.year;
   int get month => _date.month;
   int get day => _date.day;
