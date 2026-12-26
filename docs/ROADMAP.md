@@ -75,8 +75,8 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] A web page for judges, live or from saved examples. Both flows run in Chrome against the gateway's code and a stand-in for Sarvam
 - [x] One [live check](../README.md#live-missed-payment-evidence-26-december-2026) of each new Sarvam service, with made-up content
 - [x] The main flows [on a phone](../README.md#on-a-real-phone-26-december-2026), with a stand-in for Sarvam
-- [ ] **Owner:** deploy the new gateway on Render, with a budget of ₹75 a day and ₹300 in total
-- [ ] **Owner:** make access codes with `capture` for the judges
+- [x] **Owner:** deploy the new gateway on Render, with a budget of ₹75 a day and ₹300 in total
+- [x] **Owner:** make access codes with `capture` for the judges
 - [ ] Run the judges' page against the deployed gateway
 - [ ] Share from another app, and tap the reminder, on a phone
 

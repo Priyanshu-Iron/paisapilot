@@ -29,7 +29,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.0](../README.md#android-beta-v040) was installed over v0.3.1 on the same phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and aren't deployed yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December, for text only |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
@@ -104,7 +104,7 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 
 ### 26 Dec · Third release, v0.3.0
 
-- [x] Public gateway with a free trial of Sarvam 105B, capped at 10 trials, ₹5 a day and ₹20 in total
+- [x] Public gateway with a free trial of Sarvam 105B, capped at 10 trials, ₹75 a day and ₹300 in total
 - [x] Eight review findings fixed before release, in credential handling, trial counts, refunds and savings explanations. CI passed with 711 Flutter, 387 gateway and 46 Kotlin tests
 - [x] Android beta APK with a choice of free trial, own Sarvam key or offline. It starts offline and has the same signing key. Replaced by v0.3.1
 - [x] No key, trial pass or access code in the APK, and no voice features or recordings

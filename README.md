@@ -112,7 +112,7 @@ The phone app can ask during setup how you want to use Sarvam, and you can switc
 - **Your key stays with you.** It's kept in the phone's secure storage and never goes to our gateway. Saving it sends nothing, so your first approved message shows whether it works. **Erase key** deletes it, and so does erasing the ledger.
 - **Use a separate key for this app.** Sarvam [has no spending limit per key](https://docs.sarvam.ai/api/platform/faq), and its docs advise against putting keys in apps. We never build one in, but a key on any phone is worth being able to delete.
 - **The trial needs no account and doesn't identify you.** We store nothing about you, though the server's host can see your IP address, as with any website. So someone who reinstalls the app could ask for another. What protects the credits is a fixed number of trials and a fixed budget.
-- **The free trial is small, and may be gone.** There are 10 trials in total, and our own check used one. Everyone shares a budget of ₹5 a day and ₹20 overall. A plan counts as ₹1 and a category as ₹0.05, so five plans can use up a day for everybody. The server update for v0.4.0 raises this to ₹75 a day and ₹300 overall. A screenshot then counts as ₹1.20, a recording as ₹0.30 and a list read aloud as ₹1.20. The trial also stops when the server's free database expires, 30 days after it was made on 26 December.
+- **The free trial is small, and may be gone.** There are 10 trials in total, and our own check used one. Everyone shares a budget of ₹75 a day and ₹300 overall. A plan counts as ₹1, a category as ₹0.05, a screenshot as ₹1.20, a recording as ₹0.30 and a list read aloud as ₹1.20. So 62 screenshots can use up a day for everybody. The trial also stops when the server's free database expires, 30 days after it was made on 26 December.
 - **Sarvam may keep what you send.** Trial messages go through PaisaPilot's Sarvam account, and we haven't confirmed how long Sarvam keeps them. With your own key, your account's settings apply.
 - **The server sleeps when nobody uses it.** Starting a trial can then take about a minute.
 
@@ -169,7 +169,7 @@ To check the download, run `shasum -a 256 paisapilot-v0.4.0.apk` and compare the
 - **It finds payments that no alert caught,** from [screenshots, your voice or typing](#find-the-payments-no-alert-caught), and reads alerts from six bank apps.
 - **What was run on a phone.** The signed APK was installed over v0.3.1 on a Moto Edge 70 with Android 17, and kept an expense added there. The new features were tried on that phone [in a test build](#on-a-real-phone-26-december-2026), with a stand-in for Sarvam.
 - **Sarvam is optional, and off until you choose it.** Pick [a free trial, your own Sarvam key or offline](#three-ways-to-use-it) during setup. If you already have a ledger, setup doesn't appear, so look in Settings.
-- **A trial can read screenshots and recordings only once our server is updated.** Until then the app says that the files are too big, whatever their size. Your own key doesn't use our server.
+- **A trial can read screenshots and recordings too.** Our server was updated for this on 26 December 2026. It answers and refuses requests without a pass, but we haven't checked a real screenshot or recording through it yet. Your own key doesn't use our server.
 - **New permissions.** It can ask for the microphone when you first record, and for notifications if you turn on the evening reminder. It also starts after a reboot, only to set that reminder again. You can refuse all of them.
 - **It has internet permission.** The app is built to contact two addresses only: PaisaPilot's gateway for the trial, and `api.sarvam.ai` for your own key. It contacts neither while you stay offline. Your ledger file is never sent.
 - **Nothing secret is inside.** The APK holds the gateway's address, and no key, trial pass or access code.
@@ -335,6 +335,7 @@ We ran the new features on a Moto Edge 70 with Android 17. It was a test build o
 
 - A real alert from any bank or payment app. We have only seen Kotak811's wording, and no other bank's.
 - The phone app with the real Sarvam, for any feature. The phone tests used a stand-in.
+- A screenshot or recording read through our public server, from the app or the judges' page. The live checks of those services ran on a computer.
 - Real receipts and histories, real voices, accents and noise.
 - The new Hindi text, by someone who reads Hindi.
 - A share from another app's own share button, tapping the reminder, and restarting the phone.
