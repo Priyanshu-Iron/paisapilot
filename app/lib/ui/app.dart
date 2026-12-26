@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
 import '../demo/demo.dart';
+import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/money.dart';
 import 'save_screen.dart';
@@ -16,6 +17,7 @@ class PaisaPilotApp extends StatelessWidget {
   const PaisaPilotApp({
     required this.controller,
     this.demo,
+    this.voice,
     this.capture,
     this.discovery,
     super.key,
@@ -25,6 +27,9 @@ class PaisaPilotApp extends StatelessWidget {
 
   /// Set only in the browser demo.
   final Demo? demo;
+
+  /// Set only in the browser demo.
+  final VoiceDemo? voice;
 
   /// Set only on Android.
   final DeviceCapture? capture;
@@ -37,7 +42,13 @@ class PaisaPilotApp extends StatelessWidget {
     title: 'PaisaPilot',
     debugShowCheckedModeBanner: false,
     theme: quietTheme(),
-    home: _Home(controller: controller, demo: demo, capture: capture, discovery: discovery),
+    home: _Home(
+      controller: controller,
+      demo: demo,
+      voice: voice,
+      capture: capture,
+      discovery: discovery,
+    ),
   );
 }
 
@@ -45,11 +56,13 @@ class _Home extends StatefulWidget {
   const _Home({
     required this.controller,
     required this.demo,
+    required this.voice,
     required this.capture,
     required this.discovery,
   });
   final LedgerController controller;
   final Demo? demo;
+  final VoiceDemo? voice;
   final DeviceCapture? capture;
   final UpiDiscovery? discovery;
 
@@ -86,9 +99,10 @@ class _HomeState extends State<_Home> {
                       openTab: _open,
                       capture: widget.capture,
                       discovery: widget.discovery,
+                      voice: widget.voice,
                     ),
                     1 => TransactionsScreen(controller: widget.controller),
-                    _ => SaveScreen(controller: widget.controller),
+                    _ => SaveScreen(controller: widget.controller, voice: widget.voice),
                   },
                 ),
               ],

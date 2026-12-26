@@ -1,8 +1,15 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'demo/clip_player_none.dart' if (dart.library.js_interop) 'demo/clip_player_web.dart';
 import 'demo/demo.dart';
+import 'demo/voice_demo.dart';
+import 'domain/voice.dart';
 import 'launch.dart';
 import 'ui/app.dart';
+import 'ui/voice_screens.dart' show hindiFont;
 
 /// Browsers only ever get the sample week. Nothing typed here is stored.
 Future<void> launch() async {
@@ -16,5 +23,25 @@ Future<void> launch() async {
     strategist: connectedStrategist(strategies),
   );
   await controller.load();
-  runApp(PaisaPilotApp(controller: controller, demo: demo));
+  final catalog = VoiceCatalog.fromJson(
+    jsonDecode(await rootBundle.loadString('assets/voice/voice.json')) as Map<String, dynamic>,
+  );
+  // Only the voice demo shows Hindi in the browser, and the page may not fetch a font.
+  final hindi = FontLoader(hindiFont)
+    ..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'));
+  await hindi.load();
+  runApp(
+    PaisaPilotApp(
+      controller: controller,
+      demo: demo,
+      voice: VoiceDemo(
+        controller: controller,
+        catalog: catalog,
+        player: browserPlayer(),
+        recording: (clip) async =>
+            Uint8List.sublistView(await rootBundle.load('assets/voice/${clip.recording}')),
+        client: connectedVoice(catalog),
+      ),
+    ),
+  );
 }

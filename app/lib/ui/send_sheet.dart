@@ -73,12 +73,14 @@ Future<List<String>?> choosePurpose(BuildContext context, PurposeHints hints) {
 
 /// Shows exactly what would leave the phone. Returns true only for an explicit "Send once".
 ///
-/// [body] is the complete request, and [purpose] says who gets it and what for.
+/// [body] is the complete request, and [purpose] says who gets it and what for. If [body] is a
+/// code for something the gateway holds, [passedOn] shows that too, with a label.
 Future<bool> confirmSend(
   BuildContext context, {
   required String title,
   required String body,
   required String purpose,
+  ({String label, Widget content})? passedOn,
 }) async =>
     await showModalBottomSheet<bool>(
       context: context,
@@ -95,20 +97,18 @@ Future<bool> confirmSend(
               const SizedBox(height: 6),
               const Text('This is the whole message:'),
               const SizedBox(height: 10),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Quiet.muted),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(
-                    body,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                  ),
+              _Sent(
+                child: Text(
+                  body,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                 ),
               ),
+              if (passedOn != null) ...[
+                const SizedBox(height: 14),
+                Text(passedOn.label),
+                const SizedBox(height: 10),
+                _Sent(child: passedOn.content),
+              ],
               const SizedBox(height: 14),
               Text(purpose),
               const SizedBox(height: 8),
@@ -132,3 +132,18 @@ Future<bool> confirmSend(
       ),
     ) ??
     false;
+
+class _Sent extends StatelessWidget {
+  const _Sent({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: Quiet.muted),
+    ),
+    child: Padding(padding: const EdgeInsets.all(14), child: child),
+  );
+}

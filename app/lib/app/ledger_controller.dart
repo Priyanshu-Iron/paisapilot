@@ -71,9 +71,12 @@ class LedgerController extends ChangeNotifier {
   // Unrelated writes (for example a savings plan) leave these identities intact.
   final _revisions = <String, Object>{};
 
-  /// The current permission to ask for a strategy. Replaced each time the assistant is turned
-  /// on, so an approval can't outlive the consent it was given under.
-  Object? _strategyConsent;
+  /// The current permission to use the assistant. Replaced each time it is turned on, so an
+  /// approval can't outlive the consent it was given under.
+  Object? _consent;
+
+  /// Changes whenever that permission does. Null while the assistant is off or not connected.
+  Object? get assistantConsent => erasing ? null : _consent;
   Future<void> _queue = Future.value();
 
   /// False while [_data] may not be what is stored, so saving it could lose entries.
@@ -98,7 +101,7 @@ class LedgerController extends ChangeNotifier {
 
   void _forgetApprovals() {
     _revisions.clear();
-    _strategyConsent = null;
+    _consent = null;
   }
 
   /// [paymentApp] is the payment app's own name. It is kept only with [PaymentPlatform.otherUpi].
@@ -353,17 +356,17 @@ class LedgerController extends ChangeNotifier {
   }
 
   /// False in a build without a gateway, or while the assistant is off.
-  bool get canAskStrategy => !erasing && _strategyConsent != null;
+  bool get canAskStrategy => _strategist != null && assistantConsent != null;
 
-  StrategyPreview? previewStrategy(StrategyQuestion question) => switch (_strategyConsent) {
-    final consent? when !erasing => StrategyPreview._(consent, question),
+  StrategyPreview? previewStrategy(StrategyQuestion question) => switch (assistantConsent) {
+    final consent? when _strategist != null => StrategyPreview._(consent, question),
     _ => null,
   };
 
   /// Sends the approved codes once. Nothing from the ledger can be in them, and the answer
   /// changes nothing in it.
   Future<StrategyOutcome> sendStrategy(StrategyPreview approved) async {
-    bool current() => !erasing && identical(approved._consent, _strategyConsent);
+    bool current() => identical(approved._consent, assistantConsent);
     await _queue;
     final client = _strategist;
     if (approved._used || client == null || !current()) {
@@ -408,7 +411,7 @@ class LedgerController extends ChangeNotifier {
 
   void _show(LedgerData data) {
     final next = _resolve(data);
-    _strategyConsent = data.aiEnabled && _strategist != null ? _strategyConsent ?? Object() : null;
+    _consent = data.aiEnabled && hasAssistant ? _consent ?? Object() : null;
     if (!data.aiEnabled || !hasAssistant) {
       _revisions.clear();
     } else {

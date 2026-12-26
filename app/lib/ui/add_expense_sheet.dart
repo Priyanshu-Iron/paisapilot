@@ -6,16 +6,19 @@ import '../discovery/upi_discovery.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
 import '../domain/payment_app.dart';
+import '../domain/voice.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'upi_app_picker.dart';
 import 'widgets.dart';
 
-/// With a [discovery], Paid via also offers the UPI apps it finds on this phone.
+/// With a [discovery], Paid via also offers the UPI apps it finds on this phone. A [draft] fills
+/// in the form, and nothing is recorded until the person saves it.
 Future<void> showAddExpense(
   BuildContext context,
   LedgerController controller, {
   UpiDiscovery? discovery,
+  ExpenseDraft? draft,
 }) async {
   final session = controller.generation;
   final saved = await showModalBottomSheet<int>(
@@ -23,7 +26,7 @@ Future<void> showAddExpense(
     isScrollControlled: true,
     enableDrag: false,
     backgroundColor: Quiet.canvas,
-    builder: (_) => _AddExpense(controller, discovery),
+    builder: (_) => _AddExpense(controller, discovery, draft),
   );
   if (saved != null && context.mounted && session == controller.generation) {
     showUndo(context, 'Added ${formatPaise(saved)}.', controller);
@@ -34,9 +37,10 @@ Future<void> showAddExpense(
 typedef _PaidVia = ({PaymentPlatform platform, String? app});
 
 class _AddExpense extends StatefulWidget {
-  const _AddExpense(this.controller, this.discovery);
+  const _AddExpense(this.controller, this.discovery, this.draft);
   final LedgerController controller;
   final UpiDiscovery? discovery;
+  final ExpenseDraft? draft;
 
   @override
   State<_AddExpense> createState() => _AddExpenseState();
@@ -48,9 +52,14 @@ class _AddExpenseState extends State<_AddExpense>
   UpiDiscovery? get discovery => widget.discovery;
 
   final _form = GlobalKey<FormState>();
-  final _amount = TextEditingController();
-  final _merchant = TextEditingController();
-  Category? _category;
+  late final _amount = TextEditingController(
+    text: switch (widget.draft) {
+      final draft? => formatPaise(draft.amountPaise).substring(1),
+      null => null,
+    },
+  );
+  late final _merchant = TextEditingController(text: widget.draft?.merchant);
+  late Category? _category = widget.draft?.category;
   static const _PaidVia _unknown = (platform: PaymentPlatform.unknown, app: null);
   _PaidVia _paidVia = _unknown;
 
@@ -112,7 +121,17 @@ class _AddExpenseState extends State<_AddExpense>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('New expense', style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                widget.draft == null ? 'New expense' : 'Check this expense',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              if (widget.draft != null) ...[
+                const SizedBox(height: 6),
+                const Text(
+                  'Filled in from the sample. Change anything that’s wrong. Nothing is added until '
+                  'you save it.',
+                ),
+              ],
               const SizedBox(height: 14),
               TextFormField(
                 controller: _amount,

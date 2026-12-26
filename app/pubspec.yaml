@@ -15,6 +15,7 @@ dependencies:
   path: ^1.9.1
   path_provider: ^2.1.7
   sqlite3: ^3.9.4
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
@@ -26,6 +27,11 @@ flutter:
   assets:
     - assets/shared/
     - assets/fonts/OFL.txt
+    # The voice samples are for the browser demo, so the phone builds leave them out.
+    - path: assets/voice/
+      platforms: [web]
+    - path: assets/demo/
+      platforms: [web]
   # Bundled so the app never fetches a font over the network.
   fonts:
     - family: Noto Sans

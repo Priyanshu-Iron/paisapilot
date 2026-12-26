@@ -41,7 +41,8 @@ class Gateway {
       ..bodyBytes = utf8.encode(body);
     try {
       final response = await _http.send(request).then(http.Response.fromStream).timeout(timeout);
-      final Object? answer = jsonDecode(response.body);
+      // JSON is always UTF-8, whatever the headers say.
+      final Object? answer = jsonDecode(utf8.decode(response.bodyBytes));
       return response.statusCode == 200
           ? read(answer) ?? failed(AiProblem.invalidAnswer)
           : failed(_problem(answer));

@@ -26,13 +26,13 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 | `lib/data` | Encrypted SQLite and the device key. |
 | `lib/app` | One controller that every screen reads from. |
 | `lib/ui` | Screens. |
-| `lib/demo` | The sample week and alerts. |
+| `lib/demo` | The sample week and alerts, and the voice samples. |
 
 First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart` decides who sees it. The browser demo never does. To see it again on a phone, use **Erase everything** in Settings, which also deletes that phone's ledger.
 
 Text that exists in both languages is in `lib/ui/strings.dart`. When you translate more, update the sentence there that tells people what is in Hindi.
 
-`assets/shared` holds copies of the files in `/shared`. After changing those, run `tool/sync_shared.sh`.
+`assets/shared` and `assets/voice` hold copies of the files in `/shared`. `assets/voice` and `assets/demo` are bundled for the web only, so phone builds don't carry the recordings. After changing those, run `tool/sync_shared.sh`.
 
 ## Android beta signing
 

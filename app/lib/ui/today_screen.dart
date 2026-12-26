@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/ledger.dart';
@@ -15,6 +16,7 @@ import 'review_screen.dart';
 import 'settings_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'voice_screens.dart';
 import 'widgets.dart';
 
 class TodayScreen extends StatefulWidget {
@@ -23,11 +25,15 @@ class TodayScreen extends StatefulWidget {
     required this.openTab,
     this.capture,
     this.discovery,
+    this.voice,
     super.key,
   });
   final LedgerController controller;
   final DeviceCapture? capture;
   final UpiDiscovery? discovery;
+
+  /// Set only in the browser demo.
+  final VoiceDemo? voice;
   final void Function(int tab) openTab;
 
   @override
@@ -133,6 +139,18 @@ class _TodayScreenState extends State<TodayScreen> {
             icon: const Icon(Icons.add),
             label: Text(s.addExpense),
           ),
+          if (widget.voice case final voice?) ...[
+            const SizedBox(height: 14),
+            LinkPanel(
+              icon: Icons.graphic_eq,
+              title: 'Try a spoken expense',
+              detail: 'Turn a made-up recording into an expense you can edit.',
+              color: Quiet.sage,
+              ink: Quiet.ink,
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute<void>(builder: (_) => SpokenExpenseScreen(voice: voice))),
+            ),
+          ],
           const SizedBox(height: 20),
           Ends(
             children: [

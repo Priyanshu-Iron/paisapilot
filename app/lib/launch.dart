@@ -5,8 +5,10 @@ import 'package:http/http.dart' as http;
 
 import 'assistant/classify_client.dart';
 import 'assistant/strategy_client.dart';
+import 'assistant/voice_client.dart';
 import 'domain/purpose_hints.dart';
 import 'domain/strategy.dart';
+import 'domain/voice.dart';
 
 const _gateway = String.fromEnvironment('PAISAPILOT_GATEWAY');
 
@@ -17,6 +19,10 @@ ClassifyClient? connectedAssistant(PurposeHints hints) =>
 StrategyClient? connectedStrategist(StrategyCatalog strategies) => _gateway.isEmpty
     ? null
     : StrategyClient(Uri.parse(_gateway), http.Client(), catalog: strategies);
+
+/// For the browser demo only.
+VoiceClient? connectedVoice(VoiceCatalog voice) =>
+    _gateway.isEmpty ? null : VoiceClient(Uri.parse(_gateway), http.Client(), catalog: voice);
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

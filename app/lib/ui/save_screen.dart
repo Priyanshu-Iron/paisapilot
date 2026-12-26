@@ -1,20 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../demo/voice_demo.dart';
 import '../domain/calendar.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'goal.dart';
 import 'strategy_screen.dart';
 import 'theme.dart';
+import 'voice_screens.dart';
 import 'widgets.dart';
 
 const _step = 1000;
 const _mostVisits = 60;
 
 class SaveScreen extends StatefulWidget {
-  const SaveScreen({required this.controller, super.key});
+  const SaveScreen({required this.controller, this.voice, super.key});
   final LedgerController controller;
+
+  /// Set only in the browser demo.
+  final VoiceDemo? voice;
 
   @override
   State<SaveScreen> createState() => _SaveScreenState();
@@ -93,6 +98,16 @@ class _SaveScreenState extends State<SaveScreen> {
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => StrategyScreen(controller: controller))),
         ),
+        if (widget.voice case final voice?)
+          LinkPanel(
+            icon: Icons.volume_up_outlined,
+            title: 'Hear how an estimate works',
+            detail: 'A made-up example, read aloud in English or Hindi.',
+            color: Quiet.sage,
+            ink: Quiet.ink,
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => EstimateAloudScreen(voice: voice))),
+          ),
         if (others.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text('Other changes to try', style: text.titleMedium),
