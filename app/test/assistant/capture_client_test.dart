@@ -254,4 +254,113 @@ void main() {
     expect(kind(latin1.encode('GIF89a')), isNull);
     expect(kind(const []), isNull);
   });
+
+  group('voice', () {
+    final m4a = MediaFile.tryReadAudio(
+      Uint8List.fromList([0, 0, 0, 24, ...latin1.encode('ftypM4A '), 1, 2]),
+    )!;
+    const heard = {
+      'text': 'Chai ₹20.',
+      'transcript': 'chai bees',
+      'degraded': null,
+      'output': '{"expenses":[]}',
+      'language_code': 'hi-IN',
+      'seconds': 2.4,
+    };
+
+    test('both routes send the recording, and the phone adds the gateway’s own rules', () async {
+      internet.instead = (_) async => json(heard);
+      final a = await CaptureClient(gateway).dictate(m4a);
+      internet.instead = (_) async => json({
+        'request_id': 'r',
+        'model': 'dictate',
+        'text': 'Chai ₹20.',
+        'transcript': 'chai bees',
+        'language_code': 'hi-IN',
+        'corrections': <Object>[],
+        'degraded': null,
+        'usage': {'audio_duration_s': 2.4},
+        'output': {'text': '{"expenses":[]}', 'degraded': null},
+      });
+      final b = await CaptureClient(ownKey).dictate(m4a);
+      for (final answer in [a, b]) {
+        final said = (answer as CaptureAnswer<Dictated>).value;
+        expect((said.text, said.output, said.degraded), ('Chai ₹20.', '{"expenses":[]}', null));
+      }
+
+      final viaGateway = internet.toGateway.single;
+      expect(viaGateway.url.path, '/v1/dictate');
+      final sent = partsOf(viaGateway);
+      expect(sent.keys, ['file']);
+      final straight = internet.toSarvam.single;
+      // A slash at the end would be redirected without encryption.
+      expect(straight.url.toString(), 'https://api.sarvam.ai/v2/dictate');
+      final fields = partsOf(straight);
+      for (final file in [sent['file']!.single, fields.remove('file')!.single]) {
+        expect((file.filename, file.type), ('1.m4a', 'audio/mp4'));
+        expect(file.bytes, m4a.bytes);
+      }
+      final dictate = rules['dictate'] as Map<String, dynamic>;
+      expect(fields.map((name, parts) => MapEntry(name, textOf(parts.single))), dictate);
+    });
+
+    test('an output Sarvam couldn’t finish is no output', () async {
+      internet.instead = (_) async => json({
+        'text': 'chai bees',
+        'transcript': 'chai bees',
+        'degraded': 'llm_timeout',
+        'output': {'text': '{"exp', 'degraded': 'llm_timeout'},
+        'usage': {'audio_duration_s': 2.4},
+      });
+      final answer = await CaptureClient(ownKey).dictate(m4a) as CaptureAnswer<Dictated>;
+      expect((answer.value.output, answer.value.degraded), (null, 'llm_timeout'));
+    });
+
+    test('both routes read text aloud with the same voice', () async {
+      final mp3 = base64Encode([0x49, 0x44, 0x33, 1]);
+      const said = (text: '1 kharcha: Chai ₹20. Sahi hai?', language: 'hi-IN');
+      internet.instead = (_) async => json({'format': 'mp3', 'audio': mp3});
+      final a = await CaptureClient(gateway).readAloud(said.text, said.language);
+      expect(jsonDecode(internet.toGateway.single.body), {
+        'text': said.text,
+        'language_code': said.language,
+      });
+      internet.instead = (_) async => json({
+        'request_id': 'r',
+        'audios': [mp3],
+      });
+      final b = await CaptureClient(ownKey).readAloud(said.text, said.language);
+      for (final answer in [a, b]) {
+        expect((answer as CaptureAnswer<Uint8List>).value, base64Decode(mp3));
+      }
+      final speech = rules['speech'] as Map<String, dynamic>;
+      expect(internet.toSarvam.single.url.toString(), 'https://api.sarvam.ai/text-to-speech');
+      expect(jsonDecode(internet.toSarvam.single.body), {
+        'text': said.text,
+        'language_code': said.language,
+        'speaker': (speech['voices'] as Map)['hi-IN'],
+        'model': speech['model'],
+        'output_audio_codec': speech['codec'],
+      });
+    });
+
+    test('a recording that is too big isn’t sent', () async {
+      final big = MediaFile.tryReadAudio(
+        Uint8List((rules['limits'] as Map)['max_audio_bytes'] as int)..setAll(0, m4a.bytes),
+      )!;
+      internet.instead = (_) async => json(heard);
+      expect(await CaptureClient(gateway).dictate(big), isA<CaptureAnswer<Dictated>>());
+      final bigger = MediaFile.tryReadAudio(Uint8List(big.bytes.length + 1)..setAll(0, m4a.bytes))!;
+      final answer = await CaptureClient(gateway).dictate(bigger) as CaptureFailed<Dictated>;
+      expect(answer.problem, AiProblem.tooLarge);
+    });
+
+    test('a recording isn’t a file to share, and the other way round', () {
+      expect(MediaFile.tryRead(m4a.bytes), isNull);
+      expect(MediaFile.tryReadAudio(png.bytes), isNull);
+      MediaKind? kind(List<int> b) => MediaFile.tryReadAudio(Uint8List.fromList(b))?.kind;
+      expect(kind([0x1a, 0x45, 0xdf, 0xa3]), MediaKind.webm);
+      expect(kind(latin1.encode('OggS')), MediaKind.ogg);
+    });
+  });
 }

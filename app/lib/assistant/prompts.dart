@@ -24,6 +24,26 @@ final class SarvamPrompts {
     };
   }
 
+  /// What Dictate gets with a recording.
+  Map<String, String> dictateForm() =>
+      (_capture['dictate'] as Map<String, dynamic>).cast<String, String>();
+
+  /// What Bulbul gets for [approved], the text and its language. Bulbul and Dictate name Odia
+  /// differently.
+  Map<String, dynamic> _speech(String approved) {
+    final rules = _capture['speech'] as Map<String, dynamic>;
+    final asked = jsonDecode(approved) as Map<String, dynamic>;
+    final said = asked['language_code'] as String;
+    final language = (rules['language_codes'] as Map<String, dynamic>)[said] ?? said;
+    return {
+      'text': asked['text'],
+      'language_code': language,
+      'speaker': (rules['voices'] as Map<String, dynamic>)[language],
+      'model': rules['model'],
+      'output_audio_codec': rules['codec'],
+    };
+  }
+
   /// The question for Sarvam Prism about [approved] pairs, each under a name of its own.
   Map<String, dynamic> _decide(String approved) {
     final rules = _capture['decide'] as Map<String, dynamic>;
@@ -51,12 +71,14 @@ final class SarvamPrompts {
     '/v1/extract' =>
       '${extractForm(approved)['instructions']}\n\n${extractForm(approved)['schema']}',
     '/v1/decide' => jsonEncode(_decide(approved)['questions']),
+    '/v1/dictate' => dictateForm()['output_rules']!,
     _ => throw ArgumentError.value(path, 'path', 'Sarvam isn’t asked this'),
   };
 
   /// The whole request body. [approved] goes in it as it was previewed.
   String body(String path, String approved) {
     if (path == '/v1/decide') return jsonEncode(_decide(approved));
+    if (path == '/v1/tts') return jsonEncode(_speech(approved));
     final part = _part(path == '/v1/classify' ? 'classify' : 'strategy');
     return jsonEncode({
       'model': _prompts['model'],

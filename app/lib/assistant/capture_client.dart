@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../capture/extract_reader.dart';
 import '../domain/calendar.dart';
@@ -72,6 +73,10 @@ Map<String, Object?> _fields(
   'source': source == EntrySource.import ? 'manual' : source.name,
 };
 
+/// What Dictate made of a recording. [output] is null if it couldn't be turned into a list, and
+/// [degraded] says why [text] is only the raw words.
+typedef Dictated = ({String text, String? output, String? degraded});
+
 /// Sends files the person has just approved, by whichever route they chose.
 class CaptureClient {
   CaptureClient(this._route, {this.timeout = const Duration(minutes: 4)});
@@ -85,6 +90,8 @@ class CaptureClient {
   static const maxPages = 10;
   static const maxFileBytes = 5 * 1024 * 1024;
   static const maxTotalBytes = 20 * 1024 * 1024;
+  static const maxAudioBytes = 1024 * 1024;
+  static const maxAudio = Duration(seconds: 30);
 
   /// What stops [files] from being sent, or null.
   static AiProblem? problemWith(List<MediaFile> files) {
@@ -113,6 +120,47 @@ class CaptureClient {
           CaptureAnswer(
             Extracted(kind: kind, result: result, annotations: annotations, pages: pages),
           ),
+        _ => null,
+      },
+      failed: CaptureFailed.new,
+    );
+    return identical(started, _route.session) ? outcome : const CaptureStale();
+  }
+
+  /// Sends one recording of up to [maxAudio].
+  Future<CaptureOutcome<Dictated>> dictate(MediaFile recording) async {
+    if (recording.bytes.length > maxAudioBytes) return const CaptureFailed(AiProblem.tooLarge);
+    final started = _route.session;
+    final outcome = await _route.postForm<CaptureOutcome<Dictated>>(
+      '/v1/dictate',
+      fields: const {},
+      files: [recording],
+      timeout: const Duration(seconds: 120),
+      read: (answer) => switch (answer) {
+        {
+          'text': final String text,
+          'output': final String? output,
+          'degraded': final String? degraded,
+        } =>
+          CaptureAnswer((text: text, output: output, degraded: degraded)),
+        _ => null,
+      },
+      failed: CaptureFailed.new,
+    );
+    return identical(started, _route.session) ? outcome : const CaptureStale();
+  }
+
+  /// An MP3 of [text] read aloud.
+  Future<CaptureOutcome<Uint8List>> readAloud(String text, String language) async {
+    final started = _route.session;
+    final outcome = await _route.post<CaptureOutcome<Uint8List>>(
+      '/v1/tts',
+      jsonEncode({'text': text, 'language_code': language}),
+      timeout: const Duration(seconds: 90),
+      read: (answer) => switch (answer) {
+        {'format': 'mp3', 'audio': final String audio} when audio.isNotEmpty => CaptureAnswer(
+          base64Decode(audio),
+        ),
         _ => null,
       },
       failed: CaptureFailed.new,

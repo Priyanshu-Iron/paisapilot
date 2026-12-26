@@ -27,6 +27,13 @@ class OwnKeyConnection extends Connection {
   /// https://docs.sarvam.ai/api-reference/decisions/systemone
   static final _decisions = Uri.parse('https://api.sarvam.ai/v2/systemone');
 
+  /// https://docs.sarvam.ai/api-reference/text-to-speech/convert
+  static final _speech = Uri.parse('https://api.sarvam.ai/text-to-speech');
+
+  /// https://docs.sarvam.ai/api-reference/dictate/clip. A slash at the end would be redirected to an
+  /// address without encryption.
+  static final _dictation = Uri.parse('https://api.sarvam.ai/v2/dictate');
+
   /// https://docs.sarvam.ai/api-reference/doc-ai/job/extract
   static final _jobs = Uri.parse('https://api.sarvam.ai/doc-ai/v1/job/');
 
@@ -76,8 +83,18 @@ class OwnKeyConnection extends Connection {
     final (client, key) = live ?? (null, null);
     if (client == null || key == null) return failed(AiProblem.notConnected);
     final started = session;
-    final deciding = path == '/v1/decide';
-    final request = http.Request('POST', deciding ? _decisions : address)
+    final (to, unwrap) = switch (path) {
+      '/v1/decide' => (_decisions, (Object? reply) => {'same': _decided(reply)}),
+      '/v1/tts' => (_speech, _spoken),
+      _ => (
+        address,
+        (Object? reply) => switch (_content(reply)) {
+          final content? => jsonDecode(content),
+          null => null,
+        },
+      ),
+    };
+    final request = http.Request('POST', to)
       ..headers['content-type'] = 'application/json'
       ..headers['api-subscription-key'] = key
       ..body = prompts.body(path, body);
@@ -85,12 +102,10 @@ class OwnKeyConnection extends Connection {
       client,
       request,
       timeout: timeout,
-      read: (reply) => deciding
-          ? read({'same': _decided(reply)})
-          : switch (_content(reply)) {
-              final content? => read(jsonDecode(content)),
-              null => null,
-            },
+      read: (reply) => switch (unwrap(reply)) {
+        final answer? => read(answer),
+        null => null,
+      },
       refusal: (status, _) => _refusal(status),
     );
     if (identical(started, session)) record(problem == AiProblem.invalidAnswer ? null : problem);
@@ -116,10 +131,28 @@ class OwnKeyConnection extends Connection {
     required T? Function(Object? answer) read,
     required T Function(AiProblem problem) failed,
   }) async {
-    if (path != '/v1/extract') throw ArgumentError.value(path, 'path', 'This has no form');
     final (client, key) = live ?? (null, null);
     if (client == null || key == null) return failed(AiProblem.notConnected);
     final started = session;
+    void finish(AiProblem? problem) {
+      if (!identical(started, session)) return;
+      final fine = problem == AiProblem.invalidAnswer || (problem?.aboutFile ?? false);
+      record(fine ? null : problem);
+    }
+
+    if (path == '/v1/dictate') {
+      final (answer, problem) = await Connection.sendOnce(
+        client,
+        Connection.form(_dictation, prompts.dictateForm(), files)
+          ..headers['api-subscription-key'] = key,
+        timeout: timeout,
+        read: (reply) => read(_heard(reply)),
+        refusal: (status, _) => status == 413 ? AiProblem.tooLarge : _refusal(status),
+      );
+      finish(problem);
+      return answer ?? failed(problem!);
+    }
+    if (path != '/v1/extract') throw ArgumentError.value(path, 'path', 'This has no form');
     final clock = Stopwatch()..start();
 
     Future<(A?, AiProblem?)> send<A extends Object>(
@@ -199,10 +232,7 @@ class OwnKeyConnection extends Connection {
     }
 
     final (answer, problem) = await run();
-    if (identical(started, session)) {
-      final fine = problem == AiProblem.invalidAnswer || (problem?.aboutFile ?? false);
-      record(fine ? null : problem);
-    }
+    finish(problem);
     return answer ?? failed(problem!);
   }
 
@@ -229,6 +259,25 @@ class OwnKeyConnection extends Connection {
         },
     ];
   }
+
+  /// The gateway's shape. An output that Sarvam couldn't finish is left out.
+  static Object? _heard(Object? reply) => switch (reply) {
+    final Map<String, Object?> heard => {
+      'text': heard['text'],
+      'transcript': heard['transcript'],
+      'degraded': heard['degraded'],
+      'output': switch (heard['output']) {
+        {'degraded': null, 'text': final String output} => output,
+        _ => null,
+      },
+    },
+    _ => null,
+  };
+
+  static Object? _spoken(Object? reply) => switch (reply) {
+    {'audios': [final String audio, ...]} => {'format': 'mp3', 'audio': audio},
+    _ => null,
+  };
 
   /// The model's finished answer. Its reasoning is ignored, and a cut-off answer is refused.
   static String? _content(Object? reply) => switch (reply) {

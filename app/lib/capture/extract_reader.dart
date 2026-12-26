@@ -7,6 +7,7 @@ import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import 'day_reader.dart';
 
 /// Below this, a value is shown as unclear. The same as `shaky_below` in `shared/capture.json`.
 const shakyBelow = 0.8;
@@ -82,7 +83,7 @@ List<Candidate> readExtract(
     if (row['amount_inr'] == null && row['date'] == null && row['payee_name'] == null) continue;
 
     final shot = IstDay.of(takenAt[page]);
-    final day = _dayOf(row['date'], shot);
+    final day = dayOf(row['date'], shot);
     final time = _timeOf(row['time']);
     final paise = switch (row['amount_inr']) {
       final Object amount => parseRupees('$amount'),
@@ -101,7 +102,7 @@ List<Candidate> readExtract(
         },
         at: time == null ? (day ?? shot).noon : (day ?? shot).start.add(time),
         timeKnown: time != null,
-        payee: _payeeOf(row['payee_name']),
+        payee: payeeOf(row['payee_name']),
         reference: _referenceOf(row['upi_reference']),
         source: from.kind == ExtractKind.statement ? EntrySource.statement : EntrySource.screenshot,
         status: status,
@@ -171,76 +172,6 @@ bool _sameDay(Object? note, IstDay day) => switch (note) {
   _ => false,
 };
 
-const _months = [
-  'jan',
-  'feb',
-  'mar',
-  'apr',
-  'may',
-  'jun',
-  'jul',
-  'aug',
-  'sep',
-  'oct',
-  'nov',
-  'dec',
-];
-const _weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-final _iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)');
-final _numbers = RegExp(r'^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)');
-final _dayFirst = RegExp(r'^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:,?[ -](\d{4}))?(?!\d)');
-final _monthFirst = RegExp(r'^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?(?!\d)');
-final _firstWord = RegExp(r'^[\p{L}\p{M}]+', unicode: true);
-
-/// Null if [text] isn't a day, or is after [shot].
-IstDay? _dayOf(Object? text, IstDay shot) {
-  final day = _readDay(_word(text), shot);
-  return day == null || day.compareTo(shot) > 0 ? null : day;
-}
-
-IstDay? _readDay(String text, IstDay shot) {
-  if (_iso.firstMatch(text) case final m?) {
-    return IstDay.tryDate(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
-  }
-  if (_numbers.firstMatch(text) case final m?) {
-    final year = int.parse(m[4]!);
-    return IstDay.tryDate(year < 100 ? 2000 + year : year, int.parse(m[3]!), int.parse(m[1]!));
-  }
-  if (_dayFirst.firstMatch(text) case final m?) return _named(m[2]!, m[1]!, m[3], shot);
-  if (_monthFirst.firstMatch(text) case final m?) return _named(m[1]!, m[2]!, m[3], shot);
-  final word = _firstWord.stringMatch(text);
-  if (word == 'today' || word == 'आज') return shot;
-  if (word == 'yesterday' || word == 'कल') return shot.addDays(-1);
-  final weekday = _indexOf(_weekdays, word, const [
-    'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', //
-  ]);
-  if (weekday == null) return null;
-  final back = (shot.weekday - 1 - weekday) % 7;
-  return shot.addDays(back == 0 ? -7 : -back);
-}
-
-IstDay? _named(String name, String day, String? year, IstDay shot) {
-  final month = _indexOf(_months, name, const [
-    'january', 'february', 'march', 'april', 'may', 'june', //
-    'july', 'august', 'september', 'october', 'november', 'december',
-  ]);
-  if (month == null) return null;
-  if (year != null) return IstDay.tryDate(int.parse(year), month + 1, int.parse(day));
-  // Up to 8 years back, for 29 February.
-  for (var back = 0; back <= 8; back++) {
-    final date = IstDay.tryDate(shot.year - back, month + 1, int.parse(day));
-    if (date != null && date.compareTo(shot) <= 0) return date;
-  }
-  return null;
-}
-
-/// Where [word] is in [short] or [long].
-int? _indexOf(List<String> short, String? word, List<String> long) {
-  final at = word == 'sept' ? 8 : short.indexOf(word ?? '');
-  final index = at >= 0 && at < short.length ? at : long.indexOf(word ?? '');
-  return index < 0 ? null : index;
-}
-
 final _clock = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:([ap])\.?m\.?)?$');
 
 /// Since midnight. Null if [text] isn't a time.
@@ -283,7 +214,8 @@ PaymentPlatform _platform(Object? name) {
 /// Payment addresses, masked accounts, and phone or reference numbers.
 final _private = RegExp(r'\S+@\S+|\b[xX*]+\d{3,}|\d{6,}');
 
-String _payeeOf(Object? text) {
+/// A name that is safe to show and keep. [unknownPayee] if nothing is left of it.
+String payeeOf(Object? text) {
   if (text is! String) return unknownPayee;
   final name = cleanAppName(text.replaceAll(_private, ' '));
   if (name == null) return unknownPayee;
