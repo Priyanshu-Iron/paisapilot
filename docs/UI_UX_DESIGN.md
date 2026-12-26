@@ -82,7 +82,7 @@ Afterwards, show the goal on Today and at the top of Save, with the words “Pro
 2. Dark **Recorded spend** card with Week / Month, ₹1,788, 16–22 Nov 2026 and “After ₹20 refund.” Show one segmented bar labeled Food ₹900, Travel ₹600, Groceries ₹288. Period changes update the card, reviews, recent list and explanation together.
 3. Amber **Check 1 entry** naming the newest entry and whether it is counted. Give unresolved items priority over planning. Hide the banner when resolved.
 4. **Recent transactions** with View all. Show the recorded ₹250 and ₹600 rows. Keep the unresolved alert in its own banner.
-5. Mint **₹200 potential savings** with “₹50 less on 4 café visits next month.” Open the editable scenario. End with **How was my spend calculated?**
+5. Mint **₹200 potential savings** with “₹50 less per visit to Neem Café, if you go 4 times again next month.” Show it only for a habit with [enough evidence](PRODUCT_SPEC.md#savings-and-local-coach). Open the editable scenario. End with **How was my spend calculated?**
 
 On an empty ledger show one card with “No expenses recorded yet” and **Add expense**, then the savings goal or an offer to set one. When capture pauses, show the last active time and incomplete coverage. The paused state never blocks manual entry.
 
@@ -121,6 +121,10 @@ Keep both records. Return to the originating list after a decision and announce 
 ## 06 Save plan
 
 Lead with **Potential savings in December** and ₹200. Show ₹250 now, ₹200 cap and ₹50 less on one labeled bar. Use editable numeric controls for **Current cost**, **Spending cap** and **Planned visits**. Support direct entry and labeled plus/minus buttons. Recalculate in place without shifting focus.
+
+Say where the numbers come from: recorded days, or numbers the person entered. With too little history, show **Not enough history yet**, what is missing and **Try your own numbers**, with no amount.
+
+**Ways to spend less** opens three groups of choices with nothing selected. Once all three are picked, show the built-in guide straight away. Ask Sarvam 105B sits below it, uses the same send sheet and says “Sarvam is thinking” while it waits. Always say whether a plan is from Sarvam or the built-in guide.
 
 Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation. Leave the Local coach shortcut in the header once it is built.
 

@@ -6,22 +6,23 @@
 
 The official event lists 30 December as the submission closing date. Our internal target is to submit by the evening of 29 December; confirm the final instructions on Discord. Items are ticked only when they have been run.
 
-## Where things stand on 25 December
+## Where things stand on 26 December
 
 | Area | Done | Not done |
 |---|---|---|
 | Android | [v0.1.0 beta APK](../README.md#android-beta-v010) signed, checksum-verified and fresh-installed on a physical Moto Edge 70; app launch checked | Saving and reopening a ledger on a phone |
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Tested with made-up alerts | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Extra bank apps are manual only | Checks against real bank apps |
-| Sarvam | One integration, Sarvam 105B. Three made-up word sets passed through a gateway on our own machine | Saaras, Bulbul and a gateway that's safe to put online. The APK and web demo have no gateway |
+| Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. The v0.1.0 APK still has the old estimate |
+| Sarvam | One model, Sarvam 105B, with two uses: a category for generic words, and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Both answered live through a gateway on our own machine | Saaras, Bulbul and a gateway that's safe to put online. The APK and web demo have no gateway |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 469 Flutter and 45 Kotlin tests pass locally. CI and Pages pass on the merged main commit, and the combined site check passes | Device tests in CI |
+| Tests | 534 Flutter and 129 gateway tests pass locally. The 45 Kotlin tests are unchanged and run in CI | Device tests in CI |
 
 ## Rules for every day
 
 - **Real spending stays on the phone.** No phone data goes to a language model, and there is no central database.
 - **Tests use made-up payments.** So do screenshots, recordings and the demo video.
-- **Sarvam gets sample content only.** That means approved words from the fixed list, prepared audio and prepared text.
+- **Sarvam gets sample content only.** That means approved words and choices from fixed lists, prepared audio and prepared text.
 - **Claims follow evidence.** A feature is called working only after it has been run, and the notes say where.
 
 ## 26 Dec · Privacy and quality on a real phone
@@ -36,11 +37,16 @@ The official event lists 30 December as the submission closing date. Our interna
 
 ## 27 Dec · Savings analysis that stays on the phone
 
-- [ ] Find repeated habits in the person's own ledger and suggest one realistic cap
-- [ ] Show how each figure was worked out, with plain arithmetic and no language model
-- [ ] Show progress toward a savings goal
-- [ ] Say when there isn't enough data, and keep every figure labelled as an estimate
-- [ ] Test it on made-up ledgers, including refunds, duplicates and quiet weeks
+Done on 26 December, a day early.
+
+- [x] Find repeated habits in the person's own ledger and suggest one realistic cap
+- [x] Show how each figure was worked out, with plain arithmetic and no language model
+- [x] Show how long an estimate would take to reach a savings goal
+- [ ] Track real progress toward a goal. The app can't know what was put aside, so this needs the person to say
+- [x] Say when there isn't enough data, and keep every figure labelled as an estimate
+- [x] Test it on made-up ledgers, including refunds, duplicates, one-offs and month boundaries
+- [x] Ask Sarvam 105B for a strategy from three generic choices, with an offline guide and no ledger data
+- [ ] Try both on a phone
 
 ## 28 Dec · Saaras and Bulbul, with sample content only
 

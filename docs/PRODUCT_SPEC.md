@@ -8,7 +8,7 @@
 
 For people who pay across several apps, the useful question is "What counted, and what could I change next month?" PaisaPilot answers it in three steps: capture a payment, clarify what it was, and save by changing one habit.
 
-One Flutter app runs on Android and iOS. **The ledger, the calculations and everything personal stay on the phone.** The only thing that can ever be sent is a few generic words from a fixed list, after the person approves the exact message. The app is complete without that.
+One Flutter app runs on Android and iOS. **The ledger, the calculations and everything personal stay on the phone.** The only thing that can ever be sent is a few generic words or choices from fixed lists, after the person approves the exact message. The app is complete without that.
 
 The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWise already does much of the on-device tracking well. The idea to test is whether showing the effect of a correction next to a spending decision helps people act. Avoid claims of complete coverage or of being the only one.
 
@@ -30,9 +30,9 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
 - **Payment apps** — package and name of each manual-only [UPI app the person picked](upi-app-discovery.md) from their phone, such as a bank's. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
 - **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
-- **Decisions** — stored on the entry they belong to: category, type, status, and duplicate or separate.
+- **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
-- **Plan** — shop, current cost, cap, planned visits and month.
+- **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
 - **Goal** — an optional name and a target in integer paise. Nothing measures progress toward it yet.
 - **Language and setup** — English or Hindi, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
 
@@ -82,7 +82,7 @@ The [sample week](../shared/golden/canonical_week.json) is the main test fixture
 | E1 | 20 · 09:18 | Banyan Basket | ₹308 | Failed | ₹0 |
 | F2 | 20 · 08:35 | Kadam Canteen | ₹300 | Food, recorded | ₹300 |
 
-**Fixture assumption.** R1 precedes G1. Seed a confirmed ₹100 Banyan Basket grocery expense on 31 October outside the displayed period and link R1 to it. This preserves the mockup times without matching a future or failed purchase. With that link removed, R1 needs review and net spend becomes ₹1,808. No other November events are seeded.
+**Fixture assumption.** R1 precedes G1. Seed a confirmed ₹100 Banyan Basket grocery expense on 31 October outside the displayed period and link R1 to it. This preserves the mockup times without matching a future or failed purchase. With that link removed, R1 needs review and net spend becomes ₹1,808. No other November events are seeded. The browser demo also loads three October visits to Neem Café from `earlier_visits`, so its savings idea has evidence. The accounting scenarios leave them out.
 
 | Assertion | Expected result |
 |---|---|
@@ -101,11 +101,27 @@ The [sample week](../shared/golden/canonical_week.json) is the main test fixture
 
 ## Savings and Local coach
 
-What-ifs come from Food, Shopping and Entertainment only. Travel, groceries, bills, health and study are left out because they are harder to change. Rank them by how often the habit was recorded in the last 30 days, then how recent it is, then the projection. Suggest a cap a fifth lower, in ₹10 steps, and four visits as a stated guess.
+Suggestions come from Food, Shopping and Entertainment only. Travel, groceries, bills, health and study are left out because they are harder to change.
+
+| Rule | Detail |
+|---|---|
+| Evidence | A cap needs one named shop on at least **3 separate IST days** in the last 30, counting today. Payments on the same day are one visit. |
+| What counts | Settled, counted purchases only. Held, duplicate, pending and failed records add nothing. Refunds come off first, and a fully refunded visit doesn't count. |
+| One-offs | Left out if the shop's name is on the `durable` list, if the purchase cost more than three times the shop's middle price, or if the person marked it. The person's choice always wins. One-offs still count as spending. |
+| Cost | The average per visit day, rounded down. This keeps a projection at or below what the same cap would have saved on the recorded visits. |
+| Cap | A fifth lower, in ₹10 steps. |
+| Visits | The number of recorded visit days, never more. The screen says the estimate assumes the same number again. |
+| Not enough | Show no cap and no amount. Name the shops and how many days each has so far. |
+| What-if | The person can type a name, cost, cap and visits. The form starts empty and the result is labelled as their own numbers. Changing the cost or visits of a suggestion does the same. |
+| Older plans | A plan saved by v0.1.0 may hold a guessed visit count. Show no estimate until the person sets the visits. |
+| Ended plans | Once the plan's month is over in India, say it has ended and make no projection from it. |
+| Goal | Show how many months the estimate would take to reach the target, only if the money is put aside. Never show it as progress. |
+
+Rank by visit days, then how recent the habit is, then the projection.
 
 Use **max(0, current cost − spending cap) × planned visits** for one named activity and month. Require nonnegative money and a positive whole visit count to set a plan. Allow zero visits to preview ₹0. If the cap meets or exceeds cost, show no projected reduction. Never imply a deposit or guarantee.
 
-The fictional December draft uses M1 as a ₹250 example and explicit assumptions of a ₹200 cap and four planned visits. The ledger supplies only one confirmed café visit. Do not infer four historical visits or a habitual average. Without evidence, ask for assumptions. If a correction changes the example, refresh the draft with a notice and ask before changing a confirmed plan.
+The fictional December draft rests on four recorded café days: ₹240, ₹260 and ₹250 in October, and M1. They average ₹250, so the suggested cap is ₹200 and the estimate uses four visits. Without the October visits, the sample week alone gives no suggestion. A changed draft never touches a confirmed plan.
 
 - Four visits give ₹50 × 4 = **₹200 potential savings**. Two give ₹100. A ₹225 cap over four visits also gives ₹100. Changing a draft leaves the ledger untouched.
 - Local coach answers how spend was calculated, how the plan works and why review is needed using the same local values and bundled English/Hindi templates. Unsupported questions point to available choices.
@@ -113,7 +129,7 @@ The fictional December draft uses M1 as a ₹250 example and explicit assumption
 
 ## Assistant contract
 
-One task: suggest a category for a counted purchase that the phone's own rules can't place.
+Two tasks, each with its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions).
 
 | Step | Rule |
 |---|---|
@@ -137,6 +153,28 @@ One task: suggest a category for a counted purchase that the phone's own rules c
 The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server. Keep this development gateway local and use fictional examples only. It lacks caller authentication, rate limits and spending quotas.
 
 **When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
+
+### Strategy questions
+
+The person picks one general situation, one obstacle and one priority from the [shared lists](../shared/strategies.json). Those three codes are the whole request, so there are 75 possible messages.
+
+```json
+{"situation": "cafe_visits", "obstacle": "habit", "priority": "keep_enjoying"}
+```
+
+```json
+{"steps": [
+  {"strategy": "fixed_days", "reason": "handles_obstacle", "tradeoff": "less_flexible"},
+  {"strategy": "set_cap", "reason": "fits_priority", "tradeoff": "less_choice"}
+]}
+```
+
+- **Nothing comes from the ledger.** The choices start empty, are never suggested from spending and aren't saved.
+- **Same approval as above.** Preview, **Send once**, one request, no retry. Turning the assistant off or erasing the ledger ends an approval, and an answer that arrives later is dropped. Changing a choice drops it too.
+- **Codes only.** Two or three different strategies that fit the situation, each with a listed reason and trade-off. The first step can't claim to support itself. Anything else is refused by the gateway and again by the app. Both use the same [contract cases](../shared/golden/strategy_contract.json).
+- **Reasoning stays on.** Sarvam 105B skips reasoning when a response format is set, so none is sent and the checks above replace it. The model's reasoning is never returned, shown or logged.
+- **No money.** The model gets no amounts and its answer has no place for one. All rupee figures come from the rules above.
+- **Offline.** A built-in guide ranks the same strategies on the device and is labelled as not from Sarvam.
 
 **Saaras, Bulbul and Document AI** are for prepared sample audio, text and receipts only. No recording, receipt or spending summary from a real person is sent.
 

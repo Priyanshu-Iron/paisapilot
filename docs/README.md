@@ -12,7 +12,7 @@ One Flutter app for Android and iOS, a browser demo with a sample week, and a sm
 
 1. **Capture.** Read a payment alert or an import on the phone, keep the few fields that matter and drop the rest.
 2. **Clarify.** Work out whether it was spending, whether it went through and whether it is already counted. Ask only when the rules can't tell.
-3. **Save.** Turn a repeated habit into a what-if with plain arithmetic.
+3. **Save.** Turn a habit seen on three or more separate days into an estimate with plain arithmetic.
 
 The first test of the whole path is an unknown shop. A ₹120 payment to a print shop raises the week from ₹1,788 to ₹1,908 as Uncategorised. Confirming Education moves the ₹120 and leaves the total alone. Undo puts it back.
 
@@ -20,16 +20,16 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 | Folder | Responsibility | State |
 |---|---|---|
-| `shared/` | Purpose word list, sample week and request contract, used by both languages | Working |
+| `shared/` | Purpose word list, strategy lists, sample week and request contracts, used by both languages | Working |
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
-| `app/lib/assistant/` | Preview, approval and answer checks | Working against a stand-in. The recorded live check covers the gateway only |
+| `app/lib/assistant/` | Preview, approval and answer checks | Tested against a stand-in. The strategy flow also ran live once from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. Debug APK and [v0.1.0 signed beta](../README.md#android-beta-v010) both launched on Moto Edge 70 |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy check](../README.md#live-strategy-evidence-26-december-2026) on 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
@@ -89,7 +89,7 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 | Day | Milestone |
 |---|---|
 | **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
-| **27 Dec** | Personalised savings analysis that stays on the phone |
+| **27 Dec** | Personalised savings analysis that stays on the phone. Done on 26 December, with Sarvam strategy reasoning |
 | **28 Dec** | Saaras and Bulbul, with sample content only |
 | **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
 

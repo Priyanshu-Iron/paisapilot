@@ -38,7 +38,9 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
-**Save.** Pick a habit and a cap. Spending ₹50 less on four café visits could save ₹200 next month. It's simple arithmetic on your phone, and it's always shown as an estimate.
+**Save.** PaisaPilot suggests a cap only for a habit it can see: the same place, paid on at least three separate days in the last 30. Four recorded café visits averaging ₹250 with a ₹200 cap could save ₹200, if you go four times again. One purchase is never turned into a habit. Phones, furniture and purchases far above the usual price are treated as one-offs, and you can mark others yourself. With too little history the app says so. You can still try your own numbers, clearly labelled as a what-if. It's simple arithmetic on your phone, and it's always shown as an estimate.
+
+**Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
 **The first time you open it,** three short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
 
@@ -53,6 +55,19 @@ If a purchase is still Uncategorised, you can choose a category yourself. With t
 **Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request and the gateway checks them again.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
+
+### A plan, not just a category
+
+<p>
+  <img src="docs/design/app/strategy-send.png" width="240" alt="Send these choices sheet, showing the whole message: situation cafe_visits, obstacle other_people, priority keep_enjoying">
+  <img src="docs/design/app/strategy-answer.png" width="240" alt="Sarvam's plan with two steps, each with a reason and a catch">
+</p>
+
+These show a live answer in the browser demo on 26 December, through a gateway on the same computer.
+
+You make three choices from [fixed lists](shared/strategies.json), and those three codes are the whole message. There are only 75 possible messages, and none has room for an amount, a shop, a date or anything from your ledger. The choices always start empty and aren't saved.
+
+Sarvam 105B reasons about which strategies suit the obstacle and the priority, then returns two or three steps with a reason and a trade-off for each. It can only answer in codes from the same list. The gateway and the app both check the answer, and the app shows its own wording. Sarvam never sees or produces a rupee figure.
 
 **Saaras** voice entry and **Bulbul** read-aloud are planned, not built yet. They'll use sample recordings and prepared text only, never your voice or your spending.
 
@@ -71,6 +86,7 @@ The first APK is a test build. **Enter made-up expenses only, and don't turn on 
 
 To check the download, run `shasum -a 256 paisapilot-v0.1.0.apk` and compare the result with `SHA256SUMS`.
 
+- **It has the old savings estimate.** v0.1.0 can suggest a cap from a single purchase and assumes four visits. That's fixed in the source and the web demo, but not in this APK.
 - **Sarvam isn't connected in this APK**, or in the web demo. Both are built without a gateway address, so uncategorised entries are yours to sort by hand.
 - **It can't update a debug build.** The APK is signed with a separate release key, so Android will refuse to install it over a debug build of PaisaPilot. Uninstalling an app risks losing the ledger stored in it.
 
@@ -89,7 +105,10 @@ Working now:
 - [x] First signed Android release APK, v0.1.0, built, checksum-verified, installed fresh and launched on a physical Moto Edge 70 on 25 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and locally verified (469 Flutter tests, 45 Kotlin tests; native iOS build and device verification pending):
+Implemented and locally verified (534 Flutter tests, 129 gateway tests; the 45 Kotlin tests are unchanged; native iOS build and device verification pending):
+
+- [x] Savings ideas from repeated visits in your own ledger, after refunds and duplicates, with one-off purchases left out. Tested on made-up ledgers and in the browser demo, not on a phone
+- [x] Sarvam 105B strategy reasoning from three generic choices, with an offline guide. Checked live through the local gateway and the browser demo
 
 - [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
 - [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
@@ -101,7 +120,6 @@ Not yet:
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway that's safe to use with real spending. For now it runs on your own machine, with [no caller checks or limits](gateway/README.md#before-putting-it-online)
-- [ ] Savings analysis based on your own ledger, worked out on the phone
 - [ ] Local file import on iOS
 - [ ] Hindi on the other screens, goal progress, Saaras and Bulbul
 
@@ -113,13 +131,31 @@ Android grants broad notification access only after user approval. PaisaPilot fi
 
 The [live check](gateway/scripts/live_check.py) returned valid category suggestions for all three fictional hint sets: `print, xerox` → Education; `mobile, repair, shop` → Other; `general, store` → Shopping. This verifies the gateway's connection to the actual Sarvam 105B API (one product integrated), not categorisation accuracy. Suggestions still require user confirmation. No amounts, identifiers, private notifications or real transaction records were sent.
 
+### Live strategy evidence (26 December 2026)
+
+The [strategy check](gateway/scripts/live_strategy_check.py) asked the real Sarvam 105B about four generic situations. All four answers passed the gateway's checks, in 7 to 12 seconds.
+
+| Situation, obstacle, priority | Steps, in order |
+| --- | --- |
+| Café visits, habit, keep enjoying it | Fixed days, then have something ready |
+| Café visits, other people, keep enjoying it | Suggest the plan yourself, then set a cap |
+| Online shopping, offers, least effort | Turn off the offers, then set a cap |
+| Food delivery, easy option, biggest change | Have something ready, then fixed days |
+
+- **The answer follows the obstacle.** The first two differ only in what gets in the way, and the first step changes with it.
+- **It varies between runs.** An earlier run gave the same first steps but some different second ones.
+- **It really reasons.** Each answer used 2,658 to 4,732 reasoning tokens. With a structured output schema, Sarvam 105B reported 0 reasoning tokens. So this request sends no schema, and the gateway checks the answer instead. The check fails if any answer comes back without reasoning.
+- **This isn't proof that the advice works.** Four answers show the connection and the checks, nothing more.
+
+We also ran it once from the browser demo, where the answer passed the app's checks too. One tap on **Send once** made one request with exactly the previewed text, and the page contacted nothing but the two local servers.
+
 ## Milestones
 
 | Day | Goal |
 | --- | --- |
 | **25 Dec, done** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks. Also Android payment alerts, setup, savings goals, UPI app discovery and the first signed APK |
-| **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
-| **27 Dec** | Personalised savings analysis that stays on the phone |
+| **26 Dec** | Done early: savings from repeated habits, and Sarvam strategy reasoning. Still to do: privacy and quality checks on a real phone, using made-up payments |
+| **27 Dec** | Anything left from the phone checks |
 | **28 Dec** | Saaras and Bulbul, with sample content only |
 | **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
 
@@ -143,6 +179,10 @@ For local development with fictional examples only, start the [gateway](gateway/
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
+
+Turn on **Sarvam assistant** in Settings, then open **Save** and **Ways to spend less**.
+
+**Why only the browser?** The Android app does have internet permission, but it has no gateway address, so there's nothing for it to contact. The app refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either, and shows the built-in guide.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
