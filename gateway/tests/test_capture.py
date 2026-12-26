@@ -542,8 +542,10 @@ def test_health_answers_under_both_names_without_a_code(make_app, capture):
     assert client.get("/health").json() == {"status": "ok", "ai": "configured"}
 
 
-def test_reading_images_does_not_hold_up_anything_else(make_app, capture):
+def test_reading_images_does_not_hold_up_anything_else(make_app, capture, monkeypatch):
     """Two slow jobs fill Extract's own slots, and a read-back still goes through."""
+    # Without a pause the jobs spin, and can starve the thread that checks the budget.
+    monkeypatch.setattr("paisapilot_gateway.sarvam.POLL_SECONDS", 0.01)
     app = make_app(provider=capture)
     capture.statuses = ["running"]
     headers = bearer(CODE)
@@ -560,7 +562,7 @@ def test_reading_images_does_not_hold_up_anything_else(make_app, capture):
 
             jobs = [asyncio.create_task(read()) for _ in range(2)]
             while sum(r.url.path.endswith("/extract") for r in capture.requests) < 2:
-                await asyncio.sleep(0)
+                await asyncio.sleep(0.01)
             third = await read()
             body = {"text": "Chai", "language_code": "hi-IN"}
             heard = await web.post("/v1/tts", json=body)
