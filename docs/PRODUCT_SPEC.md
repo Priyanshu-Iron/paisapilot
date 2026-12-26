@@ -55,7 +55,7 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Successful, resolved expense | Include once on occurrence date. |
 | Pending, failed or unknown status | Exclude. A later trusted success updates the same event once. Preserve user decisions on replay. |
 | Same reliable reference or updated source event | Reconcile evidence, retaining one transaction. Conflicting fields require review. |
-| Distinct reliable references, equal amounts | Keep distinct purchases. Amount alone never merges them. |
+| Distinct reliable references of one kind, equal amounts | Keep distinct purchases. Amount alone never merges them. A UPI reference and a bank's own number don't show that there were two. |
 | Same merchant, amount and close timing without a reliable reference | Keep the existing record counted. Put the candidate in Review with zero contribution. Reevaluate after editing. |
 | Confirmed refund or reversal | A refund needs confirmation that the money arrived. Match an original reference first, even in a reused notification slot. Otherwise require one eligible purchase at the same known merchant. Hold ambiguous matches and amounts the original cannot cover for review. Subtract on the refund posting date in the original category. Cap cumulative credits at the original expense, avoid duplicate reversal credit and flag unmatched or excess amounts. |
 | Income, internal transfer or wallet top-up | Exclude from expenses. Review ambiguous person-to-person payments. |
@@ -199,10 +199,11 @@ Added after v0.3.1. Three ways to add a payment that no alert caught: share or c
 
 - **Approval.** Previewed and sent with **Send once**, like everything else. One approval covers a recording and, if its switch is on, reading the list back. Pairs sent for comparison need their own.
 - **Screenshots.** Up to 10 files in one request, PNG, JPEG or PDF. One image is read as a receipt and several as a payment list, with a switch for a single image. They wait in the app's private storage, are deleted once read and never kept beyond 7 days. Offline, they keep waiting and the person can type instead.
-- **Dates.** "Yesterday" counts from the day the screenshot was made, taken from its file name or date. The person can change that day and the rows move.
+- **Dates.** "Yesterday" counts from the day the screenshot was made, taken from its file name or date. If neither says, the day it was added is used and the screen says that it's a guess. The person can change that day and the rows move, except those whose own day they changed. A year other than this one is always shown.
 - **Recordings.** Up to 30 seconds, kept in memory. If Sarvam returns no usable list, the person corrects the words and the phone finds the amounts.
-- **Nothing uncertain is counted.** An amount or date Sarvam scored below 0.8, a missing score, a refund and an unclear status all need a tick. Rows added without one wait in Review. A date scored lower is trusted only if Sarvam also returned it in a normalised form that matches. Failed and pending payments are left out.
-- **Matching.** Rules on the phone go first: the same reference is the same payment, and so is the same amount within 10 minutes under a similar name. A match adds its source to the known entry instead of a second record. Unclear pairs can go to Sarvam Prism, after approval. A score of 0.9 or more merges them, and undo separates them. Anything else waits in Review.
+- **Nothing uncertain is counted.** An amount or date Sarvam scored below 0.8, a missing score, a refund and an unclear status all need a tick. Rows added without one wait in Review. A date scored lower is trusted only if Sarvam also returned it in a normalised form that matches. Failed and pending payments are left out. Money in that may already be recorded starts unticked, because Review only asks about spending.
+- **Matching.** Rules on the phone go first: the same reference is the same payment, and so is the same amount within 10 minutes under a similar name. A payment matches one row at most, however many records it has. Two references prove two payments only if they are the same kind of number, because UPI, the app and the bank each have their own. If one side has no time, the same amount on the same day is a question, unless payment apps wrote both names and those differ. A match adds its source to the known entry instead of a second record. Unclear pairs can go to Sarvam Prism, after approval. A score of 0.9 or more merges them, and undo separates them. Anything else waits in Review.
+- **Corrections.** The type of any payment can be changed, for example to a transfer. One that came from a file or recording can also be removed.
 - **Coverage.** Today shows how much of the day's spending came from alerts, screenshots, voice and typing. An optional balance check shows how much moved that the ledger doesn't explain. It never creates an entry. Cash and cards stay out of it.
 
 ### Voice samples
@@ -228,7 +229,7 @@ Only the browser demo has these. The [shared list](../shared/voice/voice.json) h
 
 The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. It has no login, microphone, uploads or storage. **Find missed payments** in its menu shows saved examples only.
 
-A second page, `/live/`, is for judges. It uses the real gateway with an access code or free trial, and accepts made-up samples, an image or the microphone. It keeps everything in memory.
+A second page, `/live/`, is for judges. It uses the real gateway with an access code, and accepts made-up samples, an image or the microphone. It keeps everything in memory. It offers no free trial, because the few there are belong to the app and every reload would lose one.
 
 Three things in it are pretend, and each is labelled where it appears:
 

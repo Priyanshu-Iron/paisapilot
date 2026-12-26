@@ -194,7 +194,7 @@ Working now:
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and verified by 1,178 tests (744 Flutter, 387 gateway and 47 Kotlin). Native iOS build and device verification are pending.
+Implemented and verified by 1,662 tests (1,057 Flutter, 541 gateway and 64 Kotlin). Native iOS build and device verification are pending.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -226,7 +226,7 @@ Not yet:
 
 Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. While PaisaPilot is closed, at most 50 alerts wait in the phone's memory for up to 24 hours (30 seconds in v0.3.1). Their text is never written to storage. Pause, access loss and reconnect clear them, and **they are lost if Android stops the app first**. Settings then shows how many were missed. Only that number is saved, so it survives a restart. A restart or disconnection can interrupt capture. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and can miss payments. If a selected app posts no notification, PaisaPilot cannot capture that payment. Add any missing expenses manually.
 
-**Payment review, new in v0.3.1.** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a captured purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. These decisions stay on the phone.
+**Payment review, new in v0.3.1.** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. One that came from a screenshot, statement or recording can also be removed there. These decisions stay on the phone.
 
 Android group summaries are ignored. A regular notification can contain two complete lines with separate numeric references and opposite directions. Each must independently confirm a payment before the app splits the pair. One ambiguous line cannot establish a second transaction. The tests use fictional alerts and cannot establish the wording of a real notification or recover a missing one.
 
