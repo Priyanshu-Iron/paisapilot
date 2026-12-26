@@ -133,11 +133,11 @@ Four tasks, each with its own approval. The first suggests a category for a coun
 
 | Step | Rule |
 |---|---|
-| Connect | Off by default. The person enters an access code in Settings and then switches the assistant on. The code is checked once with the gateway built into the app, kept in secure storage and deleted on Disconnect or erase. Opening the app sends nothing. |
+| Choose | Offline by default. In setup or Settings the person picks a [free trial, their own key or offline](#ways-to-reach-sarvam), as far as the build offers them. A build for testers takes an access code instead. Opening the app and switching between saved choices send nothing. |
 | Choose words | Start empty. The person picks one to five distinct generic words from the [fixed list](../shared/purpose_hints.json). No free text, merchant matching or preselection. Local category rules still use the shop name on the device. |
 | Preview | Show the complete request body, who receives it and what stays behind. Creating a preview sends nothing. |
-| Approve | "Send once" permits one exact body. The HTTP client rejects invalid selections before dispatch. Disconnecting, turning the assistant off, changing the entry or reloading the ledger permanently expires the preview and any pending result, even after re-enabling or undo. |
-| Gateway | Check the access code before reading the message, then the words. Reserve the cost from the budget, or refuse. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
+| Approve | "Send once" permits one exact body. The HTTP client rejects invalid selections before dispatch. Switching to another way, going offline, erasing the key, changing the entry or reloading the ledger permanently expires the preview and any pending result, even after re-enabling or undo. |
+| Gateway, unless the person uses their own key | Check the access code or trial pass before reading the message, then the words. Reserve the cost from the budget, or refuse. Refuse anything else without repeating it back. One call to Sarvam, no automatic retry. |
 | Answer | Accept only the three fields below with known values. Never show text written by the model. |
 | Confirm | Preselect a valid suggestion only if the person has not picked a category. Only Save category changes the ledger. |
 
@@ -151,9 +151,24 @@ Four tasks, each with its own approval. The first suggests a category for a coun
 
 `category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
 
-The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. The key stays on the server. It also has [access codes, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. It isn't online yet, so use it locally with fictional examples.
+The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. Its key stays on the server. It also has [access codes, free trials, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. It isn't online yet, so use it locally with fictional examples.
 
 **When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
+
+### Ways to reach Sarvam
+
+| | Free trial | Own key |
+|---|---|---|
+| Starting | One request to the gateway, after a sheet that says so. It carries nothing about the person or phone | The key is typed in once and kept in secure storage. Nothing is sent, because Sarvam has no free way to check a key |
+| Sending | To the gateway, with the pass | To `https://api.sarvam.ai/v2/chat/completions` only, with the key in one header. The address is a constant |
+| Limits | 10 paid attempts and 30 days, counted by the gateway. The app shows the count the gateway last gave | One request for each approval, 20 or 45 seconds, and a fixed answer length. Sarvam sets the rest |
+| Preview | Says it uses one free request and how many are left | Says Sarvam charges the person's account. The fixed instructions the app adds can be opened and read |
+| Checks | Gateway, then app | App. Each request matches the same [examples](../shared/golden/sarvam_requests.json) as the gateway's |
+| Ending | When none are left, offer the person's own key or offline in place of the Ask button. Send nothing more | **Erase key** cancels anything waiting and deletes it |
+
+- **Never mix them.** An approval names one way and can't be used for the other. The key never goes to the gateway, and the pass never goes to Sarvam.
+- **Same closed lists for both.** Paying for it yourself doesn't allow free text, amounts, shops, dates, voice or history.
+- **Don't identify people to stop reuse.** No account, phone details or fingerprint. The number of trials and the budget are the limits.
 
 ### Strategy questions
 
@@ -171,7 +186,7 @@ The person picks one general situation, one obstacle and one priority from the [
 ```
 
 - **Nothing comes from the ledger.** The choices start empty, are never suggested from spending and aren't saved.
-- **Same approval as above.** Preview, **Send once**, one request, no retry. Turning the assistant off or erasing the ledger ends an approval, and an answer that arrives later is dropped. Changing a choice drops it too.
+- **Same approval as above.** Preview, **Send once**, one request, no retry. Switching, going offline or erasing the ledger ends an approval, and an answer that arrives later is dropped. Changing a choice drops it too.
 - **Codes only.** Two or three different strategies that fit the situation, each with a listed reason and trade-off. The first step can't claim to support itself. Anything else is refused by the gateway and again by the app. Both use the same [contract cases](../shared/golden/strategy_contract.json).
 - **Reasoning stays on.** Sarvam 105B skips reasoning when a response format is set, so none is sent and the checks above replace it. The model's reasoning is never returned, shown or logged.
 - **No money.** The model gets no amounts and its answer has no place for one. All rupee figures come from the rules above.

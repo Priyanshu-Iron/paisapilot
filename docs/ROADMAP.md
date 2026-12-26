@@ -14,9 +14,9 @@ The official event lists 30 December as the submission closing date. Our interna
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Tested with made-up alerts | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Extra bank apps are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. The fix is in the v0.2.0 APK |
-| Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway online, and an APK that can use it. The phone app can connect with an access code, and the gateway has a spending cap that survives restarts. Both are [checked on a computer](../README.md#live-gateway-evidence-26-december-2026) only |
+| Sarvam | Three products, all answering live through a gateway on our own machine. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo | A gateway online, and an APK that can use Sarvam. The phone app offers a free trial, a person's own key or offline, and the gateway's caps survive restarts. All of it is [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 608 Flutter, 313 gateway and 46 Kotlin tests pass locally | Device tests in CI |
+| Tests | 690 Flutter, 382 gateway and 46 Kotlin tests pass locally | Device tests in CI |
 
 ## Rules for every day
 
@@ -45,9 +45,15 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Refuse billed calls when the budget store is missing, wiped or unreachable
 - [x] Internet permission only in a release that is given an https gateway. Checked in two release builds that weren't published
 - [x] One real 105B plan through the phone app's own code and the local gateway
+- [x] A choice of free trial, own Sarvam key or offline, in setup and Settings, with 10 requests for each trial counted by the gateway
+- [x] Trials off by default, with a fixed number of them and the same budget. Tested for reuse, restarts, 40 calls at once and lost counters, on SQLite and Postgres
+- [x] Own keys kept in secure storage and sent only to Sarvam. Each request matches the gateway's
+- [x] One real call each way through the phone app's own code, [with results and limits](../README.md#live-trial-and-own-key-evidence-26-december-2026)
 - [ ] **Owner:** set up the [free Render service](../gateway/README.md#putting-it-online), prepare its budget, and confirm that the total survives a restart before relying on it
-- [ ] Build an APK with that address, sign it with the release key, and connect, ask and disconnect on a phone
-- [ ] Ask a Hindi reader to review the new Settings text
+- [ ] **Owner:** choose a budget and number of trials, then [turn on the trial](../gateway/README.md#turning-on-the-free-trial) and confirm its count survives a restart there
+- [ ] Try a build with only the own-key choice on a phone. It doesn't need the gateway
+- [ ] Build an APK with the gateway's address, sign it with the release key, and try all three choices on a phone before publishing it
+- [ ] Ask a Hindi reader to review the new Settings and setup text
 - [ ] Check Sarvam's 105B price in January, when the introductory price may end
 
 ## 27 Dec · Savings analysis that stays on the phone

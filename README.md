@@ -42,7 +42,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
-**The first time you open it,** three short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
+**The first time you open it,** a few short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
 
 ## Ask Sarvam, on your terms
 
@@ -58,26 +58,39 @@ The app works without any of them.
 
 <img src="docs/design/app/ask-sarvam.png" alt="A sheet titled Send this word, showing the whole message, with Send once and Don't send buttons" width="280" align="right">
 
-If a purchase is still Uncategorised, you can choose a category yourself. With the optional assistant [connected and switched on](#connecting-the-phone-app), you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
+If a purchase is still Uncategorised, you can choose a category yourself. With Sarvam [turned on](#three-ways-to-use-it), you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
 
 **You see the whole message first.** Tap **Send once** to approve that exact message. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request and the gateway checks them again.
+**Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request, and the gateway checks them again if the message goes through it.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
-### Connecting the phone app
+### Three ways to use it
 
-The phone app can now connect to a PaisaPilot gateway by itself. **No published build can do this yet,** because no gateway is online. v0.2.0 says the assistant isn't connected, and that's still right.
+<p>
+  <img src="docs/design/app/ai-choice.png" width="240" alt="Setup page 3 of 4, How should Sarvam help? The choices are Try it free, Use my own Sarvam key and Stay offline, which is selected">
+  <img src="docs/design/app/ai-own-key.png" width="240" alt="Use my own Sarvam key sheet, with a masked key field and notes on where the key is kept and sent">
+  <img src="docs/design/app/ai-trial-over.png" width="240" alt="A plan from the last free request, followed by a message that the trial is over with buttons to use your own key or stay offline">
+</p>
 
-- **Off until you choose it.** In Settings, enter an access code from whoever runs the gateway, then switch the assistant on. The code goes to that one gateway for a check, and nothing else is sent.
-- **Settings says where it stands:** offline, not set up, switched off, on but not checked yet, connected, or what went wrong.
-- **You can leave at any time.** **Disconnect** cancels anything still waiting and deletes the code. So does erasing the ledger.
-- **The code stays in the phone's secure storage.** The gateway's address is fixed when the app is built and has to be https. The app never holds the Sarvam key.
-- **It never runs in the background.** The app contacts the gateway only when you connect, check the connection or tap **Send once**.
-- **105B only.** The voice samples stay in the browser demo.
+The phone app can ask during setup how you want to use Sarvam, and you can switch at any time in Settings. **No published build offers this yet.** v0.2.0 is offline only. These screens were drawn by a test, with a made-up server and key.
 
-The [gateway](gateway/README.md#limits) refuses anyone without a code, and reserves the cost of each call from a fixed budget before making it. If it can't read that budget, it makes no call.
+| | Try it free | Your own Sarvam key | Stay offline |
+| --- | --- | --- | --- |
+| What you get | Up to 10 requests in 30 days | As many as your Sarvam credits cover | The built-in guide and your own categories |
+| Who pays | PaisaPilot, from a small shared budget | You pay Sarvam | Nobody |
+| Where a message goes | PaisaPilot's gateway, then Sarvam | Straight from your phone to `api.sarvam.ai` | Nowhere |
+| What's stored on the phone | A random trial pass | Your key | Nothing |
+
+- **Offline is the default.** Nothing is contacted until you pick something else.
+- **The same rules apply to both.** You pick words or choices from fixed lists, see the exact message and tap **Send once**. Amounts, shops, dates, alerts and your history are never sent, even with your own key.
+- **Each message is one request.** Nothing is retried. Switching or going offline cancels approvals and drops an answer that arrives late.
+- **Your key stays with you.** It's kept in the phone's secure storage and never goes to our gateway. Saving it sends nothing, so your first approved message shows whether it works. **Erase key** deletes it, and so does erasing the ledger.
+- **Use a separate key for this app.** Sarvam [has no spending limit per key](https://docs.sarvam.ai/api/platform/faq), and its docs advise against putting keys in apps. We never build one in, but a key on any phone is worth being able to delete.
+- **The trial needs no account and doesn't identify you.** We store nothing about you, though the server's host can see your IP address, as with any website. So someone who reinstalls the app could ask for another. What protects the credits is a fixed number of trials and a fixed total budget, and either can run out before you've used all 10.
+
+The gateway [counts each trial](gateway/README.md#free-trials) and refuses an eleventh request. If it can't read its counters, it makes no call. Testers can still be given an [access code](gateway/README.md#run-it-on-your-own-computer) instead.
 
 ### A plan, not just a category
 
@@ -145,9 +158,10 @@ Working now:
 - [x] Second signed Android release APK, v0.2.0, with the new savings estimates and no internet permission. Built from a green commit, downloaded again from GitHub and checked against v0.1.0's certificate on 26 December
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and locally verified (608 Flutter, 313 gateway and 46 Kotlin tests; native iOS build and device verification pending):
+Implemented and locally verified (690 Flutter, 382 gateway and 46 Kotlin tests; native iOS build and device verification pending):
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
+- [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
 
 - [x] Savings ideas from repeated visits in your own ledger, after refunds and duplicates, with one-off purchases left out. Tested on made-up ledgers and in the browser demo, not on a phone
 - [x] Sarvam 105B strategy reasoning from three generic choices, with an offline guide. Checked live through the local gateway and the browser demo
@@ -165,7 +179,8 @@ Not yet:
 - [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
 - [ ] iOS build and device run
 - [ ] A gateway online. The code and a free Render setup are ready, but [the owner has to set it up](gateway/README.md#putting-it-online) and check that its spending cap survives a restart there
-- [ ] An APK that can connect to it. That waits for the gateway
+- [ ] An APK that offers the free trial. That waits for the gateway
+- [ ] An APK that offers only your own key. It doesn't need the gateway, but nobody has run one on a phone yet
 - [ ] Local file import on iOS
 - [ ] Hindi on the other screens and goal progress
 
@@ -205,6 +220,18 @@ The [gateway check](gateway/scripts/live_gateway_check.py) ran the gateway as it
 - **The log was clean.** It held no key, access code or choice.
 
 The same limits are tested against SQLite and a real Postgres. Nothing has been tested on Render or on a phone.
+
+### Live trial and own-key evidence (26 December 2026)
+
+The [choice check](gateway/scripts/live_choice_check.py) ran the phone app's own code from its entry point, on a computer, with made-up choices. It made two billed calls to the real Sarvam 105B.
+
+- **Own key, one call.** Setup took the project's own key and sent nothing. One approved word, `print`, went straight to Sarvam and came back in 1 second. The answer was valid but unsure, so the app suggested nothing and left the category to the person. **Erase key** then deleted it.
+- **Free trial, one call.** The app got a trial pass from a gateway with a real Postgres, sent one approved message and showed a plan in 13 seconds.
+- **The counters held.** The gateway was killed and restarted, and the trial still had one use. It refused a trial that was set to ten uses, a third trial when two were allowed, and everything once trials were switched off. One call had been paid for.
+- **Nothing leaked.** The gateway's log and the app's output held no key, pass or choice.
+- **One test bug.** The trial run ended with a test error after its plan arrived, because the test stopped while a connection was still open. We fixed the test and ran it again against a stand-in server, without another billed call.
+
+Tests with a stand-in for Sarvam cover exactly 10 and 11 requests, 40 at once from several gateways, restarts, expiry, lost counters and requests for too many trials. They run on SQLite and Postgres.
 
 ### Live voice evidence (26 December 2026)
 
@@ -260,7 +287,7 @@ In Settings, tap **Connect Sarvam**, enter the code and switch the assistant on.
 - **Saaras:** on **Today**, open **Try a spoken expense**.
 - **Bulbul:** open **Save**, then **Hear how an estimate works**.
 
-**What about the phone app?** A debug build takes the same `--dart-define`. A release accepts only an https address, and gets internet permission only if it's given one. Published builds aren't, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
+**What about the phone app?** It takes `PAISAPILOT_GATEWAY` too, plus `PAISAPILOT_TRIAL=true` and `PAISAPILOT_BYOK=true` for the [other choices](app/README.md#sarvam-in-a-build). A release gets internet permission only if it has a gateway or lets people use their own key. Published builds have neither, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
@@ -269,7 +296,7 @@ Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` i
 | Part | What it does |
 | --- | --- |
 | [`app`](app/README.md) | Flutter app for Android, iOS and the browser demo. All the money rules run here |
-| [`gateway`](gateway/README.md) | Small FastAPI service that holds the Sarvam key. It stores usage counters and nothing else |
+| [`gateway`](gateway/README.md) | Small FastAPI service that holds PaisaPilot's Sarvam key. It stores usage counters and hashes of trial passes, and nothing else |
 | [`shared`](shared) | The word list, sample week, voice samples and test cases both sides use |
 | [`docs`](docs/README.md) | [Build plan](docs/README.md), [roadmap](docs/ROADMAP.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 

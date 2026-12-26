@@ -25,7 +25,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
-| `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. The voice samples ran live from the browser demo |
+| `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.2.0](../README.md#android-beta-v020) is published but not yet run on a phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
@@ -40,7 +40,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 **In the browser.** A sample week in memory on a fixed date. It never offers to store real spending.
 
-**In the gateway.** One request at a time, for callers with an access code. It stores usage counters for its spending cap and nothing about the request, and never logs request or response bodies.
+**In the gateway.** One request at a time, for callers with an access code or free trial. It stores usage counters for its spending cap, hashes of trial passes and nothing about the request, and never logs request or response bodies. People who use their own Sarvam key don't go through it.
 
 ## What may leave the phone
 
@@ -54,6 +54,8 @@ The person selects one to five distinct purpose words from a [fixed list](../sha
 | Real recordings, receipts or spending summaries | No such request exists. The voice demo sends one of five codes, and the gateway holds the made-up recordings and text |
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
+
+The same lists and checks apply when a person uses their own Sarvam key. The phone then sends the approved message and fixed instructions straight to Sarvam.
 
 **Keep the gateway local and use fictional data only.** Before any wider use, set the retention period and training option in the Sarvam dashboard, follow the [steps for putting it online](../gateway/README.md#putting-it-online), and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
 

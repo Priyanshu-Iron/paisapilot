@@ -143,6 +143,12 @@ Replace sample values with the selected period and draft. When evidence is missi
 
 ## 08 Ask Sarvam
 
+**Choosing how, page 3 of 4 in setup.** ![Setup page with the three choices](design/app/ai-choice.png)
+
+Only a build that can reach Sarvam has this page. Others keep three pages. Show **Try it free**, **Use my own Sarvam key** and **Stay offline** with equal weight, and select offline. Say who pays and where messages go. Settings uses the same cards. Picking a way that isn't set up opens a sheet, and cancelling the sheet changes nothing.
+
+When the trial is used up, keep the last answer on screen. Put “Your free trial is over” where the Ask button was, with **Use my own Sarvam key** and **Stay offline**.
+
 ![The send sheet, showing the whole message before it is sent](design/app/ask-sarvam.png)
 
 The assistant is not a separate screen. It appears where it is useful, on an unknown shop in Review.
@@ -167,7 +173,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 ## Supporting screens
 
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
-- **Settings and safety** — Language, source selection, pause, access status, system revocation, optional assistant controls, privacy explanation and confirmed erase. The assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
+- **Settings and safety** — Language, source selection, pause, access status, system revocation, how to use Sarvam, privacy explanation and confirmed erase. In a build for testers, the assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
 - **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.
 

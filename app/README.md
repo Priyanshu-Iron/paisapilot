@@ -9,15 +9,25 @@ flutter run -d chrome                 # sample week, nothing is stored
 flutter run -d <your phone>           # encrypted ledger on the device
 ```
 
-The assistant is left out unless the build is given a gateway address. The address isn't a secret. Never build an access code or key into the app:
+## Sarvam in a build
+
+A build is offline unless you say otherwise. Never build an access code, trial pass or key into the app. None of these settings is a secret:
+
+| `--dart-define` | What people can choose |
+| --- | --- |
+| Nothing | Offline only |
+| `PAISAPILOT_BYOK=true` | Their own Sarvam key, or offline. Needs no gateway |
+| `PAISAPILOT_GATEWAY=https://…` and `PAISAPILOT_TRIAL=true` | A free trial, or offline. The gateway has to [allow trials](../gateway/README.md#free-trials) |
+| All three | A free trial, their own key, or offline |
+| `PAISAPILOT_GATEWAY=https://…` alone | An access code in Settings, for testers |
+
+A release accepts only an https address with nothing after the host. On Android, `android/app/src/online` adds the internet permission only to a release with a gateway or `PAISAPILOT_BYOK=true`. A release with a trial but no gateway doesn't build. The browser demo ignores the trial and key settings:
 
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
 
-A release accepts only an https address with nothing after the host. On Android, that address is also what adds the internet permission, through `android/app/src/gateway`. A person then connects in Settings with an access code.
-
-`test_live` runs the phone app from its entry point against a gateway on this computer, and makes one real 105B call. `flutter test` doesn't include it. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) starts it with `PAISAPILOT_APP_CHECK=1`.
+`test_live` runs the phone app from its entry point. `flutter test` leaves it out, because three of its four files make a real 105B call. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) and [`live_choice_check.py`](../gateway/scripts/live_choice_check.py) start them. `screenshots_test.dart` makes no request, and draws the AI choice screens in `docs/design/app`.
 
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
@@ -26,8 +36,8 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 | `lib/domain` | Money, dates, matching, categories and savings. Plain Dart with no network or storage. |
 | `lib/capture` | Reads a payment alert into an entry, then drops the text. |
 | `lib/discovery` | Lists the UPI apps on an Android phone. It can't read their alerts. |
-| `lib/assistant` | Holds the connection, sends approved words or choices to the gateway and checks the answer. |
-| `lib/data` | Encrypted SQLite, the device key and the stored access code. |
+| `lib/assistant` | Holds the connections, sends approved words or choices to the gateway or straight to Sarvam, and checks the answer. |
+| `lib/data` | Encrypted SQLite, the device key and the stored access code, trial pass or Sarvam key. |
 | `lib/app` | One controller that every screen reads from. |
 | `lib/ui` | Screens. |
 | `lib/demo` | The sample week and alerts, and the voice samples. |
@@ -40,4 +50,4 @@ Text that exists in both languages is in `lib/ui/strings.dart`. When you transla
 
 ## Android beta signing
 
-The public [v0.2.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.2.0) is built without a gateway define or internet permission. A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.
+The public [v0.2.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.2.0) is built without any Sarvam setting or internet permission. A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.

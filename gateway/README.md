@@ -1,8 +1,8 @@
 # PaisaPilot gateway
 
-A small FastAPI service that keeps the Sarvam key off the phone. It does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request, and each caller needs an access code.
+A small FastAPI service that keeps the Sarvam key off the phone. It does four jobs: suggest a category for generic purpose words, suggest a strategy for a generic situation, transcribe a bundled sample recording and read a prepared passage aloud. A person approves each request, and each caller needs an access code or, if you allow it, a [free trial](#free-trials).
 
-It stores usage counters and nothing else. **It isn't hosted anywhere yet.**
+It stores usage counters and hashes of trial tokens, and nothing else. **It isn't hosted anywhere yet.**
 
 ```bash
 uv sync
@@ -32,14 +32,17 @@ uv run pytest
 
 If the key, codes or budget are missing, it starts, reports `"ai": "disabled"` and refuses every billed call. If a setting can't be read, it doesn't start.
 
-These scripts call Sarvam directly with fictional examples. They skip the gateway's budget, so they only run where the key is. The last one is different: it runs the gateway as its own process with a small budget, and tries to get past the limits:
+These scripts call Sarvam directly with fictional examples. The first three skip the gateway's budget, so they only run where the key is. `live_gateway_check.py` runs the gateway as its own process with a small budget, and tries to get past the limits:
 
 ```bash
 uv run --env-file .env python scripts/live_check.py
 uv run --env-file .env python scripts/live_strategy_check.py
 uv run --env-file .env python scripts/live_voice_check.py
 uv run --env-file .env python scripts/live_gateway_check.py
+uv run --env-file .env python scripts/live_choice_check.py
 ```
+
+`live_choice_check.py` runs the phone app with your key as a person's own key, then through a free trial from a local gateway with a real Postgres. It makes at most two calls, and needs `flutter` on the PATH.
 
 `live_check.py` sends three fictional examples, `live_strategy_check.py` four, `live_voice_check.py` five and `live_gateway_check.py` at most four. All use credits. Strategy answers cost more, because the model reasons for a few thousand tokens first.
 
@@ -97,7 +100,39 @@ The recordings and text ship inside the gateway, so neither route can take audio
 
 Anything else is refused before Sarvam is called: unlisted words or codes, amounts, names, payment addresses, uploads, extra fields and bodies over 1 KB. Errors return a code and never repeat the input. Each approval makes one provider request, with no automatic retry.
 
+## Free trials
+
+Off by default. While `PAISAPILOT_TRIAL=on`, **anyone who finds the gateway can ask for a trial**, without a code. `POST /v1/trial` takes `{}` and has no field for a name, an email or a phone:
+
+```json
+{"token": "trial-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx-xxxx", "left": 10, "expires": "2027-01-25"}
+```
+
+The token works like an access code for categories and strategies, but not for voice. Every reply to it carries `x-trial-left`, so the app never counts for itself.
+
+| Control | How it works |
+| --- | --- |
+| Token | About 138 random bits, made here and shown once. The store keeps its SHA-256, last day and number of uses |
+| Requests | 10 for the life of the token. Each is counted with its cost, in one step, before Sarvam is called. A failed call still counts. A refused one doesn't |
+| Time | 30 days |
+| How many trials | `PAISAPILOT_TRIALS` in total, 10 unless you change it and 200 at most. Up to 10 a day and 3 a minute. The total never resets |
+| Budget | The same total and daily budget as everything else. No trial is given out when it is spent |
+| Lost counters | No new trials and no calls. Clearing only the list of tokens ends those trials, and the total still counts them |
+
+To allow trials, prepare the budget, then the trials, and set `PAISAPILOT_TRIAL=on`:
+
+```bash
+uv run --env-file .env python -m paisapilot_gateway.admin prepare-trials
+```
+
+Setting it back to `off` and restarting ends every trial at once.
+
+**What this can't do.** Nothing ties a trial to a person or phone, on purpose. Someone can reinstall the app for another, or take them all in a few minutes so that nobody else gets one. They can't spend more than the budget. A strategy reserves ₹1, so the default ₹20 covers 20 of them across all trials, and ₹5 covers 5 a day. Raise both before promising everyone 10.
+
 ## Limits
+
+These apply to everyone, trials included.
+
 
 | Control | How it works |
 | --- | --- |
@@ -110,9 +145,9 @@ Anything else is refused before Sarvam is called: unlisted words or codes, amoun
 | Time | 18 seconds for a category, 43 for a strategy and 33 for voice |
 | Models and length | Fixed in the code. A caller can't change them |
 
-**The store has to be prepared by hand.** The counters live in SQLite or Postgres, so they survive a restart. The gateway never creates them. If the store is missing, wiped, expired or unreachable, it answers `quota_unavailable` and makes no billed call. Several gateways can share a Postgres store without passing the cap.
+**The store has to be prepared by hand.** The counters and trials live in SQLite or Postgres, so they survive a restart. The gateway never creates them. If the store is missing, wiped, expired or unreachable, it answers `quota_unavailable` and makes no billed call. Several gateways can share a Postgres store without passing the cap.
 
-**What the store holds.** Paise reserved in total and today, and how often each code was used, by day and by minute. Each code appears under the label you gave it, so use `phone` and not a person's name. Each call deletes counters from before yesterday. No request, answer, address or access code is stored or logged.
+**What the store holds.** Paise reserved in total and today, and how often each code was used, by day and by minute. Each code appears under the label you gave it, so use `phone` and not a person's name. Each call deletes counters from before yesterday. For each trial there is a hash, a last day and a count. No request, answer, address or access code is stored or logged.
 
 **What it can't do.** Reserved amounts are upper estimates, not Sarvam's bill. Sarvam calls 105B's current price introductory, through the end of 2026, so check `COST_PAISE` in `quota.py` against the [price list](https://docs.sarvam.ai/api/pricing) in January. We found no spending cap per key on that page, so keep the prepaid balance small. Anyone who has a code can use it until it expires or you remove it, within the same budget.
 
@@ -139,6 +174,18 @@ What free hosting means here:
 - **The database expires 30 days after it's made.** The gateway then refuses billed calls until you prepare a new one, which starts a new total.
 - **The first request can take about a minute,** because the service sleeps after 15 minutes without traffic. **Check connection** in the app waits for it.
 - **The disk is wiped on every restart.** That's why the gateway refuses a SQLite store on Render.
+
+### Turning on the free trial
+
+Do this only after step 5 has passed on that host, because it opens the gateway to anyone:
+
+1. Choose the most you are willing to lose. Set `PAISAPILOT_TOTAL_PAISE`, `PAISAPILOT_DAILY_PAISE` and `PAISAPILOT_TRIALS`, and keep Sarvam's prepaid balance close to that total.
+2. In Sarvam's dashboard, set the retention period and the model training option. People who use the trial are relying on your settings.
+3. Allow your IP address again, run `prepare-trials` the way you ran `prepare-budget`, and remove the address.
+4. Set `PAISAPILOT_TRIAL` to `on`. Ask for one trial and make one call. Restart the service, then check that `x-trial-left` from `/v1/status` is still 9 and that `show-budget` lists the trial.
+5. Only then [build an APK](../app/README.md#sarvam-in-a-build) with that address. Try it on a phone before publishing it.
+
+With a free Render database, the trial stops when the database expires after 30 days.
 
 Render's limits are from its [free tier page](https://render.com/docs/free), read on 26 December 2026.
 
