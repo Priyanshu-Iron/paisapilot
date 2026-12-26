@@ -113,10 +113,12 @@
           <p>PaisaPilot lists UPI-capable apps installed on your Android phone. Choose PhonePe, Google Pay, Paytm or BHIM if detected, then explicitly grant broad notification access to read supported alerts. Other detected banking apps are manual-only. You can pause capture or revoke access.</p>
           <p>PaisaPilot filters alerts locally and never saves or uploads raw text. It can miss payments. Capture has only been tested with fictional alerts. Use fictional data only.</p>
           <h3>Optional help from Sarvam</h3>
-          <p>Three Sarvam products have been tested live with fictional content, through a gateway on our own computer. Sarvam 105B suggests categories and strategies, Saaras writes down sample recordings and Bulbul reads a prepared example aloud. This web demo and the Android beta aren’t connected to Sarvam. The demo uses typed samples and saved recordings instead.</p>
+          <p>The Android beta starts offline. If you want, Sarvam 105B can suggest a category or a plan to spend less. Use a small free trial through our server, or your own Sarvam key, which goes straight from your phone to Sarvam and never to us. We tested both on a computer with fictional choices, but not on a phone yet.</p>
+          <p>A trial gives up to 10 requests. Only 10 trials exist, and everyone shares ₹5 a day and ₹20 in total, so it can run out sooner. Starting one can take about a minute. We store no personal details, though our server’s host can see your IP address.</p>
+          <p>Saaras and Bulbul have been tested live with fictional samples, only in the browser demo on our own computer. This web demo works offline and isn’t connected to Sarvam. It uses typed samples and saved recordings instead.</p>
           <details>
             <summary>What would I send?</summary>
-            <p>With the assistant connected and enabled, pick up to five purpose words. Preview the exact message and tap <strong>Send once</strong> to approve it. The shop, amount and alert stay on your phone. Sarvam may retain the words. You decide whether to save the suggestion.</p>
+            <p>For a category, pick up to five purpose words. For a plan, make three choices from fixed lists. Preview the exact message and tap <strong>Send once</strong> to approve it. The shop, amount and alert stay on your phone. Sarvam may retain what you send. You decide whether to save the suggestion.</p>
             <div class="consent"><img src="assets/ask-sarvam.png" alt="Example approval sheet showing only the word print, with Send once and Don’t send options." width="784" height="1808" loading="lazy"></div>
           </details>
         </div>
@@ -130,13 +132,14 @@
         <a class="button" href="demo/">Open web demo <svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
       <div class="platforms">
-        <h3>Android <span>Beta v0.2.0</span></h3>
-        <p>For Android 7.0 or later. This is a test build, so enter fictional expenses only and don’t turn on alerts for real payments. Sarvam isn’t connected.</p>
+        <h3>Android <span>Beta v0.3.0</span></h3>
+        <p>For Android 7.0 or later. This is a test build, so enter fictional expenses only and don’t turn on alerts for real payments. This version hasn’t been run on a phone yet. Help from Sarvam is optional and off until you choose it.</p>
         <p class="downloads">
-          <a class="button" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/paisapilot-v0.2.0.apk">Download APK (60.1 MB) <svg aria-hidden="true"><use href="#down"/></svg></a>
-          <a class="link" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.2.0/SHA256SUMS">SHA-256 checksum</a>
+          <a class="button" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.3.0/paisapilot-v0.3.0.apk">Download APK (61.1 MB) <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="link" href="https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.3.0/SHA256SUMS">SHA-256 checksum</a>
         </p>
-        <p>If you have v0.1.0, install this over it to keep your ledger. It can’t update a PaisaPilot debug build, because the two are signed with different keys. Uninstalling an app risks losing the ledger stored in it.</p>
+        <p>SHA-256: <code>5ca069eb7d3eff078700d1955c35c21c17e8a402524a3e4869762664608492ae</code></p>
+        <p>If you have v0.1.0 or v0.2.0, install this over it to keep your ledger. v0.2.0 couldn’t use the internet. This version can, for Sarvam only. It can’t update a PaisaPilot debug build, because the two are signed with different keys. Uninstalling an app risks losing the ledger stored in it.</p>
         <p>Prefer the browser? Open the <a href="demo/">web demo in Chrome</a>. In the browser menu, choose <strong>Add to Home screen</strong> where supported and follow the prompts.</p>
         <h3>iPhone <span>Native app unreleased</span></h3>
         <p>Open the <a href="demo/">web demo in Safari</a>. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> where supported. Tap <strong>Add</strong> to finish.</p>

@@ -1,6 +1,6 @@
 # Security policy
 
-PaisaPilot is a developer beta for fictional test data. The latest published beta (currently v0.2.0) and the current `main` branch are the focus of best-effort security maintenance; older builds are not supported. This is not a production financial service, and no guaranteed response or remediation timeline is promised.
+PaisaPilot is a developer beta for fictional test data. The latest published beta (currently v0.3.0) and the current `main` branch are the focus of best-effort security maintenance; older builds are not supported. This is not a production financial service, and no guaranteed response or remediation timeline is promised.
 
 ## Report a vulnerability privately
 
@@ -10,6 +10,6 @@ The maintainer will review reports as capacity allows. Please allow time for ass
 
 ## Project boundaries
 
-- Raw notification text and the private ledger stay on the device. The beta has no configured Sarvam gateway. On `main`, a build can offer a free trial through a gateway or a person's own Sarvam key, and stays offline until they choose one. Going offline keeps any key, trial pass or access code in the phone's secure storage. **Erase everything** deletes both credential slots, including those unused by the current build. A person's own key is sent only to `api.sarvam.ai`, never to the gateway. The gateway stores usage counters and hashes of trial passes, and no request content. The public web demo uses fictional fixtures only. Its voice samples are bundled recordings, and it has no microphone or upload access.
+- Raw notification text and the private ledger stay on the device. The beta has internet permission. It offers a free trial through `https://paisapilot-gateway.onrender.com` or a person's own Sarvam key, and stays offline until they choose one. Only words and choices from fixed lists can be sent, after the person approves each message. The gateway's host can see IP addresses. Going offline keeps any key, trial pass or access code in the phone's secure storage. **Erase everything** deletes both credential slots, including those unused by the current build. A person's own key is sent only to `api.sarvam.ai`, never to the gateway. The gateway stores usage counters and hashes of trial passes, and no request content. The public web demo uses fictional fixtures only. Its voice samples are bundled recordings, and it has no microphone or upload access.
 - No SMS reading, bank logins, centralized personal-data database, or required cloud account.
 - Download signed Android releases only from the [official release page](https://github.com/Priyanshu-Iron/paisapilot/releases) and verify the published SHA-256 checksum.

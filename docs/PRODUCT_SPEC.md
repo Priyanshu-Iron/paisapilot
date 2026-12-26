@@ -151,7 +151,7 @@ Four tasks, each with its own approval. The first suggests a category for a coun
 
 `category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
 
-The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. Its key stays on the server. It also has [access codes, free trials, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. It isn't online yet, so use it locally with fictional examples.
+The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. Its key stays on the server. It also has [access codes, free trials, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. A [public copy](../gateway/README.md#the-public-gateway) serves the beta's free trial. Use fictional examples only.
 
 **When it doesn't work.** Off, offline, out of credits, rate limited, slow, malformed or late: the entry stays in Review and the person picks. If a request may have arrived, say so. Trying again needs a new approval.
 

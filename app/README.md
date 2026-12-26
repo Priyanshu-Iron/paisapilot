@@ -50,4 +50,12 @@ Text that exists in both languages is in `lib/ui/strings.dart`. When you transla
 
 ## Android beta signing
 
-The public [v0.2.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.2.0) is built without any Sarvam setting or internet permission. A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.
+The public [v0.3.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.3.0) is built with all three Sarvam settings, so it has internet permission and starts offline:
+
+```bash
+flutter build apk --release \
+  --dart-define=PAISAPILOT_GATEWAY=https://paisapilot-gateway.onrender.com \
+  --dart-define=PAISAPILOT_TRIAL=true --dart-define=PAISAPILOT_BYOK=true
+```
+
+A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.

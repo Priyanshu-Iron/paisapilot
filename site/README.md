@@ -26,4 +26,4 @@ The workflow checks and builds on feature-branch pushes; only `main` can deploy.
 
 Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The staged demo gets a page-level noindex directive and restricts connection and font requests to local resources. There is no host-wide robots file.
 
-The Android button and checksum link point to the v0.2.0 GitHub release. `check.py` requires both exact URLs and rejects any other outside link except the repository. It doesn't go online, so publish the release files before pushing the page to `main`. For a new version, update `RELEASE` and `DOWNLOADS` in `check.py` together with the links, version and file size in `public/index.html` and the main README.
+The Android button and checksum link point to the v0.3.0 GitHub release. `check.py` requires both exact URLs and rejects any other outside link except the repository. It doesn't go online, so publish the release files before pushing the page to `main`. For a new version, update `RELEASE` and `DOWNLOADS` in `check.py` together with the links, version and file size in `public/index.html` and the main README.
