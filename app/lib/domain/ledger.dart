@@ -46,6 +46,7 @@ class ResolvedEntry {
     this.contributionPaise = 0,
     this.relatedId,
     this.oneOff = false,
+    this.nonSpendingKind,
   });
 
   final Entry entry;
@@ -62,6 +63,9 @@ class ResolvedEntry {
 
   /// A counted purchase that isn't a habit, such as an appliance. It still counts as spending.
   final bool oneOff;
+
+  /// May come from a later record with the same reference.
+  final EntryKind? nonSpendingKind;
 }
 
 class Summary {
@@ -176,15 +180,19 @@ class _Resolver {
       final merchants = records.map((e) => e.merchantKey).toSet()
         ..remove(merchantKeyOf(unknownPayee));
       final kinds = records.map((e) => e.kind).toSet()..remove(EntryKind.unknown);
+      final directions = records.map((e) => e.direction).toSet()..remove(PaymentDirection.unknown);
       final sameDetails =
+          directions.length <= 1 &&
           merchants.length <= 1 &&
           kinds.length <= 1 &&
           records.every((e) => !e.conflicting && e.amountPaise == first.amountPaise);
+      // Confirming success alone never resolves contradictory evidence about the type.
+      final disputed = !sameDetails || outcomes.length > 1;
       yield (
         entry: entry,
-        kind: entry.userKind ?? entry.kind,
+        kind: entry.userKind ?? (disputed ? EntryKind.unknown : kinds.firstOrNull ?? entry.kind),
         status: entry.userStatus ?? outcomes.firstOrNull ?? records.last.status,
-        conflict: entry.userStatus == null && (!sameDetails || outcomes.length > 1),
+        conflict: entry.userStatus == null && disputed,
       );
     }
   }
@@ -217,7 +225,7 @@ class _Resolver {
       case EntryKind.unknown:
         return hold(ReviewReason.unclearType);
       case EntryKind.transfer || EntryKind.topUp || EntryKind.income:
-        return ResolvedEntry(entry, EntryState.notSpending);
+        return ResolvedEntry(entry, EntryState.notSpending, nonSpendingKind: kind);
       case EntryKind.refund:
         final purchase = _purchaseFor(entry);
         if (purchase == null) return hold(ReviewReason.unmatchedRefund);

@@ -5,7 +5,7 @@ import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/data/device_code_store.dart';
 import 'package:paisapilot/launch.dart';
 import 'package:paisapilot/ui/device_app.dart';
-import 'package:paisapilot/launch_device.dart';
+import 'package:paisapilot/main.dart' as app;
 import 'package:paisapilot/ui/strings.dart';
 
 import 'ai_doubles.dart';
@@ -27,7 +27,7 @@ void main() {
       await gateway.load();
       expect((gateway.isTrial, own.hasKey), (true, true));
 
-      await tester.runAsync(launch);
+      await tester.runAsync(app.main);
       await device.passSetup(tester);
       await device.openSettings(tester);
       expect(find.text(s.assistantOff), findsOneWidget);

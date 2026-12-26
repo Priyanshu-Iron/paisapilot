@@ -10,13 +10,13 @@ The official event lists 30 December as the submission closing date. Our interna
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.3.0 beta APK](../README.md#android-beta-v030) signed with the same key as v0.1.0 and v0.2.0, published and checksum-verified. v0.1.0 was fresh-installed and launched on a physical Moto Edge 70 | Running v0.2.0 or v0.3.0 on a phone. Saving and reopening a ledger on a phone |
-| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Tested with made-up alerts | Any alert from a real payment or bank app |
+| Android | [v0.3.1 beta APK](../README.md#android-beta-v031) signed with the same key as the three before it, published and checksum-verified. v0.1.0 was fresh-installed and launched on a physical Moto Edge 70 | Running v0.2.0 or later on a phone. Saving and reopening a ledger on a phone |
+| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Extra bank apps are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
-| Sarvam | Three products, all answering live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. v0.3.0 offers Sarvam 105B by free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. Voice in the phone app |
+| Sarvam | Three products, all answering live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers Sarvam 105B by free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. Voice in the phone app |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 711 Flutter, 387 gateway and 46 Kotlin tests pass in CI, 1,144 in all | Device tests in CI |
+| Tests | 744 Flutter, 387 gateway and 47 Kotlin tests pass in CI, 1,178 in all | Device tests in CI |
 
 ## Rules for every day
 
@@ -31,11 +31,12 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Publish the v0.2.0 signed APK with the new savings estimates (26 December)
 - [x] Fix all eight findings from the review of v0.3.0, before publishing it (26 December)
 - [x] Publish the v0.3.0 signed APK with the three Sarvam choices (26 December)
-- [ ] Update the Moto Edge 70 to v0.3.0 and launch it
+- [x] Publish the v0.3.1 signed APK with the payment alert corrections (26 December)
+- [ ] Update the Moto Edge 70 to v0.3.1 and launch it
 - [ ] Save made-up entries, restart the phone and read them back. Confirm the ledger file has no readable text
 - [ ] Check consent, pause and revoke for payment alerts, using a safe made-up test alert and no real payment
-- [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. v0.3.0 has the permission, because it offers Sarvam
-- [ ] Confirm on a phone that v0.3.0 makes no network requests from launch to savings plan while it stays offline
+- [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
+- [ ] Confirm on a phone that v0.3.1 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
 - [ ] Fix what fails and list what wasn't tested
@@ -54,7 +55,7 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] **Owner:** set up the [free Render service](../gateway/README.md#the-public-gateway) with a budget of ₹5 a day and ₹20 in total, and 10 trials
 - [x] One real plan on a free trial there. Its count went from 10 to 9 and stayed at 9 after a restart
 - [x] Build an APK with the gateway's address and both choices, sign it with the release key and publish it as v0.3.0
-- [ ] Try all three choices on a phone. v0.3.0 was published before this was done
+- [ ] Try all three choices on a phone. v0.3.0 and v0.3.1 were published before this was done
 - [ ] **Owner:** choose how long Sarvam keeps requests, and whether it may train on them
 - [ ] Before 25 January, decide whether to replace the gateway's free database. It expires 30 days after it was made, and the trial stops with it
 - [ ] Ask a Hindi reader to review the new Settings and setup text

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/data/ios_backup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
@@ -57,6 +58,38 @@ void main() {
     await saveAndClose();
     expect(jsonEncode((await open().load()).toJson()), jsonEncode(data.toJson()));
   });
+
+  test(
+    'a corrected outgoing alert survives encrypted close and reopen without private text',
+    () async {
+      final store = open();
+      final controller = LedgerController(
+        store: store,
+        hints: hints,
+        strategies: strategies,
+        clock: DateTime.now,
+        newId: () => 'typed',
+        parser: AlertParser(allowedSources: const {'com.phonepe.app'}, newId: () => 'alert'),
+      );
+      final entry = await controller.captureAlert(
+        source: 'com.phonepe.app',
+        texts: ['You sent ₹73 to mira@fiction from a/c XX9912. UTR 720000000001'],
+        receivedAt: DateTime.utc(2026, 11, 22),
+      );
+      await controller.clarifyKind(entry!.id, EntryKind.transfer);
+      await store.close();
+      final reopened = open();
+      final e = (await reopened.load()).entries.single;
+      expect(
+        (e.direction, e.reference, e.userKind, e.merchant),
+        (PaymentDirection.outgoing, '720000000001', EntryKind.transfer, unknownPayee),
+      );
+      for (final secret in ['mira', 'fiction', '9912', 'You sent']) {
+        expect(jsonEncode(e.toJson()), isNot(contains(secret)));
+      }
+      await reopened.close();
+    },
+  );
 
   test('old, null and unfamiliar payment platforms load as unknown', () {
     final legacy = maps(canonicalWeek['entries']).first;

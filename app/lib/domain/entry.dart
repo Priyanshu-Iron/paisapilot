@@ -40,6 +40,9 @@ enum PaymentPlatform {
 
 enum EntryKind { expense, refund, transfer, topUp, income, unknown }
 
+/// An alert can say money went out without saying what it was for.
+enum PaymentDirection { incoming, outgoing, unknown }
+
 enum EntryStatus {
   settled,
   pending,
@@ -68,6 +71,7 @@ class Entry {
     this.paymentPlatform = PaymentPlatform.unknown,
     this.paymentApp,
     this.reference,
+    this.direction = PaymentDirection.unknown,
     this.updatedAt,
     this.maybeSameAs,
     this.conflicting = false,
@@ -92,6 +96,7 @@ class Entry {
     amountPaise: json['amount_paise'] as int,
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
+    direction: _named(PaymentDirection.values, json['direction']) ?? PaymentDirection.unknown,
     reference: json['reference'] as String?,
     updatedAt: switch (json['updated_at']) {
       final String at => DateTime.parse(at).toUtc(),
@@ -117,6 +122,7 @@ class Entry {
   final String merchant;
   final int amountPaise;
   final EntryKind kind;
+  final PaymentDirection direction;
   final EntryStatus status;
 
   /// Payment reference, used on the phone to match updates to the same payment.
@@ -195,6 +201,7 @@ class Entry {
     kind: this.kind,
     status: this.status,
     reference: reference,
+    direction: direction,
     updatedAt: updatedAt,
     maybeSameAs: maybeSameAs,
     conflicting: conflicting,
@@ -215,6 +222,7 @@ class Entry {
     'amount_paise': amountPaise,
     'kind': kind.name,
     'status': status.name,
+    if (direction != PaymentDirection.unknown) 'direction': direction.name,
     if (reference != null) 'reference': reference,
     if (updatedAt != null) 'updated_at': updatedAt!.toUtc().toIso8601String(),
     if (maybeSameAs != null) 'maybe_same_as': maybeSameAs,

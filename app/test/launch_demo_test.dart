@@ -220,6 +220,57 @@ void main() {
     );
   });
 
+  testWidgets('money sent to a person stays out of spending until its type is chosen', (
+    tester,
+  ) async {
+    await open(tester);
+    await skip(tester);
+    await tapText(tester, words.playAlert);
+    await tapText(tester, words.allowAndRead);
+    await tapText(tester, words.playAlert);
+    await tapText(tester, words.readAlert);
+    expect(find.text('₹1,908'), findsOneWidget);
+    await tapText(tester, s.transactions);
+    await tapText(tester, 'Asha');
+    expect(find.text(s.chooseType), findsOneWidget);
+    await tapText(tester, s.sentMoney);
+    await tapText(tester, 'Asha');
+    expect(find.text(s.transferMoney), findsOneWidget);
+    await tapText(tester, s.changeType);
+    await tapText(tester, s.bought);
+    await tap(tester, find.byTooltip('Back'));
+    await tapText(tester, s.today);
+    expect(find.text('₹2,308'), findsOneWidget);
+  });
+
+  testWidgets('the pretend phone keeps opposite payments apart, as Android does', (tester) async {
+    await open(tester);
+    await skip(tester);
+    const source = 'com.phonepe.app';
+    await phone.allow(source);
+    final at = DateTime.utc(2026, 11, 22, 12);
+    await phone.post('You received ₹73 from Mira Fern. UTR: 720000000001', source: source, at: at);
+    await phone.post(
+      'You sent ₹73 back to Mira Fern. UPI Ref No. 720000000002',
+      source: source,
+      at: at,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,788'), findsOneWidget);
+    await tapText(tester, s.transactions);
+    expect(find.text('Mira Fern'), findsNWidgets(2));
+  });
+
+  test('the demo names the app version it was built from', () {
+    final version = RegExp(
+      r'^version: ([\d.]+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())![1]!;
+    for (final strings in [Strings.english, Strings.hindi]) {
+      expect(DemoWords.of(strings).aboutPhone, contains('v$version'));
+    }
+  });
+
   testWidgets('settings change the language and erase back to the first page', (tester) async {
     await open(tester);
     await skip(tester);

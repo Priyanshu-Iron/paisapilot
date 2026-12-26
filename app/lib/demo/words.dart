@@ -106,7 +106,7 @@ class _English extends DemoWords {
   String get about => 'About this demo';
   @override
   String get aboutPhone =>
-      'You’re using the same screens and money rules as the Android app, v0.3.0. The phone is '
+      'You’re using the same screens and money rules as the Android app, v0.3.1. The phone is '
       'pretend: its UPI apps, notification access and alerts are made up. iPhone doesn’t let apps '
       'read other apps’ alerts, and the iPhone app isn’t released.';
   @override
@@ -216,7 +216,7 @@ class _Hindi extends DemoWords {
   String get about => 'इस डेमो के बारे में';
   @override
   String get aboutPhone =>
-      'स्क्रीन और हिसाब के नियम वही हैं जो Android ऐप v0.3.0 में हैं। फ़ोन नकली है: उसके UPI ऐप, '
+      'स्क्रीन और हिसाब के नियम वही हैं जो Android ऐप v0.3.1 में हैं। फ़ोन नकली है: उसके UPI ऐप, '
       'नोटिफ़िकेशन एक्सेस और अलर्ट बनाए हुए हैं। iPhone में कोई ऐप दूसरे ऐप के अलर्ट नहीं पढ़ सकता, और '
       'iPhone ऐप अभी जारी नहीं हुआ है।';
   @override

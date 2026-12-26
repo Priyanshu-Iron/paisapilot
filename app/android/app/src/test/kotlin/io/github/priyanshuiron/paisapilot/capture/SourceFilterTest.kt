@@ -196,6 +196,22 @@ class SourceFilterTest {
     }
 
     @Test
+    fun `same slot retains distinct opposite posts and expanded line boundaries`() {
+        choosePhonePe()
+        val incoming = "You received ₹73 from Mira Fern. UTR: 720000000001"
+        val outgoing = "You sent ₹73 back to Mira Fern. UPI Ref No. 720000000002"
+        val pair = "$incoming\n$outgoing"
+        val first = reader.read(FakePosted(body = incoming))!!
+        val next = reader.read(FakePosted(body = outgoing, expanded = pair))!!
+        assertEquals(first.id, next.id)
+        assertEquals(outgoing, next.body)
+        assertEquals(pair, next.expanded)
+        assertNull(reader.read(FakePosted(summary = true, expanded = pair)))
+        assertNull(reader.read(FakePosted(title = "OTP", expanded = pair)))
+        assertFalse(store.values.values.any { it.contains("Mira") || it.contains("720000") })
+    }
+
+    @Test
     fun `group summary is dropped before its text is read`() {
         choosePhonePe()
         assertNull(reader.read(FakePosted(summary = true)))

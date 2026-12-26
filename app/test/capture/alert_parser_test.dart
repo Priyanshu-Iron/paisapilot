@@ -58,6 +58,85 @@ void main() {
     expect(e.at, at);
   });
 
+  test('only complete numeric references survive, separately from the name', () {
+    for (final label in [
+      'UTR',
+      'UPI UTR No.:',
+      'UTR Number -',
+      'UPI Ref. No.',
+      'Reference ID#',
+      'Txn ID:',
+    ]) {
+      final e = read('You paid ₹73 to Mira Fern $label 072000000001')!;
+      expect(e.reference, '072000000001', reason: label);
+      expect(e.merchant, 'Mira Fern');
+      expect(e.direction, PaymentDirection.outgoing);
+      expect(e.kind, EntryKind.unknown);
+    }
+    for (final other in [
+      'UTR 12345',
+      'UTR 123456789012345678901',
+      'UTR 123456-AB',
+      'Ref 123456@fiction',
+      'Ref account 12345678',
+      'account 123456789',
+      'UPI ID 123456789',
+    ]) {
+      final e = read('You sent ₹73 to mira.fern@fiction. $other')!;
+      expect(e.reference, isNull, reason: other);
+      expect(e.merchant, unknownPayee);
+      expect(e.toJson().toString(), isNot(contains('fiction')));
+    }
+  });
+
+  test('explicit recipient phrases are incoming even though they include sent or paid', () {
+    for (final text in [
+      'Mira Fern sent you ₹73',
+      'Mira Fern has paid you ₹73',
+      'Mira Fern paid you ₹73',
+      '₹73 paid to you by Mira Fern',
+      'Payment received from Mira Fern ₹73',
+    ]) {
+      final e = read(text)!;
+      expect(
+        (e.direction, e.kind, e.merchant, e.conflicting),
+        (PaymentDirection.incoming, EntryKind.income, 'Mira Fern', false),
+        reason: text,
+      );
+    }
+  });
+
+  test('a bare success does not imply a purchase, and a mixed line cannot choose a side', () {
+    expect(read('Payment successful ₹73')!.kind, EntryKind.unknown);
+    expect(read('₹73 paid via UPI')!.kind, EntryKind.unknown);
+    expect(read('You transferred ₹73 to Mira Fern')!.kind, EntryKind.transfer);
+    for (final text in [
+      'You paid ₹73 to Mira Fern and received ₹73 from Mira Fern',
+      '₹73 received and ₹73 debited',
+      '₹73 paid\nYou received ₹73',
+      '₹73 sent to Mira Fern UTR 720000000001, ₹73 received UTR 720000000002',
+    ]) {
+      final e = read(text)!;
+      expect(
+        (e.conflicting, e.kind, e.direction, e.reference, e.merchant),
+        (true, EntryKind.unknown, PaymentDirection.unknown, null, unknownPayee),
+      );
+    }
+  });
+
+  test('fraud warnings and payment prompts are not payment records', () {
+    for (final text in [
+      'Fraud alert: ₹73 paid to Test Store?',
+      'Suspicious payment of ₹73',
+      'Tap to pay ₹73',
+      '₹73 sent? Report scam',
+      'Tickets cost ₹73',
+    ]) {
+      expect(read(text), isNull, reason: text);
+      expect(parser.looksLikePayment(text), isFalse);
+    }
+  });
+
   test('a negative verb is not a second, positive result', () {
     for (final text in [
       '₹100 could not be paid to TEST CAFE',

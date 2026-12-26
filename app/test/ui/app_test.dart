@@ -8,7 +8,9 @@ import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/demo/demo.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/strings.dart';
 import 'package:paisapilot/ui/widgets.dart';
 
 import '../connected.dart';
@@ -161,6 +163,40 @@ void main() {
     expect(controller.ledger.all.last.entry.merchant, isNotNull);
     expect(find.text('What was this for?'), findsOneWidget);
   });
+
+  for (final language in AppLanguage.values) {
+    testWidgets('resolve conflicting directions and change type in ${language.name}', (
+      tester,
+    ) async {
+      await start(tester, size: const Size(360, 740));
+      await controller.chooseLanguage(language);
+      final s = Strings.of(language);
+      final entry = (await controller.captureAlert(
+        source: 'sample.payments',
+        texts: ['₹73 sent and received. UTR 720000000003'],
+        receivedAt: controller.clock(),
+      ))!;
+      await tester.pumpAndSettle();
+      await tapText(tester, s.transactions);
+      await tapText(tester, s.partyUnknown);
+      expect(find.text(s.conflictHelp), findsOneWidget);
+      expect(find.text('${s.paymentRef} 720000000003'), findsOneWidget);
+      expect(find.text(s.bought), findsOneWidget);
+      await tapText(tester, s.gotMoney);
+      expect(controller.ledger[entry.id]!.entry.userKind, EntryKind.income);
+      await tapText(tester, s.partyUnknown);
+      expect(find.text(s.receivedMoney), findsOneWidget);
+      await tapText(tester, s.changeType);
+      await tapText(tester, s.sentMoney);
+      expect(controller.ledger[entry.id]!.contributionPaise, 0);
+      await tapText(tester, s.partyUnknown);
+      expect(find.text(s.transferMoney), findsOneWidget);
+      await tapText(tester, s.changeType);
+      await tapText(tester, s.bought);
+      expect(controller.ledger[entry.id]!.contributionPaise, 7300);
+      expect(requests, isEmpty);
+    });
+  }
 
   group('Ask Sarvam', () {
     Future<void> turnOn(WidgetTester tester) async {

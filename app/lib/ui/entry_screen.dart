@@ -33,44 +33,47 @@ class EntryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Transaction')),
+    appBar: AppBar(title: Text(Strings.of(controller.data.language).transaction)),
     body: ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
+        final s = Strings.of(controller.data.language);
         final item = controller.ledger[id];
         // Gone after an undo or erase.
         if (item == null) return const Center(child: Text('This entry was removed.'));
         return ScreenBody(
           children: [
-            _Header(item),
+            Speech(s, child: _Header(item, s)),
+            if (item.entry.source == EntrySource.alert &&
+                (item.state == EntryState.notSpending || item.state == EntryState.counted))
+              Speech(
+                s,
+                child: ExpansionTile(
+                  key: ValueKey(item.state),
+                  title: Text(s.changeType),
+                  children: [_typeChoice(item, s)],
+                ),
+              ),
             ...switch (item.review) {
               ReviewReason.possibleDuplicate => [_DuplicateChoice(controller, item)],
-              ReviewReason.unclearType => [
-                _Question(
-                  title: 'Was this spending?',
-                  detail:
-                      'The alert says money was sent, but not whether you bought something. '
-                      'It stays out of your total until you say.',
-                  choices: {
-                    'It was a purchase': () => controller.clarifyKind(id, EntryKind.expense),
-                    'It wasn’t spending': () => controller.clarifyKind(id, EntryKind.transfer),
-                  },
-                  stayFor: 'It was a purchase',
-                  controller: controller,
+              ReviewReason.unclearType ||
+              ReviewReason.conflictingDetails => [Speech(s, child: _typeChoice(item, s))],
+              ReviewReason.unclearStatus => [
+                Speech(
+                  s,
+                  child: _Question(
+                    title: s.wentThrough,
+                    detail: s.checkStatus,
+                    choices: {
+                      s.succeeded: () => controller.clarifyStatus(id, EntryStatus.settled),
+                      s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
+                    },
+                    controller: controller,
+                  ),
                 ),
               ],
-              ReviewReason.unclearStatus || ReviewReason.conflictingDetails => [
-                _Question(
-                  title: 'Did this go through?',
-                  detail: item.review == ReviewReason.conflictingDetails
-                      ? 'The payment details disagree. Check your payment app.'
-                      : 'The alert doesn’t say. Check your payment app.',
-                  choices: {
-                    'Yes, it was paid': () => controller.clarifyStatus(id, EntryStatus.settled),
-                    'No, it failed': () => controller.clarifyStatus(id, EntryStatus.failed),
-                  },
-                  controller: controller,
-                ),
+              null when item.state == EntryState.notSpending => [
+                Speech(s, child: Text(s.notSpent)),
               ],
               ReviewReason.unmatchedRefund => [
                 _Question(
@@ -98,6 +101,26 @@ class EntryScreen extends StatelessWidget {
     ),
   );
 
+  Widget _typeChoice(ResolvedEntry item, Strings s) {
+    final conflict = item.review == ReviewReason.conflictingDetails;
+    final confirm = conflict || (item.entry.userStatus ?? item.entry.status) == EntryStatus.unknown;
+    Future<void> choose(EntryKind kind) =>
+        controller.clarifyKind(id, kind, confirmSuccess: confirm);
+    return _Question(
+      title: s.chooseType,
+      detail: conflict ? s.conflictHelp : s.typeHelp,
+      choices: {
+        s.gotMoney: () => choose(EntryKind.income),
+        s.sentMoney: () => choose(EntryKind.transfer),
+        s.bought: () => choose(EntryKind.expense),
+        if (item.entry.kind == EntryKind.refund) s.refundType: () => choose(EntryKind.refund),
+        if (confirm) s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
+      },
+      stayFor: s.bought,
+      controller: controller,
+    );
+  }
+
   static String _explain(ResolvedEntry item) => switch (item.state) {
     EntryState.refunded => 'Taken off your spending in ${item.category!.label}.',
     EntryState.duplicate => 'A second record of a payment that is already counted.',
@@ -110,7 +133,8 @@ class EntryScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.item);
+  const _Header(this.item, this.s);
+  final Strings s;
   final ResolvedEntry item;
 
   @override
@@ -118,15 +142,23 @@ class _Header extends StatelessWidget {
     final e = item.entry;
     final from = switch (e.source) {
       EntrySource.manual => 'Added by you',
-      EntrySource.alert => 'From a payment alert',
+      EntrySource.alert => s.fromAlert,
       EntrySource.import => 'Imported by you',
     };
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(e.merchant, style: Theme.of(context).textTheme.titleMedium),
-          if (e.paymentPlatform != PaymentPlatform.unknown) Text('Paid via ${e.paidVia}'),
+          Text(
+            e.merchant == unknownPayee ? s.partyUnknown : e.merchant,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (e.source == EntrySource.alert) ...[
+            if (transactionType(item, s) case final label?) Text(label),
+            if (e.paymentPlatform != PaymentPlatform.unknown) Text(e.paidVia),
+            if (e.reference case final ref?) Text('${s.paymentRef} $ref'),
+          ] else if (e.paymentPlatform != PaymentPlatform.unknown)
+            Text('Paid via ${e.paidVia}'),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
             '${IstDay.of(e.at).label}, ${istTime(e.at)} · $from',
@@ -170,13 +202,16 @@ class _Question extends StatelessWidget {
             onPressed: () async {
               await choose();
               if (!context.mounted) return;
-              showUndo(context, 'Saved. Your total is up to date.', controller);
+              showUndo(context, Strings.of(controller.data.language).typeSaved, controller);
               if (label != stayFor) Navigator.of(context).pop();
             },
             child: Text(label),
           ),
         ),
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Decide later')),
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(Strings.of(controller.data.language).later),
+      ),
     ],
   );
 }
@@ -281,7 +316,10 @@ class _DuplicateChoice extends StatelessWidget {
           separate.summary(period).netPaise,
           DuplicateDecision.separate,
         ),
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Decide later')),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(Strings.of(controller.data.language).later),
+        ),
       ],
     );
   }

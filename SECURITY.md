@@ -1,6 +1,6 @@
 # Security policy
 
-PaisaPilot is a developer beta for fictional test data. The latest published beta (currently v0.3.0) and the current `main` branch are the focus of best-effort security maintenance; older builds are not supported. This is not a production financial service, and no guaranteed response or remediation timeline is promised.
+PaisaPilot is a developer beta for fictional test data. The latest published beta (currently v0.3.1) and the current `main` branch are the focus of best-effort security maintenance; older builds are not supported. This is not a production financial service, and no guaranteed response or remediation timeline is promised.
 
 ## Report a vulnerability privately
 

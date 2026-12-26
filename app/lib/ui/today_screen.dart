@@ -110,7 +110,7 @@ class _TodayScreenState extends State<TodayScreen> {
             title: 'Check ${review.length} ${review.length == 1 ? 'entry' : 'entries'}',
             detail:
                 '${review.first.entry.merchant}, ${formatPaise(review.first.entry.amountPaise)}: '
-                '${reviewDetail(review.first)}',
+                '${reviewDetail(review.first, s)}',
             color: Quiet.amber,
             ink: Quiet.amberInk,
             onTap: () => Navigator.of(
@@ -160,6 +160,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
           for (final r in recent)
             EntryRow(
+              strings: s,
               item: r,
               showDate: true,
               onTap: () => openEntry(context, controller, r.entry.id),
