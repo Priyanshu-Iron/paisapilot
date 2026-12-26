@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/evening_reminder.dart';
 import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
 import '../data/ledger_store.dart' show BackupProtectionUnavailable, LedgerLocked;
@@ -26,8 +27,10 @@ class DeviceApp extends StatefulWidget {
     this.discovery,
     this.intake,
     this.recap,
+    this.reminder,
     super.key,
-  }) : assert(capture == null || discovery != null);
+  }) : assert(capture == null || discovery != null),
+       assert(reminder == null || recap != null);
   final LedgerController controller;
 
   /// Set only on Android. Alerts wait until the ledger is open.
@@ -42,6 +45,9 @@ class DeviceApp extends StatefulWidget {
 
   /// Set only if the build can reach Sarvam.
   final RecapTools? recap;
+
+  /// A tap on it opens the recorder.
+  final EveningReminder? reminder;
 
   @override
   State<DeviceApp> createState() => _DeviceAppState();
@@ -81,6 +87,7 @@ class _DeviceAppState extends State<DeviceApp> {
     final controller = widget.controller;
     if (controller.erasing && !_erasing) {
       if (_ready) _language = controller.data.language;
+      unawaited(widget.reminder?.turnOff());
       setState(() {
         _erasing = true;
         _ready = _settingUp = false;
@@ -101,6 +108,7 @@ class _DeviceAppState extends State<DeviceApp> {
     if (!_ready) return;
     await widget.capture?.start();
     await widget.intake?.start();
+    await widget.reminder?.start();
   }
 
   Future<void> _open() async {
@@ -169,6 +177,7 @@ class _DeviceAppState extends State<DeviceApp> {
         discovery: widget.discovery,
         intake: widget.intake,
         recap: widget.recap,
+        reminder: widget.reminder,
       );
     }
     final s = Strings.of(_language);

@@ -34,13 +34,44 @@ class ManifestTest {
         )
     }
 
+    private val forRecaps = listOf(
+        "android.permission.RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.VIBRATE",
+    )
+
     @Test
-    fun `a release that can reach Sarvam adds internet access and nothing else`() {
-        val added = read("online")
-        assertEquals(1, added.all("*").size)
+    fun `it also refuses the permissions that plugins would add`() {
+        val refused = read("offline")
+        assertEquals(forRecaps.size, refused.all("*").size)
         assertEquals(
-            listOf("android.permission.INTERNET"),
+            forRecaps.map { mapOf("android:name" to it, "tools:node" to "remove") },
+            refused.all("uses-permission").map { it.attributes() },
+        )
+    }
+
+    @Test
+    fun `a release that can reach Sarvam adds internet, the microphone and the reminder`() {
+        val added = read("online")
+        assertEquals(
+            listOf("android.permission.INTERNET") + forRecaps +
+                "android.permission.RECEIVE_BOOT_COMPLETED",
             added.all("uses-permission").map { it.getAttribute("android:name") },
+        )
+        val receivers = added.all("receiver")
+        assertEquals(
+            listOf("ScheduledNotificationReceiver", "ScheduledNotificationBootReceiver")
+                .map { "com.dexterous.flutterlocalnotifications.$it" to "false" },
+            receivers.map {
+                it.getAttribute("android:name") to it.getAttribute("android:exported")
+            },
+        )
+        assertEquals(
+            listOf(
+                "android.intent.action.BOOT_COMPLETED",
+                "android.intent.action.MY_PACKAGE_REPLACED",
+            ),
+            added.all("action").map { it.getAttribute("android:name") },
         )
     }
 

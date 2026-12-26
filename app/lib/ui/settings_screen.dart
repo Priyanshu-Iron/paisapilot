@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/evening_reminder.dart';
 import '../demo/pretending.dart';
 import '../discovery/upi_discovery.dart';
 import 'ai_choice.dart';
@@ -56,13 +57,21 @@ Future<void> eraseWithCapture(
 }
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({required this.controller, this.capture, this.discovery, super.key})
-    : assert(capture == null || discovery != null);
+  const SettingsScreen({
+    required this.controller,
+    this.capture,
+    this.discovery,
+    this.reminder,
+    super.key,
+  }) : assert(capture == null || discovery != null);
   final LedgerController controller;
   final DeviceCapture? capture;
 
   /// Always set when [capture] is.
   final UpiDiscovery? discovery;
+
+  /// Null where nothing can be recorded.
+  final EveningReminder? reminder;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -91,6 +100,7 @@ class SettingsScreen extends StatelessWidget {
                 DemoNote(s, (w) => w.phone),
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
               ],
+              if (reminder case final reminder?) _ReminderPanel(reminder, s),
               if (controller.offersAiChoice) ...[
                 Text(s.assistant, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
@@ -123,6 +133,54 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      );
+    },
+  );
+}
+
+class _ReminderPanel extends StatelessWidget {
+  const _ReminderPanel(this.reminder, this.strings);
+  final EveningReminder reminder;
+  final Strings strings;
+
+  static String _clock(DayTime at) =>
+      '${'${at.hour}'.padLeft(2, '0')}:${'${at.minute}'.padLeft(2, '0')}';
+
+  Future<void> _turnOn(BuildContext context, DayTime at) async {
+    if (!await reminder.turnOn(at) && context.mounted) {
+      showMessage(context, strings.remindBlocked);
+    }
+  }
+
+  Future<void> _change(BuildContext context, DayTime at) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: at.hour, minute: at.minute),
+    );
+    if (picked == null || !context.mounted) return;
+    await _turnOn(context, (hour: picked.hour, minute: picked.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: reminder,
+    builder: (context, _) {
+      final at = reminder.at;
+      return Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(strings.remindTitle, style: Theme.of(context).textTheme.titleMedium),
+              subtitle: Text(at == null ? strings.remindDetail : strings.remindAt(_clock(at))),
+              value: at != null,
+              onChanged: (on) => on ? _turnOn(context, EveningReminder.usual) : reminder.turnOff(),
+            ),
+            if (at != null)
+              TextButton(onPressed: () => _change(context, at), child: Text(strings.remindChange)),
+          ],
         ),
       );
     },

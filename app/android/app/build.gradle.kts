@@ -18,12 +18,15 @@ val ownKey = defines["PAISAPILOT_BYOK"] == "true"
 
 android {
     namespace = "io.github.priyanshuiron.paisapilot"
-    compileSdk = flutter.compileSdkVersion
+    // The evening reminder's plugin needs 37, which is newer than Flutter's own default.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // The evening reminder's plugin needs it to handle times on older versions of Android.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -42,10 +45,9 @@ android {
     }
 
     // Without a gateway or people's own keys there is nothing to contact, so the release can't use
-    // the internet at all.
-    if (gateway.isNotEmpty() || ownKey) {
-        sourceSets.getByName("release").manifest.srcFile("src/online/AndroidManifest.xml")
-    }
+    // the internet at all, and has no use for the microphone.
+    val reach = if (gateway.isNotEmpty() || ownKey) "online" else "offline"
+    sourceSets.getByName("release").manifest.srcFile("src/$reach/AndroidManifest.xml")
 
     buildTypes {
         release {
@@ -63,6 +65,7 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
 }
 

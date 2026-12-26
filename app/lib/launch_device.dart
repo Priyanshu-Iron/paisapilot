@@ -10,6 +10,7 @@ import 'capture/alert_parser.dart';
 import 'capture/device_capture.dart';
 import 'capture/device_player.dart';
 import 'capture/device_recorder.dart';
+import 'capture/device_reminder.dart';
 import 'capture/photo_picker.dart';
 import 'capture/recorder.dart';
 import 'capture/shared_intake.dart';
@@ -62,6 +63,8 @@ Future<void> launch() async {
     inactiveStores: [if (assistant == null) pass, if (!buildOffersOwnKey) key],
     waiting: waiting,
   );
+  // Without Sarvam there is nobody to listen, and the build has no microphone permission.
+  final listens = assistant != null || buildOffersOwnKey;
   runApp(
     DeviceApp(
       controller: controller,
@@ -73,10 +76,8 @@ Future<void> launch() async {
         clock: DateTime.now,
         picker: Platform.isAndroid ? pickPhotos : null,
       ),
-      // Without Sarvam there is nobody to listen, and the build has no microphone permission.
-      recap: assistant == null && !buildOffersOwnKey
-          ? null
-          : RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()),
+      recap: listens ? RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()) : null,
+      reminder: listens ? DeviceReminder(clock: DateTime.now) : null,
     ),
   );
 }

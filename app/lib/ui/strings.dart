@@ -214,6 +214,11 @@ abstract class Strings {
   String alertsOn(String apps);
   String get alertsUnavailable;
   String get retryAlerts;
+  String get remindTitle;
+  String get remindDetail;
+  String remindAt(String time);
+  String get remindChange;
+  String get remindBlocked;
   String get alertsNotRunning;
   String lastAlert(String when);
   String unreadAlerts(int count);
@@ -690,6 +695,17 @@ class _English extends Strings {
       'Payment alert status is unknown. Alerts may still be recorded. You can add expenses by hand.';
   @override
   String get retryAlerts => 'Retry payment alerts';
+  @override
+  String get remindTitle => 'Evening reminder';
+  @override
+  String get remindDetail =>
+      'Asks once a day whether a payment is missing. Tap it to say or type what you spent.';
+  @override
+  String remindAt(String time) => 'Every day at about $time';
+  @override
+  String get remindChange => 'Change time';
+  @override
+  String get remindBlocked => 'Allow notifications for PaisaPilot in the phone’s settings first.';
   @override
   String get alertsNotRunning => 'Payment alerts are off. Add missed payments by hand.';
   @override
@@ -1235,6 +1251,17 @@ class _Hindi extends Strings {
       'पेमेंट अलर्ट की स्थिति अभी पता नहीं चल रही है। पेमेंट अब भी दर्ज हो सकते हैं। आप खर्च खुद दर्ज कर सकते हैं।';
   @override
   String get retryAlerts => 'पेमेंट अलर्ट फिर से आज़माएँ';
+  @override
+  String get remindTitle => 'शाम की याद';
+  @override
+  String get remindDetail =>
+      'दिन में एक बार पूछता है कि कोई पेमेंट छूटा तो नहीं। उस पर टैप करके बोलें या लिखें।';
+  @override
+  String remindAt(String time) => 'हर दिन लगभग $time बजे';
+  @override
+  String get remindChange => 'समय बदलें';
+  @override
+  String get remindBlocked => 'पहले फ़ोन की सेटिंग में PaisaPilot को नोटिफ़िकेशन की अनुमति दें।';
   @override
   String get alertsNotRunning => 'पेमेंट अलर्ट बंद हैं। छूटे हुए पेमेंट खुद जोड़ें।';
   @override

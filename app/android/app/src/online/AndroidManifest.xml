@@ -2,4 +2,24 @@
     <!-- Added to a release build only when it is given a gateway address or lets people use their
          own Sarvam key. See build.gradle.kts. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The voice recap. Android asks the person the first time they record. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- The evening reminder, which is off until the person turns it on. Android asks then. The
+         last one sets it again after a restart. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application>
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false"/>
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>
