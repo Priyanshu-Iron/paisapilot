@@ -75,6 +75,42 @@ void main() {
     expect(entry.at.isAtSameMomentAs(at), isTrue);
   });
 
+  const bankReceipt = 'MIRA FERN has sent ₹73 to your bank account FICTIONAL BANK-9876';
+
+  test('PhonePe title and body save one settled receipt with zero spending', () async {
+    await android.deliver(bankReceipt, source: phonePe, title: 'Money received', at: at);
+    await controller.load();
+    final item = controller.ledger.all.single;
+    final entry = item.entry;
+    expect(entry.paymentPlatform, PaymentPlatform.phonePe);
+    expect(entry.merchant, 'Mira Fern');
+    expect(entry.amountPaise, 7300);
+    expect(entry.direction, PaymentDirection.incoming);
+    expect(entry.status, EntryStatus.settled);
+    expect(entry.kind, EntryKind.income);
+    expect(entry.reference, isNull);
+    expect(entry.conflicting, isFalse);
+    expect(item.state, EntryState.notSpending);
+    expect(item.review, isNull);
+    expect(item.contributionPaise, 0);
+    expect(controller.data.unreadAlerts, 0);
+    final saved = (await store.load()).toJson().toString().toLowerCase();
+    for (final part in ['fictional', 'bank', '9876', 'has sent', 'money received']) {
+      expect(saved, isNot(contains(part)));
+    }
+  });
+
+  test('a marketing alert with a price records neither a payment nor a miss', () async {
+    await android.deliver(
+      'Movie tickets starting at ₹73. Book today!',
+      title: 'Weekend picks',
+      at: at,
+    );
+    expect(controller.data.entries, isEmpty);
+    expect(controller.data.unreadAlerts, 0);
+    expect(store.saving.isCompleted, isFalse);
+  });
+
   test('uses the title when it says what happened', () async {
     await android.deliver('Payment of ₹120 to SRI PRINT POINT', title: 'Failed', at: at);
     expect(controller.data.entries.single.status, EntryStatus.failed);
@@ -94,6 +130,15 @@ void main() {
 
   const received = 'You received ₹73 from Mira Fern. UTR: 720000000001';
   const returned = 'You sent ₹73 back to Mira Fern. UPI Ref No. 720000000002';
+
+  test('a bank receipt and a separate referenced return still split', () async {
+    await android.deliver('$bankReceipt. UTR 720000000001', expanded: returned, at: at);
+    expect(controller.data.entries.map((e) => (e.reference, e.direction)), [
+      ('720000000001', PaymentDirection.incoming),
+      ('720000000002', PaymentDirection.outgoing),
+    ]);
+    expect(controller.ledger.all.map((item) => item.state), everyElement(EntryState.notSpending));
+  });
 
   for (final incomingFirst in [true, false]) {
     final first = incomingFirst ? received : returned;

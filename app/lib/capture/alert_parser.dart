@@ -52,6 +52,14 @@ final _refundSettled = _re(
 
 final _refund = _re(r'\b(refund|refunded|reversed|reversal)\b');
 final _topUp = _re(r'\badded to\b.*\bwallet\b');
+final _bankReceipt = _re(r'\bsent ' + _amount.pattern + r' to your bank account\b');
+final _selfSent = _re(r"\b(?:you|we|i)(?: have|['’]ve)?(?: just| successfully)?$");
+final _bankSubject = _re(
+  r"^(?:money received )?(\p{L}[\p{L}\p{M}'’-]*(?: \p{L}[\p{L}\p{M}'’-]*){0,3}?)(?: has)?$",
+);
+final _notSender = _re(
+  r"\b(?:not|never|\w+n['’]t|cannot|bank|account|upi|phonepe|received|from|by|and|alert)\b",
+);
 final _paidToMe = _re(
   r'\b(?:you (?:have been|were) paid|payment to you|(?:paid|sent|transferred|returned|repaid) (?:to )?you|'
   r'(?:paid|sent|transferred|returned|payment of) (?:₹|rs\.?|inr)\s*[\d,.]+ to you)\b',
@@ -301,16 +309,17 @@ class AlertParser {
 
     final lines = (parts.isEmpty ? [text] : parts)
         .expand((part) => part.split('\n'))
-        .map(_withoutPrivateParts)
+        .map(_readLine)
         .toList();
     // Keep phrase boundaries. A body ending in "paid" and a new line starting
     // with "You received" must not become the single phrase "paid you".
     final incoming = lines.any(
       (line) =>
-          _paidToMe.hasMatch(line) ||
-          _moneyIn.hasMatch(line.replaceAll(_debitCredit, 'debited to')),
+          line.bankSender != null ||
+          _paidToMe.hasMatch(line.text) ||
+          _moneyIn.hasMatch(line.text.replaceAll(_debitCredit, 'debited to')),
     );
-    final outgoing = lines.any((line) => _outgoing.hasMatch(line.replaceAll(_paidToMe, ' ')));
+    final outgoing = lines.any((line) => _outgoing.hasMatch(line.text.replaceAll(_paidToMe, ' ')));
     final mixed = incoming && outgoing;
     final direction = mixed
         ? PaymentDirection.unknown
@@ -322,7 +331,7 @@ class AlertParser {
     final refund = _refund.hasMatch(clean);
     final names = <String, String>{};
     for (final line in lines) {
-      final name = _payeeOf(line, incoming || refund);
+      final name = line.bankSender ?? _payeeOf(line.text, incoming || refund);
       if (name != unknownPayee) names[merchantKeyOf(name)] = name;
     }
     final merchant = mixed ? unknownPayee : names.values.singleOrNull ?? unknownPayee;
@@ -388,6 +397,27 @@ class AlertParser {
 
   static bool _refused(String text) => _notAPayment.hasMatch(text) || _hindiRefusal.hasMatch(text);
 
+  // Match before account redaction removes the recipient. Only this particular
+  // "sent" is incoming. Other verbs on the line still count as evidence.
+  static ({String text, String? bankSender}) _readLine(String raw) {
+    final line = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    final receipt = _bankReceipt.firstMatch(line);
+    if (receipt != null) {
+      final prefix = line.substring(0, receipt.start).trim();
+      if (!_selfSent.hasMatch(prefix)) {
+        // Never search the destination details for a name, even after "by" or "from".
+        final subject = _bankSubject.firstMatch(prefix)?[1];
+        return (
+          text: _withoutPrivateParts(line.replaceRange(receipt.start, receipt.end, ' • ')),
+          bankSender: subject == null || _notSender.hasMatch(subject)
+              ? unknownPayee
+              : _name(subject),
+        );
+      }
+    }
+    return (text: _withoutPrivateParts(line), bankSender: null);
+  }
+
   static String _withoutPrivateParts(String text) => text
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll(_balance, ' ')
@@ -423,7 +453,11 @@ class AlertParser {
             r"^([\p{L}\p{M}][\p{L}\p{M}'-]*(?: [\p{L}\p{M}'-]+){0,3}?) (?:has )?(?:sent|paid) you\b",
           ).firstMatch(text)
         : null;
-    final words = (found?[1] ?? subject?[1] ?? '')
+    return _name(found?[1] ?? subject?[1] ?? '');
+  }
+
+  static String _name(String name) {
+    final words = name
         .split(' ')
         .where((w) => w.isNotEmpty)
         .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())

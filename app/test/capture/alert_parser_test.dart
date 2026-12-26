@@ -106,6 +106,92 @@ void main() {
     }
   });
 
+  const receipt = 'MIRA FERN has sent ₹73 to your bank account FICTIONAL BANK-9876';
+
+  test('a bank receipt identifies only its direct sender, with or without a title', () {
+    for (final parts in [
+      [receipt],
+      ['Money received', receipt],
+      ['Money received\n$receipt'],
+      ['Money received $receipt'],
+      ['Mira Fern sent Rs. 73.00 to your bank account'],
+      ['  MIRA   FERN has SENT INR 73 TO YOUR BANK   ACCOUNT XX9876  '],
+    ]) {
+      final e = parser.parse(source: allowed, text: parts.join(' '), parts: parts, receivedAt: at)!;
+      expect(
+        (e.direction, e.kind, e.status, e.amountPaise, e.merchant, e.conflicting, e.reference),
+        (
+          PaymentDirection.incoming,
+          EntryKind.income,
+          EntryStatus.settled,
+          7300,
+          'Mira Fern',
+          false,
+          null,
+        ),
+        reason: parts.toString(),
+      );
+    }
+  });
+
+  test('only a labelled reference survives the bank and account details', () {
+    final e = read('$receipt by Example Branch. UPI ID 123456789. UTR 720000000001')!;
+    expect(e.reference, '720000000001');
+    expect(e.merchant, 'Mira Fern');
+    final stored = e.toJson().toString().toLowerCase();
+    for (final part in ['fictional', 'bank', '9876', 'branch', '123456789', 'has sent']) {
+      expect(stored, isNot(contains(part)));
+    }
+  });
+
+  test('a receipt cannot turn a prefix, identifier or negation into a sender', () {
+    for (final prefix in [
+      'Alert: MIRA FERN has',
+      'MIRA FERN has not',
+      'MIRA FERN never',
+      'mira@fiction',
+      'A/C XX9876 MIRA FERN has',
+      'One Two Three Four Five has',
+    ]) {
+      final e = read('$prefix sent ₹73 to your bank account by Fictional Bank')!;
+      expect(e.merchant, unknownPayee, reason: prefix);
+    }
+    for (final negative in ['has not', 'never', 'hasn’t']) {
+      final e = read('Mira Fern $negative sent ₹73 to your bank account')!;
+      expect((e.status, e.conflicting), (EntryStatus.failed, false));
+    }
+    final disputed = read('Money received\nMira Fern has not sent ₹73 to your bank account')!;
+    expect((disputed.status, disputed.conflicting), (EntryStatus.failed, true));
+  });
+
+  test('the explicit recipient covers only its own sent verb', () {
+    for (final text in [
+      'You sent ₹73 to Mira Fern',
+      'You sent ₹73 to your bank account',
+      'Mira Fern sent ₹73 to your bank',
+      'Mira Fern sent ₹73 to another bank account',
+    ]) {
+      final e = read(text)!;
+      expect((e.direction, e.conflicting), (PaymentDirection.outgoing, false), reason: text);
+    }
+    for (final text in [
+      '$receipt and ₹73 debited',
+      'You paid ₹73\n$receipt',
+      '$receipt. You sent ₹73 to Mira Fern',
+      'Money received\nYou sent ₹73 to Mira Fern',
+    ]) {
+      final e = read(text)!;
+      expect(
+        (e.direction, e.kind, e.conflicting, e.merchant),
+        (PaymentDirection.unknown, EntryKind.unknown, true, unknownPayee),
+        reason: text,
+      );
+    }
+    for (final title in ['OTP', 'Payment request', 'Fraud warning', 'Cashback offer']) {
+      expect(read('$title\n$receipt'), isNull);
+    }
+  });
+
   test('a bare success does not imply a purchase, and a mixed line cannot choose a side', () {
     expect(read('Payment successful ₹73')!.kind, EntryKind.unknown);
     expect(read('₹73 paid via UPI')!.kind, EntryKind.unknown);

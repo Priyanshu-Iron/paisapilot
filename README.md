@@ -196,7 +196,7 @@ Not yet:
 
 ### Android capture: privacy and coverage
 
-Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. Restart or disconnection may cause missed payments: add them manually. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental.
+Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. At most 50 alerts wait in memory for up to 30 seconds; pause, access loss and reconnect invalidate outstanding alerts. A restart or disconnection can interrupt capture. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and can miss payments. If a selected app posts no notification, PaisaPilot cannot capture that payment. Add any missing expenses manually.
 
 **Payment review, new in v0.3.1.** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a captured purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. These decisions stay on the phone.
 
