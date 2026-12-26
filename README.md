@@ -34,7 +34,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. The next release adds six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch and manual fallback. On iPhone, manual entry works; local file import is planned.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. v0.4.0 adds six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch. When no alert comes, you can [share a screenshot or just say it](#find-the-payments-no-alert-caught). There's no iPhone release, and the iPhone app has never been compiled.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
 
@@ -44,15 +44,36 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **The first time you open it,** a few short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this. The [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) starts the same way, on a pretend phone.
 
+## Find the payments no alert caught
+
+New in v0.4.0. From 1 January 2027, banks in India [don't have to send an SMS](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) for electronic payments of ₹500 or less. They must still email customers who gave an address. Most UPI payments to shops are that small, so an app that waits for alerts will miss more of them. PaisaPilot has three other ways in:
+
+| | What you do | Taps |
+| --- | --- | --- |
+| **Share a screenshot** | Share a receipt or payment history from any app to PaisaPilot. Then **Read with Sarvam**, **Send once**, **Add** | 3 in PaisaPilot |
+| **Say it** | **Add by voice**, **Start recording**, **Stop**, **Send once**, **Confirm**. The list is read back to you | 5 |
+| **Type it** | One line such as "chai 20, auto 60". The phone finds the amounts, with nothing sent | 3 or 4, and typing |
+
+- **Get to the recorder faster.** An optional reminder can ask in the evening whether anything is missing, and a Quick Settings tile opens the recorder from any screen. Neither records anything by itself.
+- **Nothing is counted twice.** The phone compares each payment with your ledger first. A screenshot of something an alert already caught is marked **Already added**. If two records might be the same, you decide, or you can ask Sarvam Prism to compare them. Prism has to be 90% sure, and you can undo it.
+- **Nothing unclear is counted.** If Sarvam wasn't sure of an amount or date, it's highlighted and stays out of your totals until you confirm it. Failed payments are left out.
+- **See what's missing.** Today shows how much of the day came from alerts, screenshots, voice and typing. Enter your bank balance now and again, and it shows how much moved that your ledger doesn't explain. It never makes up an entry.
+- **It works offline.** Shared screenshots wait on the phone for up to 7 days, and you can type instead.
+
+**Judges:** the [missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) does this in a browser with your access code. Pick a made-up sample, drop in an image of your own or use the microphone. Without a code, each sample has a saved example, labelled as not live. A live sample takes 4 taps and a saved one takes 2. Please don't use a real receipt.
+
 ## Ask Sarvam, on your terms
 
-PaisaPilot uses three Sarvam products. All three have answered live, with made-up content only. **Sarvam 105B is in the Android beta, if you turn it on.** Saaras and Bulbul are only in the browser demo on our own computer.
+PaisaPilot uses six Sarvam products. All of them have answered live, with made-up content only. **In the Android app, every one is off until you turn Sarvam on.**
 
 | Product | What it does here | Evidence |
 | --- | --- | --- |
 | **Sarvam 105B** | Suggests a category, or steps to spend less | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
-| **Saaras v4** | Turns a sample recording into an expense draft | [26 December](#live-voice-evidence-26-december-2026) |
-| **Bulbul v4 Flash** | Reads an explanation of the savings estimate aloud | [26 December](#live-voice-evidence-26-december-2026) |
+| **Document AI Extract**, which uses Sarvam Vision | Reads payments from screenshots and PDFs | [26 December](#live-missed-payment-evidence-26-december-2026) |
+| **Dictate** | Turns what you say into a list of expenses | [26 December](#live-missed-payment-evidence-26-december-2026) |
+| **Bulbul v4 Flash** | Reads that list back to you. In the browser demo, explains the savings estimate | [Voice](#live-voice-evidence-26-december-2026), [read-back](#live-missed-payment-evidence-26-december-2026) |
+| **Prism** | Says how likely two unclear records are the same payment | [26 December](#live-missed-payment-evidence-26-december-2026) |
+| **Saaras v4** | Browser demo only: turns a sample recording into an expense draft | [26 December](#live-voice-evidence-26-december-2026) |
 
 The app works without any of them.
 
@@ -60,9 +81,11 @@ The app works without any of them.
 
 If a purchase is still Uncategorised, you can choose a category yourself. With Sarvam [turned on](#three-ways-to-use-it), you can also ask **Sarvam 105B** for a suggestion. Choose one to five generic purpose words from a [fixed list](shared/purpose_hints.json). The picker always starts empty.
 
-**You see the whole message first.** Tap **Send once** to approve that exact message. Changing the entry or turning the assistant off cancels outstanding approvals.
+**You see it first.** Every request is shown before it goes: the whole message, each image and its size, or how long a recording is. Tap **Send once** to approve exactly that. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**Your ledger stays local.** The app never extracts words for the assistant from shop names or alerts. Only the words you pick go in the request. The app checks them before making a request, and the gateway checks them again if the message goes through it.
+**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. The text of payment alerts is never sent at all.
+
+**Screenshots and recordings are different.** They go to Sarvam as they are, with every name, UPI ID and balance you can see or hear in them. So take out any image you don't want read. Our gateway passes them on from memory and never stores or logs them. **Sarvam's docs say Document AI keeps files for 45 days by default,** and give other answers elsewhere, so assume 45 days or more. Comparing two records sends their amounts, dates, names and sources. Reading a list back sends its names and amounts.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
@@ -84,12 +107,12 @@ The phone app can ask during setup how you want to use Sarvam, and you can switc
 | What the choice saves on the phone | A random trial pass | Your key | No new credentials. Saved credentials stay on the phone |
 
 - **Offline is the default.** Going offline stops requests and keeps any saved key, trial pass or access code in secure storage. **Erase everything** removes them even in an offline-only build.
-- **The same rules apply to both.** You pick words or choices from fixed lists, see the exact message and tap **Send once**. Amounts, shops, dates, alerts and your history are never sent, even with your own key.
-- **Each message is one request.** Nothing is retried. Switching or going offline cancels approvals and drops an answer that arrives late.
+- **The same rules apply to both.** You see what will be sent and tap **Send once**, even with your own key.
+- **Each approval is one paid request.** Reading a list aloud is a second one, with its own switch on the same page. The app never repeats a request. Our gateway tries once more only if Sarvam turned a screenshot or recording away without reading it. Switching or going offline cancels approvals and drops an answer that arrives late.
 - **Your key stays with you.** It's kept in the phone's secure storage and never goes to our gateway. Saving it sends nothing, so your first approved message shows whether it works. **Erase key** deletes it, and so does erasing the ledger.
 - **Use a separate key for this app.** Sarvam [has no spending limit per key](https://docs.sarvam.ai/api/platform/faq), and its docs advise against putting keys in apps. We never build one in, but a key on any phone is worth being able to delete.
 - **The trial needs no account and doesn't identify you.** We store nothing about you, though the server's host can see your IP address, as with any website. So someone who reinstalls the app could ask for another. What protects the credits is a fixed number of trials and a fixed budget.
-- **The free trial is small, and may be gone.** There are 10 trials in total, and our own check used one. Everyone shares a budget of ₹5 a day and ₹20 overall. A plan counts as ₹1 and a category as ₹0.05, so five plans can use up a day for everybody. The trial also stops when the server's free database expires, 30 days after it was made on 26 December.
+- **The free trial is small, and may be gone.** There are 10 trials in total, and our own check used one. Everyone shares a budget of ₹5 a day and ₹20 overall. A plan counts as ₹1 and a category as ₹0.05, so five plans can use up a day for everybody. The server update for v0.4.0 raises this to ₹75 a day and ₹300 overall. A screenshot then counts as ₹1.20, a recording as ₹0.30 and a list read aloud as ₹1.20. The trial also stops when the server's free database expires, 30 days after it was made on 26 December.
 - **Sarvam may keep what you send.** Trial messages go through PaisaPilot's Sarvam account, and we haven't confirmed how long Sarvam keeps them. With your own key, your account's settings apply.
 - **The server sleeps when nobody uses it.** Starting a trial can then take about a minute.
 
@@ -117,13 +140,13 @@ Sarvam 105B reasons about which strategies suit the obstacle and the priority, t
   <img src="docs/design/app/voice-bulbul.png" width="240" alt="How an estimate works in Hindi, with a new reading from Bulbul playing and a Stop button">
 </p>
 
-These are live answers in the browser demo on 26 December, through a gateway on the same computer. Both features are only in the browser demo, not in the phone app.
+These are live answers in the browser demo on 26 December, through a gateway on the same computer. These samples are only in the browser demo. The phone app has a [real recorder](#find-the-payments-no-alert-caught) instead.
 
 **Saaras turns speech into a draft.** Pick a made-up recording in English or Hindi and **Saaras v4** writes it down in English. The app then looks for one amount at one of six made-up places. If it finds them, it fills in the expense form for you to check, edit and save. One sample isn't an expense, so nothing is filled in.
 
 **Bulbul explains the estimate.** **Bulbul v4 Flash** reads a prepared example of a savings estimate in English or Hindi. Nothing plays until you press Play.
 
-**You can't send your own voice or words.** There's no microphone, upload or text box. The app sends only a code such as `{"sample":"metro_hindi"}`, and there are five of them in all. The gateway sends Sarvam its own copy of that recording or text, which the approval sheet shows first.
+**You can't send your own voice or words here.** The demo has no microphone, upload or text box. The app sends only a code such as `{"sample":"metro_hindi"}`, and there are five of them in all. The gateway sends Sarvam its own copy of that recording or text, which the approval sheet shows first.
 
 **It works without Sarvam too.** A typed version of each sample goes through the same steps, and each passage has a saved recording. Both are labelled as not live.
 
@@ -185,15 +208,18 @@ Implemented and verified by 1,178 tests (744 Flutter, 387 gateway and 47 Kotlin)
 - [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
 
 - [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
-- [x] Debit alerts from six bank apps, for the next release. Adverts, balances, passwords and requests are dropped. If a bank and a UPI app report the same payment, it's counted once and you're asked about the other. Tested only with made-up alerts
+- [x] Debit alerts from six bank apps. Adverts, balances, passwords and requests are dropped. If a bank and a UPI app report the same payment, it's counted once and you're asked about the other. [Tried on a phone](#on-a-real-phone-26-december-2026) with made-up Kotak811 alerts
+
+- [x] Payments from screenshots, voice and typing, matched with the ledger on the phone. [Checked live](#live-missed-payment-evidence-26-december-2026) once on a computer, and [tried on a phone](#on-a-real-phone-26-december-2026) with a stand-in for Sarvam
+- [x] A daily view of where payments came from, an optional balance check, an evening reminder and a Quick Settings tile
+- [x] A [web page for judges](https://priyanshu-iron.github.io/paisapilot/live/) that finds missed payments live, or from saved examples
 
 Not yet:
 
-- [ ] Update a phone to v0.3.1, check that it opens, and try all three Sarvam choices
-- [ ] Bank app alerts on a real phone. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. The fix hasn't been tried on a phone yet, and we haven't seen how the other five banks word their alerts
-- [ ] On-device persistence and real payment notification flow verification (synthetic Kotlin-to-Flutter delivery passed)
+- [ ] Try all three Sarvam choices on a phone with the real Sarvam
+- [ ] A real alert from a bank or payment app. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. v0.4.0 catches a made-up copy of it. We haven't seen how the other five banks word their alerts
+- [ ] A phone restart with a saved ledger. It has survived the app being stopped
 - [ ] iOS build and device run
-- [ ] Local file import on iOS
 - [ ] Hindi on the other screens and goal progress
 
 ### Android capture: privacy and coverage
@@ -273,6 +299,44 @@ The [voice check](gateway/scripts/live_voice_check.py) sent every sample and pas
 - **The readings say the right thing.** We had Saaras write down both new readings, and the sentences and amounts matched. No Hindi speaker has reviewed them yet.
 - **The samples are easy.** They're clean computer voices made with Bulbul, so this doesn't show how well Saaras handles real people, noise or accents.
 - **How many calls.** We made 17 speech requests in all, including five to make the bundled recordings.
+
+### Live missed-payment evidence (26 December 2026)
+
+The [capture check](gateway/scripts/live_capture_check.py) sent one made-up item to each of the four real services, once. All four answers passed the gateway's checks. The costs are worked out from the usage Sarvam reported, before GST.
+
+| Service | Sent | Time | Cost |
+| --- | --- | --- | --- |
+| Document AI Extract | A drawn receipt, one page | 3.6 s | ₹1.00 |
+| Dictate | 2.5 seconds in a computer voice | 1.6 s | ₹0.02 |
+| Bulbul v4 Flash | "1 kharcha: metro ₹60. Sahi hai?" | 0.6 s | ₹0.06 |
+| Prism | One pair of made-up records | 0.7 s | under ₹0.01 |
+
+Every field on the receipt was right. One easy receipt and one clear recording don't show how well Sarvam handles real ones.
+
+### On a real phone (26 December 2026)
+
+We ran the new features on a Moto Edge 70 with Android 17. It was a test build of the same code, changed in two ways: a computer stood in for our server and Sarvam, and made-up alerts posted from that computer counted as Kotak811's. It ignored every real app.
+
+| Tried | What happened |
+| --- | --- |
+| Shared a sample receipt with the app closed and offline | It waited, and was still there after a restart of the app |
+| Turned on a trial, then **Send once** | Nothing left before that tap. The ₹112 payment was found and added |
+| Shared the same receipt again | **Already added**, and not counted twice |
+| Posted the kind of Kotak811 alert that v0.3.1 missed | Caught as ₹73 to Mira Fern, and waiting for a type. An advert, a balance and a payment request added nothing |
+| Posted alerts with the app's screen closed, and after its process was stopped | Both were kept |
+| Recorded for 30 seconds | It stopped by itself, sent 119 KB after approval, showed the list and offered it aloud |
+| Evening reminder | Arrived 8 seconds after its time |
+| Quick Settings tile | Opened the recorder with the app closed and open. Android's **Add tile** question works |
+
+### Not yet verified
+
+- A real alert from any bank or payment app. We have only seen Kotak811's wording, and no other bank's.
+- The phone app with the real Sarvam, for any feature. The phone tests used a stand-in.
+- Real receipts and histories, real voices, accents and noise.
+- The new Hindi text, by someone who reads Hindi.
+- A share from another app's own share button, tapping the reminder, and restarting the phone.
+- How long Sarvam really keeps files, and whether it trains on them.
+- Anything on an iPhone. The missed payments page in Safari or Firefox.
 
 ## Milestones
 

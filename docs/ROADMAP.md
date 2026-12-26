@@ -11,7 +11,7 @@ The official event lists 30 December as the submission closing date. Our interna
 | Area | Done | Not done |
 |---|---|---|
 | Android | [v0.3.1 beta APK](../README.md#android-beta-v031) signed with the same key as the three before it, published and checksum-verified. v0.1.0 was fresh-installed and launched on a physical Moto Edge 70 | Running v0.2.0 or later on a phone. Saving and reopening a ledger on a phone |
-| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with the next release, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts | Any alert from a real payment or bank app |
+| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
 | Sarvam | Three products, all answering live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers Sarvam 105B by free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. Voice in the phone app |
@@ -33,8 +33,10 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Publish the v0.3.0 signed APK with the three Sarvam choices (26 December)
 - [x] Publish the v0.3.1 signed APK with the payment alert corrections (26 December)
 - [ ] Update the Moto Edge 70 to v0.3.1 and launch it
-- [ ] Save made-up entries, restart the phone and read them back. Confirm the ledger file has no readable text
-- [ ] Check consent, pause and revoke for payment alerts, using a safe made-up test alert and no real payment
+- [x] Save made-up entries on the Moto Edge 70, stop the app and read them back (26 December)
+- [ ] Restart the phone and read them back. Confirm the ledger file has no readable text
+- [x] Check consent and capture for payment alerts on the phone, using made-up alerts and no real payment (26 December)
+- [ ] Check pause and revoke there too
 - [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
 - [ ] Confirm on a phone that v0.3.1 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
@@ -60,6 +62,22 @@ The official event lists 30 December as the submission closing date. Our interna
 - [ ] Before 25 January, decide whether to replace the gateway's free database. It expires 30 days after it was made, and the trial stops with it
 - [ ] Ask a Hindi reader to review the new Settings and setup text
 - [ ] Check Sarvam's 105B price in January, when the introductory price may end
+
+## Added on 26 Dec · Payments that no alert caught
+
+- [x] Debit alerts from six bank apps, each with its own switch
+- [x] Screenshots and PDFs, shared or picked, read by Document AI after approval
+- [x] A voice recap through Dictate, read back by Bulbul, or typed offline
+- [x] Matching with the ledger on the phone, and Prism for unclear pairs
+- [x] A daily view of where payments came from, and an optional balance check
+- [x] An evening reminder and a Quick Settings tile
+- [x] A web page for judges, live or from saved examples. Both flows run in Chrome against the gateway's code and a stand-in for Sarvam
+- [x] One [live check](../README.md#live-missed-payment-evidence-26-december-2026) of each new Sarvam service, with made-up content
+- [x] The main flows [on a phone](../README.md#on-a-real-phone-26-december-2026), with a stand-in for Sarvam
+- [ ] **Owner:** deploy the new gateway on Render, with a budget of ₹75 a day and ₹300 in total
+- [ ] **Owner:** make access codes with `capture` for the judges
+- [ ] Run the judges' page against the deployed gateway
+- [ ] Share from another app, and tap the reminder, on a phone
 
 ## 27 Dec · Savings analysis that stays on the phone
 
