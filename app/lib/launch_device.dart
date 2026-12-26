@@ -75,7 +75,7 @@ Future<void> launch() async {
       intake: SharedIntake(
         waiting,
         clock: DateTime.now,
-        picker: Platform.isAndroid ? pickPhotos : null,
+        picker: Platform.isAndroid || Platform.isIOS ? pickPhotos : null,
       ),
       recap: listens ? RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()) : null,
       reminder: listens ? DeviceReminder(clock: DateTime.now) : null,

@@ -1,0 +1,31 @@
+name: iOS build
+
+# Only checks that the iPhone app compiles. Started by hand, because it takes a while and the app
+# isn't released for iOS. Signs nothing, uploads nothing and uses no secrets.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.50.4
+          FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter build ios --release --no-codesign --dart-define=PAISAPILOT_BYOK=true

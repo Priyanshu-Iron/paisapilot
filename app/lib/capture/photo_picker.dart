@@ -7,7 +7,8 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 
 import 'shared_intake.dart';
 
-/// Lets the person choose screenshots in the phone's own picker, which needs no permission.
+/// Lets the person choose screenshots in the phone's own picker, which needs no permission on
+/// Android or iOS.
 Future<List<RawFile>> pickPhotos() async {
   if (ImagePickerPlatform.instance case final ImagePickerAndroid android) {
     android.useAndroidPhotoPicker = true;

@@ -64,4 +64,13 @@ void main() {
       expect(source, isNot(contains('/demo')), reason: file);
     }
   });
+
+  test('an iPhone gives a reason for each thing it asks for', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final reasons = RegExp(r'<key>(NS\w+UsageDescription)</key>\s*<string>([^<]+)</string>');
+    expect(
+      {for (final m in reasons.allMatches(plist)) m[1]: m[2]!.contains('until you approve it')},
+      {'NSMicrophoneUsageDescription': true, 'NSPhotoLibraryUsageDescription': true},
+    );
+  });
 }

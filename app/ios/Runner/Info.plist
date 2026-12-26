@@ -24,6 +24,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>To read the payment screenshots you choose. Nothing is sent until you approve it.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To record what you spent when you choose to say it. Nothing is sent until you approve it.</string>
 	<key>LSRequiresIPhoneOS</key>
