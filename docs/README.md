@@ -10,7 +10,7 @@ One Flutter app for Android and iOS, a browser demo with a sample week, and a sm
 
 **Capture → Clarify → Save.** Most trackers stop at the list. PaisaPilot's job is the step after: settle what each payment really was, then show one change worth making.
 
-1. **Capture.** Read a payment alert or an import on the phone, keep the few fields that matter and drop the rest.
+1. **Capture.** Read a payment alert on the phone, or have Sarvam read a screenshot or recording the person approves. Keep the few fields that matter and drop the rest.
 2. **Clarify.** Work out whether it was spending, whether it went through and whether it is already counted. Ask only when the rules can't tell.
 3. **Save.** Turn a habit seen on three or more separate days into an estimate with plain arithmetic.
 
@@ -22,14 +22,14 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 |---|---|---|
 | `shared/` | Purpose word list, strategy lists, voice samples, sample week and request contracts, used by both languages | Working |
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
-| `app/lib/capture/` | Alert text to entry, chosen apps only | Parser working on made-up alerts |
+| `app/lib/capture/` | Alert text to entry, chosen apps only. Shared screenshots, recordings, the evening reminder and the Quick Settings tile | Working on made-up alerts, images and recordings |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.3.1](../README.md#android-beta-v031) is published but not yet run on a phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
-| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December, for text only |
+| `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and aren't deployed yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December, for text only |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
 
 ## What runs where
@@ -44,20 +44,31 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 ## What may leave the phone
 
-The person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json), previews the exact message and presses **Send once**. The picker always starts empty. The HTTP client refuses invalid selections before making a request.
+Nothing leaves without a preview and a tap on **Send once**. There are two kinds of request.
+
+**Fixed choices.** For a category, the person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json). For a plan, they make three choices from another. The pickers always start empty. The HTTP client refuses invalid selections before making a request.
+
+**Something of the person's own.** This was added after v0.3.1, for payments that no alert caught. The owner approved it on 26 December for real screenshots and recordings, one approval at a time.
+
+| Request | What goes | What the sheet shows first |
+|---|---|---|
+| Read screenshots | The images or PDFs, with everything visible in them. No file names | Each thumbnail and its size, and that Sarvam keeps files it reads for 45 days by default |
+| Write down a recording | Up to 30 seconds of sound | Its length and size |
+| Read the list back | The list, with names and amounts | A switch on the recording's sheet |
+| Compare unclear pairs | Amount, direction, date, time, name and source of each record | The whole message |
 
 | Never sent | Why it can't be |
 |---|---|
-| Alert text, amounts, dates, identifiers, payment platform, installed or picked apps, history | The request has no field for them and extra fields are refused |
-| Shop names, people, payment addresses | No merchant field supplies words to the picker or the request |
+| Alert text, payment references from the ledger, installed or picked apps, the ledger as a whole | No request has a field for them, and extra fields are refused |
+| Amounts, dates, shop names and people, in a request for a category or a plan | Those two requests have no field for them, and no merchant field supplies words to the picker |
 | Words about health, faith or alcohol | Local-only words are excluded from the picker and rejected by both client and gateway |
-| Real recordings, receipts or spending summaries | No such request exists. The voice demo sends one of five codes, and the gateway holds the made-up recordings and text |
+| A screenshot or recording the person didn't approve | Shared images wait on the phone, for 7 days at most. A recording is dropped when the page is closed |
 
 The rules on the phone go first. Sarvam 105B is asked only about shops they can't place, only if the assistant is switched on, and only one approval at a time. It returns codes for a category, a reason and whether to review. The app checks them again and shows a suggestion. The person still saves the category. If the assistant is off, offline, unsure, slow or wrong, the entry simply waits in Review.
 
 The same lists and checks apply when a person uses their own Sarvam key. The phone then sends the approved message and fixed instructions straight to Sarvam.
 
-**Use fictional data only.** The gateway is online for a small free trial. Before any wider use, set the retention period and training option in the Sarvam dashboard, and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
+**Tests and demos use fictional data only.** The gateway is online for a small free trial. Before any wider use, set the retention period and training option in the Sarvam dashboard, and finish the [phone checks](ROADMAP.md#26-dec--privacy-and-quality-on-a-real-phone).
 
 ## Schedule
 

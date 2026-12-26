@@ -20,9 +20,9 @@ The official event lists 30 December as the submission closing date. Our interna
 
 ## Rules for every day
 
-- **Real spending stays on the phone.** No phone data goes to a language model, and there is no central database.
+- **The ledger stays on the phone.** There is no central database. A screenshot or recording goes to Sarvam only after the person sees it and taps **Send once**.
 - **Tests use made-up payments.** So do screenshots, recordings and the demo video.
-- **Sarvam gets sample content only.** That means approved words and choices from fixed lists, prepared audio and prepared text.
+- **Our own checks send Sarvam made-up content only.** That includes images and recordings.
 - **Claims follow evidence.** A feature is called working only after it has been run, and the notes say where.
 
 ## 26 Dec · Privacy and quality on a real phone
@@ -96,4 +96,4 @@ Done on 26 December, two days early.
 
 ## Not in this plan
 
-Entry editing, Hindi on the remaining screens, Document AI on a sample receipt and voice in the phone app wait until the work above is done.
+Entry editing, Hindi on the remaining screens, a home screen widget and an iOS share extension wait until the work above is done.

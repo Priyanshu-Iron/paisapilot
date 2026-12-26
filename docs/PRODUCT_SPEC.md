@@ -29,7 +29,7 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
 - **Payment apps** — package and name of each manual-only [UPI app the person picked](upi-app-discovery.md) from their phone, such as a bank's. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
-- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. This has been tested with synthetic alerts only. There is no native listener yet.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. A bank app's alert leaves it Unknown, because the bank can't say which UPI app paid.
 - **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
@@ -129,7 +129,7 @@ The fictional December draft rests on four recorded café days: ₹240, ₹260 a
 
 ## Assistant contract
 
-Four tasks, each with its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions). The other two are [voice samples](#voice-samples) in the browser demo.
+Each task has its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions). Two are [voice samples](#voice-samples) in the browser demo. The rest [find missed payments](#missed-payments) in screenshots and recordings.
 
 | Step | Rule |
 |---|---|
@@ -168,7 +168,7 @@ The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarva
 
 - **Going offline** keeps saved credentials in secure storage. **Erase everything** clears both slots even if the current build offers neither option. Switching trials off at the gateway suspends them. Re-enabling with the same store preserves usage and expiry.
 - **Never mix them.** An approval names one way and can't be used for the other. The key never goes to the gateway, and the pass never goes to Sarvam.
-- **Same closed lists for both.** Paying for it yourself doesn't allow free text, amounts, shops, dates, voice or history.
+- **Same rules for both.** Paying for it yourself doesn't change what a request may hold or how it's approved.
 - **Don't identify people to stop reuse.** No account, phone details or fingerprint. The number of trials and the budget are the limits.
 
 ### Strategy questions
@@ -193,6 +193,18 @@ The person picks one general situation, one obstacle and one priority from the [
 - **No money.** The model gets no amounts and its answer has no place for one. All rupee figures come from the rules above.
 - **Offline.** A built-in guide ranks the same strategies on the device and is labelled as not from Sarvam.
 
+### Missed payments
+
+Added after v0.3.1. Three ways to add a payment that no alert caught: share or choose screenshots, say what was spent, or type it.
+
+- **Approval.** Previewed and sent with **Send once**, like everything else. One approval covers a recording and, if its switch is on, reading the list back. Pairs sent for comparison need their own.
+- **Screenshots.** Up to 10 files in one request, PNG, JPEG or PDF. One image is read as a receipt and several as a payment list, with a switch for a single image. They wait in the app's private storage, are deleted once read and never kept beyond 7 days. Offline, they keep waiting and the person can type instead.
+- **Dates.** "Yesterday" counts from the day the screenshot was made, taken from its file name or date. The person can change that day and the rows move.
+- **Recordings.** Up to 30 seconds, kept in memory. If Sarvam returns no usable list, the person corrects the words and the phone finds the amounts.
+- **Nothing uncertain is counted.** An amount or date Sarvam scored below 0.8, a missing score, a refund and an unclear status all need a tick. Rows added without one wait in Review. A date scored lower is trusted only if Sarvam also returned it in a normalised form that matches. Failed and pending payments are left out.
+- **Matching.** Rules on the phone go first: the same reference is the same payment, and so is the same amount within 10 minutes under a similar name. A match adds its source to the known entry instead of a second record. Unclear pairs can go to Sarvam Prism, after approval. A score of 0.9 or more merges them, and undo separates them. Anything else waits in Review.
+- **Coverage.** Today shows how much of the day's spending came from alerts, screenshots, voice and typing. An optional balance check shows how much moved that the ledger doesn't explain. It never creates an entry. Cash and cards stay out of it.
+
 ### Voice samples
 
 Only the browser demo has these. The [shared list](../shared/voice/voice.json) holds three made-up recordings and two prepared passages, and a request is the code for one of them.
@@ -205,18 +217,18 @@ Only the browser demo has these. The [shared list](../shared/voice/voice.json) h
 {"transcript": "I paid ₹60 in Gulmohar Metro."}
 ```
 
-- **No way in for private content.** There is no microphone, upload or free text in the app, and no field for them in the request. The gateway sends Sarvam its own copy, and the send sheet shows those words before approval.
+- **No way in for private content.** These two requests have no field for a recording, a file or text. The gateway sends Sarvam its own copy, and the send sheet shows those words before approval.
 - **Same approval as above.** Preview, **Send once**, one request, no retry. An answer is dropped if the choice changes or the assistant is turned off.
 - **A transcript is not an entry.** It must be one short line. The app then needs a word such as “paid”, exactly one rupee amount up to ₹5,000, no other number, and exactly one of six made-up places. Negations and refunds are refused. Both sides use the same [contract cases](../shared/golden/voice_contract.json).
 - **The person decides.** A clear expense opens the normal form, filled in. Nothing is recorded until they save it, and Undo works as usual.
 - **Read-aloud is fixed.** Bulbul reads a prepared passage in a stock voice. The answer must be a single MP3 under 2 MB. It plays only when asked, and leaving the page stops it. No voice is cloned.
 - **Offline.** A typed version of each sample goes through the same parser, and each passage has a saved recording. Neither is presented as a live answer.
 
-**Document AI** is not built. It would be for a prepared sample receipt only.
-
 ## Public demonstration
 
-The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. It has no login, microphone, uploads or storage.
+The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. It has no login, microphone, uploads or storage. **Find missed payments** in its menu shows saved examples only.
+
+A second page, `/live/`, is for judges. It uses the real gateway with an access code or free trial, and accepts made-up samples, an image or the microphone. It keeps everything in memory.
 
 Three things in it are pretend, and each is labelled where it appears:
 

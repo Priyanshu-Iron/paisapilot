@@ -166,7 +166,7 @@ The assistant is not a separate screen. It appears where it is useful, on an unk
 
 Never word a suggestion as a fact, show text written by the model, or ask again automatically.
 
-The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let people send recordings and spending summaries. That no longer fits: private voice and summaries stay on the phone. Saaras and Bulbul use prepared sample audio and text only.
+The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let people send spending summaries. That no longer fits, and summaries stay on the phone. Since 26 December, a person can send a recording or screenshot of their own after seeing it and tapping **Send once**.
 
 **Voice samples, browser demo only.** **Try a spoken expense** sits under Add expense on Today, and **Hear how an estimate works** is on Save. Each starts with nothing selected and shows the words before anything can be played or sent. The send sheet shows the code that is sent and the words the gateway passes on. Say whether each result is live, typed in advance or a saved recording. Never play sound on its own, and turn Play into Stop while it plays.
 
