@@ -25,9 +25,9 @@ class ManifestTest {
     private val queries = manifest.all("queries").single()
 
     @Test
-    fun `asks for no permission to see other apps`() {
+    fun `a release build asks for no permissions, not even internet`() {
         assertEquals(
-            listOf("android.permission.INTERNET"),
+            emptyList<String>(),
             manifest.all("uses-permission").map { it.getAttribute("android:name") },
         )
     }

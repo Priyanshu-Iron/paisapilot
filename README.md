@@ -230,7 +230,7 @@ Turn on **Sarvam assistant** in Settings, then try each product:
 - **Saaras:** on **Today**, open **Try a spoken expense**.
 - **Bulbul:** open **Save**, then **Hear how an estimate works**.
 
-**Why only the browser?** The Android app does have internet permission, but it has no gateway address, so there's nothing for it to contact. The app refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
+**Why only the browser?** From v0.2.0, release builds of the Android app have no gateway address and no internet permission, so Android itself blocks any connection. The app also refuses any gateway that isn't on the same device or using HTTPS, and ours isn't safe to host yet. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect either. It uses the built-in guide, the typed samples and the saved recordings.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 

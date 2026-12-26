@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Used only when a person approves a request to the assistant. -->
-    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No internet permission, because a release build has no gateway to contact. The debug and
+         profile manifests add it for development. A release that connects to a gateway needs it here. -->
     <application
         android:label="PaisaPilot"
         android:allowBackup="false"
