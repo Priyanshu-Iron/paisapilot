@@ -16,7 +16,7 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
   <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
 </p>
 
-These are from the browser demo, which runs on a sample week.
+These are from the browser demo, with its sample week loaded.
 
 ## Why we're building this
 
@@ -42,7 +42,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
-**The first time you open it,** a few short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this.
+**The first time you open it,** a few short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this. The [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) starts the same way, on a pretend phone.
 
 ## Ask Sarvam, on your terms
 
@@ -288,7 +288,9 @@ flutter pub get
 flutter run -d chrome
 ```
 
-Tap **Play a sample alert**, open **Sri Print Point** in Transactions and choose what it was for.
+It opens like the app does on a new Android phone. Go through setup, or tap **Skip to sample week**. Then tap **Play a sample alert**, turn on alerts if it asks, open **Sri Print Point** in Transactions and choose what it was for.
+
+The screens, money rules and alert reading are the app's own. The phone is pretend, with made-up UPI apps, notification access and alerts, and so is Sarvam. You can try the free trial and own-key choices, but prepared examples answer, nothing leaves the page and there's nowhere to type a key. **Start again** is in the menu at the top.
 
 For local development with fictional examples only, [start the gateway](gateway/README.md#run-it-on-your-own-computer) on your own machine and make an access code with `--voice`. To connect the browser demo, run the following command.
 
@@ -302,7 +304,7 @@ In Settings, tap **Connect Sarvam**, enter the code and switch the assistant on.
 - **Saaras:** on **Today**, open **Try a spoken expense**.
 - **Bulbul:** open **Save**, then **Hear how an estimate works**.
 
-**What about the phone app?** It takes `PAISAPILOT_GATEWAY` too, plus `PAISAPILOT_TRIAL=true` and `PAISAPILOT_BYOK=true` for the [other choices](app/README.md#sarvam-in-a-build). A release gets internet permission only if it has a gateway or lets people use their own key. v0.3.0 is built with all three settings. A build with none of them has no internet permission, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect to Sarvam. It uses the built-in guide, the typed samples and the saved recordings.
+**What about the phone app?** It takes `PAISAPILOT_GATEWAY` too, plus `PAISAPILOT_TRIAL=true` and `PAISAPILOT_BYOK=true` for the [other choices](app/README.md#sarvam-in-a-build). A release gets internet permission only if it has a gateway or lets people use their own key. v0.3.0 is built with all three settings. A build with none of them has no internet permission, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect to Sarvam. It uses the built-in guide, prepared example answers, the typed samples and the saved recordings, each labelled.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 

@@ -149,6 +149,20 @@ abstract interface class LedgerStore {
   Future<void> erase();
 }
 
+/// The ledger file exists but cannot be opened with the key on this device.
+///
+/// It is never replaced automatically. The person decides whether to erase it.
+class LedgerLocked implements Exception {
+  const LedgerLocked();
+  @override
+  String toString() => 'LedgerLocked';
+}
+
+/// iPhone didn't confirm that the ledger stays out of backups, so it wasn't opened.
+class BackupProtectionUnavailable implements Exception {
+  const BackupProtectionUnavailable();
+}
+
 /// Keeps the ledger for this session only. Used by the browser demo and tests.
 class MemoryLedgerStore implements LedgerStore {
   MemoryLedgerStore([this._data = const LedgerData()]);

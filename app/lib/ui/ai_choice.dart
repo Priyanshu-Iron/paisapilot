@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../assistant/gateway.dart';
 import '../assistant/own_key.dart';
+import '../demo/pretend_sarvam.dart';
+import '../demo/pretending.dart';
+import '../demo/words.dart';
 import '../domain/ai_route.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -84,6 +87,7 @@ class _AiChoiceState extends State<AiChoice> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          DemoNote(s, (w) => w.sarvam, aboutSarvam: true),
           if (assistant != null && (assistant.offersTrial || assistant.hasCode))
             _Way(
               route: AiRoute.gateway,
@@ -302,6 +306,7 @@ class _TrialSheetState extends State<_TrialSheet> {
       },
       child: _Sheet(
         title: s.trialStart,
+        note: DemoNote(s, (w) => w.sarvam, aboutSarvam: true),
         details: [s.trialAsks(host), s.trialLimits, s.aiPromise],
         status: _asking
             ? s.checkingGateway
@@ -336,9 +341,10 @@ class _KeySheetState extends State<_KeySheet> {
     super.dispose();
   }
 
-  Future<void> _save() async {
+  /// The browser demo has no box to type a key into, so nobody can give it a real one.
+  Future<void> _save({required bool pretend}) async {
     setState(() => _saving = true);
-    final problem = await widget.ownKey.save(_key.text);
+    final problem = await widget.ownKey.save(pretend ? PretendSarvam.key : _key.text);
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -350,6 +356,7 @@ class _KeySheetState extends State<_KeySheet> {
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    final pretend = Pretending.ofSarvam(context);
     return PopScope<bool>(
       // Closing the sheet while the key is being stored takes it back out, however it is closed.
       onPopInvokedWithResult: (didPop, _) {
@@ -357,19 +364,22 @@ class _KeySheetState extends State<_KeySheet> {
       },
       child: _Sheet(
         title: s.keyTitle,
+        note: DemoNote(s, (w) => w.key, aboutSarvam: true),
         details: [s.keySource, s.keyKept, s.keyUntested, s.keyCaution],
-        field: TextField(
-          controller: _key,
-          enabled: !_saving,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
-          enableIMEPersonalizedLearning: false,
-          decoration: InputDecoration(labelText: s.keyLabel, errorMaxLines: 6),
-        ),
+        field: pretend
+            ? null
+            : TextField(
+                controller: _key,
+                enabled: !_saving,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                decoration: InputDecoration(labelText: s.keyLabel, errorMaxLines: 6),
+              ),
         status: _problem == null ? null : s.assistantProblem(_problem!),
-        action: s.keySave,
-        onAction: _saving ? null : _save,
+        action: pretend ? DemoWords.of(s).useKey : s.keySave,
+        onAction: _saving ? null : () => _save(pretend: pretend),
         cancel: s.cancel,
       ),
     );
@@ -379,6 +389,7 @@ class _KeySheetState extends State<_KeySheet> {
 class _Sheet extends StatelessWidget {
   const _Sheet({
     required this.title,
+    required this.note,
     required this.details,
     required this.status,
     required this.action,
@@ -388,6 +399,7 @@ class _Sheet extends StatelessWidget {
   });
 
   final String title;
+  final DemoNote note;
   final List<String> details;
   final Widget? field;
   final String? status;
@@ -404,6 +416,8 @@ class _Sheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(title, style: Theme.of(context).textTheme.headlineMedium!.copyWith(height: 1.35)),
+          const SizedBox(height: 8),
+          note,
           for (final detail in details)
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail)),
           if (field case final field?) ...[const SizedBox(height: 14), field],

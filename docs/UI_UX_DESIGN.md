@@ -49,7 +49,7 @@ The board shows two setup pages. The app has three, because the savings goal has
 
 While the ledger opens, show the mark and name on the canvas color for only as long as opening takes. The Android launch screen uses the same color and the app icon. The iOS one uses the color alone. With reduced motion on, show “Opening your ledger” instead of a spinner. This screen and the locked screen are always in English, because the language choice is inside the encrypted ledger.
 
-The language, the goal and how far setup got are saved to the encrypted ledger before anything changes on screen. If saving fails, stay on the page, keep what was typed, say that nothing changed and let the person try again. The browser demo never shows setup.
+The language, the goal and how far setup got are saved to the encrypted ledger before anything changes on screen. If saving fails, stay on the page, keep what was typed, say that nothing changed and let the person try again. The browser demo starts with setup too, but keeps everything in memory.
 
 ## 01 Welcome
 
@@ -175,7 +175,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, how to use Sarvam, privacy explanation and confirmed erase. In a build for testers, the assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
-- **Browser demo** — A Sample data bar and a Play a sample alert button that shows the alert before reading it. Never request microphone or notification access in the browser.
+- **Browser demo** — The phone app under a Web demo bar. The bar offers Skip to sample week during setup, then Load sample week or Play a sample alert, which shows the alert before reading it. Its menu has Start again and About this demo. Amber notes mark whatever is pretend. Opening notification access shows a stand-in page. Never request microphone or notification access in the browser.
 
 ## Acceptance walkthrough
 

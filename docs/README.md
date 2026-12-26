@@ -38,7 +38,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 **Android and iOS differ in one place.** Android can read alerts from payment apps the person selects, through its notification access setting. iOS does not let an app read other apps' notifications, so iPhones use manual entry and files the person chooses to import. Everything after capture is the same code.
 
-**In the browser.** A sample week in memory on a fixed date. It never offers to store real spending.
+**In the browser.** The phone app from its first launch, in memory and on a fixed date, with a sample week to load. Android and Sarvam are pretend and labelled. It never offers to store real spending.
 
 **In the gateway.** One request at a time, for callers with an access code or free trial. It stores usage counters for its spending cap, hashes of trial passes and nothing about the request, and never logs request or response bodies. People who use their own Sarvam key don't go through it.
 

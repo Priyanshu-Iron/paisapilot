@@ -15,9 +15,10 @@ import 'package:paisapilot/demo/clip_player.dart';
 import 'package:paisapilot/demo/demo.dart';
 import 'package:paisapilot/demo/voice_demo.dart';
 import 'package:paisapilot/ui/app.dart';
-import 'package:paisapilot/ui/voice_screens.dart' show hindiFont;
+import 'package:paisapilot/ui/theme.dart' show hindiFont;
 
 import '../connected.dart';
+import '../sample_week.dart';
 import '../shared.dart';
 
 class FakePlayer implements ClipPlayer {
@@ -72,17 +73,12 @@ void main() {
       }),
     );
     final demo = Demo.fromJson(canonicalWeek);
-    controller = demo.controller(
-      hints: hints,
-      strategies: strategies,
-      assistant: connected ? assistant : null,
-    );
+    controller = demo.controller(assistant: connected ? assistant : null);
     await controller.load();
     if (on) await controller.setAiEnabled(true);
     await tester.pumpWidget(
       PaisaPilotApp(
         controller: controller,
-        demo: demo,
         voice: VoiceDemo(
           controller: controller,
           catalog: voice,
@@ -300,8 +296,7 @@ void main() {
         return json({'transcript': 'I paid ₹240 at Neem Cafe.'});
       }),
     );
-    final controller = Demo.fromJson(canonicalWeek)
-        .controller(hints: hints, strategies: strategies, assistant: assistant);
+    final controller = Demo.fromJson(canonicalWeek).controller(assistant: assistant);
     await controller.load();
     final demo = VoiceDemo(
       controller: controller,

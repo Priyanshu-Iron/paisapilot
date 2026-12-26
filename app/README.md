@@ -1,11 +1,11 @@
 # PaisaPilot app
 
-Flutter app for Android and iOS, plus a browser demo that only ever holds sample data.
+Flutter app for Android and iOS, plus a browser demo that runs the same app on a pretend phone.
 
 ```bash
 flutter pub get
 flutter test
-flutter run -d chrome                 # sample week, nothing is stored
+flutter run -d chrome                 # pretend phone, nothing is stored
 flutter run -d <your phone>           # encrypted ledger on the device
 ```
 
@@ -21,7 +21,7 @@ A build is offline unless you say otherwise. Never build an access code, trial p
 | All three | A free trial, their own key, or offline |
 | `PAISAPILOT_GATEWAY=https://…` alone | An access code in Settings, for testers |
 
-A release accepts only an https address with nothing after the host. On Android, `android/app/src/online` adds the internet permission only to a release with a gateway or `PAISAPILOT_BYOK=true`. A release with a trial but no gateway doesn't build. The browser demo ignores the trial and key settings:
+A release accepts only an https address with nothing after the host. On Android, `android/app/src/online` adds the internet permission only to a release with a gateway or `PAISAPILOT_BYOK=true`. A release with a trial but no gateway doesn't build. The browser demo ignores the trial and key settings. Without a gateway, Sarvam is pretend there and prepared examples answer. With one, it connects with an access code:
 
 ```bash
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
@@ -40,9 +40,9 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 | `lib/data` | Encrypted SQLite, the device key and the stored access code, trial pass or Sarvam key. |
 | `lib/app` | One controller that every screen reads from. |
 | `lib/ui` | Screens. |
-| `lib/demo` | The sample week and alerts, and the voice samples. |
+| `lib/demo` | The browser demo: a pretend Android and Sarvam behind the app's own channels and clients, the sample week and alerts, and the voice samples. |
 
-First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart` decides who sees it. The browser demo never does. To see it again on a phone, use **Erase everything** in Settings, which also deletes that phone's ledger.
+First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart` decides who sees it. The browser demo starts with it too, and **Start again** in its menu goes back there. To see it again on a phone, use **Erase everything** in Settings, which also deletes that phone's ledger.
 
 Text that exists in both languages is in `lib/ui/strings.dart`. When you translate more, update the sentence there that tells people what is in Hindi.
 

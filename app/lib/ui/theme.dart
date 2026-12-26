@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// Quiet Ledger colours. See docs/UI_UX_DESIGN.md.
@@ -25,9 +26,16 @@ const amountStyle = TextStyle(
   fontFeatures: [FontFeature.tabularFigures()],
 );
 
+/// Loaded by the browser demo. Noto Sans has no Devanagari.
+const hindiFont = 'Noto Sans Devanagari';
+
+/// Phones have their own font for Hindi. A browser page has only what it brings.
+const _fallback = kIsWeb ? [hindiFont] : null;
+
 ThemeData quietTheme() {
   final base = ThemeData(
     fontFamily: 'Noto Sans',
+    fontFamilyFallback: _fallback,
     scaffoldBackgroundColor: Quiet.canvas,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Quiet.teal,
@@ -41,7 +49,12 @@ ThemeData quietTheme() {
     ),
   );
   final round = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
-  const button = TextStyle(fontFamily: 'Noto Sans', fontWeight: FontWeight.w600, fontSize: 16);
+  const button = TextStyle(
+    fontFamily: 'Noto Sans',
+    fontFamilyFallback: _fallback,
+    fontWeight: FontWeight.w600,
+    fontSize: 16,
+  );
   return base.copyWith(
     textTheme: base.textTheme
         .copyWith(
@@ -50,13 +63,19 @@ ThemeData quietTheme() {
           bodyLarge: const TextStyle(fontSize: 16, height: 1.4),
           bodyMedium: const TextStyle(fontSize: 14, height: 1.4),
         )
-        .apply(fontFamily: 'Noto Sans', bodyColor: Quiet.ink, displayColor: Quiet.ink),
+        .apply(
+          fontFamily: 'Noto Sans',
+          fontFamilyFallback: _fallback,
+          bodyColor: Quiet.ink,
+          displayColor: Quiet.ink,
+        ),
     appBarTheme: const AppBarThemeData(
       backgroundColor: Quiet.canvas,
       foregroundColor: Quiet.ink,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: TextStyle(
         fontFamily: 'Noto Sans',
+        fontFamilyFallback: _fallback,
         fontSize: 22,
         fontWeight: FontWeight.w700,
         color: Quiet.ink,
@@ -88,12 +107,26 @@ ThemeData quietTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: const TextStyle(
         fontFamily: 'Noto Sans',
+        fontFamilyFallback: _fallback,
         fontWeight: FontWeight.w600,
         color: WidgetStateColor.fromMap({
           WidgetState.selected: Colors.white,
           WidgetState.any: Quiet.ink,
         }),
       ),
+    ),
+    // The outline colour is too pale to show a switch that is off.
+    switchTheme: const SwitchThemeData(
+      thumbColor: WidgetStateMapper({
+        WidgetState.disabled: null,
+        WidgetState.selected: Colors.white,
+        WidgetState.any: Quiet.muted,
+      }),
+      trackOutlineColor: WidgetStateMapper({
+        WidgetState.disabled: null,
+        WidgetState.selected: Colors.transparent,
+        WidgetState.any: Quiet.muted,
+      }),
     ),
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: Colors.white,
@@ -112,7 +145,12 @@ ThemeData quietTheme() {
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Quiet.ink,
       actionTextColor: Quiet.lime,
-      contentTextStyle: TextStyle(fontFamily: 'Noto Sans', color: Colors.white, fontSize: 15),
+      contentTextStyle: TextStyle(
+        fontFamily: 'Noto Sans',
+        fontFamilyFallback: _fallback,
+        color: Colors.white,
+        fontSize: 15,
+      ),
       behavior: SnackBarBehavior.floating,
     ),
   );

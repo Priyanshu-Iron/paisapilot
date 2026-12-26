@@ -15,6 +15,7 @@ import 'package:paisapilot/ui/app.dart';
 
 import '../domain/ledger_test.dart' show entry;
 import '../connected.dart';
+import '../sample_week.dart';
 import '../shared.dart';
 
 const question = '{"situation":"cafe_visits","obstacle":"habit","priority":"keep_enjoying"}';
@@ -48,7 +49,7 @@ void main() {
     final assistant = connected ? connection(client) : null;
     final demo = Demo.fromJson(canonicalWeek);
     controller = data == null
-        ? demo.controller(hints: hints, strategies: strategies, assistant: assistant)
+        ? demo.controller(assistant: assistant)
         : LedgerController(
             store: MemoryLedgerStore(data),
             hints: hints,
@@ -58,9 +59,7 @@ void main() {
             assistant: assistant,
           );
     await controller.load();
-    await tester.pumpWidget(
-      PaisaPilotApp(controller: controller, demo: data == null ? demo : null),
-    );
+    await tester.pumpWidget(PaisaPilotApp(controller: controller));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

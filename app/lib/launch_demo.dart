@@ -1,45 +1,79 @@
 import 'dart:convert';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'assistant/gateway.dart';
+import 'assistant/own_key.dart';
+import 'assistant/prompts.dart';
 import 'assistant/voice_client.dart';
 import 'demo/clip_player_none.dart' if (dart.library.js_interop) 'demo/clip_player_web.dart';
 import 'demo/demo.dart';
+import 'demo/demo_app.dart';
+import 'demo/pretend_phone.dart';
+import 'demo/pretend_sarvam.dart';
 import 'demo/voice_demo.dart';
 import 'domain/voice.dart';
 import 'launch.dart';
-import 'ui/app.dart';
-import 'ui/voice_screens.dart' show hindiFont;
+import 'ui/theme.dart' show hindiFont;
 
-/// Browsers only ever get the sample week. Nothing typed here is stored.
-Future<void> launch() async {
+/// Where Android would be. A browser has no payment apps or alerts to read.
+final phone = PretendPhone();
+
+void ensureBinding() {
+  PretendPhoneBinding(phone);
+  // Screen readers get real elements from the start, without having to find a hidden button.
+  SemanticsBinding.instance.ensureSemantics();
+}
+
+Future<void> launch() async => runApp(await demoApp());
+
+/// The phone app from its first launch, on a pretend phone. Nothing typed here is stored.
+///
+/// Without a gateway in the build, which is how it is published, Sarvam is pretend too and there
+/// is nothing that could make a request.
+Future<DemoApp> demoApp() async {
   final hints = await bundledHints();
   final strategies = await bundledStrategies();
-  final assistant = assistantFor(MemoryCodeStore());
-  final demo = Demo.fromJson(await bundledJson('canonical_week.json'));
-  final controller = demo.controller(hints: hints, strategies: strategies, assistant: assistant);
-  await controller.load();
+  final prompts = SarvamPrompts(
+    prompts: await bundledJson('prompts.json'),
+    strategies: await bundledJson('strategies.json'),
+  );
+  final sarvam = PretendSarvam(hints: hints, strategies: await bundledJson('strategies.json'));
+  final hasGateway = assistantFor(MemoryCodeStore()) != null;
   final catalog = VoiceCatalog.fromJson(
     jsonDecode(await rootBundle.loadString('assets/voice/voice.json')) as Map<String, dynamic>,
   );
-  // Only the voice demo shows Hindi in the browser, and the page may not fetch a font.
+  // The page may not fetch a font.
   final hindi = FontLoader(hindiFont)
     ..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'));
   await hindi.load();
-  runApp(
-    PaisaPilotApp(
+  final player = browserPlayer();
+  return DemoApp(
+    week: Demo.fromJson(await bundledJson('canonical_week.json')),
+    phone: phone,
+    hints: hints,
+    strategies: strategies,
+    pretendSarvam: !hasGateway,
+    connect: (pass, key) => hasGateway
+        ? (assistant: assistantFor(pass), ownKey: null)
+        : (
+            assistant: AssistantConnection(
+              address: PretendSarvam.address,
+              newClient: sarvam.client,
+              store: pass,
+              offersTrial: true,
+            ),
+            ownKey: OwnKeyConnection(newClient: sarvam.client, store: key, prompts: prompts),
+          ),
+    voiceFor: (controller) => VoiceDemo(
       controller: controller,
-      demo: demo,
-      voice: VoiceDemo(
-        controller: controller,
-        catalog: catalog,
-        player: browserPlayer(),
-        recording: (clip) async =>
-            Uint8List.sublistView(await rootBundle.load('assets/voice/${clip.recording}')),
-        client: assistant == null ? null : VoiceClient(assistant, catalog: catalog),
-      ),
+      catalog: catalog,
+      player: player,
+      recording: (clip) async =>
+          Uint8List.sublistView(await rootBundle.load('assets/voice/${clip.recording}')),
+      client: hasGateway ? VoiceClient(controller.assistant!, catalog: catalog) : null,
     ),
   );
 }

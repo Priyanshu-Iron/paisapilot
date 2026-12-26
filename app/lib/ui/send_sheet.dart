@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../demo/pretending.dart';
 import '../domain/ai_route.dart';
 import '../domain/purpose_hints.dart';
+import 'strings.dart';
 import 'theme.dart';
 
 /// Start empty on every attempt. Only the catalog enters this sheet.
@@ -135,6 +137,8 @@ Future<bool> confirmSend(
             children: [
               Text(title, style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 6),
+              // The rest of the sheet is in English only.
+              DemoNote(Strings.english, (w) => w.sending, aboutSarvam: true),
               const Text('This is the whole message:'),
               const SizedBox(height: 10),
               _Sent(

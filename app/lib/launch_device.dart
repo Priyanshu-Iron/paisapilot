@@ -16,6 +16,8 @@ import 'discovery/upi_discovery.dart';
 import 'launch.dart';
 import 'ui/device_app.dart';
 
+void ensureBinding() => WidgetsFlutterBinding.ensureInitialized();
+
 Future<void> launch() async {
   final hints = await bundledHints();
   final strategies = await bundledStrategies();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PaisaPilot — Private UPI spending tracker and savings planner</title>
-  <meta name="description" content="See where your UPI payments go, review uncertain entries and plan small savings with PaisaPilot. Try a fictional week in the browser without signing up.">
+  <meta name="description" content="See where your UPI payments go, review uncertain entries and plan small savings with PaisaPilot. Walk through the app in your browser from its first launch, with made-up data and no sign-up.">
   <meta name="theme-color" content="#fafaf6">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <link rel="canonical" href="https://priyanshu-iron.github.io/paisapilot/">
@@ -14,7 +14,7 @@
   <meta property="og:url" content="https://priyanshu-iron.github.io/paisapilot/">
   <meta property="og:site_name" content="PaisaPilot">
   <meta property="og:title" content="PaisaPilot — Small spends. Big picture.">
-  <meta property="og:description" content="Review your UPI spending and try a small change to one habit. Explore a fictional week in the web demo.">
+  <meta property="og:description" content="Review your UPI spending and try a small change to one habit. Walk through the app in the web demo, with made-up data.">
   <meta property="og:image" content="https://priyanshu-iron.github.io/paisapilot/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -29,7 +29,7 @@
       "url": "https://priyanshu-iron.github.io/paisapilot/demo/",
       "applicationCategory": "FinanceApplication",
       "operatingSystem": "Web browser",
-      "description": "Explore spending categories, review payments and estimate savings using a fictional week.",
+      "description": "Set up PaisaPilot, review payments and estimate savings using made-up data.",
       "inLanguage": "en-IN",
       "isAccessibleForFree": true
     }
@@ -82,6 +82,7 @@
     <section class="block wrap" id="how" aria-labelledby="steps">
       <p class="kicker">How it works</p>
       <h2 id="steps">A week in <em>PaisaPilot.</em></h2>
+      <p>The web demo starts where the Android app does. Pick English or Hindi, choose how to add expenses, decide if Sarvam should help and set a goal if you like. The phone, its alerts and Sarvam’s answers are pretend, and labelled that way. In a hurry? Tap <strong>Skip to sample week</strong>.</p>
       <ol class="steps">
         <li>
           <h3>See your spending</h3>
@@ -105,7 +106,7 @@
         <div>
           <p class="kicker">Privacy &amp; consent</p>
           <h2 id="private">Your ledger<br>stays <em>yours.</em></h2>
-          <p>The device app encrypts your private ledger locally. The browser demo keeps a fictional week in memory and resets when you reload.</p>
+          <p>The device app encrypts your private ledger locally. The browser demo keeps everything in memory and forgets it when you reload.</p>
           <p>Encrypted storage has been tested on a computer. On-device persistence still needs verification.</p>
         </div>
         <div class="choices">
@@ -115,7 +116,7 @@
           <h3>Optional help from Sarvam</h3>
           <p>The Android beta starts offline. If you want, Sarvam 105B can suggest a category or a plan to spend less. Use a small free trial through our server, or your own Sarvam key, which goes straight from your phone to Sarvam and never to us. We tested both on a computer with fictional choices, but not on a phone yet.</p>
           <p>A trial gives up to 10 requests. Only 10 trials exist, and everyone shares ₹5 a day and ₹20 in total, so it can run out sooner. Starting one can take about a minute. We store no personal details, though our server’s host can see your IP address.</p>
-          <p>Saaras and Bulbul have been tested live with fictional samples, only in the browser demo on our own computer. This web demo works offline and isn’t connected to Sarvam. It uses typed samples and saved recordings instead.</p>
+          <p>Saaras and Bulbul have been tested live with fictional samples, only in the browser demo on our own computer. This web demo can’t contact Sarvam and never asks for a key. It shows prepared example answers, typed samples and saved recordings, each labelled.</p>
           <details>
             <summary>What would I send?</summary>
             <p>For a category, pick up to five purpose words. For a plan, make three choices from fixed lists. Preview the exact message and tap <strong>Send once</strong> to approve it. The shop, amount and alert stay on your phone. Sarvam may retain what you send. You decide whether to save the suggestion.</p>
@@ -127,8 +128,8 @@
     <section id="install" class="wrap block install" aria-labelledby="start">
       <div>
         <p class="kicker">Get the app</p>
-        <h2 id="start">Try a <em>sample week.</em></h2>
-        <p>Open the demo in your browser and tap <strong>Play a sample alert</strong>. Please use fictional details only.</p>
+        <h2 id="start">Try it in <em>your browser.</em></h2>
+        <p>Go through the app from its first launch, or tap <strong>Skip to sample week</strong> and then <strong>Play a sample alert</strong>. Please use fictional details only.</p>
         <a class="button" href="demo/">Open web demo <svg aria-hidden="true"><use href="#out"/></svg></a>
       </div>
       <div class="platforms">
@@ -142,7 +143,7 @@
         <p>If you have v0.1.0 or v0.2.0, install this over it to keep your ledger. v0.2.0 couldn’t use the internet. This version can, for Sarvam only. It can’t update a PaisaPilot debug build, because the two are signed with different keys. Uninstalling an app risks losing the ledger stored in it.</p>
         <p>Prefer the browser? Open the <a href="demo/">web demo in Chrome</a>. In the browser menu, choose <strong>Add to Home screen</strong> where supported and follow the prompts.</p>
         <h3>iPhone <span>Native app unreleased</span></h3>
-        <p>Open the <a href="demo/">web demo in Safari</a>. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> where supported. Tap <strong>Add</strong> to finish.</p>
+        <p>Open the <a href="demo/">web demo in Safari</a>. Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> where supported. Tap <strong>Add</strong> to finish. The demo shows the Android version. iPhone doesn’t let apps read payment alerts from other apps.</p>
       </div>
     </section>
   </main>

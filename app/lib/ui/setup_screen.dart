@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../demo/pretending.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/goal.dart';
 import '../domain/money.dart';
@@ -174,7 +175,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
           color: Quiet.sage,
           child: Text(s.startedOver(alerts: widget.capture != null)),
         ),
-
+      DemoNote(s, (w) => w.welcome),
       const SizedBox(height: 6),
       _Title(s.chooseLanguage),
       const SizedBox(height: 10),
@@ -208,6 +209,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
         style: Theme.of(context).textTheme.bodyLarge,
       ),
       const SizedBox(height: 18),
+      if (capture != null) DemoNote(s, (w) => w.phone),
     ];
     if (capture != null && _step == _Step.alerts) {
       final status = capture.status;

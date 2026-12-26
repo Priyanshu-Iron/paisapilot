@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../assistant/classify_client.dart';
+import '../demo/pretending.dart';
+import '../demo/words.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
@@ -9,6 +11,7 @@ import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'ai_choice.dart';
 import 'send_sheet.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -433,7 +436,12 @@ class _Answer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final example = Pretending.ofSarvam(context) ? DemoWords.of(Strings.english) : null;
     final (title, detail) = switch (answer) {
+      AiSuggestion(:final category, :final reason) when example != null => (
+        '${example.exampleSuggestion}: ${category.label}',
+        '${reason.text} Save it or pick another.',
+      ),
       AiSuggestion(:final category, :final reason) => (
         'Sarvam suggests ${category.label}',
         '${reason.text} Save it or pick another.',
@@ -451,6 +459,8 @@ class _Answer extends StatelessWidget {
           children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
             Text(detail),
+            if (example != null && (answer is AiSuggestion || answer is AiUnsure))
+              Text(example.answer, style: const TextStyle(color: Quiet.muted)),
           ],
         ),
       ),

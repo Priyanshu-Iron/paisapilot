@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/capture/device_capture.dart';
-import 'package:paisapilot/data/encrypted_ledger_store.dart' show LedgerLocked;
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/discovery/upi_discovery.dart';
 import 'package:paisapilot/domain/entry.dart';

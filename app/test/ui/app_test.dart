@@ -12,6 +12,7 @@ import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/widgets.dart';
 
 import '../connected.dart';
+import '../sample_week.dart';
 import '../shared.dart';
 
 void main() {
@@ -19,6 +20,8 @@ void main() {
   late List<http.Request> requests;
   late http.Response Function() reply;
   late LedgerController controller;
+  late Demo week;
+  var played = 0;
 
   Future<void> start(
     WidgetTester tester, {
@@ -40,19 +43,20 @@ void main() {
         return reply();
       }),
     );
-    final scenario = Demo.fromJson(canonicalWeek);
+    week = Demo.fromJson(canonicalWeek);
+    played = 0;
     controller = demo
-        ? scenario.controller(hints: hints, strategies: strategies, assistant: assistant)
+        ? week.controller(assistant: assistant)
         : LedgerController(
             store: MemoryLedgerStore(),
             hints: hints,
             strategies: strategies,
-            clock: () => scenario.now,
+            clock: () => week.now,
             newId: () => 'typed',
             assistant: assistant,
           );
     await controller.load();
-    await tester.pumpWidget(PaisaPilotApp(controller: controller, demo: demo ? scenario : null));
+    await tester.pumpWidget(PaisaPilotApp(controller: controller));
     await tester.pumpAndSettle();
   }
 
@@ -77,8 +81,8 @@ void main() {
   Future<void> tapText(WidgetTester tester, String text) => tap(tester, find.text(text));
 
   Future<void> playAlert(WidgetTester tester) async {
-    await tapText(tester, 'Play a sample alert');
-    await tapText(tester, 'Read this alert');
+    await week.play(controller, played++);
+    await tester.pumpAndSettle();
   }
 
   Future<void> openPrintShop(WidgetTester tester) async {
@@ -94,7 +98,6 @@ void main() {
     expect(find.text('₹900'), findsOneWidget);
     expect(find.text('Check 1 entry'), findsOneWidget);
     expect(find.text('₹200 potential savings'), findsOneWidget);
-    expect(find.textContaining('Sample data'), findsOneWidget);
   });
 
   testWidgets('amounts, totals and the period switch line up on the right', (tester) async {
@@ -106,8 +109,6 @@ void main() {
       right(find.descendant(of: find.byType(EntryRow), matching: find.text('₹250'))),
       closeTo(card - 14, 1),
     );
-    expect(tester.getSize(find.textContaining('Sample data')).width, lessThan(392));
-    expect(right(find.widgetWithText(TextButton, 'Play a sample alert')), closeTo(392 - 16, 1));
     await tapText(tester, 'Transactions');
     expect(right(find.text('₹850 spent')), closeTo(392 - 22, 1));
   });
@@ -134,16 +135,6 @@ void main() {
     expect(find.text('Uncategorised'), findsWidgets);
     expect(find.text('Check 2 entries'), findsOneWidget);
     expect(requests, isEmpty);
-  });
-
-  testWidgets('a sample alert is shown before it is read, and can be left alone', (tester) async {
-    await start(tester);
-    await tapText(tester, 'Play a sample alert');
-    expect(find.textContaining('SRI PRINT POINT'), findsOneWidget);
-    await tapText(tester, 'Not now');
-    expect(find.text('₹1,788'), findsOneWidget);
-    await tapText(tester, 'Play a sample alert');
-    expect(find.textContaining('SRI PRINT POINT'), findsOneWidget, reason: 'not skipped');
   });
 
   testWidgets('duplicate review previews both totals before deciding', (tester) async {
@@ -367,7 +358,6 @@ void main() {
   testWidgets('a new ledger starts empty and takes a typed expense', (tester) async {
     await start(tester, demo: false);
     expect(find.text('No expenses recorded yet'), findsOneWidget);
-    expect(find.textContaining('Sample data'), findsNothing);
     await tapText(tester, 'Add expense');
     await tapText(tester, 'Save expense');
     expect(find.text('Enter an amount like 250 or 99.50'), findsOneWidget);

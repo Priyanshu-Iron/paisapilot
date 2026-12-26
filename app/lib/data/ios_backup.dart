@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-class BackupProtectionUnavailable implements Exception {
-  const BackupProtectionUnavailable();
-}
+import 'ledger_store.dart';
+
+export 'ledger_store.dart' show BackupProtectionUnavailable;
 
 /// Require a positive read-back before opening SQLite or starting another save.
 Future<void> excludeLedgerFromBackup(Directory directory) async {

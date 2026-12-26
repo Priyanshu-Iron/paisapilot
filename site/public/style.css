@@ -111,7 +111,7 @@ ul, ol { list-style: none; padding: 0; display: grid; }
 .block { padding-block: clamp(4rem, 8vw, 7rem); }
 h2 { font-size: clamp(2.6rem, 6vw, 4.4rem); margin-block: 1.2rem 2rem; text-wrap: balance; }
 h3 { font-size: 1.28rem; letter-spacing: -.025em; line-height: 1.28; color: var(--ink); }
-.steps { gap: 1.5rem; counter-reset: step; }
+.steps { margin-top: 2rem; gap: 1.5rem; counter-reset: step; }
 .steps li {
   display: flex;
   flex-direction: column;
@@ -133,7 +133,6 @@ h3 { font-size: 1.28rem; letter-spacing: -.025em; line-height: 1.28; color: var(
 .crop { margin-top: auto; aspect-ratio: 1 / .99; width: 100%; border-radius: 1rem 1rem 0 0; box-shadow: 0 5px 24px #103e3614; }
 .crop img, .consent img { width: 100%; height: auto; display: block; }
 .crop img { transform: translateY(-5.2%); }
-.steps li:nth-child(2) img { transform: none; }
 #privacy { background: var(--forest); color: var(--paper); }
 .privacy, .install { display: grid; gap: 2.5rem; }
 .privacy .kicker, .privacy em, summary { color: var(--lime); }

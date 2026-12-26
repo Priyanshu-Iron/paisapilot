@@ -4,10 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
-import '../data/encrypted_ledger_store.dart' show LedgerLocked;
+import '../data/ledger_store.dart' show BackupProtectionUnavailable, LedgerLocked;
 import '../discovery/upi_discovery.dart';
 import '../domain/setup.dart';
-import '../data/ios_backup.dart';
 import 'strings.dart';
 import 'app.dart';
 import 'brand.dart';

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../demo/pretending.dart';
 import '../discovery/upi_discovery.dart';
 import 'ai_choice.dart';
 import 'assistant_settings.dart';
@@ -76,19 +77,20 @@ class SettingsScreen extends StatelessWidget {
           appBar: AppBar(title: Text(s.settings)),
           body: ScreenBody(
             children: [
-              if (!kIsWeb)
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text('Language / भाषा', style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 10),
-                      LanguagePicker(controller: controller),
-                    ],
-                  ),
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Language / भाषा', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 10),
+                    LanguagePicker(controller: controller),
+                  ],
                 ),
-              if (capture case final capture?)
+              ),
+              if (capture case final capture?) ...[
+                DemoNote(s, (w) => w.phone),
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
+              ],
               if (controller.offersAiChoice) ...[
                 Text(s.assistant, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),

@@ -216,7 +216,15 @@ Only the browser demo has these. The [shared list](../shared/voice/voice.json) h
 
 ## Public demonstration
 
-The browser demo shows a sample week on a fixed date, held in memory. Sample alerts run through the real parser. It has no login, microphone, uploads or storage, and it says when the assistant isn't connected instead of inventing an answer.
+The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. It has no login, microphone, uploads or storage.
+
+Three things in it are pretend, and each is labelled where it appears:
+
+- **The phone.** Its UPI apps and notification access are made up. The browser is never asked for a permission, and the demo says that only the Android app can read alerts.
+- **Sarvam and the gateway.** The free trial and own-key choices work, but prepared examples answer. They are never called Sarvam's answers. No request leaves the page and no real trial is used.
+- **The key.** There is no box to type one in, so nobody can paste a real key into a public page.
+
+A build with a gateway address, for use on your own computer, connects with an access code instead and gets live answers.
 
 Keep two independent regression examples outside the main week.
 

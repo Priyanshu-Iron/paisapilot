@@ -76,7 +76,8 @@ class _Choice extends StatelessWidget {
         style: TextButton.styleFrom(
           backgroundColor: selected ? Quiet.forest : Colors.transparent,
           foregroundColor: selected ? Colors.white : const Color(0xFF071D1A),
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          textStyle: Theme.of(context).textTheme.bodyLarge!
+              .copyWith(fontSize: 17, fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Row(

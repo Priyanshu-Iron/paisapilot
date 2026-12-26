@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
-import 'package:paisapilot/data/encrypted_ledger_store.dart';
-import 'package:paisapilot/data/ios_backup.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/ui/device_app.dart';

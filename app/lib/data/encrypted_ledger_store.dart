@@ -6,20 +6,13 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'ledger_store.dart';
 
+export 'ledger_store.dart' show LedgerLocked;
+
 /// Where the database key lives. On a phone this is Keystore or Keychain.
 abstract interface class KeyVault {
   Future<String?> read();
   Future<void> write(String value);
   Future<void> delete();
-}
-
-/// The ledger file exists but cannot be opened with the key on this device.
-///
-/// It is never replaced automatically. The person decides whether to erase it.
-class LedgerLocked implements Exception {
-  const LedgerLocked();
-  @override
-  String toString() => 'LedgerLocked';
 }
 
 /// An encrypted SQLite file, readable only with a random key held by [KeyVault].

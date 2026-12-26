@@ -12,9 +12,6 @@ import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Loaded by the browser demo. Noto Sans has no Devanagari.
-const hindiFont = 'Noto Sans Devanagari';
-
 /// Turns a bundled recording into an expense the person can edit before saving.
 ///
 /// Saaras is asked only after the exact message is approved. The written version always works.

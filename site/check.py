@@ -123,11 +123,16 @@ def demo(root):
     voice = json.loads((root / "assets/assets/voice/voice.json").read_text(encoding="utf-8"))
     for clip in voice["samples"] + voice["passages"]:
         local(root, "assets/assets/voice/" + clip["recording"])
+    policy = [a["content"] for a in page.all("meta") if a.get("http-equiv") == "Content-Security-Policy"]
+    require(policy and "connect-src 'self' blob: data:;" in policy[0], "Demo may only load its own files")
+    code = (root / main[1]).read_text(encoding="utf-8")
+    require("sample-gateway.invalid" in code and "onrender.com" not in code,
+            "The published demo must use the pretend gateway")
     manifest = json.loads((root / "manifest.json").read_text())
     require(urljoin(DEMO, manifest["start_url"]) == DEMO, "Home screen must open the sample")
     for icon in manifest["icons"]:
         local(root, icon["src"])
-    print("Demo base, indexing, local renderer, sample data and manifest passed.")
+    print("Demo base, indexing, local renderer, pretend gateway, sample data and manifest passed.")
 
 
 if __name__ == "__main__":

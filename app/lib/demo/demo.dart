@@ -1,22 +1,14 @@
-import '../app/ledger_controller.dart';
-import '../assistant/gateway.dart';
-import '../capture/alert_parser.dart';
-import '../data/ledger_store.dart';
 import '../domain/entry.dart';
-import '../domain/purpose_hints.dart';
-import '../domain/strategy.dart';
 
 /// A made-up week for the browser demo, on a fixed date, with a few earlier café visits.
 class Demo {
-  Demo._(this.now, this._entries);
+  Demo._(this.now, this.entries);
 
   factory Demo.fromJson(Map<String, dynamic> json) =>
       Demo._(DateTime.parse(json['now'] as String), [
         for (final part in ['earlier_visits', 'entries'])
           for (final e in json[part] as List<dynamic>) Entry.fromJson(e as Map<String, dynamic>),
       ]);
-
-  static const _source = 'sample.payments';
 
   /// Fictional alerts: a shop no rule knows, a transfer that may or may not be spending, a
   /// failed payment, and a password message that must be ignored.
@@ -27,32 +19,12 @@ class Demo {
     '482913 is your OTP to pay ₹120. Do not share it.',
   ];
 
+  /// When alert number [index] arrives. All of them are in the last hour of the week.
+  DateTime alertTime(int index) => now.subtract(Duration(minutes: 59 - index));
+
+  /// The demo's clock never moves.
   final DateTime now;
-  final List<Entry> _entries;
-  var _played = 0;
-  var _ids = 0;
+  final List<Entry> entries;
 
-  /// The sample that [playNext] will read, or null when all have been played.
-  String? get next => _played < alerts.length ? alerts[_played] : null;
-
-  LedgerController controller({
-    required PurposeHints hints,
-    required StrategyCatalog strategies,
-    AssistantConnection? assistant,
-  }) => LedgerController(
-    store: MemoryLedgerStore(LedgerData(entries: _entries)),
-    hints: hints,
-    strategies: strategies,
-    clock: () => now,
-    newId: () => 'demo-${++_ids}',
-    parser: AlertParser(allowedSources: const {_source}, newId: () => 'demo-${++_ids}'),
-    assistant: assistant,
-  );
-
-  /// Runs the next sample through the real parser.
-  Future<Entry?> playNext(LedgerController controller) => controller.captureAlert(
-    source: _source,
-    texts: [alerts[_played++]],
-    receivedAt: now.subtract(Duration(minutes: 60 - _played)),
-  );
+  bool isIn(List<Entry> ledger) => ledger.any((e) => e.id == entries.first.id);
 }

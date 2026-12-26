@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../assistant/strategy_client.dart';
+import '../demo/pretending.dart';
+import '../demo/words.dart';
 import '../domain/strategy.dart';
 import 'ai_choice.dart';
 import 'send_sheet.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -124,11 +127,14 @@ class _StrategyScreenState extends State<StrategyScreen> {
   List<Widget> _answer(StrategyQuestion question) {
     final controller = widget.controller;
     final outcome = _outcome;
+    final example = Pretending.ofSarvam(context) ? DemoWords.of(Strings.english) : null;
     return [
       if (outcome is StrategyAnswer)
         _Plan(
-          title: 'Sarvam’s plan',
-          note: 'Suggested by Sarvam 105B from your three choices. It knows nothing else.',
+          title: example?.examplePlan ?? 'Sarvam’s plan',
+          note:
+              example?.answer ??
+              'Suggested by Sarvam 105B from your three choices. It knows nothing else.',
           steps: outcome.steps,
           color: Quiet.mint,
         )
