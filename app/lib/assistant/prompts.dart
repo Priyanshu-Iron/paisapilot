@@ -24,11 +24,13 @@ final class SarvamPrompts {
     };
   }
 
-  /// What Sarvam is told to do with [approved], the previewed message.
+  /// What Sarvam is told to do with [approved], the previewed message. For files that is their kind.
   String instructions(String path, String approved) => switch (path) {
     '/v1/classify' => _part('classify')['instructions'] as String,
     '/v1/strategy' => _strategy((jsonDecode(approved) as Map<String, dynamic>)['situation']),
-    _ => throw ArgumentError.value(path, 'path', 'Sarvam 105B isn’t asked this'),
+    '/v1/extract' =>
+      '${extractForm(approved)['instructions']}\n\n${extractForm(approved)['schema']}',
+    _ => throw ArgumentError.value(path, 'path', 'Sarvam isn’t asked this'),
   };
 
   /// The whole request body. [approved] goes in it character for character.

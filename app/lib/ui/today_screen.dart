@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/shared_intake.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
@@ -25,12 +26,18 @@ class TodayScreen extends StatefulWidget {
     required this.openTab,
     this.capture,
     this.discovery,
+    this.intake,
+    this.openCapture,
     this.voice,
     super.key,
   });
   final LedgerController controller;
   final DeviceCapture? capture;
   final UpiDiscovery? discovery;
+
+  /// Set together with [openCapture].
+  final SharedIntake? intake;
+  final VoidCallback? openCapture;
 
   /// Set only in the browser demo.
   final VoiceDemo? voice;
@@ -58,6 +65,14 @@ class _TodayScreenState extends State<TodayScreen> {
     final idea = savingsOutlook(ledger, now: now).ideas.firstOrNull;
     final s = Strings.of(controller.data.language);
     void addExpense() => showAddExpense(context, controller, discovery: widget.discovery);
+
+    final addScreenshot = widget.intake?.canPick ?? false
+        ? OutlinedButton.icon(
+            onPressed: widget.intake!.pick,
+            icon: const Icon(Icons.add_photo_alternate_outlined),
+            label: Text(s.addScreenshot),
+          )
+        : null;
 
     return ScreenBody(
       children: [
@@ -104,6 +119,22 @@ class _TodayScreenState extends State<TodayScreen> {
               return Panel(child: Text(lines.join('\n')));
             },
           ),
+        if (widget.intake case final intake?)
+          ListenableBuilder(
+            listenable: intake.waiting,
+            builder: (context, _) {
+              final count = intake.waiting.files.length;
+              if (count == 0) return const SizedBox.shrink();
+              return LinkPanel(
+                icon: Icons.photo_library_outlined,
+                title: '$count ${count == 1 ? 'file' : 'files'} waiting',
+                detail: 'Nothing has been sent. Have them read, or type them in.',
+                color: Quiet.sage,
+                ink: Quiet.ink,
+                onTap: widget.openCapture!,
+              );
+            },
+          ),
         if (review.isNotEmpty)
           LinkPanel(
             icon: Icons.error_outline,
@@ -130,6 +161,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ),
         if (ledger.all.isEmpty) ...[
           _FirstExpense(strings: s, onAdd: addExpense),
+          ?addScreenshot,
           GoalPanel(controller: controller),
         ] else ...[
           if (controller.data.goal != null || controller.data.invalidGoal != null)
@@ -139,6 +171,7 @@ class _TodayScreenState extends State<TodayScreen> {
             icon: const Icon(Icons.add),
             label: Text(s.addExpense),
           ),
+          if (addScreenshot != null) ...[const SizedBox(height: 10), addScreenshot],
           if (widget.voice case final voice?) ...[
             const SizedBox(height: 14),
             LinkPanel(

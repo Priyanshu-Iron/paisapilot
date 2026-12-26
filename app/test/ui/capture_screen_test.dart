@@ -1,0 +1,404 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:paisapilot/app/ledger_controller.dart';
+import 'package:paisapilot/capture/shared_intake.dart';
+import 'package:paisapilot/capture/waiting_files.dart';
+import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/ai_route.dart';
+import 'package:paisapilot/domain/calendar.dart';
+import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/ledger.dart';
+import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/strings.dart';
+
+import '../ai_doubles.dart';
+import '../connected.dart';
+import '../multipart.dart';
+import '../shared.dart';
+
+/// One made-up pixel, and enough after it to show a size.
+final pixel = Uint8List.fromList([
+  ...base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
+  ...List.filled(120 * 1024, 0),
+]);
+final pdf = Uint8List.fromList(latin1.encode('%PDF-1.7 made up'));
+final now = DateTime.parse('2026-12-26T21:00:00+05:30');
+
+Map<String, Object?> mark(double confidence, {int file = 1}) => {
+  'confidence': confidence,
+  'sources': [
+    {
+      'filename': '$file.png',
+      'page_num': 1,
+      'bbox_norm': [0.6, 0.4, 0.9, 0.5],
+    },
+  ],
+};
+
+Map<String, Object?> line(String payee, num? amount, {String date = 'Today', String? status}) => {
+  'payee_name': payee,
+  'amount_inr': amount,
+  'direction': 'debit',
+  'date': date,
+  'time': '09:05',
+  'status': status,
+};
+
+http.Response answer(List<(Map<String, Object?>, double)> rows) => http.Response.bytes(
+  utf8.encode(
+    jsonEncode({
+      'result': {
+        'rows': [for (final (row, _) in rows) row],
+      },
+      'annotations': {
+        'rows': [
+          for (final (_, confidence) in rows) {'amount_inr': mark(confidence), 'date': mark(1)},
+        ],
+      },
+      'pages': 1,
+    }),
+  ),
+  200,
+);
+
+void main() {
+  WidgetController.hitTestWarningShouldBeFatal = true;
+  late FakeInternet internet;
+  late LedgerController controller;
+  late SharedIntake intake;
+  late List<RawFile> picked;
+  var ids = 0;
+
+  RawFile raw(Uint8List bytes, {String? name}) =>
+      (bytes: bytes, name: name, modifiedAt: null, tooBig: false);
+
+  Iterable<http.Request> uploads() => internet.sent.where((r) => r.url.path != '/health');
+
+  Future<void> start(
+    WidgetTester tester, {
+    bool on = true,
+    AiRoute route = AiRoute.gateway,
+    List<Entry> entries = const [],
+  }) async {
+    tester.view
+      ..physicalSize = const Size(392, 1400)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    internet = FakeInternet();
+    picked = [];
+    final waiting = WaitingFiles(null, clock: () => now, newId: () => 'f${++ids}');
+    controller = LedgerController(
+      store: MemoryLedgerStore(LedgerData(aiEnabled: on, aiRoute: route, entries: entries)),
+      hints: hints,
+      strategies: strategies,
+      clock: () => now,
+      newId: () => 'e${++ids}',
+      assistant: internet.gateway(FakeCodeStore(accessCode)),
+      ownKey: internet.ownKey(FakeCodeStore(fakeKey)),
+      waiting: waiting,
+    );
+    intake = SharedIntake(waiting, clock: () => now, picker: () async => picked);
+    addTearDown(intake.dispose);
+    await controller.load();
+    await tester.pumpWidget(PaisaPilotApp(controller: controller, intake: intake));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester tester, String text) async {
+    final target = find.text(text);
+    await tester.ensureVisible(target);
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> share(WidgetTester tester, List<RawFile> files) async {
+    await intake.add(files);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> read(WidgetTester tester, List<(Map<String, Object?>, double)> rows) async {
+    internet.instead = (request) async =>
+        request.url.path == '/health' ? http.Response('{"status":"ok"}', 200) : answer(rows);
+    // The answers below are lists.
+    if (find.text('Payment list').evaluate().isNotEmpty) await tap(tester, 'Payment list');
+    await tap(tester, 'Read with Sarvam');
+    await tap(tester, 'Send once');
+  }
+
+  group('before sending', () {
+    testWidgets('a share opens the screen, and the sheet shows each image and its size', (
+      tester,
+    ) async {
+      await start(tester);
+      await share(tester, [raw(pixel), raw(pixel), raw(pixel)]);
+      expect(find.text('Check before sending'), findsOneWidget);
+      await tap(tester, 'Read with Sarvam');
+      expect(find.text('Will send 3 images to Sarvam Vision once.'), findsOneWidget);
+      final sheet = find.byType(BottomSheet);
+      expect(find.descendant(of: sheet, matching: find.byType(Image)), findsNWidgets(3));
+      expect(find.descendant(of: sheet, matching: find.text('120 KB')), findsNWidgets(3));
+      expect(find.textContaining('45 days'), findsOneWidget);
+      expect(uploads(), isEmpty);
+    });
+
+    testWidgets('closing the sheet sends nothing and keeps the files', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await tap(tester, 'Read with Sarvam');
+      await tap(tester, 'Don’t send');
+      expect(uploads(), isEmpty);
+      expect(controller.waiting!.files, hasLength(1));
+    });
+
+    testWidgets('one image is a receipt, several are a list, and a PDF is a statement', (
+      tester,
+    ) async {
+      for (final (files, kind, said) in [
+        ([raw(pixel)], 'receipt', 'Will send 1 image to Sarvam Vision once.'),
+        ([raw(pixel), raw(pixel)], 'history', 'Will send 2 images to Sarvam Vision once.'),
+        ([raw(pdf)], 'statement', 'Will send 1 PDF to Sarvam Vision once.'),
+        ([raw(pixel), raw(pdf)], 'statement', 'Will send 2 files to Sarvam Vision once.'),
+      ]) {
+        await start(tester);
+        await share(tester, files);
+        await tap(tester, 'Read with Sarvam');
+        expect(find.text(said), findsOneWidget);
+        internet.instead = (_) async => http.Response('{"error":"unreadable"}', 502);
+        await tap(tester, 'Send once');
+        expect(textOf(partsOf(uploads().single)['kind']!.single), kind);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a single image can be marked as a list', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await tap(tester, 'Payment list');
+      await read(tester, [(line('Fern Tea', 20), 1)]);
+      expect(textOf(partsOf(uploads().single)['kind']!.single), 'history');
+    });
+
+    testWidgets('an image can be taken out first', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel), raw(pixel)]);
+      await tester.tap(find.byTooltip('Remove').first);
+      await tester.pumpAndSettle();
+      expect(controller.waiting!.files, hasLength(1));
+      expect(find.byTooltip('Remove'), findsOneWidget);
+    });
+
+    testWidgets('says when the server is waking up, and asks it nothing about the person', (
+      tester,
+    ) async {
+      await start(tester);
+      final awake = Completer<http.Response>();
+      internet.instead = (_) => awake.future;
+      await intake.add([raw(pixel)]);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Waking up the server'), findsOneWidget);
+      final asked = internet.sent.single;
+      expect((asked.method, asked.url.path, asked.body), ('GET', '/health', ''));
+      expect(asked.headers, isNot(contains('authorization')));
+      awake.complete(http.Response('{"status":"ok"}', 200));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Waking up the server'), findsNothing);
+    });
+
+    testWidgets('offline, the files wait and nothing is asked', (tester) async {
+      await start(tester, on: false);
+      await share(tester, [raw(pixel)]);
+      expect(find.text('Read with Sarvam'), findsNothing);
+      expect(find.textContaining('for up to 7 days'), findsOneWidget);
+      expect(internet.sent, isEmpty);
+      await tap(tester, 'Type it in');
+      expect(find.text('New expense'), findsOneWidget);
+    });
+
+    testWidgets('the own key route shows the fixed instructions and wakes nothing', (tester) async {
+      await start(tester, route: AiRoute.ownKey);
+      await share(tester, [raw(pixel)]);
+      expect(internet.sent, isEmpty);
+      await tap(tester, 'Read with Sarvam');
+      expect(find.textContaining('straight from this phone'), findsOneWidget);
+      await tap(tester, 'Fixed instructions sent with it');
+      expect(find.textContaining('screenshot of an Indian UPI payment receipt'), findsOneWidget);
+    });
+
+    testWidgets('says why a file was left out', (tester) async {
+      await start(tester);
+      await share(tester, [raw(Uint8List.fromList(latin1.encode('GIF89a')))]);
+      expect(find.text('Only PNG and JPEG images and PDFs can be read.'), findsOneWidget);
+    });
+  });
+
+  group('found payments', () {
+    testWidgets('nothing is added before Add, and undo removes the whole batch', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1), (line('Neem Books', 140.5), 1)]);
+      expect(find.text('2 payments found'), findsOneWidget);
+      expect(find.text('₹140.50'), findsOneWidget);
+      expect(controller.data.entries, isEmpty);
+      await tap(tester, 'Add 2');
+      expect(controller.data.entries, hasLength(2));
+      expect(find.text('Added 2 payments.'), findsOneWidget);
+      await tap(tester, 'Undo');
+      expect(controller.data.entries, isEmpty);
+    });
+
+    testWidgets('Add takes only ticked rows', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1), (line('Neem Books', 140), 1)]);
+      await tester.tap(find.byType(Checkbox).first);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add 1');
+      expect(controller.data.entries.single.merchant, 'Neem Books');
+    });
+
+    testWidgets('a weak amount is highlighted, and waits in Review unless it is confirmed', (
+      tester,
+    ) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1), (line('Neem Books', 140), 0.4)]);
+      expect(find.text('Not clear. Tap to check it.'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Where this was on the screenshot')), findsOneWidget);
+      expect(find.text('1 will wait in Review until you check it.'), findsOneWidget);
+      await tap(tester, 'Add 2');
+      final states = controller.ledger.all.map((r) => (r.entry.merchant, r.review)).toMap();
+      expect(states['Neem Books'], ReviewReason.shakyReading);
+      expect(states['Fern Tea'], isNot(ReviewReason.shakyReading));
+      expect(controller.ledger.all.map((r) => r.contributionPaise).reduce((a, b) => a + b), 2000);
+    });
+
+    testWidgets('correcting a weak amount settles it', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Neem Books', 140), 0.4)]);
+      await tap(tester, 'Neem Books');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Amount in rupees'), '149.50');
+      await tap(tester, 'Use this');
+      expect(find.text('Not clear. Tap to check it.'), findsNothing);
+      await tap(tester, 'Add 1');
+      expect(controller.ledger.all.single.contributionPaise, 14950);
+    });
+
+    testWidgets('a row without an amount can’t be added until it has one', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Neem Books', null), 0)]);
+      expect(find.text('Add an amount'), findsOneWidget);
+      expect(find.text('Add 0'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Add 0')).enabled,
+        isFalse,
+      );
+    });
+
+    testWidgets('a failed payment starts unticked', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [
+        (line('Fern Tea', 20, status: 'Failed'), 1),
+        (line('Neem Books', 140), 1),
+      ]);
+      expect(find.text('Add 1'), findsOneWidget);
+      expect(find.textContaining('Failed'), findsOneWidget);
+    });
+
+    testWidgets('the screenshot date can be changed and moves the rows', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel, name: 'Screenshot_20261220-100000.png')]);
+      await read(tester, [
+        (line('Fern Tea', 20, date: 'Yesterday'), 1),
+        (line('Neem Books', 30, date: '2026-12-10'), 1),
+      ]);
+      expect(find.textContaining('19 Dec'), findsOneWidget);
+      await tap(tester, 'Screenshot from 20 Dec');
+      await tap(tester, '22');
+      await tap(tester, 'OK');
+      expect(find.text('Screenshot from 22 Dec'), findsOneWidget);
+      await tap(tester, 'Add 2');
+      expect(controller.data.entries.map((e) => IstDay.of(e.at).toString()), [
+        '2026-12-21',
+        '2026-12-10',
+      ]);
+    });
+
+    testWidgets('nothing found is said plainly', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, []);
+      expect(find.text('No payments found'), findsOneWidget);
+    });
+
+    testWidgets('a failure keeps the files and says what happened', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      internet.instead = (_) async => http.Response('{"error":"locked_pdf"}', 422);
+      await tap(tester, 'Read with Sarvam');
+      await tap(tester, 'Send once');
+      expect(find.textContaining('That PDF has a password'), findsOneWidget);
+      expect(find.text('Read with Sarvam'), findsOneWidget);
+      expect(controller.waiting!.files, hasLength(1));
+    });
+  });
+
+  group('Today', () {
+    testWidgets('Add from screenshot opens the picker, then the screen', (tester) async {
+      await start(tester);
+      picked = [raw(pixel)];
+      await tap(tester, Strings.english.addScreenshot);
+      expect(find.text('Check before sending'), findsOneWidget);
+      expect(uploads(), isEmpty);
+    });
+
+    testWidgets('waiting files can be found again', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel), raw(pixel)]);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tap(tester, '2 files waiting');
+      expect(find.text('Check before sending'), findsOneWidget);
+    });
+  });
+
+  testWidgets('Review asks about an unclear reading, and can count, change or remove it', (
+    tester,
+  ) async {
+    Entry shaky(String id) => Entry(
+      id: id,
+      source: EntrySource.screenshot,
+      at: now,
+      merchant: 'Neem Books',
+      amountPaise: 14000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      needsCheck: true,
+    );
+    final s = Strings.english;
+    for (final (choice, paise) in [(s.shakyRight, 14000), (s.shakyRemove, null)]) {
+      await start(tester, entries: [shaky('a')]);
+      await tap(tester, 'Check 1 entry');
+      await tester.tap(find.text('Neem Books'));
+      await tester.pumpAndSettle();
+      expect(find.text(s.shakyTitle), findsOneWidget);
+      await tap(tester, choice);
+      expect(controller.ledger['a']?.contributionPaise, paise);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+}
+
+extension<K, V> on Iterable<(K, V)> {
+  Map<K, V> toMap() => {for (final (key, value) in this) key: value};
+}

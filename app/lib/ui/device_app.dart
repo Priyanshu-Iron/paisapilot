@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/shared_intake.dart';
 import '../data/ledger_store.dart' show BackupProtectionUnavailable, LedgerLocked;
 import '../discovery/upi_discovery.dart';
 import '../domain/setup.dart';
@@ -18,7 +19,7 @@ import 'widgets.dart';
 /// Opens the ledger on this device, or explains why it can't be opened. A ledger nobody has
 /// used yet starts with setup.
 class DeviceApp extends StatefulWidget {
-  const DeviceApp({required this.controller, this.capture, this.discovery, super.key})
+  const DeviceApp({required this.controller, this.capture, this.discovery, this.intake, super.key})
     : assert(capture == null || discovery != null);
   final LedgerController controller;
 
@@ -28,6 +29,9 @@ class DeviceApp extends StatefulWidget {
   /// The one list of UPI apps that setup, Settings and Add expense share. It is about the phone
   /// and not the ledger, so it outlives an erase. Always set when [capture] is.
   final UpiDiscovery? discovery;
+
+  /// Shared files wait here until the ledger is open.
+  final SharedIntake? intake;
 
   @override
   State<DeviceApp> createState() => _DeviceAppState();
@@ -84,7 +88,9 @@ class _DeviceAppState extends State<DeviceApp> {
   }
 
   Future<void> _startCapture() async {
-    if (_ready) await widget.capture?.start();
+    if (!_ready) return;
+    await widget.capture?.start();
+    await widget.intake?.start();
   }
 
   Future<void> _open() async {
@@ -151,6 +157,7 @@ class _DeviceAppState extends State<DeviceApp> {
         controller: widget.controller,
         capture: widget.capture,
         discovery: widget.discovery,
+        intake: widget.intake,
       );
     }
     final s = Strings.of(_language);

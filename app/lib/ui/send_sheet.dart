@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../demo/pretending.dart';
 import '../domain/ai_route.dart';
+import '../domain/media.dart';
 import '../domain/purpose_hints.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -123,6 +124,111 @@ Future<bool> confirmSend(
   required String purpose,
   required Journey journey,
   ({String label, Widget content})? passedOn,
+}) => _confirm(
+  context,
+  title: title,
+  sent: [
+    const Text('This is the whole message:'),
+    const SizedBox(height: 10),
+    _Sent(
+      child: Text(body, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+    ),
+    if (passedOn != null) ...[
+      const SizedBox(height: 14),
+      Text(passedOn.label),
+      const SizedBox(height: 10),
+      _Sent(child: passedOn.content),
+    ],
+  ],
+  purpose: purpose,
+  journey: journey,
+);
+
+/// Shows every file that would leave the phone, with its size. Returns true only for an explicit
+/// "Send once".
+Future<bool> confirmSendFiles(
+  BuildContext context, {
+  required List<MediaFile> files,
+  required Journey journey,
+}) {
+  final pdfs = files.where((f) => f.kind == MediaKind.pdf).length;
+  final what = switch (files.length) {
+    1 => pdfs == 1 ? '1 PDF' : '1 image',
+    final n =>
+      '$n ${pdfs == 0
+          ? 'images'
+          : pdfs == n
+          ? 'PDFs'
+          : 'files'}',
+  };
+  return _confirm(
+    context,
+    title: 'Send $what?',
+    sent: [
+      Text('Will send $what to Sarvam Vision once.'),
+      const SizedBox(height: 10),
+      Wrap(spacing: 10, runSpacing: 10, children: [for (final file in files) FileTile(file)]),
+      const SizedBox(height: 14),
+      const Text(
+        'Everything in them goes too, such as names, UPI IDs and balances. File names stay on this '
+        'phone.',
+      ),
+    ],
+    purpose:
+        'It goes ${journey.via} to Sarvam, which reads the payments and sends them back. Sarvam '
+        'keeps files it reads for 45 days by default.',
+    journey: journey,
+  );
+}
+
+/// A small picture of a file with its size.
+class FileTile extends StatelessWidget {
+  const FileTile(this.file, {super.key});
+  final MediaFile file;
+
+  static String sizeOf(MediaFile file) {
+    final kb = file.bytes.length / 1024;
+    return kb < 1024 ? '${kb < 1 ? 1 : kb.round()} KB' : '${(kb / 1024).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 84,
+    child: Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 84,
+            height: 112,
+            child: ColoredBox(
+              color: Colors.white,
+              child: file.kind == MediaKind.pdf
+                  ? const Icon(Icons.picture_as_pdf_outlined, size: 36, semanticLabel: 'PDF')
+                  : Image.memory(
+                      file.bytes,
+                      cacheWidth: 252,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.topCenter,
+                      semanticLabel: 'Screenshot',
+                      errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(sizeOf(file), style: const TextStyle(color: Quiet.muted)),
+      ],
+    ),
+  );
+}
+
+Future<bool> _confirm(
+  BuildContext context, {
+  required String title,
+  required List<Widget> sent,
+  required String purpose,
+  required Journey journey,
 }) async =>
     await showModalBottomSheet<bool>(
       context: context,
@@ -139,20 +245,7 @@ Future<bool> confirmSend(
               const SizedBox(height: 6),
               // The rest of the sheet is in English only.
               DemoNote(Strings.english, (w) => w.sending, aboutSarvam: true),
-              const Text('This is the whole message:'),
-              const SizedBox(height: 10),
-              _Sent(
-                child: Text(
-                  body,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (passedOn != null) ...[
-                const SizedBox(height: 14),
-                Text(passedOn.label),
-                const SizedBox(height: 10),
-                _Sent(child: passedOn.content),
-              ],
+              ...sent,
               const SizedBox(height: 14),
               Text(purpose),
               const SizedBox(height: 8),

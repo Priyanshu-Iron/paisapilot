@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/calendar.dart';
+import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
 import 'theme.dart';
-
-/// What the person says a payment really was.
-typedef ReadingFix = ({int amountPaise, String payee, DateTime at, bool timeKnown});
 
 /// Puts right a payment that was read or heard. Null if the person closes it.
 Future<ReadingFix?> editReading(

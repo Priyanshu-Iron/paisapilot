@@ -11,6 +11,9 @@ class Mark {
   final (double, double, double, double)? box;
 }
 
+/// What the person says a payment really was.
+typedef ReadingFix = ({int amountPaise, String payee, DateTime at, bool timeKnown});
+
 /// A payment that was read or heard but isn't in the ledger. The person decides whether to add it.
 class Candidate {
   const Candidate({
@@ -53,6 +56,22 @@ class Candidate {
 
   /// By the name of the value in `shared/capture.json`.
   final Map<String, Mark> marks;
+
+  /// After the person has checked it.
+  Candidate fixed(ReadingFix fix) => Candidate(
+    amountPaise: fix.amountPaise,
+    direction: direction,
+    at: fix.at,
+    timeKnown: fix.timeKnown,
+    payee: fix.payee,
+    source: source,
+    status: status == EntryStatus.unknown ? EntryStatus.settled : status,
+    shaky: false,
+    batch: batch,
+    reference: reference,
+    platform: platform,
+    page: page,
+  );
 
   /// Only for a candidate with an amount.
   Entry toEntry(String id) => Entry(

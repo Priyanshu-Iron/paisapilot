@@ -32,6 +32,33 @@ class Extracted {
   final int pages;
 }
 
+/// An answer together with the day each file was made, which the person can put right.
+class Reading {
+  Reading(this._from, {required this.takenAt, required this.batch});
+
+  final Extracted _from;
+
+  /// One for each file, in the order they were sent.
+  final List<DateTime> takenAt;
+  final String batch;
+
+  late final List<Candidate> candidates = readExtract(_from, takenAt: takenAt, batch: batch);
+
+  /// Moves every payment on [page] whose day was counted from the screenshot. The rows stay in the
+  /// same places.
+  Reading takenOn(int page, IstDay day) => Reading(
+    _from,
+    takenAt: [for (final (i, at) in takenAt.indexed) i == page ? day.noon : at],
+    batch: batch,
+  );
+
+  /// Whether the day of [page] decides the day of any payment.
+  bool countsFrom(int page) {
+    final other = takenOn(page, IstDay.of(takenAt[page]).addDays(-1)).candidates;
+    return candidates.indexed.any((c) => c.$2.at != other[c.$1].at);
+  }
+}
+
 /// [takenAt] says when each file was made, in the order they were sent.
 List<Candidate> readExtract(
   Extracted from, {

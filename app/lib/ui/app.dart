@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../capture/device_capture.dart';
+import '../capture/shared_intake.dart';
 import '../demo/pretending.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
+import 'capture_screen.dart';
 import 'save_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -17,6 +19,7 @@ class PaisaPilotApp extends StatelessWidget {
     this.voice,
     this.capture,
     this.discovery,
+    this.intake,
     super.key,
   });
 
@@ -31,6 +34,9 @@ class PaisaPilotApp extends StatelessWidget {
   /// The one list of UPI apps that Settings and Add expense share.
   final UpiDiscovery? discovery;
 
+  /// Where shared and picked screenshots arrive. Null where there is no way to add any.
+  final SharedIntake? intake;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
@@ -41,6 +47,7 @@ class PaisaPilotApp extends StatelessWidget {
       voice: voice ?? Pretending.of(context)?.voice,
       capture: capture,
       discovery: discovery,
+      intake: intake,
     ),
   );
 }
@@ -51,11 +58,13 @@ class _Home extends StatefulWidget {
     required this.voice,
     required this.capture,
     required this.discovery,
+    required this.intake,
   });
   final LedgerController controller;
   final VoiceDemo? voice;
   final DeviceCapture? capture;
   final UpiDiscovery? discovery;
+  final SharedIntake? intake;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -65,6 +74,46 @@ class _HomeState extends State<_Home> {
   var _tab = 0;
 
   void _open(int tab) => setState(() => _tab = tab);
+
+  /// The last arrival that was shown.
+  var _shown = 0;
+  var _capturing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.intake?.addListener(_onArrival);
+    // A share may be what opened the app.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onArrival());
+  }
+
+  @override
+  void dispose() {
+    widget.intake?.removeListener(_onArrival);
+    super.dispose();
+  }
+
+  void _onArrival() {
+    final intake = widget.intake;
+    if (!mounted || intake == null || intake.offered == _shown) return;
+    _shown = intake.offered;
+    if (intake.waiting.files.isNotEmpty || intake.problem != null) _openCapture();
+  }
+
+  Future<void> _openCapture() async {
+    if (_capturing) return;
+    _capturing = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaptureScreen(
+          controller: widget.controller,
+          intake: widget.intake!,
+          discovery: widget.discovery,
+        ),
+      ),
+    );
+    _capturing = false;
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -85,6 +134,8 @@ class _HomeState extends State<_Home> {
                 openTab: _open,
                 capture: widget.capture,
                 discovery: widget.discovery,
+                intake: widget.intake,
+                openCapture: _openCapture,
                 voice: widget.voice,
               ),
               1 => TransactionsScreen(controller: widget.controller),

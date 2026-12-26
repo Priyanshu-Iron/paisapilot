@@ -235,6 +235,7 @@ abstract class Strings {
   String get week;
   String get month;
   String get addExpense;
+  String get addScreenshot;
   String get emptyTitle;
   String get emptyBody;
   String get recent;
@@ -741,6 +742,8 @@ class _English extends Strings {
   String get month => 'Month';
   @override
   String get addExpense => 'Add expense';
+  @override
+  String get addScreenshot => 'Add from screenshot';
   @override
   String get emptyTitle => 'No expenses recorded yet';
   @override
@@ -1280,6 +1283,8 @@ class _Hindi extends Strings {
   String get month => 'महीना';
   @override
   String get addExpense => 'खर्च जोड़ें';
+  @override
+  String get addScreenshot => 'स्क्रीनशॉट से जोड़ें';
   @override
   String get emptyTitle => 'अभी कोई खर्च दर्ज नहीं है';
   @override

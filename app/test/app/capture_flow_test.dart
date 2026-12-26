@@ -78,7 +78,7 @@ void main() {
 
   Future<List<Candidate>> read() async {
     final preview = controller.previewCapture(ExtractKind.history, waiting.files)!;
-    return ((await controller.sendCapture(preview)) as CaptureAnswer<List<Candidate>>).value;
+    return ((await controller.sendCapture(preview)) as CaptureAnswer<Reading>).value.candidates;
   }
 
   test('a preview sends nothing, and an approval is used once', () async {
@@ -93,7 +93,7 @@ void main() {
   test('the files are deleted once they have been read, and only then', () async {
     internet.instead = (_) async => http.Response('{"error":"busy"}', 429);
     final preview = controller.previewCapture(ExtractKind.history, waiting.files)!;
-    final failed = await controller.sendCapture(preview) as CaptureFailed<List<Candidate>>;
+    final failed = await controller.sendCapture(preview) as CaptureFailed<Reading>;
     expect(failed.problem, AiProblem.limitReached);
     expect(waiting.files, hasLength(1));
     internet.instead = (_) async => reading([tea]);
@@ -128,7 +128,7 @@ void main() {
     await pumpEventQueue();
     await controller.setAiEnabled(false);
     arrived.complete(reading([tea]));
-    expect(await answer, isA<CaptureStale<List<Candidate>>>());
+    expect(await answer, isA<CaptureStale<Reading>>());
     expect(waiting.files, hasLength(1), reason: 'they can be sent again');
   });
 

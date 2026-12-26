@@ -530,7 +530,7 @@ class LedgerController extends ChangeNotifier {
 
   /// Sends the approved files once. They are deleted when they have been read, and nothing is
   /// added to the ledger before [addFound].
-  Future<CaptureOutcome<List<Candidate>>> sendCapture(CapturePreview approved) async {
+  Future<CaptureOutcome<Reading>> sendCapture(CapturePreview approved) async {
     bool current() => identical(approved._consent, assistantConsent);
     await _queue;
     final route = _route;
@@ -550,11 +550,7 @@ class LedgerController extends ChangeNotifier {
       case CaptureAnswer(value: final read):
         await waiting?.remove(approved.files);
         return CaptureAnswer(
-          readExtract(
-            read,
-            takenAt: [for (final file in approved.files) file.takenAt],
-            batch: newId(),
-          ),
+          Reading(read, takenAt: [for (final file in approved.files) file.takenAt], batch: newId()),
         );
     }
   }
