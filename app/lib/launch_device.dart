@@ -17,6 +17,7 @@ import 'ui/device_app.dart';
 
 Future<void> launch() async {
   final hints = await bundledHints();
+  final strategies = await bundledStrategies();
   final support = await getApplicationSupportDirectory();
   final random = Random.secure();
   String newId() =>
@@ -31,6 +32,7 @@ Future<void> launch() async {
       protectDirectory: Platform.isIOS ? excludeLedgerFromBackup : null,
     ),
     hints: hints,
+    strategies: strategies,
     clock: DateTime.now,
     newId: newId,
     // Kotlin passes on only the apps the person chose. This is the most they can choose from.
@@ -38,6 +40,7 @@ Future<void> launch() async {
         ? AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: newId)
         : null,
     ai: connectedAssistant(hints),
+    strategist: connectedStrategist(strategies),
   );
   runApp(
     DeviceApp(

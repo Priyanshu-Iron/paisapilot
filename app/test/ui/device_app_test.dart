@@ -33,6 +33,7 @@ void main() {
     final controller = LedgerController(
       store: store,
       hints: hints,
+      strategies: strategies,
       clock: () => DateTime.parse(canonicalWeek['now'] as String),
       newId: () => 'x',
     );
@@ -52,6 +53,7 @@ void main() {
     final controller = LedgerController(
       store: LockableStore(null),
       hints: hints,
+      strategies: strategies,
       clock: () => DateTime.parse(canonicalWeek['now'] as String),
       newId: () => 'x',
       parser: AlertParser(allowedSources: const {'com.example.pay'}, newId: () => 'y'),

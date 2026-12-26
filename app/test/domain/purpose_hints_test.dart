@@ -9,6 +9,7 @@ void main() {
   test('bundled copies match the shared files', () {
     for (final (copy, original) in [
       ('purpose_hints.json', 'purpose_hints.json'),
+      ('strategies.json', 'strategies.json'),
       ('canonical_week.json', 'golden/canonical_week.json'),
     ]) {
       expect(

@@ -46,6 +46,7 @@ void main() {
     controller = LedgerController(
       store: MemoryLedgerStore(LedgerData(paymentApps: saved, language: language)),
       hints: hints,
+      strategies: strategies,
       clock: () => DateTime.utc(2026, 11, 22),
       newId: () => 'typed',
       parser: AlertParser(

@@ -75,6 +75,7 @@ class Entry {
     this.userKind,
     this.userStatus,
     this.duplicateDecision,
+    this.userOneOff,
   });
 
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
@@ -102,6 +103,7 @@ class Entry {
     userKind: _named(EntryKind.values, json['user_kind']),
     userStatus: _named(EntryStatus.values, json['user_status']),
     duplicateDecision: _named(DuplicateDecision.values, json['duplicate_decision']),
+    userOneOff: json['one_off'] as bool?,
   );
 
   final String id;
@@ -135,6 +137,10 @@ class Entry {
   final EntryStatus? userStatus;
   final DuplicateDecision? duplicateDecision;
 
+  /// Whether the person said this purchase won't repeat. Null if they haven't said. It only
+  /// affects savings ideas, never a total.
+  final bool? userOneOff;
+
   String get merchantKey => merchantKeyOf(merchant);
 
   /// What to show after "Paid via".
@@ -148,6 +154,7 @@ class Entry {
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
+    bool? oneOff,
   }) => _decided(
     paymentPlatform ?? this.paymentPlatform,
     paymentPlatform == null ? this.paymentApp : paymentApp,
@@ -155,6 +162,7 @@ class Entry {
     kind ?? userKind,
     status ?? userStatus,
     duplicate ?? duplicateDecision,
+    oneOff ?? userOneOff,
   );
 
   /// What this entry records, with exactly the decisions made on [other].
@@ -165,6 +173,7 @@ class Entry {
     other.userKind,
     other.userStatus,
     other.duplicateDecision,
+    other.userOneOff,
   );
 
   Entry _decided(
@@ -174,6 +183,7 @@ class Entry {
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
+    bool? oneOff,
   ) => Entry(
     id: id,
     source: source,
@@ -192,6 +202,7 @@ class Entry {
     userKind: kind,
     userStatus: status,
     duplicateDecision: duplicate,
+    userOneOff: oneOff,
   );
 
   Map<String, dynamic> toJson() => {
@@ -212,6 +223,7 @@ class Entry {
     if (userKind != null) 'user_kind': userKind!.name,
     if (userStatus != null) 'user_status': userStatus!.name,
     if (duplicateDecision != null) 'duplicate_decision': duplicateDecision!.name,
+    if (userOneOff != null) 'one_off': userOneOff,
   };
 }
 

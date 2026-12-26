@@ -2,22 +2,44 @@ import 'calendar.dart';
 import 'entry.dart';
 import 'ledger.dart';
 
-const _maxVisits = 100;
-const _lookback = Duration(days: 30);
+/// The most visits a plan can hold.
+const maxVisits = 100;
 
-/// An assumption the person can change, not something read from their history.
-const assumedVisits = 4;
+/// How far back a habit is looked for, in IST days including today.
+const evidenceDays = 30;
+
+/// Separate days a habit needs before a cap is suggested.
+const minVisitDays = 3;
+
+/// A purchase costing more than this many times the shop's usual one is treated as a one-off.
+const _farAboveUsual = 3;
 
 /// Spending people can usually adjust. Travel, food at home, bills, health and study are left out.
-const _flexible = {Category.food, Category.shopping, Category.entertainment};
+const flexibleCategories = {Category.food, Category.shopping, Category.entertainment};
 
 /// What spending less per visit could save. An estimate about the future, never money saved.
 int projectedSavings({required int costPaise, required int capPaise, required int visits}) {
-  if (costPaise < 0 || capPaise < 0 || visits < 0 || visits > _maxVisits) {
+  if (costPaise < 0 || capPaise < 0 || visits < 0 || visits > maxVisits) {
     throw ArgumentError('Costs and visits must be sensible, non-negative numbers.');
   }
   final less = costPaise - capPaise;
   return less > 0 ? less * visits : 0;
+}
+
+/// Whole months of putting [monthlyPaise] aside to reach a target, or null if that never happens.
+int? monthsToGoal({required int targetPaise, required int monthlyPaise}) =>
+    monthlyPaise <= 0 ? null : (targetPaise + monthlyPaise - 1) ~/ monthlyPaise;
+
+/// Where a plan's cost and visit count come from.
+enum PlanBasis {
+  /// Worked out from visits on separate days in the ledger.
+  recorded,
+
+  /// Typed by the person as a what-if.
+  entered,
+
+  /// Saved by a version that guessed the visit count. Nobody has confirmed it.
+  unconfirmed,
 }
 
 /// A cap on one habit for one future month.
@@ -29,6 +51,7 @@ class SavingsPlan {
     required this.visits,
     required this.month,
     this.observedVisits = 0,
+    this.basis = PlanBasis.entered,
   });
 
   factory SavingsPlan.fromJson(Map<String, dynamic> json) => SavingsPlan(
@@ -38,24 +61,30 @@ class SavingsPlan {
     visits: json['visits'] as int,
     month: Period.month(DateTime.parse('${json['month']}-01T00:00:00+05:30')),
     observedVisits: json['observed_visits'] as int,
+    basis: PlanBasis.values.asNameMap()[json['basis']] ?? PlanBasis.unconfirmed,
   );
 
   final String merchant;
 
-  /// The most recent recorded cost.
+  /// Average recorded cost of a visit after refunds, or what the person typed.
   final int costPaise;
   final int capPaise;
   final int visits;
   final Period month;
 
-  /// Recorded visits behind the suggestion, so the person can judge how solid it is.
+  /// Separate days with a recorded visit behind the suggestion.
   final int observedVisits;
+  final PlanBasis basis;
 
   int get lessPerVisitPaise => costPaise > capPaise ? costPaise - capPaise : 0;
 
   int get projectedPaise =>
       projectedSavings(costPaise: costPaise, capPaise: capPaise, visits: visits);
 
+  bool hasEnded(DateTime now) => !now.isBefore(month.end);
+
+  /// The cap is always the person's choice. A new cost or visit count is no longer history, and
+  /// only a visit count from the person replaces a guessed one.
   SavingsPlan copyWith({int? costPaise, int? capPaise, int? visits}) => SavingsPlan(
     merchant: merchant,
     costPaise: costPaise ?? this.costPaise,
@@ -63,6 +92,9 @@ class SavingsPlan {
     visits: visits ?? this.visits,
     month: month,
     observedVisits: observedVisits,
+    basis: visits != null || (costPaise != null && basis == PlanBasis.recorded)
+        ? PlanBasis.entered
+        : basis,
   );
 
   Map<String, dynamic> toJson() => {
@@ -72,43 +104,117 @@ class SavingsPlan {
     'visits': visits,
     'month': IstDay.of(month.start).toString().substring(0, 7),
     'observed_visits': observedVisits,
+    'basis': basis.name,
   };
 }
 
-/// Changes worth considering next month, most actionable first.
+/// What the ledger can and can't say about saving next month.
+class SavingsOutlook {
+  const SavingsOutlook({required this.ideas, required this.building, required this.oneOffs});
+
+  /// Caps worth considering, most repeated habit first. Each has [minVisitDays] behind it.
+  final List<SavingsPlan> ideas;
+
+  /// Shops without enough separate days yet, closest first. These never get a cap.
+  final List<({String merchant, int days})> building;
+
+  /// Purchases left out because they look like, or were marked as, one-offs.
+  final int oneOffs;
+}
+
+typedef _Purchase = ({Entry entry, int paise, bool? marked});
+
+/// Looks for repeated, adjustable spending in the last [evidenceDays] days.
 ///
-/// Ranked by how often the habit was recorded, then how recent it is, then the projection.
-/// A repeated ₹60 chai is easier to act on than one large dinner.
-List<SavingsPlan> suggestWhatIfs(Ledger ledger, {required DateTime now}) {
-  final visits = <String, List<Entry>>{};
+/// A visit is one IST day with a purchase that still costs something after refunds. The cost is
+/// the average over those days, rounded down, so a projection can't be more than the same cap
+/// would have saved on the visits it is based on.
+SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
+  final from = IstDay.of(now).addDays(1 - evidenceDays).start;
+  final refunded = <String, int>{};
   for (final r in ledger.all) {
-    final recent = !r.entry.at.isAfter(now) && now.difference(r.entry.at) <= _lookback;
-    if (r.state == EntryState.counted && recent && _flexible.contains(r.category)) {
-      visits.putIfAbsent(r.entry.merchantKey, () => []).add(r.entry);
+    if (r.state == EntryState.refunded && !r.entry.at.isAfter(now)) {
+      refunded.update(
+        r.relatedId!,
+        (paise) => paise - r.contributionPaise,
+        ifAbsent: () => -r.contributionPaise,
+      );
     }
   }
+
+  var oneOffs = 0;
+  final shops = <String, List<_Purchase>>{};
+  final unnamed = merchantKeyOf(unknownPayee);
+  for (final r in ledger.all) {
+    final e = r.entry;
+    if (r.state != EntryState.counted ||
+        !flexibleCategories.contains(r.category) ||
+        e.at.isBefore(from) ||
+        e.at.isAfter(now) ||
+        e.merchantKey == unnamed) {
+      continue;
+    }
+    final paise = r.contributionPaise - (refunded[e.id] ?? 0);
+    if (paise <= 0) continue;
+    if (r.oneOff) {
+      oneOffs++;
+    } else {
+      shops.putIfAbsent(e.merchantKey, () => []).add((
+        entry: e,
+        paise: paise,
+        marked: e.userOneOff,
+      ));
+    }
+  }
+
   final month = Period.month(now).next;
-  final ranked =
-      [
-        for (final entries in visits.values)
-          (
-            last: entries.last.at,
-            plan: SavingsPlan(
-              merchant: entries.last.merchant,
-              costPaise: entries.last.amountPaise,
-              capPaise: _fifthLess(entries.last.amountPaise),
-              visits: assumedVisits,
-              month: month,
-              observedVisits: entries.length,
-            ),
-          ),
-      ].where((s) => s.plan.capPaise > 0).toList()..sort((a, b) {
-        final often = b.plan.observedVisits.compareTo(a.plan.observedVisits);
-        if (often != 0) return often;
-        final recent = b.last.compareTo(a.last);
-        return recent != 0 ? recent : b.plan.projectedPaise.compareTo(a.plan.projectedPaise);
-      });
-  return [for (final s in ranked) s.plan];
+  final ideas = <({DateTime last, SavingsPlan plan})>[];
+  final building = <({String merchant, int days})>[];
+  for (final purchases in shops.values) {
+    final sorted = [for (final p in purchases) p.paise]..sort();
+    final usual = sorted[(sorted.length - 1) ~/ 2];
+    final habit = [
+      for (final p in purchases)
+        if (p.marked == false || p.paise <= usual * _farAboveUsual) p,
+    ];
+    oneOffs += purchases.length - habit.length;
+    final days = {for (final p in habit) IstDay.of(p.entry.at)}.length;
+    final latest = habit.last.entry;
+    if (days < minVisitDays) {
+      building.add((merchant: latest.merchant, days: days));
+      continue;
+    }
+    final cost = habit.fold(0, (sum, p) => sum + p.paise) ~/ days;
+    final cap = _fifthLess(cost);
+    if (cap == 0) continue;
+    ideas.add((
+      last: latest.at,
+      plan: SavingsPlan(
+        merchant: latest.merchant,
+        costPaise: cost,
+        capPaise: cap,
+        visits: days,
+        month: month,
+        observedVisits: days,
+        basis: PlanBasis.recorded,
+      ),
+    ));
+  }
+  ideas.sort((a, b) {
+    final often = b.plan.observedVisits.compareTo(a.plan.observedVisits);
+    if (often != 0) return often;
+    final recent = b.last.compareTo(a.last);
+    return recent != 0 ? recent : b.plan.projectedPaise.compareTo(a.plan.projectedPaise);
+  });
+  building.sort((a, b) {
+    final closest = b.days.compareTo(a.days);
+    return closest != 0 ? closest : a.merchant.compareTo(b.merchant);
+  });
+  return SavingsOutlook(
+    ideas: [for (final i in ideas) i.plan],
+    building: building,
+    oneOffs: oneOffs,
+  );
 }
 
 /// A fifth less, rounded down to a whole ₹10.

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/assistant/classify_client.dart';
+import 'package:paisapilot/assistant/strategy_client.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
@@ -35,24 +36,27 @@ class Harness {
   final requests = <http.Request>[];
   var _ids = 0;
 
+  late final _client = MockClient((request) {
+    requests.add(request);
+    return (reply ?? answer('education'))(request);
+  });
+
   late final controller = LedgerController(
     store: store,
     hints: hints,
+    strategies: strategies,
     clock: () => now,
     newId: () => 'new-${++_ids}',
     parser: AlertParser(
       allowedSources: const {source, 'net.one97.paytm'},
       newId: () => 'alert-${++_ids}',
     ),
-    ai: ClassifyClient(
-      Uri.parse('https://gateway.example'),
-      catalog: hints,
-      MockClient((request) {
-        requests.add(request);
-        return (reply ?? answer('education'))(request);
-      }),
-    ),
+    ai: ClassifyClient(Uri.parse('https://gateway.example'), _client, catalog: hints),
+    strategist: StrategyClient(Uri.parse('https://gateway.example'), _client, catalog: strategies),
   );
+
+  static Future<http.Response> strategy(http.Request _) async =>
+      http.Response(jsonEncode(maps(strategyContract['valid_results']).first['body']), 200);
 
   static Future<http.Response> Function(http.Request) answer(
     String category, {
@@ -882,6 +886,73 @@ void main() {
     });
   });
 
+  group('asking for a strategy', () {
+    final question = strategies.question(
+      situation: 'cafe_visits',
+      obstacle: 'habit',
+      priority: 'keep_enjoying',
+    )!;
+
+    test('is impossible until the assistant is turned on', () {
+      expect(h.controller.canAskStrategy, isFalse);
+      expect(h.controller.previewStrategy(question), isNull);
+    });
+
+    test('sends the previewed codes once, whatever is in the ledger', () async {
+      h.reply = Harness.strategy;
+      final c = h.controller;
+      await c.setAiEnabled(true);
+      await c.addExpense(merchant: 'Private Café 9876', amountPaise: 98765, at: now);
+      await c.setPlan(
+        SavingsPlan(
+          merchant: 'Private Café 9876',
+          costPaise: 98765,
+          capPaise: 50000,
+          visits: 9,
+          month: Period.month(now).next,
+        ),
+      );
+      expect(h.requests, isEmpty, reason: 'nothing is sent on its own');
+      final before = jsonEncode(c.data.toJson());
+      final preview = c.previewStrategy(question)!;
+      expect(h.requests, isEmpty);
+      expect(await c.sendStrategy(preview), isA<StrategyAnswer>());
+      expect(h.requests.single.body, preview.body);
+      expect(preview.body, jsonEncode(strategyContract['question']));
+      expect(h.requests.single.url.query, isEmpty);
+      expect(jsonEncode(c.data.toJson()), before);
+      await expectLater(c.sendStrategy(preview), throwsStateError);
+      expect(h.requests, hasLength(1));
+    });
+
+    test('an approval dies with the consent it was given under', () async {
+      final c = h.controller;
+      await c.setAiEnabled(true);
+      final early = c.previewStrategy(question)!;
+      await c.setAiEnabled(false);
+      await expectLater(c.sendStrategy(early), throwsStateError);
+      await c.setAiEnabled(true);
+      await expectLater(c.sendStrategy(early), throwsStateError);
+      final beforeErase = c.previewStrategy(question)!;
+      await c.eraseAll();
+      expect(c.canAskStrategy, isFalse);
+      await expectLater(c.sendStrategy(beforeErase), throwsStateError);
+      expect(h.requests, isEmpty);
+    });
+
+    test('an answer that arrives after opting out is dropped', () async {
+      final slow = Completer<http.Response>();
+      h.reply = (_) => slow.future;
+      final c = h.controller;
+      await c.setAiEnabled(true);
+      final outcome = c.sendStrategy(c.previewStrategy(question)!);
+      await pumpEventQueue();
+      await c.setAiEnabled(false);
+      slow.complete(await Harness.strategy(h.requests.single));
+      expect(await outcome, isA<StrategyStale>());
+    });
+  });
+
   group('saving', () {
     test('Paid via survives a decision and undo without changing manual origin', () async {
       final c = h.controller;
@@ -904,13 +975,33 @@ void main() {
     test('decisions, rules, plan and settings survive a restart', () async {
       final id = await h.addPrintShop();
       await h.controller.chooseCategory(id, Category.education, remember: true);
-      await h.controller.setPlan(suggestWhatIfs(h.controller.ledger, now: now).first);
+      await h.controller.markOneOff('F1', true);
+      await h.controller.setPlan(
+        SavingsPlan(
+          merchant: 'Neem Café',
+          costPaise: 25000,
+          capPaise: 20000,
+          visits: 4,
+          month: Period.month(now).next,
+        ),
+      );
       await h.controller.setAiEnabled(true);
 
       final again = Harness(store: h.store);
       await again.controller.load();
       expect(jsonEncode(again.controller.data.toJson()), jsonEncode(h.controller.data.toJson()));
       expect(again.controller.data.plan!.projectedPaise, 20000);
+      expect(again.controller.ledger['F1']!.oneOff, isTrue);
+    });
+
+    test('marking a one-off leaves every total alone and can be undone', () async {
+      final c = h.controller;
+      await c.markOneOff('M1', true);
+      expect(c.ledger['M1']!.oneOff, isTrue);
+      expect(h.week.netPaise, 178800);
+      await c.undo();
+      expect(c.ledger['M1']!.oneOff, isFalse);
+      expect(c.ledger['M1']!.entry.userOneOff, isNull);
     });
 
     test('a failed save changes nothing on screen', () async {

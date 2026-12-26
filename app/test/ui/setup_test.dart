@@ -74,6 +74,7 @@ void main() {
     controller = LedgerController(
       store: store,
       hints: hints,
+      strategies: strategies,
       clock: () => now,
       newId: () => 'typed',
       parser: android == null

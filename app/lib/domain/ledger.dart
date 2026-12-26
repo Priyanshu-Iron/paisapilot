@@ -45,6 +45,7 @@ class ResolvedEntry {
     this.categoryFrom,
     this.contributionPaise = 0,
     this.relatedId,
+    this.oneOff = false,
   });
 
   final Entry entry;
@@ -58,6 +59,9 @@ class ResolvedEntry {
 
   /// The purchase, payment or earlier record this entry was matched to.
   final String? relatedId;
+
+  /// A counted purchase that isn't a habit, such as an appliance. It still counts as spending.
+  final bool oneOff;
 }
 
 class Summary {
@@ -163,6 +167,7 @@ class _Resolver {
         kind: _firstSet(records, (e) => e.userKind),
         status: _firstSet(records, (e) => e.userStatus),
         duplicate: _firstSet(records, (e) => e.duplicateDecision),
+        oneOff: _firstSet(records, (e) => e.userOneOff),
       );
       final outcomes = {
         for (final e in records)
@@ -235,6 +240,7 @@ class _Resolver {
           category: category ?? Category.uncategorised,
           categoryFrom: from,
           contributionPaise: entry.amountPaise,
+          oneOff: entry.userOneOff ?? _hints.looksDurable(entry.merchant),
         );
     }
   }

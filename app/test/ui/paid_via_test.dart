@@ -35,6 +35,7 @@ void main() {
     controller = LedgerController(
       store: MemoryLedgerStore(LedgerData(paymentApps: apps)),
       hints: hints,
+      strategies: strategies,
       clock: () => DateTime.parse('2026-11-22T19:00:00+05:30'),
       newId: () => 'typed',
     );

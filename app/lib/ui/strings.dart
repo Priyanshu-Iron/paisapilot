@@ -161,7 +161,8 @@ class _English extends Strings {
   String get yourData => 'Your data';
   @override
   String get assistantConsent =>
-      'Pick purpose words from a list and approve each message. The app doesn’t send shop names.';
+      'Pick purpose words or a general situation from a list, and approve each message. The app '
+      'doesn’t send shop names or amounts.';
   @override
   String get assistantOff => 'Not connected in this version. Everything else works without it.';
   @override
@@ -457,7 +458,8 @@ class _Hindi extends Strings {
   String get yourData => 'आपका डेटा';
   @override
   String get assistantConsent =>
-      'सूची से खर्च का कारण बताने वाले शब्द चुनें और हर संदेश को मंज़ूरी दें। ऐप दुकान के नाम नहीं भेजता।';
+      'सूची से खर्च का कारण बताने वाले शब्द या कोई आम स्थिति चुनें और हर संदेश को मंज़ूरी दें। '
+      'ऐप दुकान के नाम या रकम नहीं भेजता।';
   @override
   String get assistantOff => 'इस संस्करण में उपलब्ध नहीं है। बाकी सभी सुविधाएँ इसके बिना चलती हैं।';
   @override

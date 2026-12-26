@@ -49,7 +49,7 @@ class _TodayScreenState extends State<TodayScreen> {
         .toList()
         .reversed
         .take(3);
-    final idea = suggestWhatIfs(ledger, now: now).firstOrNull;
+    final idea = savingsOutlook(ledger, now: now).ideas.firstOrNull;
     final s = Strings.of(controller.data.language);
     void addExpense() => showAddExpense(context, controller, discovery: widget.discovery);
 
@@ -116,8 +116,8 @@ class _TodayScreenState extends State<TodayScreen> {
             icon: Icons.savings_outlined,
             title: '${formatPaise(idea.projectedPaise)} potential savings',
             detail:
-                '${formatPaise(idea.lessPerVisitPaise)} less on ${idea.visits} visits to '
-                '${idea.merchant} next month',
+                '${formatPaise(idea.lessPerVisitPaise)} less per visit to ${idea.merchant}, if you '
+                'go ${idea.visits} times again next month',
             color: Quiet.mint,
             ink: Quiet.forest,
             onTap: () => widget.openTab(2),

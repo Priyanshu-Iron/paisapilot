@@ -6,6 +6,7 @@ import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
+import '../domain/savings.dart';
 import 'send_sheet.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -83,6 +84,7 @@ class EntryScreen extends StatelessWidget {
                   item,
                   key: ValueKey((item.category, controller.assistantRevision(id))),
                 ),
+                if (flexibleCategories.contains(item.category)) _OneOff(controller, item),
               ],
               _ => [Text(_explain(item))],
             },
@@ -175,6 +177,35 @@ class _Question extends StatelessWidget {
   );
 }
 
+/// Lets the person say whether a purchase belongs to a habit.
+class _OneOff extends StatelessWidget {
+  const _OneOff(this.controller, this.item);
+  final LedgerController controller;
+  final ResolvedEntry item;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 18),
+    child: Panel(
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: const Text('One-off purchase'),
+        subtitle: const Text('Counted in your spending, but left out of savings ideas.'),
+        value: item.oneOff,
+        onChanged: (on) async {
+          await controller.markOneOff(item.entry.id, on);
+          if (!context.mounted) return;
+          showUndo(
+            context,
+            on ? 'Left out of savings ideas.' : 'Used for savings ideas.',
+            controller,
+          );
+        },
+      ),
+    ),
+  );
+}
+
 class _DuplicateChoice extends StatelessWidget {
   const _DuplicateChoice(this.controller, this.item);
   final LedgerController controller;
@@ -264,7 +295,15 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
     if (!mounted || selected == null || revision != controller.assistantRevision(id)) return;
     final preview = controller.previewFor(id, selected);
     if (preview == null) return;
-    if (!await confirmSend(context, preview) || !mounted) return;
+    final approved = await confirmSend(
+      context,
+      title: preview.hints.length == 1 ? 'Send this word?' : 'Send these words?',
+      body: preview.body,
+      purpose:
+          'It goes through the PaisaPilot gateway to Sarvam 105B, which suggests a category. '
+          'Only the words you picked are sent. Your ledger and alerts stay on this phone.',
+    );
+    if (!approved || !mounted) return;
     setState(() {
       _asking = true;
       _answer = null;

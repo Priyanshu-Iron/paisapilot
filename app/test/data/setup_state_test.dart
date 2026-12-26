@@ -17,6 +17,7 @@ const goal = SavingsGoal(name: 'Goa trip', targetPaise: 1200000);
 LedgerController controllerFor(LedgerStore store) => LedgerController(
   store: store,
   hints: hints,
+  strategies: strategies,
   clock: () => DateTime.parse(canonicalWeek['now'] as String),
   newId: () => 'typed',
 );

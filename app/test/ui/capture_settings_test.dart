@@ -85,6 +85,7 @@ void main() {
       // Setup has its own tests, so these start after it.
       store: store ?? MemoryLedgerStore(const LedgerData(setup: SetupStage.done)),
       hints: hints,
+      strategies: strategies,
       clock: () => now,
       newId: () => 'typed',
       parser: android == null

@@ -27,6 +27,7 @@ void main() {
   LedgerController open(LedgerStore store) => LedgerController(
     store: store,
     hints: hints,
+    strategies: strategies,
     clock: () => now,
     newId: () => 'id-${++ids}',
     parser: AlertParser(

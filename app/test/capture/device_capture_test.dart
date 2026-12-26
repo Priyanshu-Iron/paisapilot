@@ -43,6 +43,7 @@ void main() {
     controller = LedgerController(
       store: store,
       hints: hints,
+      strategies: strategies,
       clock: () => at,
       newId: () => 'typed',
       parser: AlertParser(

@@ -1,18 +1,21 @@
 import '../app/ledger_controller.dart';
 import '../assistant/classify_client.dart';
+import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
 import '../domain/entry.dart';
 import '../domain/purpose_hints.dart';
+import '../domain/strategy.dart';
 
-/// A made-up week for the browser demo, on a fixed date.
+/// A made-up week for the browser demo, on a fixed date, with a few earlier café visits.
 class Demo {
   Demo._(this.now, this._entries);
 
-  factory Demo.fromJson(Map<String, dynamic> json) => Demo._(
-    DateTime.parse(json['now'] as String),
-    (json['entries'] as List<dynamic>).cast<Map<String, dynamic>>().map(Entry.fromJson).toList(),
-  );
+  factory Demo.fromJson(Map<String, dynamic> json) =>
+      Demo._(DateTime.parse(json['now'] as String), [
+        for (final part in ['earlier_visits', 'entries'])
+          for (final e in json[part] as List<dynamic>) Entry.fromJson(e as Map<String, dynamic>),
+      ]);
 
   static const _source = 'sample.payments';
 
@@ -33,15 +36,21 @@ class Demo {
   /// The sample that [playNext] will read, or null when all have been played.
   String? get next => _played < alerts.length ? alerts[_played] : null;
 
-  LedgerController controller({required PurposeHints hints, ClassifyClient? ai}) =>
-      LedgerController(
-        store: MemoryLedgerStore(LedgerData(entries: _entries)),
-        hints: hints,
-        clock: () => now,
-        newId: () => 'demo-${++_ids}',
-        parser: AlertParser(allowedSources: const {_source}, newId: () => 'demo-${++_ids}'),
-        ai: ai,
-      );
+  LedgerController controller({
+    required PurposeHints hints,
+    required StrategyCatalog strategies,
+    ClassifyClient? ai,
+    StrategyClient? strategist,
+  }) => LedgerController(
+    store: MemoryLedgerStore(LedgerData(entries: _entries)),
+    hints: hints,
+    strategies: strategies,
+    clock: () => now,
+    newId: () => 'demo-${++_ids}',
+    parser: AlertParser(allowedSources: const {_source}, newId: () => 'demo-${++_ids}'),
+    ai: ai,
+    strategist: strategist,
+  );
 
   /// Runs the next sample through the real parser.
   Future<Entry?> playNext(LedgerController controller) => controller.captureAlert(

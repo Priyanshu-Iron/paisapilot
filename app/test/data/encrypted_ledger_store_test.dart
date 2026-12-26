@@ -159,6 +159,7 @@ void main() {
     final controller = LedgerController(
       store: open(),
       hints: hints,
+      strategies: strategies,
       clock: DateTime.now,
       newId: () => 'x',
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show ChangeNotifier, mapEquals;
 
 import '../assistant/classify_client.dart';
+import '../assistant/strategy_client.dart';
 import '../capture/alert_parser.dart';
 import '../data/ledger_store.dart';
 import '../domain/entry.dart';
@@ -10,6 +11,7 @@ import '../domain/payment_app.dart';
 import '../domain/purpose_hints.dart';
 import '../domain/savings.dart';
 import '../domain/setup.dart';
+import '../domain/strategy.dart';
 
 /// Exactly what would be sent for one entry. Creating one sends nothing.
 final class HintPreview {
@@ -24,26 +26,42 @@ final class HintPreview {
   bool _used = false;
 }
 
+/// Exactly what would be sent to ask for a strategy. Creating one sends nothing.
+final class StrategyPreview {
+  StrategyPreview._(this._consent, this.question) : body = question.body;
+
+  final Object _consent;
+  final StrategyQuestion question;
+
+  /// The complete request body, character for character.
+  final String body;
+  bool _used = false;
+}
+
 /// The app's single source of truth. Every screen reads [ledger], which is worked out again
 /// after each change, so views cannot disagree.
 class LedgerController extends ChangeNotifier {
   LedgerController({
     required this._store,
     required this.hints,
+    required this.strategies,
     required this.clock,
     required this.newId,
     this.parser,
     this._ai,
+    this._strategist,
   });
 
   final LedgerStore _store;
   final PurposeHints hints;
+  final StrategyCatalog strategies;
   final DateTime Function() clock;
   final String Function() newId;
   final AlertParser? parser;
 
   /// Null when this build has no gateway.
   final ClassifyClient? _ai;
+  final StrategyClient? _strategist;
   bool get hasAssistant => _ai != null;
 
   LedgerData _data = const LedgerData();
@@ -52,6 +70,10 @@ class LedgerController extends ChangeNotifier {
   // Fresh identities on each consent generation, entry replacement or return to Review.
   // Unrelated writes (for example a savings plan) leave these identities intact.
   final _revisions = <String, Object>{};
+
+  /// The current permission to ask for a strategy. Replaced each time the assistant is turned
+  /// on, so an approval can't outlive the consent it was given under.
+  Object? _strategyConsent;
   Future<void> _queue = Future.value();
 
   /// False while [_data] may not be what is stored, so saving it could lose entries.
@@ -67,11 +89,16 @@ class LedgerController extends ChangeNotifier {
 
   Future<void> _load() async {
     _loaded = false;
-    _revisions.clear();
+    _forgetApprovals();
     final stored = await _store.load();
     _loaded = true;
     _undo = null;
     _show(stored);
+  }
+
+  void _forgetApprovals() {
+    _revisions.clear();
+    _strategyConsent = null;
   }
 
   /// [paymentApp] is the payment app's own name. It is kept only with [PaymentPlatform.otherUpi].
@@ -193,6 +220,10 @@ class LedgerController extends ChangeNotifier {
   Future<void> decideDuplicate(String id, DuplicateDecision decision) =>
       _decide(id, (e) => e.withDecision(duplicate: decision));
 
+  /// Keeps a purchase out of savings ideas, or puts it back. It counts as spending either way.
+  Future<void> markOneOff(String id, bool oneOff) =>
+      _decide(id, (e) => e.withDecision(oneOff: oneOff));
+
   Future<void> clarifyKind(String id, EntryKind kind) =>
       _decide(id, (e) => e.withDecision(kind: kind));
 
@@ -264,7 +295,7 @@ class LedgerController extends ChangeNotifier {
     _generation++;
     _eraseFailure = null;
     _undo = null;
-    _revisions.clear();
+    _forgetApprovals();
     notifyListeners();
     try {
       await _inOrder(() async {
@@ -321,6 +352,29 @@ class LedgerController extends ChangeNotifier {
     return current() ? outcome : const AiStale();
   }
 
+  /// False in a build without a gateway, or while the assistant is off.
+  bool get canAskStrategy => !erasing && _strategyConsent != null;
+
+  StrategyPreview? previewStrategy(StrategyQuestion question) => switch (_strategyConsent) {
+    final consent? when !erasing => StrategyPreview._(consent, question),
+    _ => null,
+  };
+
+  /// Sends the approved codes once. Nothing from the ledger can be in them, and the answer
+  /// changes nothing in it.
+  Future<StrategyOutcome> sendStrategy(StrategyPreview approved) async {
+    bool current() => !erasing && identical(approved._consent, _strategyConsent);
+    await _queue;
+    final client = _strategist;
+    if (approved._used || client == null || !current()) {
+      throw StateError('This approval is no longer valid.');
+    }
+    approved._used = true;
+    final outcome = await client.ask(approved.question);
+    await _queue;
+    return current() ? outcome : const StrategyStale();
+  }
+
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
     final key = before.merchantKey;
@@ -354,6 +408,7 @@ class LedgerController extends ChangeNotifier {
 
   void _show(LedgerData data) {
     final next = _resolve(data);
+    _strategyConsent = data.aiEnabled && _strategist != null ? _strategyConsent ?? Object() : null;
     if (!data.aiEnabled || !hasAssistant) {
       _revisions.clear();
     } else {

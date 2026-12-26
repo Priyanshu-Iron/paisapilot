@@ -44,10 +44,11 @@ void main() {
     );
     final scenario = Demo.fromJson(canonicalWeek);
     controller = demo
-        ? scenario.controller(hints: hints, ai: ai)
+        ? scenario.controller(hints: hints, strategies: strategies, ai: ai)
         : LedgerController(
             store: MemoryLedgerStore(),
             hints: hints,
+            strategies: strategies,
             clock: () => scenario.now,
             newId: () => 'typed',
             ai: ai,
@@ -339,9 +340,11 @@ void main() {
     await tapText(tester, 'Save');
     expect(find.text('₹200'), findsWidgets);
     expect(find.text('Potential savings in December 2026'), findsOneWidget);
+    expect(find.textContaining('4 separate days'), findsOneWidget);
     await tap(tester, find.byTooltip('Fewer planned visits'));
     await tap(tester, find.byTooltip('Fewer planned visits'));
     expect(find.text('₹100'), findsOneWidget);
+    expect(find.text('What if, in December 2026'), findsOneWidget);
     expect(find.textContaining('Nothing has been saved yet'), findsOneWidget);
     expect(controller.data.plan, isNull);
     await tapText(tester, 'Set this plan');
