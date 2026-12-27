@@ -1,7 +1,7 @@
 name: paisapilot
 description: "Private spending ledger that turns captured payments into savings plans."
 publish_to: 'none'
-version: 0.4.2+7
+version: 0.4.3+8
 
 environment:
   sdk: ^3.14.4
