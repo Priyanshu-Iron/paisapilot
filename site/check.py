@@ -19,11 +19,11 @@ FLUTTER = {"https://" + host for host in (
 # A Sarvam key, or an access code or trial for the gateway.
 SECRET = re.compile(r"\bsk_[A-Za-z0-9_]{8,}|\b[2-9a-km-np-z]{4}(?:-[2-9a-km-np-z]{4}){6}\b")
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
-RELEASE = REPO + "/releases/download/v0.4.2/"
+RELEASE = REPO + "/releases/download/v0.4.3/"
 # The web demo's fonts, one for each script a language is written in.
 SCRIPTS = ("Devanagari", "Bengali", "Telugu", "Tamil", "Gujarati", "Kannada", "Malayalam", "Gurmukhi",
            "Oriya")
-DOWNLOADS = (RELEASE + "paisapilot-v0.4.2.apk", RELEASE + "SHA256SUMS")
+DOWNLOADS = (RELEASE + "paisapilot-v0.4.3.apk", RELEASE + "SHA256SUMS")
 
 
 def require(ok, message):

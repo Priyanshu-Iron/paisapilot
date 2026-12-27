@@ -2,7 +2,7 @@
 
 **Know where your money went. Decide what to save next.**
 
-**[Download the Android beta, v0.4.2](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.2/paisapilot-v0.4.2.apk)** (APK, 69.1 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.2/SHA256SUMS) · [Read this before installing](#android-beta-v042)
+**[Download the Android beta, v0.4.3](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.3/paisapilot-v0.4.3.apk)** (APK, 69.3 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.3/SHA256SUMS) · [Read this before installing](#android-beta-v043)
 
 [Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) · [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Wiki](https://github.com/Priyanshu-Iron/paisapilot/wiki) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
 
@@ -132,7 +132,7 @@ If a purchase is still Uncategorised, you can choose a category yourself. With S
   <img src="docs/design/app/ai-trial-over.png" width="240" alt="A plan from the last free request, followed by a message that the trial is over with buttons to use your own key or stay offline">
 </p>
 
-The phone app can ask during setup how you want to use Sarvam, and you can switch at any time in Settings. **The [v0.4.2 beta](#android-beta-v042) offers all three. On a phone, the trial has been tried with a stand-in for Sarvam, and a person's own key once with the real one.** These screens were drawn by a test, with a made-up server and key.
+The phone app can ask during setup how you want to use Sarvam, and you can switch at any time in Settings. **The [v0.4.3 beta](#android-beta-v043) offers all three. On a phone, the trial has been tried with a stand-in for Sarvam, and a person's own key once with the real one.** These screens were drawn by a test, with a made-up server and key.
 
 | | Try it free | Your own Sarvam key | Stay offline |
 | --- | --- | --- | --- |
@@ -187,24 +187,25 @@ These are live answers in the browser demo on 26 December, through a gateway on 
 
 <br clear="right">
 
-## Android beta, v0.4.2
+## Android beta, v0.4.3
 
 This is a test build. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
 
 | | |
 | --- | --- |
-| Download | [`paisapilot-v0.4.2.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.2/paisapilot-v0.4.2.apk), 69.1 MB (65.9 MiB) |
+| Download | [`paisapilot-v0.4.3.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.3/paisapilot-v0.4.3.apk), 69.3 MB (66.1 MiB) |
 | Needs | Android 7.0 (API 24) or later, on arm64-v8a, armeabi-v7a or x86_64 |
-| Version | 0.4.2, version code 7 |
-| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.2/SHA256SUMS) |
-| Notes | [What changed in v0.4.2](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.2) |
+| Version | 0.4.3, version code 8 |
+| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.4.3/SHA256SUMS) |
+| Notes | [What changed in v0.4.3](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.3) |
 
-To check the download, run `shasum -a 256 paisapilot-v0.4.2.apk` and compare the result with `SHA256SUMS`. It should be `0058c472a1358f3dffa8515e530e1e3f0adf9d1406e36f15dea8b70a2f914327`.
+To check the download, run `shasum -a 256 paisapilot-v0.4.3.apk` and compare the result with `SHA256SUMS`. It should be `200e1008a8d77a2dfcc56c6869baf8eb5e14c5d45ce6deee57f3fe2ca58d0382`.
 
+- **New in v0.4.3:** goal progress, a cap compared with its own month, how a total was worked out, and [fixes for statements and alerts](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.3).
 - **New in v0.4.2:** [nine more Indian languages](#languages) for the everyday screens, and Hindi for the rest of them. A date typed into the calendar is now read day first.
 - **New in v0.4.1:** [statements from PDF, CSV or Excel files](#add-a-statement), also with a password, editing any entry, an Insights tab and a welcome page. **Ask Sarvam** now fills in a likely category, where v0.4.0 often seemed to do nothing.
 - **It finds payments that no alert caught,** from [screenshots, your voice or typing](#find-the-payments-no-alert-caught), and reads alerts from six bank apps.
-- **What was run on a phone.** v0.4.2 was installed over v0.4.1 on a Moto Edge 70 with Android 17. It opened with its ledger and didn't crash. The new languages weren't looked at on the phone. Before that, a signed build of v0.4.1 was installed over v0.4.0 on the same phone, then the released APK over that. Its new features were [tried there](#v041-on-a-real-phone-27-december-2026) with made-up statements. Screenshots, voice, bank alerts and the reminder were tried on that phone [in a test build](#on-a-real-phone-26-december-2026) of v0.4.0, with a stand-in for Sarvam.
+- **What was run on a phone.** v0.4.3 was installed over v0.4.2 on a Moto Edge 70 with Android 17. It opened with its ledger and didn't crash. Goal progress and the encrypted ledger were tried there in a separate test app, but the other new screens and the languages weren't. Before that, a signed build of v0.4.1 was installed over v0.4.0 on the same phone, then the released APK over that. Its new features were [tried there](#v041-on-a-real-phone-27-december-2026) with made-up statements. Screenshots, voice, bank alerts and the reminder were tried on that phone [in a test build](#on-a-real-phone-26-december-2026) of v0.4.0, with a stand-in for Sarvam.
 - **Sarvam is optional, and off until you choose it.** Pick [a free trial, your own Sarvam key or offline](#three-ways-to-use-it) during setup. If you already have a ledger, setup doesn't appear, so look in Settings.
 - **A trial can read screenshots and recordings too.** Our server was updated for this on 26 December 2026. It answers and refuses requests without a pass, but we haven't checked a real screenshot or recording through it yet. Your own key doesn't use our server.
 - **Permissions.** It can ask for the microphone when you first record, and for notifications if you turn on the evening reminder. It also starts after a reboot, only to set that reminder again. You can refuse all of them.
@@ -212,7 +213,7 @@ To check the download, run `shasum -a 256 paisapilot-v0.4.2.apk` and compare the
 - **Nothing secret is inside.** The APK holds the gateway's address, and no key, trial pass or access code.
 - **A review before v0.4.0 found nine important problems, all fixed.** A few small ones remain. Five of the nine could count a payment twice or lose one when a screenshot met records from both a bank and a payment app. An entry from a screenshot, statement or recording can now also be changed to a transfer, or removed.
 - **A review before v0.4.1 found ten ways a statement could be read or counted wrongly, all fixed before release.** One example: a loan number that stands on every instalment could have turned them into one payment.
-- **Update by installing over any earlier version.** All seven have the same signing key. Don't uninstall first, because that deletes your ledger. A plan saved in v0.1.0 shows no estimate until you confirm its visits.
+- **Update by installing over any earlier version.** All eight have the same signing key. Don't uninstall first, because that deletes your ledger. A plan saved in v0.1.0 shows no estimate until you confirm its visits.
 - **It can't update a debug build.** The APK is signed with a separate release key, so Android will refuse to install it over a debug build of PaisaPilot. Uninstalling an app risks losing the ledger stored in it.
 
 ## Current progress
@@ -233,11 +234,12 @@ Working now:
 - [x] Fourth signed Android release APK, v0.3.1, with the payment alert corrections. Built from a green commit, downloaded again from GitHub and checked against v0.3.0's certificate on 26 December. Later installed on the Moto and opened
 - [x] Fifth signed Android release APK, v0.4.0, which finds missed payments. Built from a green commit, downloaded again from GitHub and checked against v0.3.1's certificate on 26 December. Installed over v0.3.1 on the Moto, where it kept a made-up expense
 - [x] Sixth signed Android release APK, v0.4.1, with statements, editing and Insights. Built from a green commit, downloaded again from GitHub and checked against v0.4.0's certificate on 27 December
-- [x] Seventh, v0.4.2, with nine more languages. Built and checked the same way on 27 December. Running on the Moto
+- [x] Seventh, v0.4.2, with nine more languages. Built and checked the same way on 27 December
+- [x] Eighth, v0.4.3, with goal progress, explained totals, and statement and alert fixes. Built and checked the same way on 27 December. Running on the Moto
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI passes on both feature branches, and the combined website and demo check passes
 
-Implemented and verified by 2,094 tests (1,337 Flutter, 687 gateway and 70 Kotlin). Native iOS build and device verification are pending.
+Implemented and verified by 2,151 tests (1,394 Flutter, 687 gateway and 70 Kotlin). The iPhone app compiles, but it has never run on a device.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -247,7 +249,7 @@ Implemented and verified by 2,094 tests (1,337 Flutter, 687 gateway and 70 Kotli
 
 - [x] Saaras voice entry and Bulbul read-aloud with bundled samples, in the browser demo only. Checked live through the local gateway and the browser demo
 
-- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. In v0.4.2 the goal is only a target to keep in view
+- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. Up to v0.4.2 the goal was only a target to keep in view
 - [x] Ten Indian languages besides English: Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia. [What each one covers](#languages)
 
 - [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
@@ -265,10 +267,10 @@ Not yet:
 - [ ] Try all three Sarvam choices on a phone with the real Sarvam
 - [ ] A real alert from a bank or payment app. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. v0.4.0 catches a made-up copy of it. We haven't seen how the other five banks word their alerts
 - [ ] A phone restart with a saved ledger. It has survived the app being stopped
-- [ ] iOS build and device run
+- [ ] An iPhone release, and a run on an iPhone. The app compiled for iOS on 27 December
 - [ ] Every screen in every language, checked by people who read them
 
-Built since v0.4.2, and not in the APK yet. Tested on a computer. On a phone, only goal progress and the encrypted ledger were tried, in a separate test app:
+New in v0.4.3. Tested on a computer. On a phone, only goal progress and the encrypted ledger were tried, in a separate test app:
 
 - [x] Goal progress, from amounts the person says they put aside. It's never worked out from spending
 - [x] A saved cap beside its own month: the average of the recorded visits against the cost the plan started from, and against the cap
@@ -473,7 +475,7 @@ In Settings, tap **Connect Sarvam**, enter the code and switch the assistant on.
 - **Saaras:** on **Today**, open **Try a spoken expense**.
 - **Bulbul:** open **Save**, then **Hear how an estimate works**.
 
-**What about the phone app?** It takes `PAISAPILOT_GATEWAY` too, plus `PAISAPILOT_TRIAL=true` and `PAISAPILOT_BYOK=true` for the [other choices](app/README.md#sarvam-in-a-build). A release gets internet permission only if it has a gateway or lets people use their own key. v0.4.2 is built with all three settings, like every beta since v0.3.0. A build with none of them has no internet permission, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect to Sarvam. It uses the built-in guide, prepared example answers, the typed samples and the saved recordings, each labelled.
+**What about the phone app?** It takes `PAISAPILOT_GATEWAY` too, plus `PAISAPILOT_TRIAL=true` and `PAISAPILOT_BYOK=true` for the [other choices](app/README.md#sarvam-in-a-build). A release gets internet permission only if it has a gateway or lets people use their own key. v0.4.3 is built with all three settings, like every beta since v0.3.0. A build with none of them has no internet permission, so Android itself blocks any connection. The [public web demo](https://priyanshu-iron.github.io/paisapilot/demo/) can't connect to Sarvam. It uses the built-in guide, prepared example answers, the typed samples and the saved recordings, each labelled.
 
 Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` in `app/android` (JDK 21 and Android SDK), and `uv run pytest` in `gateway`. CI checks formatting, analysis, Flutter and Kotlin tests, web and Android builds, dependency vulnerabilities and secret scanning.
 
