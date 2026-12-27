@@ -15,6 +15,8 @@ python3 -m http.server 8274 --bind 127.0.0.1 --directory site/build/preview
 Open [the project page](http://127.0.0.1:8274/paisapilot/). For a landing-page-only review, the first check and opening `site/public/index.html` work without Flutter. Demo links require the combined build and HTTP server.
 
 - At 320 px, 390 px and desktop widths, check text wrapping, navigation, keyboard focus and the privacy disclosure.
+- Tab to the Today preview. Use the arrow keys to switch between English, Hindi, Bengali and Tamil. Check that the selected label matches the phone and that the controls follow their visual order.
+- Open **What’s new**. The sample starts at ₹0. Select each source and check that the total changes to ₹120 and then ₹1,200. **Reset** should restore ₹0 without navigating or sending a request.
 - Open the demo from the hero and platform instructions. Confirm the path is `/paisapilot/demo/` and requests stay on the local origin.
 - Go through setup in English, Hindi and one of the other languages. In the list, every name must show its own letters, not boxes. Turn on a UPI app, allow access on the pretend Android page, start the pretend trial, set a goal and play a sample alert. Ask for a category and check that the answer is called an example. **Use my own Sarvam key** must not show a box to type in.
 - Tap **Skip to sample week**. Review a fictional entry, set a plan, try a spoken expense with the written version and play a saved recording. **Start again** and reloading both go back to the first page.
@@ -30,3 +32,4 @@ The workflow checks and builds on feature-branch pushes; only `main` can deploy.
 Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The demo and `/live/` get a page-level noindex directive. The demo restricts connection and font requests to local resources. There is no host-wide robots file.
 
 The Android button and checksum link point to the v0.4.2 GitHub release. `check.py` requires both exact URLs and rejects any other outside link except the repository. It doesn't go online, so publish the release files before pushing the page to `main`. For a new version, update `RELEASE` and `DOWNLOADS` in `check.py` together with the links, version and file size in `public/index.html` and the main README.
+Check the preview and download sections together when releasing the statement fixes. Both currently explain that v0.4.2 predates them.
