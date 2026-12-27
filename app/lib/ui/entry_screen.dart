@@ -520,14 +520,19 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
               ),
           ],
         ),
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          controlAffinity: ListTileControlAffinity.leading,
-          value: _remember,
-          onChanged: (on) => setState(() => _remember = on ?? false),
-          title: Text('Use this for ${widget.item.entry.merchant} from now on'),
-          subtitle: const Text('Saved in your ledger.'),
-        ),
+        // Payments without a name have nothing in common.
+        if (widget.item.entry.merchant != unknownPayee)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _remember,
+            onChanged: (on) => setState(() => _remember = on ?? false),
+            title: Text('Always use this category for ${widget.item.entry.merchant}'),
+            subtitle: const Text(
+              'Also fills in their other payments, past and new, unless you picked a category '
+              'yourself. Remembered only on this phone.',
+            ),
+          ),
         const SizedBox(height: 8),
         FilledButton(
           onPressed: _choice == null || _asking ? null : _save,
@@ -576,7 +581,10 @@ class _Answer extends StatelessWidget {
         'Sarvam suggests ${category.label}',
         '${reason.text} Save it or pick another.',
       ),
-      AiUnsure(:final reason) => ('Sarvam isn’t sure', '${reason.text} Pick what fits.'),
+      AiUnsure(:final reason, :final guess) => (
+        'Sarvam isn’t sure',
+        '${guess == null ? '' : 'It may be ${guess.label}. '}${reason.text} Pick what fits.',
+      ),
       AiFailed(:final problem) => ('No suggestion', '${problem.text} Pick a category yourself.'),
       AiStale() => ('This entry changed', 'The answer was ignored.'),
     };

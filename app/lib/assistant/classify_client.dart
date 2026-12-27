@@ -31,8 +31,11 @@ class AiSuggestion extends AiOutcome {
 }
 
 class AiUnsure extends AiOutcome {
-  const AiUnsure(this.reason);
+  const AiUnsure(this.reason, {this.guess});
   final AiReason reason;
+
+  /// What it would pick if it had to, for the person to consider. It is never picked for them.
+  final Category? guess;
 }
 
 class AiFailed extends AiOutcome {
@@ -75,11 +78,11 @@ class ClassifyClient {
     final reason = AiReason.values.where((r) => r.code == body['reason']).firstOrNull;
     final needsReview = body['needs_review'];
     if (category == null || reason == null || needsReview is! bool) return null;
-    if (needsReview) return AiUnsure(reason);
-    final unsure =
-        category == Category.uncategorised ||
-        reason == AiReason.ambiguous ||
-        reason == AiReason.notEnoughInformation;
-    return unsure ? null : AiSuggestion(category, reason);
+    final named = category != Category.uncategorised;
+    final unsure = reason == AiReason.ambiguous || reason == AiReason.notEnoughInformation;
+    // Sarvam often asks for a check even when it names the likely category. The person always
+    // checks: a suggestion isn't filed until they save it.
+    if (named && !unsure) return AiSuggestion(category, reason);
+    return needsReview ? AiUnsure(reason, guess: named ? category : null) : null;
   }
 }

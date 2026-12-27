@@ -29,6 +29,7 @@ void main() {
     WidgetTester tester, {
     bool demo = true,
     Size size = const Size(392, 904),
+    List<Entry> entries = const [],
   }) async {
     tester.view
       ..physicalSize = size
@@ -50,7 +51,7 @@ void main() {
     controller = demo
         ? week.controller(assistant: assistant)
         : LedgerController(
-            store: MemoryLedgerStore(),
+            store: MemoryLedgerStore(LedgerData(entries: entries)),
             hints: hints,
             strategies: strategies,
             clock: () => week.now,
@@ -316,6 +317,39 @@ void main() {
       );
     });
 
+    testWidgets('suggests a likely category that Sarvam wants checked', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      reply = () =>
+          http.Response('{"category":"travel","reason":"likely_purpose","needs_review":true}', 200);
+      await previewWord(tester, 'print');
+      await tapText(tester, 'Send once');
+      expect(find.text('Sarvam suggests Travel'), findsOneWidget);
+      expect(find.text('Sarvam isn’t sure'), findsNothing);
+      await tapText(tester, 'Save category');
+      expect(
+        controller.ledger.all.firstWhere((r) => r.entry.merchant == 'Sri Print Point').category,
+        Category.travel,
+      );
+    });
+
+    testWidgets('names an unsure guess without picking it', (tester) async {
+      await start(tester);
+      await turnOn(tester);
+      await openPrintShop(tester);
+      reply = () =>
+          http.Response('{"category":"shopping","reason":"ambiguous","needs_review":true}', 200);
+      await previewWord(tester, 'print');
+      await tapText(tester, 'Send once');
+      expect(find.text('Sarvam isn’t sure'), findsOneWidget);
+      expect(find.textContaining('It may be Shopping.'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save category')).onPressed,
+        isNull,
+      );
+    });
+
     testWidgets('an unsure retry clears a previous suggestion and waits for a manual choice', (
       tester,
     ) async {
@@ -357,6 +391,59 @@ void main() {
       await tapText(tester, 'Send once');
       expect(find.text('Sarvam isn’t sure'), findsOneWidget);
       expect(find.text('Food'), findsOneWidget);
+    });
+  });
+
+  group('the box under the categories', () {
+    Entry paid(String id, String merchant, {bool timeKnown = true, int paise = 14000}) => Entry(
+      id: id,
+      source: EntrySource.screenshot,
+      at: DateTime.parse('2026-11-20T12:00:00+05:30'),
+      merchant: merchant,
+      amountPaise: paise,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+      timeKnown: timeKnown,
+    );
+
+    testWidgets('says which payments it changes, and does that', (tester) async {
+      await start(
+        tester,
+        demo: false,
+        entries: [paid('a', 'Mira Fern'), paid('b', 'Mira Fern', paise: 9000)],
+      );
+      await tapText(tester, 'Transactions');
+      await tap(tester, find.text('Mira Fern').first);
+      expect(find.text('Always use this category for Mira Fern'), findsOneWidget);
+      expect(
+        find.text(
+          'Also fills in their other payments, past and new, unless you picked a category yourself. '
+          'Remembered only on this phone.',
+        ),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Food');
+      await tapText(tester, 'Always use this category for Mira Fern');
+      await tapText(tester, 'Save category');
+      expect(controller.ledger.all.map((r) => r.category), [Category.food, Category.food]);
+    });
+
+    testWidgets('is left out when nobody is named', (tester) async {
+      await start(tester, demo: false, entries: [paid('a', unknownPayee)]);
+      await tapText(tester, 'Transactions');
+      await tap(tester, find.text(Strings.english.partyUnknown).first);
+      expect(find.text('What was this for?'), findsOneWidget);
+      expect(find.byType(CheckboxListTile), findsNothing);
+    });
+
+    testWidgets('a list shows no time when only the day is known', (tester) async {
+      await start(tester, demo: false, entries: [paid('a', 'Mira Fern', timeKnown: false)]);
+      await tapText(tester, 'Transactions');
+      expect(find.text('Mira Fern'), findsOneWidget);
+      expect(find.textContaining('12:00'), findsNothing);
+      await start(tester, demo: false, entries: [paid('a', 'Mira Fern')]);
+      await tapText(tester, 'Transactions');
+      expect(find.textContaining('12:00'), findsOneWidget);
     });
   });
 

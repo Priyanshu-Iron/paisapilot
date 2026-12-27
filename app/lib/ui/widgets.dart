@@ -301,7 +301,7 @@ class EntryRow extends StatelessWidget {
     final e = item.entry;
     final about = [
       if (showDate) IstDay.of(e.at).shortDate,
-      istTime(e.at),
+      if (e.timeKnown) istTime(e.at),
       if (e.source == EntrySource.alert) ?transactionType(item, strings),
       if (review) reviewDetail(item, strings) else if (item.category != null) item.category!.label,
     ].join(' · ');

@@ -87,6 +87,27 @@ void main() {
     });
   }
 
+  test('a named likely category is suggested even when Sarvam wants it checked', () async {
+    // The person always checks it: nothing is filed until they save.
+    for (final reason in ['clear_purpose', 'likely_purpose']) {
+      final outcome = await ask(
+        (_) async => json({'category': 'travel', 'reason': reason, 'needs_review': true}),
+      );
+      expect((outcome as AiSuggestion).category, Category.travel, reason: reason);
+      expect(outcome.reason.code, reason);
+    }
+  });
+
+  test('an unsure answer keeps its guess, but only if it names a category', () async {
+    Future<AiUnsure> unsure(String category, String reason) async =>
+        await ask((_) async => json({'category': category, 'reason': reason, 'needs_review': true}))
+            as AiUnsure;
+    expect((await unsure('shopping', 'ambiguous')).guess, Category.shopping);
+    expect((await unsure('food', 'not_enough_information')).guess, Category.food);
+    expect((await unsure('uncategorised', 'ambiguous')).guess, isNull);
+    expect((await unsure('uncategorised', 'likely_purpose')).guess, isNull);
+  });
+
   for (final c
       in (classificationContract['invalid_results'] as List<dynamic>)
           .cast<Map<String, dynamic>>()) {
