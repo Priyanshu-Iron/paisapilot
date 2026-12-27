@@ -58,8 +58,7 @@ Future<void> loadHindiFont() => (FontLoader(
   hindiFont,
 )..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'))).load();
 
-/// For the web demo, which offers every language. Text that is already on the page is drawn
-/// again when these arrive, so nothing has to wait for them.
+/// The web demo offers every language. The missed payments page needs only [loadHindiFont].
 Future<void> loadOtherScripts() => Future.wait([
   for (final script in otherScripts)
     (FontLoader(

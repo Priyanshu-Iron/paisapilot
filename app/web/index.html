@@ -56,12 +56,29 @@
     }
     nav a:focus-visible { outline: 3px solid; outline-offset: -3px; }
     #flutter-app { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    #app-loading {
+      position: absolute;
+      inset: 2.75rem 0 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 1rem;
+      color: #103e36;
+      font: 600 1rem/1.4 system-ui, sans-serif;
+      pointer-events: none;
+    }
+    #app-loading progress { accent-color: #086052; width: 8rem; height: .5rem; }
     @media (max-height: 30rem) { nav a { min-height: 2rem; } }
   </style>
 </head>
 <body>
   <!-- Resolves against the base above: /paisapilot/demo/ goes to /paisapilot/. -->
   <nav aria-label="PaisaPilot site"><a href="../">Back to Home</a></nav>
+  <div id="app-loading" role="status">
+    <img src="icons/Icon-192.png" width="64" height="64" alt="">
+    Loading PaisaPilot…
+    <progress aria-hidden="true"></progress>
+  </div>
   <!-- flutter_bootstrap.js starts the app in this element, below the link. -->
   <div id="flutter-app"></div>
   <script src="flutter_bootstrap.js" async></script>

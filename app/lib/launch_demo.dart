@@ -29,8 +29,10 @@ void ensureBinding() {
 }
 
 Future<void> launch() async {
-  runApp(await demoApp());
-  await loadOtherScripts();
+  // The first frame includes every language name. Prepare the fonts alongside the sample
+  // data so Flutter never has to look for those scripts on an external font server.
+  final (app, _) = await (demoApp(), loadOtherScripts()).wait;
+  runApp(app);
 }
 
 /// The phone app from its first launch, on a pretend phone. Nothing typed here is stored.
