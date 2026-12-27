@@ -230,6 +230,17 @@ void main() {
       expect(one(app, known('24 10:00', payee: 'Ramesh Kirana')), 'new', reason: 'another day');
     });
 
+    test('the same line on a later statement is the same payment', () {
+      Candidate line(String when, {String payee = 'Fern Tea'}) =>
+          found(when, payee: payee, source: EntrySource.statement);
+      final before = known('25', source: EntrySource.statement, platform: PaymentPlatform.unknown);
+      expect(one(line('25'), before), 'same k');
+      // The later one has another tea from the same day.
+      expect(verdicts([line('25'), line('25')], [before]), ['same k', 'new']);
+      expect(one(line('24'), before), 'maybe k');
+      expect(one(line('25', payee: 'Neem Books'), before), 'maybe k');
+    });
+
     test('store, shop and upi don’t count as a shared word', () {
       for (final word in ['Store', 'Shop', 'UPI', 'Payment', 'The', 'Pvt Ltd']) {
         expect(

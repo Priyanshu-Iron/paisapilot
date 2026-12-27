@@ -267,6 +267,7 @@ abstract class Strings {
   String get month;
   String get addExpense;
   String get addScreenshot;
+  String get addFile;
   String get addVoice;
   String get emptyTitle;
   String get emptyBody;
@@ -851,6 +852,8 @@ class _English extends Strings {
   @override
   String get addScreenshot => 'Add from screenshot';
   @override
+  String get addFile => 'Add from PDF, CSV or Excel';
+  @override
   String get addVoice => 'Add by voice';
   @override
   String get emptyTitle => 'No expenses recorded yet';
@@ -999,7 +1002,11 @@ class _Hindi extends Strings {
     AiProblem.tooLarge =>
       'फ़ाइलें बहुत बड़ी हैं। हर फ़ाइल 5 MB तक और सब मिलाकर 20 MB तक हो सकती हैं।',
     AiProblem.tooManyPages => 'पेज बहुत ज़्यादा हैं। एक बार में 10 तक भेजें।',
-    AiProblem.unsupportedFile => 'सिर्फ़ PNG, JPEG और PDF पढ़े जा सकते हैं।',
+    AiProblem.unsupportedFile =>
+      'इस तरह की फ़ाइल पढ़ी नहीं जा सकती। PNG या JPEG इमेज, PDF, CSV या Excel फ़ाइल लें।',
+    AiProblem.noTable => 'इस फ़ाइल में तारीख और रकम के कॉलम नहीं मिले। स्टेटमेंट फिर से CSV या Excel में डाउनलोड करें, या PDF लें।',
+    AiProblem.oldExcel =>
+      'यह Excel फ़ाइल यहाँ नहीं खुल सकती। इसे CSV में, या बिना पासवर्ड के .xlsx में सेव करें।',
     AiProblem.unreadable =>
       'Sarvam इसे पढ़ नहीं सका। ज़्यादा साफ़ स्क्रीनशॉट आज़माएँ, या खुद टाइप करें।',
     AiProblem.tooSlow => 'अपलोड में बहुत समय लगा। तेज़ कनेक्शन पर फिर कोशिश करें।',
@@ -1467,6 +1474,8 @@ class _Hindi extends Strings {
   String get addExpense => 'खर्च जोड़ें';
   @override
   String get addScreenshot => 'स्क्रीनशॉट से जोड़ें';
+  @override
+  String get addFile => 'PDF, CSV या Excel से जोड़ें';
   @override
   String get addVoice => 'बोलकर जोड़ें';
   @override

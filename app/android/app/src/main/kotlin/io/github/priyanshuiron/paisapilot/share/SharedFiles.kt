@@ -12,6 +12,20 @@ import java.io.InputStream
 internal const val MAX_FILE_BYTES = 5 * 1024 * 1024
 internal const val MAX_FILES = 10
 
+/** The names Android gives CSV and Excel files. The manifest lists the same ones. */
+internal val TABLE_TYPES = listOf(
+    "text/csv",
+    "text/comma-separated-values",
+    "application/csv",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+)
+
+/** For the phone's file list. Downloads are often plain text or have no kind, and Dart checks. */
+internal val CHOOSABLE_TYPES =
+    (listOf("application/pdf") + TABLE_TYPES + listOf("text/plain", "application/octet-stream"))
+        .toTypedArray()
+
 internal class FileDetails(val name: String?, val modifiedAt: Long?)
 
 /** One file another app shared. Nothing is read before it is asked for. */
@@ -24,7 +38,7 @@ internal class SharedItem(
 
 internal fun isShare(action: String?, type: String?): Boolean =
     (action == "android.intent.action.SEND" || action == "android.intent.action.SEND_MULTIPLE") &&
-        (type?.startsWith("image/") == true || type == "application/pdf")
+        (type?.startsWith("image/") == true || type == "application/pdf" || type in TABLE_TYPES)
 
 /**
  * One row for each file, with its bytes if it could be read. Any app can start a share, so only
@@ -80,10 +94,19 @@ internal fun itemsIn(intent: Intent, resolver: ContentResolver): List<SharedItem
         // Another app's extras can hold anything.
         emptyList()
     }
-    return uris.filterNotNull().map { uri ->
-        SharedItem(uri.scheme, uri.authority, { detailsOf(uri, resolver) }) {
-            resolver.openInputStream(uri)
-        }
+    return itemsOf(uris.filterNotNull(), resolver)
+}
+
+/** What the person chose in the phone's file list. */
+internal fun chosenIn(data: Intent, resolver: ContentResolver): List<SharedItem> {
+    val clip = data.clipData
+    val uris = if (clip == null) listOf(data.data) else List(clip.itemCount) { clip.getItemAt(it).uri }
+    return itemsOf(uris.filterNotNull(), resolver)
+}
+
+private fun itemsOf(uris: List<Uri>, resolver: ContentResolver) = uris.map { uri ->
+    SharedItem(uri.scheme, uri.authority, { detailsOf(uri, resolver) }) {
+        resolver.openInputStream(uri)
     }
 }
 

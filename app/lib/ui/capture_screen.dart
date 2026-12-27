@@ -20,7 +20,7 @@ import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// From shared screenshots to entries: check, approve, look over what was found, add.
+/// From screenshots and statements to entries: check, approve, look over what was found, add.
 class CaptureScreen extends StatefulWidget {
   const CaptureScreen({
     required this.controller,
@@ -54,6 +54,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
 
   /// The files [_reading] came from. They are gone from the queue by now.
   List<WaitingFile> _read = const [];
+
   @override
   void initState() {
     super.initState();
@@ -138,17 +139,32 @@ class _CaptureScreenState extends State<CaptureScreen> {
   @override
   Widget build(BuildContext context) => PopScope<Object?>(
     canPop: !_sending,
+    onPopInvokedWithResult: (didPop, _) {
+      // What came while an answer was on show hasn't been seen yet.
+      if (didPop && _reading == null) widget.intake.forget();
+    },
     child: Scaffold(
-      appBar: AppBar(title: Text(_reading == null ? 'Add from screenshots' : 'Found payments')),
+      appBar: AppBar(
+        title: ListenableBuilder(
+          listenable: widget.intake,
+          builder: (context, _) => Text(
+            _reading == null && widget.intake.statement == null
+                ? 'Add from files'
+                : 'Found payments',
+          ),
+        ),
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([_controller, widget.intake, widget.intake.waiting]),
-          builder: (context, _) => switch (_reading) {
+          builder: (context, _) => switch ((_reading, widget.intake.statement)) {
             _ when _sending => const SarvamWorking(
               'Sarvam is reading. This usually takes a few seconds, and longer for many pages.',
             ),
-            null => _waitingPage(context),
-            final reading => _foundPage(context, reading),
+            (final reading?, _) => _foundPage(context, reading),
+            _ when widget.intake.locked > 0 => _LockedStatements(widget.intake),
+            (_, final statement?) => _statementPage(context, statement),
+            _ => _waitingPage(context),
           },
         ),
       ),
@@ -189,7 +205,10 @@ class _CaptureScreenState extends State<CaptureScreen> {
                       'You can turn on Sarvam in Settings, or type the payment in.',
           )
         else if (problem == null)
-          const Text('Share a payment screenshot with PaisaPilot, or add one from Today.'),
+          const Text(
+            'Choose a payment screenshot or a statement, or share one with PaisaPilot. CSV and '
+            'Excel statements are read on this device.',
+          ),
         if (problem != null)
           SaveFailed(Strings.of(_controller.data.language).assistantProblem(problem)),
         if (problem != null && widget.savedExample != null)
@@ -247,35 +266,82 @@ class _CaptureScreenState extends State<CaptureScreen> {
             onSelectionChanged: (kind) => setState(() => _kind = kind.single),
           ),
         ],
-        if (widget.intake.canPick) ...[
-          const SizedBox(height: 18),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: widget.intake.pick,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(files.isEmpty ? 'Choose screenshots' : 'Add another'),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (widget.intake.canPick)
+              TextButton.icon(
+                onPressed: widget.intake.pick,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(files.isEmpty ? 'Choose screenshots' : 'Add another'),
+              ),
+            if (widget.intake.canChoose)
+              TextButton.icon(
+                onPressed: widget.intake.choose,
+                icon: const Icon(Icons.upload_file_outlined),
+                label: const Text('Choose a file'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _nothingFound(BuildContext context, String why) => ActionPage(
+    action: [
+      FilledButton(
+        onPressed: () => showAddExpense(context, _controller, discovery: widget.discovery),
+        child: const Text('Type it in'),
+      ),
+    ],
+    children: [
+      Text('No payments found', style: Theme.of(context).textTheme.headlineMedium),
+      const SizedBox(height: 6),
+      Text(why),
+    ],
+  );
+
+  /// From CSV and Excel files, which were read here.
+  Widget _statementPage(BuildContext context, Statement statement) {
+    final (:payments, files: _, :unread, :older) = statement;
+    final leftOut = unread == 0
+        ? null
+        : '$unread ${unread == 1 ? 'line' : 'lines'} couldn’t be read for certain, so '
+              '${unread == 1 ? 'it was' : 'they were'} left out.';
+    if (payments.isEmpty) {
+      return _nothingFound(context, leftOut ?? 'There is no payment in that file.');
+    }
+    return FoundPayments(
+      controller: _controller,
+      candidates: payments,
+      asksPaidVia: true,
+      discovery: widget.discovery,
+      ifLeft: 'You can choose the same file again later.',
+      above: (_) => [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 8),
+          child: Text('Read on this device. Nothing was sent.'),
+        ),
+        if (leftOut != null)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(leftOut)),
+        if (older > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              '$older older ${older == 1 ? 'payment isn’t' : 'payments aren’t'} shown. Download a '
+              'shorter period to add them.',
             ),
           ),
-        ],
       ],
     );
   }
 
   Widget _foundPage(BuildContext context, Reading reading) {
     if (reading.candidates.isEmpty) {
-      return ActionPage(
-        action: [
-          FilledButton(
-            onPressed: () => showAddExpense(context, _controller, discovery: widget.discovery),
-            child: const Text('Type it in'),
-          ),
-        ],
-        children: [
-          Text('No payments found', style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 6),
-          const Text('Sarvam didn’t see a payment there. A clearer or closer screenshot may help.'),
-        ],
+      return _nothingFound(
+        context,
+        'Sarvam didn’t see a payment there. A clearer or closer screenshot may help.',
       );
     }
     return FoundPayments(
@@ -296,6 +362,98 @@ class _CaptureScreenState extends State<CaptureScreen> {
                 label: Text(_dayLabel(reading, page, at)),
               ),
             ),
+      ],
+    );
+  }
+}
+
+/// Asks for the password of a statement, and opens it on this device.
+class _LockedStatements extends StatefulWidget {
+  const _LockedStatements(this.intake);
+  final SharedIntake intake;
+
+  @override
+  State<_LockedStatements> createState() => _LockedStatementsState();
+}
+
+class _LockedStatementsState extends State<_LockedStatements> {
+  final _password = TextEditingController();
+  var _hidden = true;
+  var _opening = false;
+  var _wrong = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _unlock() async {
+    if (_opening || _password.text.isEmpty) return;
+    setState(() {
+      _opening = true;
+      _wrong = false;
+    });
+    final opened = await widget.intake.unlock(_password.text);
+    // This page goes away when nothing is locked any more.
+    if (!mounted) return;
+    if (opened) _password.clear();
+    setState(() {
+      _opening = false;
+      _wrong = !opened;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.intake.locked;
+    return ActionPage(
+      action: [
+        FilledButton.icon(
+          onPressed: _opening ? null : _unlock,
+          icon: const Icon(Icons.lock_open_outlined),
+          label: Text(_opening ? 'Opening' : 'Unlock'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _opening ? null : widget.intake.skipLocked,
+          child: Text(count == 1 ? 'Skip it' : 'Skip them'),
+        ),
+      ],
+      children: [
+        Text(
+          count == 1 ? 'This statement has a password' : '$count statements have a password',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'The email or page you got it from says how it is made, often from your name, date of '
+          'birth, PAN or customer ID.',
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          controller: _password,
+          autofocus: true,
+          obscureText: _hidden,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _unlock(),
+          decoration: InputDecoration(
+            labelText: 'Statement password',
+            errorText: _wrong ? 'That password didn’t open it.' : null,
+            suffixIcon: IconButton(
+              tooltip: _hidden ? 'Show password' : 'Hide password',
+              onPressed: () => setState(() => _hidden = !_hidden),
+              icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'The password is used once on this device, and is never saved or sent. An Excel file is '
+          'then read here. A PDF waits until you approve sending an unlocked copy to Sarvam.',
+        ),
       ],
     );
   }

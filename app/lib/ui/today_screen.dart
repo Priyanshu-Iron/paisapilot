@@ -93,6 +93,12 @@ class _TodayScreenState extends State<TodayScreen> {
           icon: const Icon(Icons.add_photo_alternate_outlined),
           label: Text(s.addScreenshot),
         ),
+      if (widget.intake?.canChoose ?? false)
+        OutlinedButton.icon(
+          onPressed: widget.intake!.choose,
+          icon: const Icon(Icons.upload_file_outlined),
+          label: Text(s.addFile),
+        ),
     ];
 
     return ScreenBody(

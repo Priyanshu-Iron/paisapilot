@@ -34,11 +34,11 @@ abstract interface class WaitingStore {
 /// Shared and picked files, until they are read or 7 days have passed.
 class WaitingFiles extends ChangeNotifier {
   /// Without a store they last until the app closes.
-  WaitingFiles(this._store, {required this._clock, required this._newId});
+  WaitingFiles(this._store, {required this._clock, required this.newId});
 
   final WaitingStore? _store;
   final DateTime Function() _clock;
-  final String Function() _newId;
+  final String Function() newId;
 
   static const lifetime = Duration(days: 7);
   static const most = 20;
@@ -74,7 +74,7 @@ class WaitingFiles extends ChangeNotifier {
       // Keeps the order they were shared in.
       final addedAt = now.add(Duration(milliseconds: i));
       final waiting = WaitingFile(
-        id: _newId(),
+        id: newId(),
         file: file,
         takenAt: takenAt ?? addedAt,
         addedAt: addedAt,

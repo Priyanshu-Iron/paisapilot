@@ -29,7 +29,16 @@ final pixel = Uint8List.fromList([
   ),
   ...List.filled(120 * 1024, 0),
 ]);
+final csv = Uint8List.fromList(
+  utf8.encode(
+    'Date,Details,Debit,Credit\n'
+    '25/12/2026,NEEM CAFE,80.00,\n'
+    '24/12/2026,GULMOHAR BOOKS,420.00,\n'
+    '24/12/2026,FERN TEA,not clear,\n',
+  ),
+);
 final pdf = Uint8List.fromList(latin1.encode('%PDF-1.7 made up'));
+final lockedPdf = Uint8List.fromList(latin1.encode('%PDF-1.7 trailer <</Encrypt 5 0 R>>'));
 final now = DateTime.parse('2026-12-26T21:00:00+05:30');
 
 Map<String, Object?> mark(double confidence, {int file = 1}) => {
@@ -77,6 +86,7 @@ void main() {
   late LedgerController controller;
   late SharedIntake intake;
   late List<RawFile> picked;
+  late List<RawFile> chosen;
   var ids = 0;
 
   RawFile raw(Uint8List bytes, {String? name}) =>
@@ -96,6 +106,7 @@ void main() {
     addTearDown(tester.view.reset);
     internet = FakeInternet();
     picked = [];
+    chosen = [];
     final waiting = WaitingFiles(null, clock: () => now, newId: () => 'f${++ids}');
     controller = LedgerController(
       store: MemoryLedgerStore(LedgerData(aiEnabled: on, aiRoute: route, entries: entries)),
@@ -107,7 +118,13 @@ void main() {
       ownKey: internet.ownKey(FakeCodeStore(fakeKey)),
       waiting: waiting,
     );
-    intake = SharedIntake(waiting, clock: () => now, picker: () async => picked);
+    intake = SharedIntake(
+      waiting,
+      clock: () => now,
+      picker: () async => picked,
+      chooser: () async => chosen,
+      unlocker: (_, password) async => password == 'FERN0112' ? pdf : null,
+    );
     addTearDown(intake.dispose);
     await controller.load();
     await tester.pumpWidget(PaisaPilotApp(controller: controller, intake: intake));
@@ -269,7 +286,12 @@ void main() {
     testWidgets('says why a file was left out', (tester) async {
       await start(tester);
       await share(tester, [raw(Uint8List.fromList(latin1.encode('GIF89a')))]);
-      expect(find.text('Only PNG and JPEG images and PDFs can be read.'), findsOneWidget);
+      expect(
+        find.text(
+          'That kind of file can’t be read. Use a PNG or JPEG image, a PDF, or a CSV or Excel file.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 
@@ -575,6 +597,15 @@ void main() {
       expect(uploads(), isEmpty);
     });
 
+    testWidgets('a PDF can be chosen, and waits to be approved', (tester) async {
+      await start(tester);
+      chosen = [raw(pdf)];
+      await tap(tester, Strings.english.addFile);
+      expect(find.text('Check before sending'), findsOneWidget);
+      expect(find.text('Read with Sarvam'), findsOneWidget);
+      expect(uploads(), isEmpty);
+    });
+
     testWidgets('waiting files can be found again', (tester) async {
       await start(tester);
       await share(tester, [raw(pixel), raw(pixel)]);
@@ -583,6 +614,128 @@ void main() {
       await tap(tester, '2 files waiting');
       expect(find.text('Check before sending'), findsOneWidget);
     });
+  });
+
+  group('a CSV or Excel statement', () {
+    testWidgets('is read on the phone and added without Sarvam', (tester) async {
+      await start(tester, on: false);
+      chosen = [raw(csv, name: 'statement.csv')];
+      await tap(tester, Strings.english.addFile);
+      expect(find.text('Found payments'), findsOneWidget);
+      expect(find.text('2 payments found'), findsOneWidget);
+      expect(find.text('Read on this device. Nothing was sent.'), findsOneWidget);
+      expect(find.text('1 line couldn’t be read for certain, so it was left out.'), findsOneWidget);
+      await tap(tester, 'Paid via, for all of these');
+      await tester.tap(find.text('PhonePe').last);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add 2');
+      expect(internet.sent, isEmpty);
+      expect(
+        controller.data.entries.map(
+          (e) => (e.merchant, e.amountPaise, e.source, e.paymentPlatform),
+        ),
+        unorderedEquals([
+          ('Neem Cafe', 8000, EntrySource.statement, PaymentPlatform.phonePe),
+          ('Gulmohar Books', 42000, EntrySource.statement, PaymentPlatform.phonePe),
+        ]),
+      );
+      expect(intake.statement, isNull);
+
+      // The same file again finds nothing new.
+      await tap(tester, Strings.english.addFile);
+      expect(find.text('Already added, from a statement'), findsNWidgets(2));
+      await tap(tester, 'Done');
+      expect(controller.data.entries, hasLength(2));
+    });
+
+    testWidgets('leaving says the file can be read again, and forgets it', (tester) async {
+      await start(tester);
+      await share(tester, [raw(csv)]);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('uses another request'), findsNothing);
+      expect(find.text('You can choose the same file again later.'), findsOneWidget);
+      await tap(tester, 'Leave');
+      expect(find.text('Found payments'), findsNothing);
+      expect(intake.statement, isNull);
+    });
+
+    testWidgets('a screenshot shared with it still waits', (tester) async {
+      await start(tester);
+      await share(tester, [raw(csv), raw(pixel)]);
+      expect(find.text('2 payments found'), findsOneWidget);
+      await tap(tester, 'Add 2');
+      expect(find.text('1 file waiting'), findsOneWidget);
+      expect(uploads(), isEmpty);
+    });
+
+    testWidgets('with no payments in it says so', (tester) async {
+      await start(tester);
+      await share(tester, [raw(Uint8List.fromList(utf8.encode('Date,Details,Debit,Credit\n')))]);
+      expect(find.text('No payments found'), findsOneWidget);
+      expect(find.textContaining('Sarvam didn’t see'), findsNothing);
+    });
+
+    testWidgets('that can’t be read says what to do', (tester) async {
+      await start(tester);
+      await share(tester, [raw(Uint8List.fromList(utf8.encode('Name,Town\n')), name: 'a.csv')]);
+      expect(find.textContaining('no column for the day and the amount'), findsOneWidget);
+      chosen = [raw(csv)];
+      await tap(tester, 'Choose a file');
+      expect(find.text('2 payments found'), findsOneWidget);
+    });
+  });
+
+  group('a statement with a password', () {
+    testWidgets('is opened on the phone, and then waits to be approved', (tester) async {
+      await start(tester);
+      await share(tester, [raw(lockedPdf)]);
+      expect(find.text('This statement has a password'), findsOneWidget);
+      expect(find.text('Read with Sarvam'), findsNothing);
+      expect(find.textContaining('never saved or sent'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'nope');
+      await tap(tester, 'Unlock');
+      expect(find.text('That password didn’t open it.'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+
+      await tester.enterText(find.byType(TextField), 'FERN0112');
+      await tap(tester, 'Unlock');
+      expect(find.text('Check before sending'), findsOneWidget);
+      expect(intake.waiting.files.single.file.bytes, pdf);
+      expect(uploads(), isEmpty);
+    });
+
+    testWidgets('can be skipped', (tester) async {
+      await start(tester);
+      await share(tester, [raw(lockedPdf), raw(pixel)]);
+      await tap(tester, 'Skip it');
+      expect(find.text('Check before sending'), findsOneWidget);
+      expect(intake.waiting.files, hasLength(1));
+    });
+
+    testWidgets('is forgotten when the person leaves', (tester) async {
+      await start(tester);
+      await share(tester, [raw(lockedPdf)]);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(intake.locked, 0);
+      expect(find.text('This statement has a password'), findsNothing);
+    });
+  });
+
+  testWidgets('a statement that arrives over an answer from Sarvam is shown after it', (
+    tester,
+  ) async {
+    await start(tester);
+    await share(tester, [raw(pixel)]);
+    await read(tester, [(line('Fern Tea', 20), 1)]);
+    await share(tester, [raw(csv)]);
+    expect(find.text('1 payment found'), findsOneWidget);
+    await tap(tester, 'Add 1');
+    expect(find.text('2 payments found'), findsOneWidget);
+    await tap(tester, 'Add 2');
+    expect(controller.data.entries, hasLength(3));
   });
 
   testWidgets('money in that may already be there is left out unless it is ticked', (tester) async {

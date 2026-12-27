@@ -131,20 +131,28 @@ class _HomeState extends State<_Home> {
     final intake = widget.intake;
     if (!mounted || intake == null || intake.offered == _shown) return;
     _shown = intake.offered;
-    if (intake.waiting.files.isNotEmpty || intake.problem != null) _openCapture();
+    if (intake.waiting.files.isNotEmpty || _hasNews(intake) || intake.problem != null) {
+      _openCapture();
+    }
   }
+
+  /// Something that is gone if nobody looks at it now.
+  static bool _hasNews(SharedIntake intake) => intake.statement != null || intake.locked > 0;
 
   Future<void> _openCapture() async {
     if (_capturing) return;
     _capturing = true;
-    await openClear(
-      context,
-      CaptureScreen(
-        controller: widget.controller,
-        intake: widget.intake!,
-        discovery: widget.discovery,
-      ),
-    );
+    do {
+      await openClear(
+        context,
+        CaptureScreen(
+          controller: widget.controller,
+          intake: widget.intake!,
+          discovery: widget.discovery,
+        ),
+      );
+      // A statement can arrive while the screen shows an answer from Sarvam.
+    } while (mounted && _hasNews(widget.intake!));
     _capturing = false;
   }
 

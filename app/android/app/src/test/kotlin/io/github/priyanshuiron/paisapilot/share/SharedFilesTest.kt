@@ -33,6 +33,24 @@ class SharedFilesTest {
     }
 
     @Test
+    fun `takes the statements that banks export as CSV and Excel`() {
+        for (type in TABLE_TYPES) {
+            assertTrue(type, isShare("android.intent.action.SEND", type))
+            assertTrue(type, isShare("android.intent.action.SEND_MULTIPLE", type))
+        }
+        assertTrue("text/csv" in TABLE_TYPES)
+        assertTrue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" in TABLE_TYPES)
+    }
+
+    @Test
+    fun `the file list offers PDFs, statements and files Android can't name`() {
+        assertEquals(
+            listOf("application/pdf") + TABLE_TYPES + listOf("text/plain", "application/octet-stream"),
+            CHOOSABLE_TYPES.toList(),
+        )
+    }
+
+    @Test
     fun `passes on the bytes, the name and the date`() {
         val row = readShared(listOf(item()), OWN).single()
         assertArrayEquals(byteArrayOf(1, 2, 3), row["bytes"] as ByteArray)

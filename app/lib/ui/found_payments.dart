@@ -31,10 +31,14 @@ class FoundPayments extends StatefulWidget {
     this.asksPaidVia = false,
     this.otherApp,
     this.discovery,
+    this.ifLeft = 'What was found is lost, and sending it again uses another request.',
     super.key,
   });
 
   final LedgerController controller;
+
+  /// What leaving without adding means.
+  final String ifLeft;
 
   /// Not empty. A new list means the pairs have to be compared again.
   final List<Candidate> candidates;
@@ -223,7 +227,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Leave without adding?'),
-        content: const Text('What was found is lost, and sending it again uses another request.'),
+        content: Text(widget.ifLeft),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Stay')),
           TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Leave')),

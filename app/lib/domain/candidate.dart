@@ -81,7 +81,11 @@ class Candidate {
   );
 
   /// With what the person says about how it was paid.
-  Candidate paying(PaidVia paidVia) => Candidate(
+  Candidate paying(PaidVia paidVia) => _with(paidVia, page);
+
+  Candidate onPage(int page) => _with(paidVia, page);
+
+  Candidate _with(PaidVia? paidVia, int page) => Candidate(
     amountPaise: amountPaise,
     direction: direction,
     at: at,

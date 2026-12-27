@@ -38,6 +38,13 @@ class MainActivity : FlutterActivity() {
         tile?.offer(intent)
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ShareChannel.CHOOSE_FILES && resultCode == RESULT_OK) {
+            share?.offerChosen(data)
+        }
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         tile?.close()
         tile = null

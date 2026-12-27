@@ -77,6 +77,8 @@ Future<void> launch() async {
         waiting,
         clock: DateTime.now,
         picker: Platform.isAndroid || Platform.isIOS ? pickPhotos : null,
+        chooser: Platform.isAndroid ? chooseOnAndroid : null,
+        unlocker: Platform.isAndroid ? unlockOnAndroid : null,
       ),
       recap: listens ? RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()) : null,
       reminder: listens ? DeviceReminder(clock: DateTime.now) : null,

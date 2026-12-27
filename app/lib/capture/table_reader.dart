@@ -43,6 +43,24 @@ class OldExcel extends TableOutcome {
   const OldExcel();
 }
 
+const _compound = [0xd0, 0xcf, 0x11, 0xe0];
+
+/// Whether this is an Excel file that Excel locked with a password. The format from before 2007
+/// starts the same way, but has no part with this name.
+bool isLockedExcel(Uint8List bytes) {
+  const name = 'EncryptedPackage';
+  if (bytes.length < 512 || _compound.indexed.any((m) => bytes[m.$1] != m.$2)) return false;
+  // The list of parts starts at a multiple of 128 bytes, with two bytes for each letter.
+  for (var at = 512; at + 2 * name.length <= bytes.length; at += 128) {
+    if (name.codeUnits.indexed.every(
+      (c) => bytes[at + 2 * c.$1] == c.$2 && bytes[at + 2 * c.$1 + 1] == 0,
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Never throws. [now] rules out payments that haven't happened yet.
 Future<TableOutcome> readTable(
   Uint8List bytes, {
@@ -51,7 +69,7 @@ Future<TableOutcome> readTable(
 }) async {
   bool starts(List<int> marks) =>
       bytes.length > marks.length && marks.indexed.every((m) => bytes[m.$1] == m.$2);
-  if (starts(const [0xd0, 0xcf, 0x11, 0xe0])) return const OldExcel();
+  if (starts(_compound)) return const OldExcel();
   if (starts(const [0x50, 0x4b, 0x03, 0x04])) {
     if (!readsExcel) return const OldExcel();
     for (final rows in sheetsIn(bytes)) {

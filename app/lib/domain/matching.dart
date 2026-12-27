@@ -156,6 +156,14 @@ _Likeness? _compare(Candidate c, Entry e) {
   }
   if (c.amountPaise != e.amountPaise || !_paidAlike(c, e)) return null;
 
+  // A statement has each payment once, so the same line on a later one is the same payment.
+  if (c.source == EntrySource.statement &&
+      e.source == EntrySource.statement &&
+      c.timeKnown == e.timeKnown &&
+      c.at == e.at &&
+      merchantKeyOf(c.payee) == e.recordedKey) {
+    return _Likeness.time;
+  }
   final apart = c.at.difference(e.at).abs();
   final unnamed = c.payee == unknownPayee || e.recordedMerchant == unknownPayee;
   final alike = shareWord(c.payee, e.recordedMerchant) || shareWord(c.payee, e.merchant);

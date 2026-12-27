@@ -33,7 +33,14 @@ enum AiProblem {
   lockedPdf('That PDF has a password. Save a copy without one and share that.'),
   tooLarge('Those files are too big. Each can be up to 5 MB, and 20 MB together.'),
   tooManyPages('That’s too many pages. Send up to 10 at a time.'),
-  unsupportedFile('Only PNG and JPEG images and PDFs can be read.'),
+  unsupportedFile(
+    'That kind of file can’t be read. Use a PNG or JPEG image, a PDF, or a CSV or Excel file.',
+  ),
+  noTable(
+    'We found no column for the day and the amount in that file. Download the statement again as '
+    'CSV or Excel, or use the PDF.',
+  ),
+  oldExcel('That Excel file can’t be opened here. Save it as CSV, or as .xlsx without a password.'),
   unreadable('Sarvam couldn’t read that. Try a clearer screenshot, or type it in.'),
   tooSlow('The upload took too long. Try again on a faster connection.');
 
@@ -42,7 +49,13 @@ enum AiProblem {
 
   /// It was about what was sent, so the connection itself is fine.
   bool get aboutFile => switch (this) {
-    lockedPdf || tooLarge || tooManyPages || unsupportedFile || unreadable => true,
+    lockedPdf ||
+    tooLarge ||
+    tooManyPages ||
+    unsupportedFile ||
+    noTable ||
+    oldExcel ||
+    unreadable => true,
     _ => false,
   };
 }

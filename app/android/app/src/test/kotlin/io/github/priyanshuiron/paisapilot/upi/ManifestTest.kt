@@ -1,6 +1,7 @@
 package io.github.priyanshuiron.paisapilot.upi
 
 import io.github.priyanshuiron.paisapilot.capture.supportedSources
+import io.github.priyanshuiron.paisapilot.share.TABLE_TYPES
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -77,7 +78,7 @@ class ManifestTest {
     }
 
     @Test
-    fun `accepts shared images and PDFs, and nothing else`() {
+    fun `accepts shared images, PDFs and statements, and nothing else`() {
         val shares = manifest.all("intent-filter")
             .associateBy { it.all("action").single().getAttribute("android:name") }
             .filterKeys { it.startsWith("android.intent.action.SEND") }
@@ -92,10 +93,8 @@ class ManifestTest {
                 filter.all("category").map { it.getAttribute("android:name") },
             )
             assertEquals(
-                listOf(
-                    mapOf("android:mimeType" to "image/*"),
-                    mapOf("android:mimeType" to "application/pdf"),
-                ),
+                (listOf("image/*", "application/pdf") + TABLE_TYPES)
+                    .map { mapOf("android:mimeType" to it) },
                 filter.all("data").map { it.attributes() },
             )
         }

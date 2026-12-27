@@ -5,18 +5,39 @@ import 'package:flutter/services.dart';
 
 import '../assistant/connection.dart' show AiProblem;
 import '../domain/calendar.dart';
+import '../domain/candidate.dart';
 import '../domain/media.dart';
 import 'extract_reader.dart';
+import 'table_reader.dart';
 import 'waiting_files.dart';
 
 /// A file as it arrived. [name] is only used to find its day, and is then forgotten.
 typedef RawFile = ({Uint8List? bytes, String? name, DateTime? modifiedAt, bool tooBig});
 
-/// Puts files that were shared or picked in the queue. Nothing here reads or sends them.
+/// Payments from CSV and Excel files. [unread] and [older] are as in [TableRead].
+typedef Statement = ({List<Candidate> payments, int files, int unread, int older});
+
+/// Opens Android's own file list, which needs no permission. What is chosen there arrives like a
+/// share, so nothing comes back from here.
+Future<List<RawFile>> chooseOnAndroid() async {
+  await SharedIntake.channel.invokeMethod<void>('choose');
+  return const [];
+}
+
+/// Takes the password off a file without sending it anywhere. Null if the password is wrong. Throws
+/// a [PlatformException] if the file can't be opened here at all.
+typedef Unlocker = Future<Uint8List?> Function(Uint8List bytes, String password);
+
+/// `Unlock.kt` does the work.
+Future<Uint8List?> unlockOnAndroid(Uint8List bytes, String password) =>
+    SharedIntake.channel.invokeMethod<Uint8List>('unlock', {'bytes': bytes, 'password': password});
+
+/// Puts images and PDFs that were shared or picked in the queue, and reads CSV and Excel files,
+/// which never join it. Nothing here sends anything.
 ///
 /// `ShareChannel` in Kotlin is the other end. It exists only on Android.
 class SharedIntake extends ChangeNotifier {
-  SharedIntake(this.waiting, {required this._clock, this._picker}) {
+  SharedIntake(this.waiting, {required this._clock, this._picker, this._chooser, this._unlocker}) {
     channel.setMethodCallHandler((call) async {
       if (call.method == 'arrived') await _take();
     });
@@ -29,6 +50,80 @@ class SharedIntake extends ChangeNotifier {
   final Future<List<RawFile>> Function()? _picker;
 
   bool get canPick => _picker != null;
+
+  /// Opens a list of files, for the statements that aren't in the gallery.
+  final Future<List<RawFile>> Function()? _chooser;
+
+  bool get canChoose => _chooser != null;
+
+  /// What was read from CSV and Excel files and hasn't been looked over yet. It is only in memory.
+  Statement? get statement => _statement;
+  Statement? _statement;
+
+  final Unlocker? _unlocker;
+
+  /// How many statements wait for their password. They are only in memory.
+  int get locked => _locked.length;
+  List<RawFile> _locked = const [];
+
+  /// Tries [password] on every locked file, since they are often from one bank. True if it opened
+  /// one. The password is not kept.
+  Future<bool> unlock(String password) async {
+    final still = <RawFile>[];
+    final open = <RawFile>[];
+    AiProblem? problem;
+    for (final raw in _locked) {
+      try {
+        final bytes = await _unlocker!(raw.bytes!, password);
+        bytes == null
+            ? still.add(raw)
+            : open.add((bytes: bytes, name: raw.name, modifiedAt: raw.modifiedAt, tooBig: false));
+      } on PlatformException {
+        problem = MediaFile.tryRead(raw.bytes!) == null ? AiProblem.oldExcel : AiProblem.lockedPdf;
+      }
+    }
+    _locked = still;
+    if (open.isNotEmpty) await add(open);
+    if (problem != null) {
+      _problem = problem;
+      notifyListeners();
+    }
+    return open.isNotEmpty;
+  }
+
+  void skipLocked() {
+    _locked = const [];
+    notifyListeners();
+  }
+
+  /// Lets go of everything that is only in memory.
+  void forget() {
+    _statement = null;
+    _locked = const [];
+  }
+
+  Future<bool> _hasPassword(Uint8List bytes) async {
+    if (_unlocker == null) return false;
+    if (isLockedExcel(bytes)) return true;
+    if (MediaFile.tryRead(bytes)?.kind != MediaKind.pdf || !_holds(bytes, _encrypt)) return false;
+    try {
+      // Some only stop people from changing them, and open without a password.
+      return await _unlocker(bytes, '') == null;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  static final _encrypt = '/Encrypt'.codeUnits;
+
+  static bool _holds(Uint8List bytes, List<int> marks) {
+    for (var i = bytes.indexOf(marks[0]); i >= 0; i = bytes.indexOf(marks[0], i + 1)) {
+      if (i + marks.length <= bytes.length && marks.indexed.every((m) => bytes[i + m.$1] == m.$2)) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /// Goes up each time files arrive that the person should be shown.
   int get offered => _offered;
@@ -78,24 +173,59 @@ class SharedIntake extends ChangeNotifier {
     if (picked.isNotEmpty) await add(picked);
   }
 
+  Future<void> choose() async {
+    final chosen = await _chooser?.call() ?? const [];
+    if (chosen.isNotEmpty) await add(chosen);
+  }
+
   Future<void> add(List<RawFile> files) async {
     _problem = null;
+    final batch = waiting.newId();
     final good = <({MediaFile file, DateTime? takenAt})>[];
     for (final (index, raw) in files.indexed) {
+      if (raw.bytes != null && await _hasPassword(raw.bytes!)) {
+        _locked = [..._locked, raw];
+        continue;
+      }
       final file = raw.bytes == null ? null : MediaFile.tryRead(raw.bytes!);
-      if (file == null) {
+      if (file != null) {
+        good.add((file: file, takenAt: _dayOf(raw)));
+      } else if (raw.bytes case final bytes?) {
+        switch (await readTable(bytes, now: _clock(), batch: batch)) {
+          case final TableRead table:
+            _keep(table);
+          case OldExcel():
+            _problem ??= AiProblem.oldExcel;
+          case NoTable():
+            _problem ??= _tableName.hasMatch(raw.name ?? '')
+                ? AiProblem.noTable
+                : AiProblem.unsupportedFile;
+        }
+      } else {
         _problem ??= raw.tooBig
             ? AiProblem.tooLarge
             : index >= 10
             ? AiProblem.tooManyPages
             : AiProblem.unsupportedFile;
-      } else {
-        good.add((file: file, takenAt: _dayOf(raw)));
       }
     }
     if (await waiting.add(good) > 0) _problem ??= AiProblem.tooManyPages;
     _offered++;
     notifyListeners();
+  }
+
+  static final _tableName = RegExp(r'\.(csv|tsv|txt|xlsx?|xlsm)$', caseSensitive: false);
+
+  /// After what is already there, so that changes the person has made to it still fit.
+  void _keep(TableRead table) {
+    final (:payments, :files, :unread, :older) =
+        _statement ?? (payments: const <Candidate>[], files: 0, unread: 0, older: 0);
+    _statement = (
+      payments: [...payments, for (final payment in table.payments) payment.onPage(files)],
+      files: files + 1,
+      unread: unread + table.unread,
+      older: older + table.older,
+    );
   }
 
   /// Null if nothing says. Android gives a shared copy today's date, so a day in the name comes
