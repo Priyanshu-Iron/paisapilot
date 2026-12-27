@@ -161,7 +161,9 @@ def test_audio_must_be_audio(client, beyond):
     assert beyond.requests == []
 
 
-@pytest.mark.parametrize("path", ["/v1/classify", "/v1/strategy", "/v1/voice/speak"])
+@pytest.mark.parametrize(
+    "path", ["/v1/classify", "/v1/strategy", "/v1/insights", "/v1/voice/speak"]
+)
 def test_old_routes_still_refuse_more_than_1_kb(client, beyond, path):
     assert refused(client.post(path, content=bytes(1025))) == (413, "too_large")
     assert beyond.requests == []

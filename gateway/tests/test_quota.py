@@ -11,7 +11,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from paisapilot_gateway import insights
 from paisapilot_gateway import sarvam as provider
+from paisapilot_gateway.insights import RULES, InsightRequest
 from paisapilot_gateway.quota import (
     COST_PAISE,
     Limits,
@@ -254,6 +256,15 @@ def test_reserved_prices_cover_the_worst_case():
 
     longest = max(len(instructions_for(r)) + len(r.model_dump_json()) for r in every_request())
     assert chat(longest, provider.STRATEGY_MAX_TOKENS) * 3 < COST_PAISE["strategy"]
+    everything = InsightRequest.model_validate(
+        {
+            "spending": [
+                {"category": c["code"], "share": 100, "trend": "same"} for c in RULES["categories"]
+            ]
+        }
+    )
+    longest = len(insights.instructions_for(everything)) + len(everything.model_dump_json())
+    assert chat(longest, provider.INSIGHT_MAX_TOKENS) * 3 < COST_PAISE["insights"]
     assert chat(len(PROMPTS["classify"]["instructions"]) + 1024, provider.MAX_TOKENS) * 1.5 < PRICE
     assert 49 * 20 / 60 * gst < COST_PAISE["transcribe"]
     assert max(len(p["text"]) for p in PASSAGES.values()) * 0.2 * gst < COST_PAISE["speak"]

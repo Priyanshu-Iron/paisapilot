@@ -76,8 +76,26 @@ class PretendSarvam {
       o,
       p,
     ),
+    {'spending': final List<dynamic> shares} => _start(shares.cast<Map<String, dynamic>>()),
     _ => const {},
   };
+
+  /// The largest share that has something to suggest, and the first two steps for it.
+  Map<String, Object> _start(List<Map<String, dynamic>> shares) {
+    final rules = _strategies['insights'] as Map<String, dynamic>;
+    final fitting = {
+      for (final c in (rules['categories'] as List<dynamic>).cast<Map<String, dynamic>>())
+        c['code']: (c['strategies'] as List<dynamic>).cast<String>(),
+    };
+    final focus = shares
+        .where((s) => fitting[s['category']]!.isNotEmpty)
+        .reduce((a, b) => (b['share'] as int) > (a['share'] as int) ? b : a);
+    return {
+      'focus': focus['category'] as String,
+      'reason': focus['trend'] == 'up' ? 'rising' : 'biggest',
+      'steps': fitting[focus['category']]!.take(rules['steps'] as int).toList(),
+    };
+  }
 
   /// Words the app's own rules leave open, with a prepared answer for each.
   static const _likely = {

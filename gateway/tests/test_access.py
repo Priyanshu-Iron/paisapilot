@@ -18,6 +18,7 @@ BILLED = {
         "obstacle": "habit",
         "priority": "keep_enjoying",
     },
+    "/v1/insights": {"spending": [{"category": "food", "share": 40, "trend": "up"}]},
     "/v1/voice/transcribe": {"sample": "metro_hindi"},
     "/v1/voice/speak": {"passage": "estimate_hindi"},
     # Refused before the body is read, so what's in it doesn't matter here.

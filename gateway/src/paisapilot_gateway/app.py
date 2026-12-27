@@ -34,6 +34,7 @@ from .capture import (
 )
 from .contract import ClassifyRequest, ClassifyResult
 from .errors import ClassifierError
+from .insights import InsightRequest, InsightResult
 from .ip_limit import IpLimit
 from .quota import INDIA, TRIAL_CALLS, Limits, Quota, store_from
 from .samples import SampleImage, SampleReadBack, SampleRecording, images, recorded
@@ -62,6 +63,7 @@ SAMPLE_PATHS = frozenset({"/v1/samples/extract", "/v1/samples/dictate", "/v1/sam
 CALL_SECONDS = {
     "classify": 18,
     "strategy": 43,
+    "insights": 43,
     "transcribe": 33,
     "speak": 33,
     "extract": 180,
@@ -100,6 +102,7 @@ _log = logging.getLogger("paisapilot.gateway")
 class Classifier(Protocol):
     async def classify(self, hints: list[str]) -> ClassifyResult: ...
     async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
+    async def insight(self, request: InsightRequest) -> InsightResult: ...
     async def transcribe(self, sample: str) -> Transcript: ...
     async def speak(self, passage: str) -> Speech: ...
     async def extract(self, kind: str, files: list[Upload]) -> Extracted: ...
@@ -399,6 +402,10 @@ def create_app(
     @app.post("/v1/strategy")
     async def strategy(approved: StrategyRequest, request: Request) -> StrategyResult:
         return await billed("strategy", request, lambda ai: ai.suggest(approved))
+
+    @app.post("/v1/insights")
+    async def insights(approved: InsightRequest, request: Request) -> InsightResult:
+        return await billed("insights", request, lambda ai: ai.insight(approved))
 
     @app.post("/v1/voice/transcribe")
     async def transcribe(approved: TranscribeRequest, request: Request) -> Transcript:

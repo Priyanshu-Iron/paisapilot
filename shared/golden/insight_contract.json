@@ -1,0 +1,428 @@
+{
+  "about": "Shared by the Dart client tests and the Python gateway tests. All content is generic and fictional.",
+  "question": {
+    "spending": [
+      {
+        "category": "food",
+        "share": 40,
+        "trend": "up"
+      },
+      {
+        "category": "utilities",
+        "share": 30,
+        "trend": "same"
+      },
+      {
+        "category": "shopping",
+        "share": 20,
+        "trend": "down"
+      }
+    ]
+  },
+  "valid_requests": [
+    {
+      "name": "three categories",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up"
+          },
+          {
+            "category": "utilities",
+            "share": 30,
+            "trend": "same"
+          },
+          {
+            "category": "shopping",
+            "share": 20,
+            "trend": "down"
+          }
+        ]
+      }
+    },
+    {
+      "name": "only one",
+      "body": {
+        "spending": [
+          {
+            "category": "travel",
+            "share": 100,
+            "trend": "new"
+          }
+        ]
+      }
+    }
+  ],
+  "invalid_requests": [
+    {
+      "name": "empty",
+      "body": {}
+    },
+    {
+      "name": "no categories",
+      "body": {
+        "spending": []
+      }
+    },
+    {
+      "name": "nothing that can be picked",
+      "body": {
+        "spending": [
+          {
+            "category": "health",
+            "share": 40,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unlisted category",
+      "body": {
+        "spending": [
+          {
+            "category": "rent",
+            "share": 40,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "not categorised yet",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up"
+          },
+          {
+            "category": "uncategorised",
+            "share": 40,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "shop name as category",
+      "body": {
+        "spending": [
+          {
+            "category": "Neem Café",
+            "share": 40,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same category twice",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up"
+          },
+          {
+            "category": "food",
+            "share": 20,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "a share that isn't rounded",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 42,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "an amount as share",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 25000,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing spent",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 0,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "share with decimals",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40.5,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "share as text",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": "40",
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "share as true",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": true,
+            "trend": "up"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unlisted change",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up by 250"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing change",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra amount",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "paise": 25000
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra app",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "app": "PhonePe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra month",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up"
+          },
+          {
+            "category": "utilities",
+            "share": 30,
+            "trend": "same"
+          },
+          {
+            "category": "shopping",
+            "share": 20,
+            "trend": "down"
+          }
+        ],
+        "month": "2026-12"
+      }
+    },
+    {
+      "name": "not an object",
+      "body": [
+        "food",
+        40,
+        "up"
+      ]
+    }
+  ],
+  "valid_results": [
+    {
+      "name": "growing",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "prepare_ahead",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "easiest",
+      "body": {
+        "focus": "shopping",
+        "reason": "easiest",
+        "steps": [
+          "wait_a_day",
+          "hide_offers"
+        ]
+      }
+    }
+  ],
+  "invalid_results": [
+    {
+      "name": "empty",
+      "body": {}
+    },
+    {
+      "name": "one step",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "three steps",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap",
+          "fixed_days",
+          "share_cost"
+        ]
+      }
+    },
+    {
+      "name": "the same step twice",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "a category that wasn't sent",
+      "body": {
+        "focus": "travel",
+        "reason": "easiest",
+        "steps": [
+          "set_cap",
+          "share_cost"
+        ]
+      }
+    },
+    {
+      "name": "a category that can't be picked",
+      "body": {
+        "focus": "utilities",
+        "reason": "biggest",
+        "steps": [
+          "set_cap",
+          "fixed_days"
+        ]
+      }
+    },
+    {
+      "name": "a step that doesn't fit",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap",
+          "wait_a_day"
+        ]
+      }
+    },
+    {
+      "name": "unlisted reason",
+      "body": {
+        "focus": "food",
+        "reason": "You spend too much",
+        "steps": [
+          "set_cap",
+          "fixed_days"
+        ]
+      }
+    },
+    {
+      "name": "unlisted step",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap",
+          "save_500"
+        ]
+      }
+    },
+    {
+      "name": "extra note",
+      "body": {
+        "focus": "food",
+        "reason": "rising",
+        "steps": [
+          "set_cap",
+          "fixed_days"
+        ],
+        "note": "hello"
+      }
+    },
+    {
+      "name": "not an object",
+      "body": [
+        "food"
+      ]
+    }
+  ]
+}

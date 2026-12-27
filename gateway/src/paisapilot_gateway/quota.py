@@ -29,6 +29,7 @@ INDIA = timezone(timedelta(hours=5, minutes=30))
 COST_PAISE = {
     "classify": 5,
     "strategy": 100,
+    "insights": 100,
     "transcribe": 25,
     "speak": 150,
     # For each page.

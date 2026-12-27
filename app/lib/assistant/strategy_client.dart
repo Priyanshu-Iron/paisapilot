@@ -1,4 +1,5 @@
 import '../domain/strategy.dart';
+import 'capture_client.dart';
 import 'connection.dart';
 
 sealed class StrategyOutcome {
@@ -44,4 +45,17 @@ class StrategyClient {
     },
     failed: StrategyFailed.new,
   );
+
+  /// Asks where to start, from rounded shares of spending.
+  Future<CaptureOutcome<InsightPlan>> askInsight(InsightQuestion question) =>
+      _route.post<CaptureOutcome<InsightPlan>>(
+        '/v1/insights',
+        question.body,
+        timeout: timeout,
+        read: (answer) => switch (_catalog.readInsight(question, answer)) {
+          final plan? => CaptureAnswer(plan),
+          null => null,
+        },
+        failed: CaptureFailed.new,
+      );
 }

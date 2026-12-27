@@ -5,7 +5,7 @@ import '../assistant/strategy_client.dart';
 import '../demo/pretending.dart';
 import '../demo/words.dart';
 import '../domain/strategy.dart';
-import 'ai_choice.dart';
+import 'ask_sarvam.dart';
 import 'send_sheet.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -158,42 +158,13 @@ class _StrategyScreenState extends State<StrategyScreen> {
           color: Colors.white,
         ),
       ],
-      if (controller.canAskStrategy) ...[
-        OutlinedButton.icon(
-          onPressed: _waiting ? null : () => _ask(question),
-          icon: _waiting
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.assistant_outlined),
-          label: Text(
-            _waiting
-                ? 'Sarvam is thinking'
-                : outcome is StrategyAnswer
-                ? 'Ask again'
-                : 'Ask Sarvam 105B',
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'You’ll see the exact message before anything is sent.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Quiet.muted),
-        ),
-      ] else if (controller.trialOver)
-        TrialOverPanel(controller: controller)
-      else
-        Text(
-          controller.offersAiChoice
-              ? 'You’re offline. To ask Sarvam for a plan too, choose how in Settings.'
-              : controller.assistant == null
-              ? 'Sarvam isn’t connected in this version.'
-              : controller.hasAssistant
-              ? 'Turn on the Sarvam assistant in Settings to ask it for a plan too.'
-              : 'Connect the Sarvam assistant in Settings to ask it for a plan too.',
-          style: const TextStyle(color: Quiet.muted),
-        ),
+      AskSarvam(
+        controller: controller,
+        waiting: _waiting,
+        again: outcome is StrategyAnswer,
+        onAsk: () => _ask(question),
+        toGet: 'a plan too',
+      ),
       const SizedBox(height: 14),
       const Text(
         'These are general ideas, not financial advice. Rupee estimates are worked out only on '

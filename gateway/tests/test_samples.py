@@ -157,7 +157,9 @@ def test_a_file_cannot_be_put_in_its_place(stranger, capture):
     assert capture.requests == []
 
 
-@pytest.mark.parametrize("path", ["extract", "dictate", "tts", "decide", "classify", "strategy"])
+@pytest.mark.parametrize(
+    "path", ["extract", "dictate", "tts", "decide", "classify", "strategy", "insights"]
+)
 def test_everything_else_still_needs_a_code(stranger, path):
     assert refused(stranger.post(f"/v1/{path}", json={"sample": "receipt"})) == (
         401,

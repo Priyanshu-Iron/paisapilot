@@ -8,6 +8,9 @@ abstract final class Quiet {
   static const muted = Color(0xFF4D655F);
   static const forest = Color(0xFF103E36);
   static const teal = Color(0xFF086052);
+
+  /// Columns next to the one that is chosen. At least 3 to 1 against [canvas].
+  static const fadedTeal = Color(0xFF6B9A8B);
   static const mint = Color(0xFFDCF1E7);
   static const sage = Color(0xFFEAF0EA);
   static const border = Color(0xFFD8E2DB);

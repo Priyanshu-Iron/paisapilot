@@ -92,6 +92,11 @@ class Period {
 
   final IstDay _first;
   final IstDay _after;
+
+  bool get _isWeek => _after == _first.addDays(7);
+
+  /// The first day of a week, or the month, for the foot of a chart.
+  String get short => _isWeek ? _first.shortDate : _months[_first.month - 1].substring(0, 3);
   final String label;
 
   DateTime get start => _first.start;
@@ -99,6 +104,10 @@ class Period {
 
   /// The calendar month after the one this period starts in.
   Period get next => Period._month(_first.year, _first.month + 1);
+
+  /// The week or month before this one.
+  Period get previous =>
+      _isWeek ? Period.week(_first.addDays(-7).noon) : Period._month(_first.year, _first.month - 1);
 
   bool contains(DateTime at) => !at.isBefore(start) && at.isBefore(end);
 }

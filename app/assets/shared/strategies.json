@@ -46,5 +46,32 @@
     {"code": "takes_time", "text": "It takes a little time beforehand."},
     {"code": "needs_agreement", "text": "Others have to agree."},
     {"code": "may_miss_offer", "text": "A good offer might be missed."}
-  ]
+  ],
+  "insights": {
+    "about": "The question from the Insights tab: rounded shares of spending by category and how each changed. The answer is one category to start with, a reason and two strategies that fit it. A category without strategies can be sent, but not picked.",
+    "share_step": 5,
+    "steps": 2,
+    "categories": [
+      {"code": "food", "strategies": ["set_cap", "fewer_times", "fixed_days", "cheaper_swap", "prepare_ahead", "share_cost"]},
+      {"code": "travel", "strategies": ["set_cap", "cheaper_swap", "prepare_ahead", "share_cost"]},
+      {"code": "groceries", "strategies": ["set_cap", "fixed_days", "cheaper_swap", "prepare_ahead"]},
+      {"code": "shopping", "strategies": ["set_cap", "fixed_days", "cheaper_swap", "wait_a_day", "hide_offers"]},
+      {"code": "utilities", "strategies": []},
+      {"code": "health", "strategies": []},
+      {"code": "education", "strategies": []},
+      {"code": "entertainment", "strategies": ["set_cap", "fewer_times", "cheaper_swap", "share_cost", "suggest_plan", "hide_offers"]},
+      {"code": "other", "strategies": []}
+    ],
+    "trends": [
+      {"code": "up", "text": "more than in the period before"},
+      {"code": "down", "text": "less than in the period before"},
+      {"code": "same", "text": "about the same as in the period before"},
+      {"code": "new", "text": "nothing to compare it with"}
+    ],
+    "reasons": [
+      {"code": "biggest", "text": "It has the largest share of what is easy to change."},
+      {"code": "rising", "text": "It takes more than it did before."},
+      {"code": "easiest", "text": "It is the easiest of these to change."}
+    ]
+  }
 }

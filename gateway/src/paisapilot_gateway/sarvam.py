@@ -17,6 +17,7 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 from sarvamai.core.request_options import RequestOptions
 
+from . import insights
 from .capture import (
     RULES,
     Decided,
@@ -29,6 +30,7 @@ from .capture import (
 )
 from .contract import ClassifyResult
 from .errors import ClassifierError
+from .insights import InsightRequest, InsightResult
 from .strategy import PROMPTS, StrategyRequest, StrategyResult, instructions_for, read_result
 from .uploads import Upload
 from .voice import PASSAGES, SAMPLES, Speech, Transcript, read_speech, read_transcript, recording
@@ -40,6 +42,7 @@ MAX_TOKENS = PROMPTS["classify"]["max_tokens"]
 # Choosing a strategy is worth reasoning about, which takes thousands of tokens and some seconds.
 STRATEGY_TIMEOUT_SECONDS = 40
 STRATEGY_MAX_TOKENS = PROMPTS["strategy"]["max_tokens"]
+INSIGHT_MAX_TOKENS = PROMPTS["insights"]["max_tokens"]
 
 SPEECH_TO_TEXT_MODEL = "saaras:v4"
 TEXT_TO_SPEECH_MODEL = "bulbul:v4-flash"
@@ -144,6 +147,20 @@ class SarvamClassifier:
         )
         try:
             return read_result(request, content)
+        except ValueError:
+            raise ClassifierError("invalid_model_output") from None
+
+    async def insight(self, request: InsightRequest) -> InsightResult:
+        """Asks where to start. As in suggest, a response format would stop it reasoning."""
+        content = await self._ask(
+            insights.instructions_for(request),
+            request.model_dump(),
+            effort=PROMPTS["insights"]["reasoning_effort"],
+            max_tokens=INSIGHT_MAX_TOKENS,
+            timeout=STRATEGY_TIMEOUT_SECONDS,
+        )
+        try:
+            return insights.read_result(request, content)
         except ValueError:
             raise ClassifierError("invalid_model_output") from None
 

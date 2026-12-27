@@ -11,6 +11,7 @@ import '../demo/pretending.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import 'capture_screen.dart';
+import 'insights_screen.dart';
 import 'recap_screen.dart';
 import 'save_screen.dart';
 import 'strings.dart';
@@ -18,6 +19,14 @@ import 'theme.dart';
 import 'today_screen.dart';
 import 'transactions_screen.dart';
 import 'widgets.dart';
+
+/// The places in the bar at the bottom.
+abstract final class Tabs {
+  static const today = 0;
+  static const transactions = 1;
+  static const insights = 2;
+  static const save = 3;
+}
 
 class PaisaPilotApp extends StatelessWidget {
   const PaisaPilotApp({
@@ -96,7 +105,7 @@ class _Home extends StatefulWidget {
 }
 
 class _HomeState extends State<_Home> {
-  var _tab = 0;
+  var _tab = Tabs.today;
 
   void _open(int tab) => setState(() => _tab = tab);
 
@@ -177,14 +186,14 @@ class _HomeState extends State<_Home> {
       final s = Strings.of(widget.controller.data.language);
       return PopScope<Object?>(
         // Back goes to Today first, and leaves the app from there.
-        canPop: _tab == 0,
+        canPop: _tab == Tabs.today,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _open(0);
+          if (!didPop) _open(Tabs.today);
         },
         child: Scaffold(
           body: SafeArea(
             child: switch (_tab) {
-              0 => TodayScreen(
+              Tabs.today => TodayScreen(
                 controller: widget.controller,
                 openTab: _open,
                 capture: widget.capture,
@@ -197,7 +206,15 @@ class _HomeState extends State<_Home> {
                 recap: widget.recap,
                 voice: widget.voice,
               ),
-              1 => TransactionsScreen(controller: widget.controller, discovery: widget.discovery),
+              Tabs.transactions => TransactionsScreen(
+                controller: widget.controller,
+                discovery: widget.discovery,
+              ),
+              Tabs.insights => InsightsScreen(
+                controller: widget.controller,
+                discovery: widget.discovery,
+                onAddFile: (widget.intake?.canChoose ?? false) ? widget.intake!.choose : null,
+              ),
               _ => SaveScreen(controller: widget.controller, voice: widget.voice),
             },
           ),
@@ -214,6 +231,11 @@ class _HomeState extends State<_Home> {
                 icon: const Icon(Icons.receipt_long_outlined),
                 selectedIcon: const Icon(Icons.receipt_long),
                 label: s.transactions,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.insights_outlined),
+                selectedIcon: const Icon(Icons.insights),
+                label: s.insights,
               ),
               NavigationDestination(
                 icon: const Icon(Icons.savings_outlined),

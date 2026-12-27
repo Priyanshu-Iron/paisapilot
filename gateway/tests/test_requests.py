@@ -8,6 +8,7 @@ import httpx
 import pytest
 
 from paisapilot_gateway.contract import Category, Reason
+from paisapilot_gateway.insights import InsightRequest
 from paisapilot_gateway.sarvam import ClassifierError, SarvamClassifier
 from paisapilot_gateway.strategy import PROMPTS, StrategyRequest
 
@@ -36,6 +37,8 @@ def test_each_request_is_exactly_as_agreed(sarvam, case):
             ai, approved = SarvamClassifier(FAKE_KEY, http), case["approved"]
             if "hints" in approved:
                 await ai.classify(approved["hints"])
+            elif "spending" in approved:
+                await ai.insight(InsightRequest(**approved))
             else:
                 await ai.suggest(StrategyRequest(**approved))
 

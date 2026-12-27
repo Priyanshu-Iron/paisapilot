@@ -68,6 +68,9 @@ final class SarvamPrompts {
   String instructions(String path, String approved) => switch (path) {
     '/v1/classify' => _part('classify')['instructions'] as String,
     '/v1/strategy' => _strategy((jsonDecode(approved) as Map<String, dynamic>)['situation']),
+    '/v1/insights' => _insights(
+      (jsonDecode(approved) as Map<String, dynamic>)['spending'] as List<dynamic>,
+    ),
     '/v1/extract' =>
       '${extractForm(approved)['instructions']}\n\n${extractForm(approved)['schema']}',
     '/v1/decide' => jsonEncode(_decide(approved)['questions']),
@@ -79,11 +82,13 @@ final class SarvamPrompts {
   String body(String path, String approved) {
     if (path == '/v1/decide') return jsonEncode(_decide(approved));
     if (path == '/v1/tts') return jsonEncode(_speech(approved));
-    final part = _part(path == '/v1/classify' ? 'classify' : 'strategy');
+    final told = instructions(path, approved);
+    // The rest are named after their path.
+    final part = _part(path.split('/').last);
     return jsonEncode({
       'model': _prompts['model'],
       'messages': [
-        {'role': 'system', 'content': instructions(path, approved)},
+        {'role': 'system', 'content': told},
         {'role': 'user', 'content': approved},
       ],
       'temperature': 0,
@@ -98,28 +103,59 @@ final class SarvamPrompts {
   List<Map<String, dynamic>> _items(String group) =>
       (_strategies[group] as List<dynamic>).cast<Map<String, dynamic>>();
 
+  static String _describe(Iterable<Map<String, dynamic>> items, String text) =>
+      [for (final item in items) '- ${item['code']}: ${item[text]}'].join('\n');
+
+  String _filled(String name, Map<String, String> parts) => parts.entries.fold(
+    _part(name)['instructions'] as String,
+    (text, part) => text.replaceAll('{${part.key}}', part.value),
+  );
+
+  String _insights(List<dynamic> spending) {
+    final rules = _strategies['insights'] as Map<String, dynamic>;
+    List<Map<String, dynamic>> items(String group) =>
+        (rules[group] as List<dynamic>).cast<Map<String, dynamic>>();
+    final all = {
+      for (final c in items('categories'))
+        c['code']: (c['strategies'] as List<dynamic>).cast<String>(),
+    };
+    final fitting = {
+      for (final share in spending)
+        if (all[(share as Map<String, dynamic>)['category']] case final codes?
+            when codes.isNotEmpty)
+          share['category']: codes,
+    };
+    final offered = {for (final codes in fitting.values) ...codes};
+    return _filled('insights', {
+      'steps': '${rules['steps']}',
+      'trends': _describe(items('trends'), 'text'),
+      'reasons': _describe(items('reasons'), 'text'),
+      'strategies': _describe(
+        _items('strategies').where((s) => offered.contains(s['code'])),
+        'title',
+      ),
+      'categories': [
+        for (final MapEntry(:key, :value) in fitting.entries) '- $key: ${value.join(', ')}',
+      ].join('\n'),
+    });
+  }
+
   String _strategy(Object? situation) {
-    String describe(Iterable<Map<String, dynamic>> items, String text) =>
-        [for (final item in items) '- ${item['code']}: ${item[text]}'].join('\n');
     final fitting =
         _items('situations').firstWhere((s) => s['code'] == situation)['strategies']
             as List<dynamic>;
-    final filled = {
+    return _filled('strategy', {
       'min_steps': '${_strategies['min_steps']}',
       'max_steps': '${_strategies['max_steps']}',
-      'situations': describe(_items('situations'), 'label'),
-      'obstacles': describe(_items('obstacles'), 'label'),
-      'priorities': describe(_items('priorities'), 'label'),
-      'reasons': describe(_items('reasons'), 'text'),
-      'tradeoffs': describe(_items('tradeoffs'), 'text'),
-      'strategies': describe(
+      'situations': _describe(_items('situations'), 'label'),
+      'obstacles': _describe(_items('obstacles'), 'label'),
+      'priorities': _describe(_items('priorities'), 'label'),
+      'reasons': _describe(_items('reasons'), 'text'),
+      'tradeoffs': _describe(_items('tradeoffs'), 'text'),
+      'strategies': _describe(
         _items('strategies').where((s) => fitting.contains(s['code'])),
         'title',
       ),
-    };
-    return filled.entries.fold(
-      _part('strategy')['instructions'] as String,
-      (text, part) => text.replaceAll('{${part.key}}', part.value),
-    );
+    });
   }
 }

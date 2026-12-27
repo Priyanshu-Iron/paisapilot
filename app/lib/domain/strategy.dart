@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+import 'entry.dart';
+import 'insights.dart';
+
 /// Something the person can pick. The label is from the shared list.
 final class StrategyOption {
   const StrategyOption._(this.code, this.label);
@@ -24,6 +27,26 @@ final class StrategyQuestion {
     'priority': priority.code,
   });
 }
+
+/// Rounded shares of spending by category. Only [StrategyCatalog.insight] makes one, and it has
+/// nowhere to hold an amount, a shop, a payment app or a date.
+final class InsightQuestion {
+  const InsightQuestion._(this.shares);
+
+  /// Largest first.
+  final List<CategoryShare> shares;
+
+  /// The full request body, as for [StrategyQuestion.body].
+  String get body => jsonEncode({
+    'spending': [
+      for (final (:category, :share, :trend) in shares)
+        {'category': category.name, 'share': share, 'trend': trend.code},
+    ],
+  });
+}
+
+/// Where to start. [reason] is left out if the numbers don't bear it out.
+typedef InsightPlan = ({Category focus, String? reason, List<StrategyStep> steps});
 
 /// One thing to try, in the app's own words. Never carries an amount.
 final class StrategyStep {
@@ -54,11 +77,17 @@ final class StrategyCatalog {
     required this._tradeoffs,
     required this._minSteps,
     required this._maxSteps,
+    required this._categories,
+    required this._insightReasons,
+    required this._shareStep,
+    required this._insightSteps,
   });
 
   factory StrategyCatalog.fromJson(Map<String, dynamic> json) {
-    List<Map<String, dynamic>> items(String group) =>
-        (json[group] as List<dynamic>).cast<Map<String, dynamic>>();
+    List<Map<String, dynamic>> maps(Object? list) =>
+        (list! as List<dynamic>).cast<Map<String, dynamic>>();
+    List<Map<String, dynamic>> items(String group) => maps(json[group]);
+    final insights = json['insights'] as Map<String, dynamic>;
     List<String> codes(Object? list) => (list! as List<dynamic>).cast<String>();
     List<StrategyOption> options(String group) => List.unmodifiable([
       for (final i in items(group)) StrategyOption._(i['code'] as String, i['label'] as String),
@@ -85,6 +114,14 @@ final class StrategyCatalog {
       tradeoffs: texts('tradeoffs'),
       minSteps: json['min_steps'] as int,
       maxSteps: json['max_steps'] as int,
+      categories: {
+        for (final c in maps(insights['categories'])) c['code'] as String: codes(c['strategies']),
+      },
+      insightReasons: {
+        for (final r in maps(insights['reasons'])) r['code'] as String: r['text'] as String,
+      },
+      shareStep: insights['share_step'] as int,
+      insightSteps: insights['steps'] as int,
     );
   }
 
@@ -112,6 +149,65 @@ final class StrategyCatalog {
     final o = find(obstacles, obstacle);
     final p = find(priorities, priority);
     return s == null || o == null || p == null ? null : StrategyQuestion._(s, o, p);
+  }
+
+  /// The strategies that fit each category that Sarvam can be asked about.
+  final Map<String, List<String>> _categories;
+  final Map<String, String> _insightReasons;
+  final int _shareStep;
+  final int _insightSteps;
+
+  /// Rounds [shares] and leaves out what rounds to nothing or has no category yet. Null if there
+  /// would be nothing to suggest.
+  InsightQuestion? insight(List<CategoryShare> shares) {
+    final rounded = [
+      for (final (:category, :share, :trend) in shares)
+        if (_categories.containsKey(category.name))
+          if ((share / _shareStep).round() * _shareStep case final share when share > 0)
+            (category: category, share: share, trend: trend),
+    ];
+    return rounded.any((s) => _categories[s.category.name]!.isNotEmpty)
+        ? InsightQuestion._(rounded)
+        : null;
+  }
+
+  /// Checks an answer again on this device, like [read].
+  InsightPlan? readInsight(InsightQuestion question, Object? answer) {
+    if (answer
+        case {
+          'focus': final String code,
+          'reason': final String reason,
+          'steps': final List<dynamic> steps,
+        }
+        when (answer as Map).length == 3) {
+      final focus = question.shares.where((s) => s.category.name == code).firstOrNull;
+      final fitting = _categories[code] ?? const [];
+      if (focus == null ||
+          !_insightReasons.containsKey(reason) ||
+          steps.length != _insightSteps ||
+          steps.toSet().length != steps.length ||
+          !steps.every(fitting.contains)) {
+        return null;
+      }
+      final easy = question.shares.where((s) => _categories[s.category.name]!.isNotEmpty);
+      final holds = switch (reason) {
+        'rising' => focus.trend == Trend.up,
+        'biggest' => easy.every((s) => s.share <= focus.share),
+        _ => true,
+      };
+      final said = holds ? _insightReasons[reason] : null;
+      return (
+        focus: focus.category,
+        reason: said,
+        steps: [
+          for (final step in steps)
+            switch (_strategies[step]!) {
+              final s => StrategyStep._(s.title, s.detail, said ?? '', _tradeoffs[s.tradeoff]!),
+            },
+        ],
+      );
+    }
+    return null;
   }
 
   /// The plan built into the app. It needs no connection and is the same every time.

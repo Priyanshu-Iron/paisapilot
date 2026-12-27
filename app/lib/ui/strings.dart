@@ -273,6 +273,26 @@ abstract class Strings {
   String get emptyBody;
   String get recent;
   String get viewAll;
+
+  // Insights
+  String get insights;
+  String get insightsEmptyTitle;
+  String get insightsEmptyBody;
+  String get nothingInPeriod;
+  String get earlierPeriod;
+  String get laterPeriod;
+  String get byApp;
+  String get byCategory;
+  String get topPlaces;
+  String get notKnown;
+  String get workedOutHere;
+  String soFar(String period);
+  String payments(int count);
+
+  /// [way] is 1 for more, -1 for less and 0 for the same.
+  String comparedWith(String amount, int way, String before, {required bool sameDays});
+  String grewMost(String category, String amount);
+  String waitingNotCounted(int count);
 }
 
 class _English extends Strings {
@@ -863,6 +883,47 @@ class _English extends Strings {
   String get recent => 'Recent transactions';
   @override
   String get viewAll => 'View all';
+
+  @override
+  String get insights => 'Insights';
+  @override
+  String get insightsEmptyTitle => 'See where your money goes';
+  @override
+  String get insightsEmptyBody =>
+      'Add an expense or a bank statement. This page then shows your spending by payment app, by '
+      'category and over time.';
+  @override
+  String get nothingInPeriod => 'No spending was recorded here.';
+  @override
+  String get earlierPeriod => 'Earlier';
+  @override
+  String get laterPeriod => 'Later';
+  @override
+  String get byApp => 'By payment app';
+  @override
+  String get byCategory => 'By category';
+  @override
+  String get topPlaces => 'Where most of it went';
+  @override
+  String get notKnown => 'Not known';
+  @override
+  String get workedOutHere => 'Worked out on this device, from what PaisaPilot has recorded.';
+  @override
+  String soFar(String period) => '$period, so far';
+  @override
+  String payments(int count) => count == 1 ? '1 payment' : '$count payments';
+  @override
+  String comparedWith(String amount, int way, String before, {required bool sameDays}) {
+    final when = sameDays ? 'in the same days of $before' : 'in $before';
+    return way == 0 ? 'As much as $when' : '$amount ${way > 0 ? 'more' : 'less'} than $when';
+  }
+
+  @override
+  String grewMost(String category, String amount) => '$category grew the most, by $amount.';
+  @override
+  String waitingNotCounted(int count) => count == 1
+      ? '1 entry waits in Review and isn’t counted.'
+      : '$count entries wait in Review and aren’t counted.';
 }
 
 class _Hindi extends Strings {
@@ -1486,4 +1547,42 @@ class _Hindi extends Strings {
   String get recent => 'हाल के लेन-देन';
   @override
   String get viewAll => 'सभी देखें';
+
+  @override
+  String get insights => 'विश्लेषण';
+  @override
+  String get insightsEmptyTitle => 'देखें कि पैसा कहाँ जाता है';
+  @override
+  String get insightsEmptyBody =>
+      'कोई खर्च या बैंक स्टेटमेंट जोड़ें। फिर यहाँ पेमेंट ऐप, कैटेगरी और समय के हिसाब से आपका खर्च दिखेगा।';
+  @override
+  String get nothingInPeriod => 'इस दौरान कोई खर्च दर्ज नहीं हुआ।';
+  @override
+  String get earlierPeriod => 'पहले का';
+  @override
+  String get laterPeriod => 'बाद का';
+  @override
+  String get byApp => 'पेमेंट ऐप के हिसाब से';
+  @override
+  String get byCategory => 'कैटेगरी के हिसाब से';
+  @override
+  String get topPlaces => 'सबसे ज़्यादा कहाँ गया';
+  @override
+  String get notKnown => 'पता नहीं';
+  @override
+  String get workedOutHere => 'यह हिसाब इसी डिवाइस पर लगा है, PaisaPilot में दर्ज खर्च से।';
+  @override
+  String soFar(String period) => '$period, अब तक';
+  @override
+  String payments(int count) => '$count पेमेंट';
+  @override
+  String comparedWith(String amount, int way, String before, {required bool sameDays}) {
+    final when = sameDays ? '$before के इतने ही दिनों' : before;
+    return way == 0 ? '$when के बराबर' : '$when से $amount ${way > 0 ? 'ज़्यादा' : 'कम'}';
+  }
+
+  @override
+  String grewMost(String category, String amount) => 'सबसे ज़्यादा $category बढ़ा, $amount।';
+  @override
+  String waitingNotCounted(int count) => '$count एंट्री जाँच के इंतज़ार में हैं और गिनी नहीं गईं।';
 }

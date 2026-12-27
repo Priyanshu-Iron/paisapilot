@@ -13,6 +13,7 @@ import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
+import 'app.dart' show Tabs;
 import 'capture_settings.dart';
 import 'coverage_card.dart';
 import 'entry_screen.dart';
@@ -188,7 +189,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 'go ${idea.visits} times again next month',
             color: Quiet.mint,
             ink: Quiet.forest,
-            onTap: () => widget.openTab(2),
+            onTap: () => widget.openTab(Tabs.save),
           ),
         if (ledger.all.isEmpty) ...[
           _FirstExpense(strings: s, onAdd: addExpense),
@@ -219,7 +220,10 @@ class _TodayScreenState extends State<TodayScreen> {
           Ends(
             children: [
               Text(s.recent, style: Theme.of(context).textTheme.titleMedium),
-              TextButton(onPressed: () => widget.openTab(1), child: Text(s.viewAll)),
+              TextButton(
+                onPressed: () => widget.openTab(Tabs.transactions),
+                child: Text(s.viewAll),
+              ),
             ],
           ),
           for (final r in recent)

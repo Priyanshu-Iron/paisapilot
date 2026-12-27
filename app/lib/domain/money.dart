@@ -20,6 +20,15 @@ int? parseRupees(String text) {
   return paise > 0 && paise <= maxAmountPaise ? paise : null;
 }
 
+/// For the side of a chart, such as ₹500, ₹15K or ₹2.5L.
+String shortRupees(int paise) {
+  final rupees = paise ~/ 100;
+  if (rupees < 10000) return formatPaise(rupees * 100);
+  final (unit, name) = rupees < 100000 ? (1000, 'K') : (100000, 'L');
+  final number = (rupees / unit).toStringAsFixed(1);
+  return '₹${number.endsWith('.0') ? number.substring(0, number.length - 2) : number}$name';
+}
+
 /// Shows paise with Indian digit grouping, and only shows paise when there are some.
 String formatPaise(int paise) {
   final whole = (paise.abs() ~/ 100).toString();

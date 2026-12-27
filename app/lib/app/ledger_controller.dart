@@ -52,6 +52,16 @@ final class StrategyPreview {
   bool _used = false;
 }
 
+/// Exactly what would be sent to ask where to start. Creating one sends nothing.
+final class InsightPreview extends _Approval {
+  InsightPreview._(super._consent, this.question) : body = question.body;
+
+  final InsightQuestion question;
+
+  /// The complete request body, character for character.
+  final String body;
+}
+
 /// Exactly which files would be sent to be read. Creating one sends nothing.
 final class CapturePreview extends _Approval {
   CapturePreview._(super._consent, this.kind, this.files);
@@ -571,6 +581,18 @@ class LedgerController extends ChangeNotifier {
     return current() ? outcome : const StrategyStale();
   }
 
+  InsightPreview? previewInsight(InsightQuestion question) => switch (assistantConsent) {
+    final consent? => InsightPreview._(consent, question),
+    _ => null,
+  };
+
+  /// Sends the approved shares once. The answer changes nothing in the ledger.
+  Future<CaptureOutcome<InsightPlan>> sendInsight(InsightPreview approved) => _sendOnce(
+    approved,
+    (route) => StrategyClient(route, catalog: strategies).askInsight(approved.question),
+    (plan) => plan,
+  );
+
   /// Null unless the assistant is on and [files] can be sent. See [CaptureClient.problemWith].
   CapturePreview? previewCapture(ExtractKind kind, List<WaitingFile> files) =>
       switch (assistantConsent) {
@@ -586,7 +608,7 @@ class LedgerController extends ChangeNotifier {
   /// in the meantime.
   Future<CaptureOutcome<B>> _sendOnce<A, B>(
     _Approval approved,
-    Future<CaptureOutcome<A>> Function(CaptureClient client) send,
+    Future<CaptureOutcome<A>> Function(Connection route) send,
     FutureOr<B> Function(A answer) read,
   ) async {
     bool current() => identical(approved._consent, assistantConsent);
@@ -596,7 +618,7 @@ class LedgerController extends ChangeNotifier {
       throw StateError('This approval is no longer valid.');
     }
     approved._used = true;
-    final outcome = await send(CaptureClient(route));
+    final outcome = await send(route);
     await _queue;
     if (!current()) return CaptureStale<B>();
     return switch (outcome) {
@@ -610,7 +632,8 @@ class LedgerController extends ChangeNotifier {
   /// added to the ledger before [addFound].
   Future<CaptureOutcome<Reading>> sendCapture(CapturePreview approved) => _sendOnce(
     approved,
-    (client) => client.extract(approved.kind, [for (final file in approved.files) file.file]),
+    (route) =>
+        CaptureClient(route).extract(approved.kind, [for (final file in approved.files) file.file]),
     (read) async {
       await waiting?.remove(approved.files);
       return Reading(
@@ -635,7 +658,9 @@ class LedgerController extends ChangeNotifier {
   /// [sayBack]. Nothing is added to the ledger before [addFound].
   Future<CaptureOutcome<HeardRecap>> sendRecap(RecapPreview approved, {required bool readBack}) {
     if (readBack && !approved._used) approved._readBack = _ReadBack(approved._consent);
-    return _sendOnce(approved, (client) => client.dictate(approved.recording), (heard) {
+    return _sendOnce(approved, (route) => CaptureClient(route).dictate(approved.recording), (
+      heard,
+    ) {
       return (
         text: heard.text,
         // If finishing failed, the output wasn't made from the words.
@@ -661,7 +686,7 @@ class LedgerController extends ChangeNotifier {
     if (readBack == null) return null;
     return _sendOnce(
       readBack,
-      (client) => client.readAloud(said.text, said.language),
+      (route) => CaptureClient(route).readAloud(said.text, said.language),
       (mp3) => mp3,
     );
   }
@@ -689,7 +714,7 @@ class LedgerController extends ChangeNotifier {
   /// are one payment. Nothing in the ledger changes.
   Future<CaptureOutcome<Set<int>>> askSame(PairsPreview approved) => _sendOnce(
     approved,
-    (client) => client.decide(approved.body, approved.count),
+    (route) => CaptureClient(route).decide(approved.body, approved.count),
     (sure) => {
       for (final (i, row) in approved.rows.indexed)
         if (sure[i] >= sameAtLeast) row,
