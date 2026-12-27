@@ -22,11 +22,11 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 |---|---|---|
 | `shared/` | Purpose word list, strategy lists, voice samples, sample week and request contracts, used by both languages | Working |
 | `app/lib/domain/` | Integer paise, IST dates, matching, categories, savings | Working, tested |
-| `app/lib/capture/` | Alert text to entry, chosen apps only. Shared screenshots, recordings, the evening reminder and the Quick Settings tile | Working on made-up alerts, images and recordings |
+| `app/lib/capture/` | Alert text to entry, chosen apps only. CSV and Excel statements, shared screenshots and PDFs, recordings, the evening reminder and the Quick Settings tile | Working on made-up alerts, images and recordings |
 | `app/lib/discovery/` | [Names of the UPI apps](upi-app-discovery.md) on an Android phone, including bank apps | Used by setup, Settings and Add expense; locally tested |
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
-| `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Save, sample week | Working in Chrome |
+| `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.0](../README.md#android-beta-v040) was installed over v0.3.1 on the same phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
@@ -44,15 +44,17 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 ## What may leave the phone
 
-Nothing leaves without a preview and a tap on **Send once**. There are two kinds of request.
+Nothing leaves without a preview and a tap on **Send once**. There are three kinds of request.
 
 **Fixed choices.** For a category, the person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json). For a plan, they make three choices from another. The pickers always start empty. The HTTP client refuses invalid selections before making a request.
+
+**Rounded shares.** For [where to start](PRODUCT_SPEC.md#insights), added in v0.4.1, the phone works out each category's share of spending to the nearest 5% and whether it went up or down. No amount, shop, payment app or date is in it.
 
 **Something of the person's own.** This was added after v0.3.1, for payments that no alert caught. The owner approved it on 26 December for real screenshots and recordings, one approval at a time.
 
 | Request | What goes | What the sheet shows first |
 |---|---|---|
-| Read screenshots | The images or PDFs, with everything visible in them. No file names | Each thumbnail and its size, and that Sarvam keeps files it reads for 45 days by default |
+| Read screenshots and PDF statements | The images or PDFs, with everything visible in them. A PDF that had a password goes unlocked. No file names and no password | Each thumbnail and its size, and that Sarvam keeps files it reads for 45 days by default |
 | Write down a recording | Up to 30 seconds of sound | Its length and size |
 | Read the list back | The list, with names and amounts | A switch on the recording's sheet |
 | Compare unclear pairs | Amount, direction, date, time, name and source of each record | The whole message |
@@ -60,7 +62,8 @@ Nothing leaves without a preview and a tap on **Send once**. There are two kinds
 | Never sent | Why it can't be |
 |---|---|
 | Alert text, payment references from the ledger, installed or picked apps, the ledger as a whole | No request has a field for them, and extra fields are refused |
-| Amounts, dates, shop names and people, in a request for a category or a plan | Those two requests have no field for them, and no merchant field supplies words to the picker |
+| Amounts, dates, shop names and people, in a request for a category, a plan or where to start | Those requests have no field for them, and no merchant field supplies words to the picker |
+| A CSV or Excel statement, or any password | They are read on the phone and never join the files that can be sent |
 | Words about health, faith or alcohol | Local-only words are excluded from the picker and rejected by both client and gateway |
 | A screenshot or recording the person didn't approve | Shared images wait on the phone, for 7 days at most. A recording is dropped when the page is closed |
 
@@ -128,7 +131,7 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 | **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
 | **27 Dec** | Personalised savings analysis that stays on the phone. Done on 26 December, with Sarvam strategy reasoning |
 | **28 Dec** | Saaras and Bulbul, with sample content only. Done on 26 December |
-| **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
+| **29 Dec** | iOS build if feasible, then final packaging, demo video and submission |
 
 The [roadmap](ROADMAP.md) has the checklist for each day.
 

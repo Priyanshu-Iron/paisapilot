@@ -88,6 +88,20 @@ The reply has two or three steps, best first:
 
 This request sets no `response_format`, because Sarvam 105B then answers without reasoning. The gateway checks the answer itself and drops the reasoning text.
 
+`POST /v1/insights` with the rounded share of each category and how it changed. Shares are in steps of 5, and `trend` is `up`, `down`, `same` or `new`:
+
+```json
+{"spending": [{"category": "food", "share": 40, "trend": "up"}, {"category": "shopping", "share": 20, "trend": "down"}]}
+```
+
+The reply names one of those categories, a reason and two strategies that fit it. The gateway refuses an answer with a category that wasn't sent or a step that doesn't fit it:
+
+```json
+{"focus": "food", "reason": "rising", "steps": ["set_cap", "prepare_ahead"]}
+```
+
+This has only been tested with a stand-in for Sarvam. Like a strategy, it takes seconds and costs up to ₹1.
+
 `POST /v1/voice/transcribe` with one sample code from [`voice.json`](../shared/voice/voice.json) returns what Saaras v4 heard, in English:
 
 ```json
@@ -185,10 +199,10 @@ These apply to everyone, trials and open samples included.
 | Access codes | One per person or device, about 138 random bits. The settings hold only a SHA-256 of each. Codes last up to 90 days and cover `text`, with `voice` or `capture` if you add them |
 | Total budget | ₹20 by default, ₹300 in `render.yaml`, and never more than ₹300. It doesn't reset. Reserved before each call, and not returned if the call fails |
 | Daily budget | ₹5 by default, ₹75 in `render.yaml`. Resets at midnight in India |
-| Reserved per call | Category ₹0.05, strategy ₹1, transcription ₹0.25, reading ₹1.50, a page ₹1.20, a recap ₹0.30, a read-back ₹1.20 and unclear pairs ₹0.12. A test keeps each above the listed price of the longest possible call, including GST, as checked on 26 December 2026 |
+| Reserved per call | Category ₹0.05, strategy or insight ₹1, transcription ₹0.25, reading ₹1.50, a page ₹1.20, a recap ₹0.30, a read-back ₹1.20 and unclear pairs ₹0.12. A test keeps each above the listed price of the longest possible call, including GST, as checked on 26 December 2026 |
 | Rate | 6 calls a minute and 40 a day for each code. 10 page requests and 20 recaps an hour for each internet address, counted in memory as salted hashes and never stored |
 | At once | 2 calls, and 2 page requests beside them. More are refused rather than queued |
-| Time | 18 seconds for a category, 43 for a strategy, 33 for voice samples and up to 180 for pages |
+| Time | 18 seconds for a category, 43 for a strategy or insight, 33 for voice samples and up to 180 for pages |
 | Models and length | Fixed in the code. A caller can't change them |
 
 **The store has to be prepared by hand.** The counters and trials live in SQLite or Postgres, so they survive a restart. The gateway never creates them. If the store is missing, wiped, expired or unreachable, it answers `quota_unavailable` and makes no billed call. Several gateways can share a Postgres store without passing the cap.

@@ -27,14 +27,14 @@ A release accepts only an https address with nothing after the host. On Android,
 flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://localhost:8000
 ```
 
-`test_live` runs the phone app from its entry point. `flutter test` leaves it out, because three of its four files make a real 105B call. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) and [`live_choice_check.py`](../gateway/scripts/live_choice_check.py) start them. `screenshots_test.dart` makes no request, and draws the AI choice screens in `docs/design/app`.
+`test_live` runs the phone app from its entry point. `flutter test` leaves it out, because three of its four files make a real 105B call. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) and [`live_choice_check.py`](../gateway/scripts/live_choice_check.py) start them. `screenshots_test.dart` makes no request, and draws most of the pictures in `docs/design/app`.
 
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
 | Folder | What it does |
 | --- | --- |
-| `lib/domain` | Money, dates, matching, categories and savings. Plain Dart with no network or storage. |
-| `lib/capture` | Reads a payment alert into an entry, then drops the text. Also takes in shared screenshots and recordings, and turns Sarvam's reading of them into payments to check. |
+| `lib/domain` | Money, dates, matching, categories, insights and savings. Plain Dart with no network or storage. |
+| `lib/capture` | Reads a payment alert into an entry, then drops the text. Also reads CSV and Excel statements, takes in shared screenshots, PDFs and recordings, and turns Sarvam's reading of them into payments to check. |
 | `lib/discovery` | Lists the UPI apps on an Android phone. It can't read their alerts. |
 | `lib/assistant` | Holds the connections, sends what was approved to the gateway or straight to Sarvam, and checks the answer. |
 | `lib/data` | Encrypted SQLite, the device key and the stored access code, trial pass or Sarvam key. |

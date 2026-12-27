@@ -118,6 +118,20 @@ ThemeData quietTheme() {
         }),
       ),
     ),
+    segmentedButtonTheme: const SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateMapper({
+          WidgetState.selected: Quiet.forest,
+          WidgetState.any: Colors.white,
+        }),
+        foregroundColor: WidgetStateMapper({
+          WidgetState.selected: Colors.white,
+          WidgetState.any: Quiet.ink,
+        }),
+        side: WidgetStatePropertyAll(BorderSide(color: Quiet.border)),
+        textStyle: WidgetStatePropertyAll(button),
+      ),
+    ),
     // The outline colour is too pale to show a switch that is off.
     switchTheme: const SwitchThemeData(
       thumbColor: WidgetStateMapper({

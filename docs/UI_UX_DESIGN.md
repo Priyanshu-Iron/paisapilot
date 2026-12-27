@@ -7,23 +7,25 @@
 
 Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board sets the visual direction. Where it differs from the text here, follow the text.
 
-**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Save, Add expense and Settings. **Hindi so far:** Welcome, Capture choice, Savings goal, payment alert controls, the bottom menu and Today's main labels. **Not built yet:** Local coach, entry editing and Hindi on every other screen. The setup screens haven't been checked on a phone or with a screen reader.
+**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Insights, Save, Add expense, entry editing, Add from files and Settings. **Hindi so far:** Welcome, Capture choice, Savings goal, payment alert controls, the bottom menu and Today's main labels. **Not built yet:** Local coach and Hindi on every other screen. The setup screens haven't been checked on a phone or with a screen reader.
 
 ## Navigation
 
 | Starting point | Action | Destination and return |
 |---|---|---|
 | First launch, on a ledger nobody has used | Get started → choose capture → set or skip a goal | Today. Back returns to the page before. A finished setup, or a ledger already in use, goes straight to Today. |
-| Transactions or Save | Back | Today, then out of the app. |
+| Transactions, Insights or Save | Back | Today, then out of the app. |
 | Today, browser demo | Try a spoken expense | Pick a sample, then send it or use the written version. A clear expense opens the manual editor, filled in. |
 | Today or Transactions | Add expense | Manual editor. Save or discard returns to the caller. |
 | Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
+| Today | Add from PDF, CSV or Excel | The phone's file chooser, a password if the file needs one, then the payments found. Adding them returns to Today. |
+| Transaction | Edit | A sheet with the name and Paid via, and the amount and day if they can be changed. Save changes or Back returns to the entry. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
 | Today or Save | How was my spend calculated? / Local coach | Local coach opens the relevant question. Back restores the caller. |
 | Review, unknown shop | Ask Sarvam, if the assistant is on | Choose purpose words, then preview the exact message. Send once or decline. Either way, return to the same entry. |
 | Today | Settings icon | Language, capture, privacy, cloud controls and reset. |
 
-**Proposed additions to the artwork.** The board does not show Settings or the send sheet. Keep **Today / Transactions / Save** as the only bottom destinations. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review and focused editing. Never open a cloud service from a local question automatically.
+**Proposed additions to the artwork.** The board does not show Settings, Insights or the send sheet. Keep **Today / Transactions / Insights / Save** as the only bottom destinations. Insights was added on 27 December at the owner's request. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review and focused editing. Never open a cloud service from a local question automatically.
 
 ## Visual system
 
@@ -53,7 +55,9 @@ The language, the goal and how far setup got are saved to the encrypted ledger b
 
 ## 01 Welcome
 
-Show **1 of 3**, “Your spending stays yours.” and the dark sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger. Say so on the card.
+This is the one page where the brand leads. It fills the screen in dark green `#103E36`, with a large mark, the name and “Your spending stays yours.” under a small **1 of 3**. The ledger lines of the mark run in from the left edge and the needle turns to its course once, in 1.3 seconds. With reduced motion on, the mark is still. The other setup pages and the app stay on the light canvas, and Today carries a small mark, the name and the day.
+
+Below that comes the language choice, and then the sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger. Say so on the card.
 
 Offer English / हिन्दी and update copy immediately. Say beneath the choice, whichever language is selected, which parts are in Hindi so far. Then explain privacy in three points: the ledger stays on this phone and can't be recovered if it's lost, it works offline, and nothing is sent without approval. Keep **Get started** visible. No account, permissions or cloud call on launch.
 
@@ -117,6 +121,8 @@ For a possible duplicate, ask **One expense or two?** Explain “Same café and 
 | Decide later or Back | Return unchanged with the alert still under review. |
 | Undo after a decision | Restore the prior state, totals and review banner. |
 
+**Editing.** The name and Paid via of any entry can be edited. So can the amount and day, unless they came from a payment alert or from more than one record. Then the sheet says why they stay. What was first recorded stays in the details under **Recorded as**, and a later copy of the same payment is still recognised.
+
 Keep both records. Return to the originating list after a decision and announce the result. A category-only edit updates affected groups without changing the total.
 
 ## 06 Save plan
@@ -173,6 +179,8 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 ## Supporting screens
 
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
+- **Insights** — Week or Month, with arrows to earlier ones. Lead with the total and one line that compares it with the period before, over the same number of days if this one isn't over. Then six bars for the last six periods, with the chosen one in teal and the rest in a paler teal. Then spending by payment app, by category and the places where most of it went, each as a labelled bar with its amount. Tapping a category or app opens its transactions. Say how many entries wait in Review and aren't counted. **Where to start** comes last. It shows the exact message before anything is sent.
+- **Add from files** — For CSV and Excel, say **Read on this device. Nothing was sent.** For a file with a password, ask for it once, say that it isn't saved or sent, and offer to skip the file. Keep the password hidden unless the person chooses to see it.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, how to use Sarvam, privacy explanation and confirmed erase. In a build for testers, the assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
 - **Browser demo** — The phone app under a Web demo bar. The bar offers Skip to sample week during setup, then Load sample week or Play a sample alert, which shows the alert before reading it. Its menu has Start again and About this demo. Amber notes mark whatever is pretend. Opening notification access shows a stand-in page. Never request microphone or notification access in the browser.

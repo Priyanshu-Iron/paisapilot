@@ -93,7 +93,7 @@ void main() {
   );
 
   test('old, null and unfamiliar payment platforms load as unknown', () {
-    final legacy = maps(canonicalWeek['entries']).first;
+    final legacy = {...maps(canonicalWeek['entries']).first}..remove('payment_platform');
     expect(legacy.containsKey('payment_platform'), isFalse);
     for (final row in [
       legacy,

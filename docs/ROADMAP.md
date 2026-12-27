@@ -81,6 +81,22 @@ The official event lists 30 December as the submission closing date. Our interna
 - [ ] Run the judges' page against the deployed gateway
 - [ ] Share from another app, and tap the reminder, on a phone
 
+## Added on 27 Dec · Statements, editing and Insights
+
+Asked for by the owner after using v0.4.0 on their own phone.
+
+- [x] Edit the name and Paid via of any entry, and its amount and day unless an alert gave them
+- [x] Show who was paid instead of a bank's whole line
+- [x] Read CSV and Excel statements on the phone, and PDFs through Document AI after approval
+- [x] Open statements that have a password, without saving or sending it
+- [x] Say once how all payments from a screenshot or statement were paid
+- [x] An Insights tab with spending by payment app, by category and over time
+- [x] Ask Sarvam 105B where to start, from rounded shares only. Tested with a stand-in
+- [ ] Ask the real Sarvam that question once, with made-up shares
+- [x] A welcome page that shows the brand, and the name on Today
+- [ ] Ask a Hindi reader to review the new Hindi text
+- [ ] Try real statements from more banks. The column names were tested with made-up files only
+
 ## 27 Dec · Savings analysis that stays on the phone
 
 Done on 26 December, a day early.
@@ -107,7 +123,7 @@ Done on 26 December, two days early.
 
 ## 29 Dec · Finish and submit
 
-- [ ] iOS build and local file import, only if feasible without a paid developer account. No App Store release is planned
+- [ ] iOS build with file import, only if feasible without a paid developer account. No App Store release is planned
 - [ ] Run the [release checks](README.md#release-checks)
 - [ ] Final APK, checksum and release notes
 - [ ] Follow the setup steps from a clean clone
@@ -116,4 +132,4 @@ Done on 26 December, two days early.
 
 ## Not in this plan
 
-Entry editing, Hindi on the remaining screens, a home screen widget and an iOS share extension wait until the work above is done.
+Hindi on the remaining screens, a home screen widget and an iOS share extension wait until the work above is done.

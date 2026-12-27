@@ -18,7 +18,8 @@ The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWis
 |---|---|---|---|
 | Manual | Android, iOS | Amount and shop, with optional category and **Paid via**. | Validate on the phone. Allow undo. |
 | Payment alert (experimental; fictional fixtures tested) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
-| Import (planned) | iOS, Android | A file or text the person picks, read on the phone. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
+| Statement | Android | A CSV or Excel file is read on the phone. A PDF or picture goes to Sarvam after approval. See [Statements](#statements). | Show every payment before adding it, and say how many lines couldn't be read. |
+| Import on iPhone (planned) | iOS | A file the person picks. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
 | Sample week | Browser | A fixed week and made-up alerts, read by the same parser. | Never mixed with real records. |
 
 The alert text exists only while it is being read. If the wording is unclear, the entry is kept as unknown for the person to settle.
@@ -29,7 +30,8 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
 - **Payment apps** — package and name of each manual-only [UPI app the person picked](upi-app-discovery.md) from their phone, such as a bank's. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
-- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. A bank app's alert leaves it Unknown, because the bank can't say which UPI app paid.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). The person can change it later, or set it once for every payment from a screenshot or statement that doesn't name one. Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. A bank app's alert leaves it Unknown, because the bank can't say which UPI app paid.
+- **Recorded name and edited name** — a bank's line is kept as recorded, and a readable name is worked out from it, such as “Mira Fern” from `UPI/MIRA FERN/ABCD/UPI`. A name or **Paid via** the person typed is kept beside what was recorded and wins on every screen. Matching still uses what was recorded, so editing an entry never makes the same payment count again.
 - **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
@@ -129,7 +131,7 @@ The fictional December draft rests on four recorded café days: ₹240, ₹260 a
 
 ## Assistant contract
 
-Each task has its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions). Two are [voice samples](#voice-samples) in the browser demo. The rest [find missed payments](#missed-payments) in screenshots and recordings.
+Each task has its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions), and the third [where to start](#insights). Two are [voice samples](#voice-samples) in the browser demo. The rest [find missed payments](#missed-payments) in screenshots and recordings.
 
 | Step | Rule |
 |---|---|
@@ -193,6 +195,29 @@ The person picks one general situation, one obstacle and one priority from the [
 - **No money.** The model gets no amounts and its answer has no place for one. All rupee figures come from the rules above.
 - **Offline.** A built-in guide ranks the same strategies on the device and is labelled as not from Sarvam.
 
+### Insights
+
+A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. The question to Sarvam 105B is optional and has its own approval.
+
+```json
+{"spending": [{"category": "food", "share": 40, "trend": "up"}, {"category": "utilities", "share": 30, "trend": "same"}]}
+```
+
+```json
+{"focus": "food", "reason": "rising", "steps": ["set_cap", "prepare_ahead"]}
+```
+
+- **This is the one request worked out from the ledger.** It holds each category's share, rounded to the nearest 5%, and whether it went up, down, stayed the same or is new. It has no field for an amount, shop, payment app, place or date. Uncategorised spending is left out. Health and Education are included if there was spending on them, and the person sees that before approving.
+- **Same approval as above.** Preview, **Send once**, one request, no retry. An answer is dropped if the person looks at another period or changes the assistant meanwhile.
+- **Codes only.** One category that was sent, one listed reason and two different strategies that fit the category. Sarvam can't pick Bills, Health, Education or Other. The gateway and the app both check this with the same [contract cases](../shared/golden/insight_contract.json). If the reason isn't true of what was sent, such as "rising" for a category that went down, the app leaves it out.
+
+### Statements
+
+- **CSV and Excel stay on the phone.** The app finds the columns by their headings, skips the bank's own lines at the top and shows what it found. These files never join the queue that can go to Sarvam. At most 300 payments are shown from one file, the newest. The `.xls` format from before 2007 isn't read, and the page asks for CSV or `.xlsx` instead.
+- **PDFs use the same path as screenshots,** with the same preview and approval.
+- **Passwords.** The person types the password once. The phone unlocks the file in memory, then drops the password. It's never saved, logged or sent. A PDF needs Android 15 or later, because Android's own reader opens it. An unlocked copy of a PDF waits like a shared screenshot does, and leaves the phone only after **Send once**. An Excel file has to use the kind of lock Excel has made since 2010. A wrong password says so and changes nothing.
+- **Adding the same statement again counts nothing twice.** The same day, amount and name on a later statement is the same payment, as often as the first statement had it.
+
 ### Missed payments
 
 Added after v0.3.1. Three ways to add a payment that no alert caught: share or choose screenshots, say what was spent, or type it.
@@ -203,7 +228,7 @@ Added after v0.3.1. Three ways to add a payment that no alert caught: share or c
 - **Recordings.** Up to 30 seconds, kept in memory. If Sarvam returns no usable list, the person corrects the words and the phone finds the amounts.
 - **Nothing uncertain is counted.** An amount or date Sarvam scored below 0.8, a missing score, a refund and an unclear status all need a tick. Rows added without one wait in Review. A date scored lower is trusted only if Sarvam also returned it in a normalised form that matches. Failed and pending payments are left out. Money in that may already be recorded starts unticked, because Review only asks about spending.
 - **Matching.** Rules on the phone go first: the same reference is the same payment, and so is the same amount within 10 minutes under a similar name. A payment matches one row at most, however many records it has. Two references prove two payments only if they are the same kind of number, because UPI, the app and the bank each have their own. If one side has no time, the same amount on the same day is a question, unless payment apps wrote both names and those differ. A match adds its source to the known entry instead of a second record. Unclear pairs can go to Sarvam Prism, after approval. A score of 0.9 or more merges them, and undo separates them. Anything else waits in Review.
-- **Corrections.** The type of any payment can be changed, for example to a transfer. One that came from a file or recording can also be removed.
+- **Corrections.** The name and Paid via of any payment can be edited. The amount and day can too, unless a payment alert or more than one record gave them. The type of any payment can be changed, for example to a transfer. One that came from a file or recording can also be removed.
 - **Coverage.** Today shows how much of the day's spending came from alerts, screenshots, voice and typing. An optional balance check shows how much moved that the ledger doesn't explain. It never creates an entry. Cash and cards stay out of it.
 
 ### Voice samples

@@ -28,11 +28,12 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
 
 <p>
   <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, two entries to check and a savings idea">
+  <img src="docs/design/app/insights.png" width="240" alt="Insights screen with the month's total, a bar for each of the last six months, and spending by payment app and category">
   <img src="docs/design/app/review.png" width="240" alt="Review screen asking what a ₹120 payment to a print shop was for">
   <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
 </p>
 
-These screenshots are from the browser demo, with its sample week loaded.
+These screens were drawn by a test, from the browser demo and its made-up sample week.
 
 ## Why we're building this
 
@@ -50,11 +51,13 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. v0.4.0 adds six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch. When no alert comes, you can [share a screenshot or just say it](#find-the-payments-no-alert-caught). There's no iPhone release, and the iPhone app has never been compiled.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. v0.4.0 adds six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch. When no alert comes, you can [share a screenshot or just say it](#find-the-payments-no-alert-caught), or [add a whole statement](#add-a-statement). There's no iPhone release, and the iPhone app has never been compiled.
 
-**Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo.
+**Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo. You can also edit any entry later: its name, category and **Paid via**, and its amount and day unless a payment alert or a second record gave them. A bank's line such as `UPI/MIRA FERN/ABCD/UPI` is shown as “Mira Fern”, and the line itself stays in the details.
 
 **Save.** PaisaPilot suggests a cap only for a habit it can see: the same place, paid on at least three separate days in the last 30. Four recorded café visits averaging ₹250 with a ₹200 cap could save ₹200, if you go four times again. One purchase is never turned into a habit. Phones, furniture and purchases far above the usual price are treated as one-offs, and you can mark others yourself. With too little history the app says so. You can still try your own numbers, clearly labelled as a what-if. It's simple arithmetic on your phone, and it's always shown as an estimate.
+
+**Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone. With Sarvam turned on, you can ask [where to start](#where-to-start).
 
 **Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
@@ -76,6 +79,19 @@ New in v0.4.0. From 1 January 2027, banks in India [don't have to send an SMS](h
 - **See what's missing.** Today shows how much of the day came from alerts, screenshots, voice and typing. Enter your bank balance now and again, and it shows how much moved that your ledger doesn't explain. It never makes up an entry.
 - **It works offline.** Shared screenshots wait on the phone for up to 7 days, and you can type instead.
 
+### Add a statement
+
+New in v0.4.1. On Today, tap **Add from PDF, CSV or Excel**, or share the file to PaisaPilot from another app. You look through the payments before any of them is added, and ones you already have are marked.
+
+| File | Where it's read |
+| --- | --- |
+| **CSV or Excel** (`.xlsx`) | On your phone. Nothing is sent, and it works offline |
+| **PDF** | By Sarvam's Document AI, after you see the pages and tap **Send once**. If your bank offers both, choose CSV or Excel |
+
+- **Files with a password work too.** Type it once. The phone opens the file with it, then forgets it. The password is never saved or sent. For a PDF, the unlocked pages go to Sarvam only if you then tap **Send once**.
+- **Limits.** A locked PDF needs Android 15 or later. A locked Excel file has to be from Excel 2010 or later. The older `.xls` format can't be read, and a file shows its newest 300 payments at most.
+- **Say once how you paid.** A statement or history rarely names the payment app, so you can pick **Paid via** for all of its payments together.
+
 **In a browser:** the [missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) does this with made-up samples, live and without a code. That takes 3 taps. With an access code you can drop in an image of your own or use the microphone. Each sample also has a saved example, labelled as not live. Please don't use a real receipt.
 
 ## Ask Sarvam, on your terms
@@ -84,7 +100,7 @@ PaisaPilot uses six Sarvam products. All of them have answered live, with made-u
 
 | Product | What it does here | Evidence |
 | --- | --- | --- |
-| **Sarvam 105B** | Suggests a category, or steps to spend less | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
+| **Sarvam 105B** | Suggests a category, steps to spend less, or [where to start](#where-to-start) | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
 | **Document AI Extract**, which uses Sarvam Vision | Reads payments from screenshots and PDFs | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Dictate** | Turns what you say into a list of expenses | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Bulbul v4 Flash** | Reads that list back to you. In the browser demo, explains the savings estimate | [Voice](#live-voice-evidence-26-december-2026), [read-back](#live-missed-payment-evidence-26-december-2026) |
@@ -99,9 +115,11 @@ If a purchase is still Uncategorised, you can choose a category yourself. With S
 
 **You see it first.** Every request is shown before it goes: the whole message, each image and its size, or how long a recording is. Tap **Send once** to approve exactly that. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. The text of payment alerts is never sent at all.
+**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. From Insights, only rounded shares are sent. The text of payment alerts is never sent at all.
 
 **Screenshots and recordings are different.** They go to Sarvam as they are, with every name, UPI ID and balance you can see or hear in them. So take out any image you don't want read. Our gateway passes them on from memory and never stores or logs them. **Sarvam's docs say Document AI keeps files for 45 days by default,** and give other answers elsewhere, so assume 45 days or more. Comparing two records sends their amounts, dates, names and sources. Reading a list back sends its names and amounts.
+
+<a id="where-to-start"></a>**Where to start,** on Insights, sends Sarvam 105B each category's share of your spending, rounded to 5%, and whether it went up or down. That includes Health if you spent on it. No amount, shop, app or date is sent. The answer names one category and two steps to try. We haven't asked the real Sarvam this question yet.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
@@ -230,6 +248,9 @@ Implemented and verified by 1,770 tests (1,073 Flutter, 633 gateway and 64 Kotli
 - [x] Debit alerts from six bank apps. Adverts, balances, passwords and requests are dropped. If a bank and a UPI app report the same payment, it's counted once and you're asked about the other. [Tried on a phone](#on-a-real-phone-26-december-2026) with made-up Kotak811 alerts
 
 - [x] Payments from screenshots, voice and typing, matched with the ledger on the phone. [Checked live](#live-missed-payment-evidence-26-december-2026) once on a computer, and [tried on a phone](#on-a-real-phone-26-december-2026) with a stand-in for Sarvam
+- [x] Bank statements from CSV and Excel files, read on the phone, and from PDFs through Sarvam. Files with a password open on the phone
+- [x] Any entry can be edited, and a bank's line is shown as the name of who was paid
+- [x] Insights: spending by payment app, by category and over time, worked out on the phone
 - [x] A daily view of where payments came from, an optional balance check, an evening reminder and a Quick Settings tile
 - [x] A [web page for judges](https://priyanshu-iron.github.io/paisapilot/live/) that finds missed payments live, or from saved examples
 
@@ -364,9 +385,9 @@ We ran the new features on a Moto Edge 70 with Android 17. It was a test build o
 | --- | --- |
 | **25 Dec, done** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks. Also Android payment alerts, setup, savings goals, UPI app discovery and the first signed APK |
 | **26 Dec** | Done early: savings from repeated habits, Sarvam strategy reasoning, Saaras and Bulbul with sample content, a public gateway, and a beta with the three Sarvam choices. Still to do: privacy and quality checks on a real phone, using made-up payments |
-| **27 Dec** | Anything left from the phone checks |
+| **27 Dec** | Statements from files, editing, Insights and a new welcome page. Anything left from the phone checks |
 | **28 Dec** | Saaras and Bulbul were done on 26 December. Time for fixes and the demo video |
-| **29 Dec** | iOS build and file import if feasible, then final packaging, demo video and submission |
+| **29 Dec** | iOS build if feasible, then final packaging, demo video and submission |
 
 The event closes at 12 AM IST on 30 December. The [roadmap](docs/ROADMAP.md) has the details.
 
