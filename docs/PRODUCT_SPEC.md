@@ -151,7 +151,7 @@ Each task has its own approval. The first suggests a category for a counted purc
 {"category": "shopping", "reason": "ambiguous", "needs_review": true}
 ```
 
-`category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. An unsure answer must set `needs_review`, and is then treated as no suggestion. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
+`category` is one of the ten categories. `reason` is `clear_purpose`, `likely_purpose`, `ambiguous` or `not_enough_information`. With the last two, `needs_review` must be set. The app then picks nothing, and says which category it may be if one was named. A clear or likely purpose fills in the category even with `needs_review` set, because the person always checks it before saving. Both sides check the same [contract cases](../shared/golden/classification_contract.json).
 
 The gateway asks `sarvam-105b` for [strict structured output](https://docs.sarvam.ai/api/token-factory/chat-completions) with reasoning off. Its key stays on the server. It also has [access codes, free trials, rate limits and a spending cap](../gateway/README.md#limits), and refuses billed calls when it can't read what was spent. A [public copy](../gateway/README.md#the-public-gateway) serves the beta's free trial. Use fictional examples only.
 
@@ -216,7 +216,9 @@ A tab with the total for a week or month, the last six of them, and spending by 
 - **CSV and Excel stay on the phone.** The app finds the columns by their headings, skips the bank's own lines at the top and shows what it found. These files never join the queue that can go to Sarvam. At most 300 payments are shown from one file, the newest. The `.xls` format from before 2007 isn't read, and the page asks for CSV or `.xlsx` instead.
 - **PDFs use the same path as screenshots,** with the same preview and approval.
 - **Passwords.** The person types the password once. The phone unlocks the file in memory, then drops the password. It's never saved, logged or sent. A PDF needs Android 15 or later, because Android's own reader opens it. An unlocked copy of a PDF waits like a shared screenshot does, and leaves the phone only after **Send once**. An Excel file has to use the kind of lock Excel has made since 2010. A wrong password says so and changes nothing.
-- **Adding the same statement again counts nothing twice.** The same day, amount and name on a later statement is the same payment, as often as the first statement had it.
+- **What isn't clear isn't guessed.** A line whose amount or day can't be read is left out, and the page says how many there were. Balances and totals aren't payments. A card statement counts a purchase up and a bank account counts it down, so the app looks at all the signs together. If they don't say which way the money went, the payment waits in Review.
+- **A reference has to be the payment's own.** Banks also print phone, account and loan numbers, and give a charge the number of its payment. A number that several payments share is dropped, so they stay separate. If two numbers could be the reference, neither is used.
+- **Adding the same statement again counts nothing twice.** The same day, amount and name on a later statement is the same payment, as often as the first statement had it. If the person corrected a payment, the entry also keeps what the statement said, so the line is still recognised.
 
 ### Missed payments
 

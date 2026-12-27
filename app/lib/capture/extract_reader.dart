@@ -240,8 +240,12 @@ String payeeOf(Object? text) {
       .join(' ');
 }
 
+/// Null for something that can stand next to several payments: a row of zeros, or the account the
+/// money went to.
 String? referenceOf(Object? text) {
-  if (text is! String) return null;
+  if (text is! String || _towards.hasMatch(text)) return null;
   final reference = text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
-  return RegExp(r'^(?=.*\d)[A-Z0-9]{6,35}$').hasMatch(reference) ? reference : null;
+  return RegExp(r'^(?=.*\d)(?!(.)\1*$)[A-Z0-9]{6,35}$').hasMatch(reference) ? reference : null;
 }
+
+final _towards = RegExp(r'\b(?:to|from)\b', caseSensitive: false);

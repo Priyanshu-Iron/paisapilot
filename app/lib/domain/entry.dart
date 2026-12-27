@@ -74,6 +74,10 @@ bool? sameReference(String? a, String? b) {
   return look(one) == look(other) ? false : null;
 }
 
+/// What a statement said, kept next to a correction so that the same line is known when it is read
+/// again. [paise] is null if no amount could be read.
+typedef AsRead = ({int? paise, DateTime at, String payee});
+
 /// Which way the money went, as far as anyone has said.
 PaymentDirection directionOf(Entry e) => switch (e.userKind ?? e.kind) {
   EntryKind.income || EntryKind.refund => PaymentDirection.incoming,
@@ -105,6 +109,7 @@ class Entry {
     this.timeKnown = true,
     this.needsCheck = false,
     this.batch,
+    this.asRead,
     this.alsoFrom = const {},
     this.userCategory,
     this.userKind,
@@ -142,6 +147,14 @@ class Entry {
     timeKnown: json['time_known'] != false,
     needsCheck: json['needs_check'] == true,
     batch: json['batch'] as String?,
+    asRead: switch (json['as_read']) {
+      final Map<String, dynamic> read => (
+        paise: read['amount_paise'] as int?,
+        at: DateTime.parse(read['at'] as String).toUtc(),
+        payee: read['merchant'] as String,
+      ),
+      _ => null,
+    },
     alsoFrom: {
       for (final name in json['also_from'] as List<dynamic>? ?? const [])
         EntrySource.values.byName(name as String),
@@ -202,6 +215,9 @@ class Entry {
   /// Shared by everything saved from one set of screenshots or one recap.
   final String? batch;
 
+  /// Only for a line of a statement that no longer says what the statement did.
+  final AsRead? asRead;
+
   /// Other places that reported this same payment.
   final Set<EntrySource> alsoFrom;
 
@@ -222,6 +238,10 @@ class Entry {
   String get merchant => userMerchant ?? recordedMerchant;
   String get merchantKey => merchantKeyOf(merchant);
   String get recordedKey => merchantKeyOf(recordedMerchant);
+
+  /// What the source said, whatever was put right since.
+  AsRead get said => asRead ?? (paise: amountPaise, at: at, payee: recordedMerchant);
+  AsRead? get _keptSaid => source == EntrySource.statement ? said : null;
 
   PaymentPlatform get paymentPlatform => userPaidVia?.platform ?? recordedPlatform;
 
@@ -280,6 +300,7 @@ class Entry {
     conflicting: conflicting,
     timeKnown: timeKnown ?? this.timeKnown,
     batch: batch,
+    asRead: amountPaise == null && merchant == null && at == null ? asRead : _keptSaid,
     alsoFrom: alsoFrom,
     userCategory: userCategory,
     userKind: userKind,
@@ -294,6 +315,7 @@ class Entry {
   /// recorded first stays.
   Entry alsoSeen(Candidate other) {
     final timed = !timeKnown && other.timeKnown;
+    final named = recordedMerchant == unknownPayee && other.payee != unknownPayee;
     return Entry(
       id: id,
       source: source,
@@ -302,7 +324,7 @@ class Entry {
           : recordedPlatform,
       paymentApp: recordedApp,
       at: timed ? other.at : at,
-      merchant: recordedMerchant == unknownPayee ? other.payee : recordedMerchant,
+      merchant: named ? other.payee : recordedMerchant,
       amountPaise: amountPaise,
       kind: kind,
       status: status.isFinal || other.shaky ? status : other.status,
@@ -314,6 +336,7 @@ class Entry {
       timeKnown: timeKnown || timed,
       needsCheck: needsCheck && (other.shaky || other.amountPaise != amountPaise),
       batch: batch,
+      asRead: timed || named ? _keptSaid : asRead,
       alsoFrom: {...alsoFrom, if (other.source != source) other.source},
       userCategory: userCategory,
       userKind: userKind,
@@ -366,6 +389,7 @@ class Entry {
     timeKnown: timeKnown,
     needsCheck: needsCheck,
     batch: batch,
+    asRead: asRead,
     alsoFrom: alsoFrom,
     userCategory: category,
     userKind: kind,
@@ -394,6 +418,12 @@ class Entry {
     if (!timeKnown) 'time_known': false,
     if (needsCheck) 'needs_check': true,
     if (batch != null) 'batch': batch,
+    if (asRead case final read?)
+      'as_read': {
+        'amount_paise': ?read.paise,
+        'at': read.at.toUtc().toIso8601String(),
+        'merchant': read.payee,
+      },
     if (alsoFrom.isNotEmpty) 'also_from': [for (final source in alsoFrom) source.name],
     if (userCategory != null) 'category': userCategory!.name,
     if (userKind != null) 'user_kind': userKind!.name,

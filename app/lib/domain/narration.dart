@@ -5,19 +5,32 @@ import 'entry.dart';
 
 /// Where such a line starts, and what it puts between its parts: `UPI/`, `UPI-`, `NEFT CR-`.
 final _channel = RegExp(
-  r'(?:^|[\s/-])(?:UPI|IMPS|NEFT|RTGS)(?: (?:CR|DR|IN|OUT))?([/-])',
+  r'(?:^|[\s/-])(?:UPI|IMPS|NEFT|RTGS|BIL)(?: (?:CR|DR|IN|OUT))?([/-])',
   caseSensitive: false,
 );
 final _edges = RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$', unicode: true);
 
-/// An account, a reference or a branch code.
-final _number = RegExp(r'\d{6}|^[xX*\d]+$|^[A-Z]{4}0[A-Z\d]{6}$', caseSensitive: false);
+/// An account, a reference, a branch code or a time.
+final _number = RegExp(r'\d{6}|^[xX*\d:]+$|^[A-Z]{4}0[A-Z\d]{6}$', caseSensitive: false);
 final _bank = RegExp(r'\bBANK\b', caseSensitive: false);
 
 /// Parts that say how the money moved or which bank it went to, never who got it.
 const _notNames = {
   'UPI', 'IMPS', 'NEFT', 'RTGS', 'MMT', 'CR', 'DR', 'P2M', 'P2P', 'P2A', 'P2V', 'PAY', 'PAYMENT', //
-  'PAID', 'SENT', 'TRANSFER', 'TFR', 'COLLECT', 'MANDATE', 'NA', 'NULL', 'SBI', 'ICI', 'HDF', 'AXI',
+  'MOB',
+  'ONL',
+  'PAID',
+  'SENT',
+  'TRANSFER',
+  'TFR',
+  'COLLECT',
+  'MANDATE',
+  'NA',
+  'NULL',
+  'SBI',
+  'ICI',
+  'HDF',
+  'AXI',
   // The first four letters of the branch codes of the larger banks.
   'SBIN', 'HDFC', 'ICIC', 'UTIB', 'KKBK', 'PUNB', 'YESB', 'BARB', 'CNRB', 'UBIN', 'IDIB', 'IOBA', //
   'BKID', 'IDFB', 'INDB', 'FDRL', 'AIRP', 'PYTM', 'CBIN', 'UCBA', 'MAHB', 'PSIB', 'IBKL', 'RATN', //

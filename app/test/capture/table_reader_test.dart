@@ -3,10 +3,28 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paisapilot/capture/excel.dart';
 import 'package:paisapilot/capture/table_reader.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/candidate.dart';
 import 'package:paisapilot/domain/entry.dart';
+
+/// A workbook with this as its only sheet.
+Uint8List workbook(String sheet) {
+  final name = utf8.encode('xl/worksheets/sheet1.xml');
+  final data = ZLibEncoder(raw: true).convert(utf8.encode(sheet));
+  List<int> le(int value, int bytes) => [for (var i = 0; i < bytes; i++) value >> 8 * i & 0xff];
+  final sizes = [...le(0, 4), ...le(data.length, 4), ...le(sheet.length, 4), ...le(name.length, 2)];
+  final file = [...le(0x04034b50, 4), 20, 0, 0, 0, 8, 0, ...le(0, 4), ...sizes, 0, 0, ...name];
+  final entry = [...le(0x02014b50, 4), 20, 0, 20, 0, 0, 0, 8, 0, ...le(0, 4), ...sizes];
+  final list = [...entry, ...le(0, 16), ...name];
+  final end = [...le(0x06054b50, 4), ...le(0, 4), 1, 0, 1, 0, ...le(list.length, 4)];
+  return Uint8List.fromList([
+    ...[...file, ...data],
+    ...list,
+    ...[...end, ...le(file.length + data.length, 4), 0, 0],
+  ]);
+}
 
 /// Every statement here is made up, in the shapes that Indian banks and payment apps export.
 void main() {
@@ -142,6 +160,208 @@ soon,Mira,10,
     expect(await readBytes(latin1.encode('GIF89a')), isA<NoTable>());
   });
 
+  group('the number that names a payment', () {
+    const head = 'Date,Narration,Chq./Ref.No.,Withdrawal Amt.,Deposit Amt.,Closing Balance\n';
+    Future<List<String?>> references(String lines, {String head = head}) async => [
+      for (final c in (await read('$head$lines')).payments) c.reference,
+    ];
+
+    test('isn’t taken from the address of who was paid', () async {
+      expect(
+        await references(
+          '05/12/26,UPI-FERN STORES-FERN.171234567890@BANKA-BANK0000001-634512345678-UPI,'
+          '0000634512345678,250.00,,1000.00\n'
+          '06/12/26,UPI-MIRA FERN-919876543210@BANKB-BANK0000001-634612345678-UPI,,60.00,,940.00\n'
+          '07/12/26,UPI-ASHA REED-171234567890-1@BANKC-634712345678-UPI,,60.00,,880.00\n'
+          '08/12/26,UPI/ASHA REED/919876543210/UPI,,60.00,,820.00\n',
+        ),
+        ['634512345678', '634612345678', '634712345678', null],
+      );
+    });
+
+    test('isn’t guessed if there are two', () async {
+      expect(
+        await references(
+          '05/12/26,UPI/NEEM CAFE/634512345678/UPI,734512345679,250.00,,1000.00\n'
+          '06/12/26,634512345678 NEEM CAFE 734512345679,,250.00,,1000.00\n',
+        ),
+        [null, null],
+      );
+    });
+
+    test('isn’t a row of zeros, an account or a loan', () async {
+      expect(
+        await references(
+          '05/12/26,POS GULMOHAR BOOKS,0000000000000000,1140.00,,1000.00\n'
+          '06/12/26,TO TRANSFER-INB Rent,TRANSFER TO 35123456789,400.00,,600.00\n'
+          '07/12/26,EMI 004512345678 DEC,,100.00,,500.00\n'
+          '08/12/26,TRANSFER TO A/C 351234567890,,100.00,,400.00\n',
+        ),
+        [null, null, null, null],
+      );
+    });
+  });
+
+  group('which way the money went', () {
+    test('a card counts purchases up and payments down', () async {
+      final table = await read(
+        'Date,Description,Amount\n05/12/2026,NEEM CAFE,"1,250.00"\n06/12/2026,FERN BOOKS,300.00\n'
+        '10/12/2026,PAYMENT RECEIVED THANK YOU,"-5,000.00"\n',
+      );
+      expect(table.payments.map((c) => c.direction), [
+        PaymentDirection.outgoing,
+        PaymentDirection.outgoing,
+        PaymentDirection.incoming,
+      ]);
+    });
+
+    test('mostly plain amounts and a few with a minus aren’t guessed at', () async {
+      final table = await read(
+        'Date,Description,Amount\n05/12/2026,NEEM CAFE,250\n06/12/2026,ASHA REED,300\n'
+        '10/12/2026,MIRA FERN,-500\n',
+      );
+      expect(table.payments.map((c) => c.direction).toSet(), {PaymentDirection.unknown});
+    });
+
+    test('if only money in is marked, the rest went out', () async {
+      final marked = await read(
+        'Date,Description,Amount\n05/12/2026,NEEM CAFE,250.00\n10/12/2026,PAYMENT,500.00 Cr\n',
+      );
+      final column = await read(
+        'Date,Details,Amount(in Rs),BillingAmountSign\n05/12/2026,NEEM CAFE,250.00,\n'
+        '10/12/2026,PAYMENT,500.00,CR\n',
+      );
+      for (final table in [marked, column]) {
+        expect(table.payments.map((c) => c.direction), [
+          PaymentDirection.outgoing,
+          PaymentDirection.incoming,
+        ]);
+      }
+    });
+
+    test('paying with a credit card isn’t money in', () async {
+      final table = await read(
+        'Date,Merchant,Payment Type,Amount\n05/12/2026,Neem Cafe,Credit Card,250\n',
+      );
+      expect(table.payments.single.direction, PaymentDirection.unknown);
+      final typed = await read(
+        'Date,Merchant,Payment Type,Transaction Type,Amount\n05/12/2026,Neem,Card,DEBIT,250\n',
+      );
+      expect(typed.payments.single.direction, PaymentDirection.outgoing);
+    });
+  });
+
+  test('rupees are read, not a foreign amount next to them', () async {
+    final table = await read(
+      'Date,Transaction Details,Intl.Amount,Amount(in Rs)\n05/12/2026,NEEM CAFE,0,1250.00 Dr\n'
+      '06/12/2026,FERN CLOUD,25.00,2150.00 Dr\n',
+    );
+    expect(table.payments.map(brief), [
+      '2026-12-05 Neem Cafe -1250.0',
+      '2026-12-06 Fern Cloud -2150.0',
+    ]);
+  });
+
+  test('a payment without a day is counted as not read', () async {
+    final table = await read(
+      'Date,Description,Debit,Credit,Balance\n05/12/2026,NEEM CAFE,250,,1000\n,LUNCH,400,,600\n'
+      ',Total,650,,\n',
+    );
+    expect(table.payments, hasLength(1));
+    expect(table.unread, 1);
+    final none = await read(
+      'Date,Description,Debit\n5th of the 12th,NEEM,250\n6th of the 12th,ASHA,1\n',
+    );
+    expect(none.payments, isEmpty);
+    expect(none.unread, 2);
+  });
+
+  test('days in more shapes', () async {
+    for (final day in [
+      '20261205',
+      'Sat, 05 Dec 2026',
+      'Saturday 05/12/2026',
+      '05 Dec 26',
+      '5 dec 26 10:15',
+    ]) {
+      final table = await read('Date,Description,Debit\n"$day",NEEM CAFE,250\n');
+      expect('${IstDay.of(table.payments.single.at)}', '2026-12-05', reason: day);
+    }
+    final before = await read('Date,Description,Debit\n05 Dec 25,NEEM CAFE,250\n');
+    expect('${IstDay.of(before.payments.single.at)}', '2025-12-05');
+  });
+
+  test('balances and totals aren’t payments, but shops with such names are', () async {
+    final table = await read(
+      'Date,Description,Amount,Dr/Cr\n01/12/2026,OPENING BALANCE,45000.00,CR\n'
+      '02/12/2026,B/F,45000.00,CR\n05/12/2026,TOTAL GAS FUEL,250,DR\n'
+      '06/12/2026,BALANCE ENQUIRY CHARGES,25,DR\n26/12/2026,CLOSING BALANCE,44750.00,DR\n'
+      '26/12/2026,GRAND TOTAL,250.00,DR\n',
+    );
+    expect(table.payments.map((c) => c.amountPaise), [25000, 2500]);
+    expect(table.unread, 0);
+  });
+
+  test('Dr and Cr can stand right behind the amount', () async {
+    final table = await read(
+      'Date,Description,Amount\n05/12/2026,NEEM CAFE,"1,250.00Dr"\n'
+      '06/12/2026,ASHA REED,500.00CR\n07/12/2026,FERN TEA,20.00 Dr.\n',
+    );
+    expect(table.payments.map(brief), [
+      '2026-12-05 Neem Cafe -1250.0',
+      '2026-12-06 Asha Reed +500.0',
+      '2026-12-07 Fern Tea -20.0',
+    ]);
+    expect(table.unread, 0);
+  });
+
+  test('a transfer in a bank’s own words is named after what it was for', () async {
+    final table = await read(
+      'Date,Description,Debit,Credit\n05/12/2026,TO TRANSFER-INB Rent--,12000,\n'
+      '06/12/2026,BY TRANSFER-INB MIRA FERN--,,500\n'
+      '07/12/2026,TO TRANSFER-UPI/DR/634512345678/ASHA REED/SBIN/asha@bank/UPI--,250,\n',
+    );
+    expect(table.payments.map((c) => c.payee), ['Rent', 'Mira Fern', 'Asha Reed']);
+  });
+
+  test(
+    'cells can be wrapped in tildes, and sums can be named after the bank’s own lines',
+    () async {
+      final card = await read(
+        'Transaction type~|~Customer Name~|~DATE~|~Description~|~AMT~|~Debit /Credit ~|~Coins*\n'
+        'Domestic~|~MIRA FERN~|~05/12/2026 10:15:00~|~NEEM CAFE~|~1,250.00~|~~|~5\n'
+        'Domestic~|~MIRA FERN~|~06/12/2026 00:00:00~|~PAYMENT RECEIVED~|~5,000.00~|~Cr~|~\n',
+      );
+      expect(card.payments.map(brief), [
+        '2026-12-05 Neem Cafe -1250.0',
+        '2026-12-06 Payment Received +5000.0',
+      ]);
+      final bank = await read(
+        'Tran Date,PARTICULARS,DR,CR,BAL\n05-12-2026,NEEM CAFE,250.00, ,1000.00\n'
+        ',TRANSACTION TOTAL,250.00,0.00,\n,CLOSING BALANCE,,,1000.00\n',
+      );
+      expect((bank.payments.length, bank.unread), (1, 0));
+    },
+  );
+
+  test('a summary above the table isn’t taken for it', () async {
+    final table = await read('''
+Statement Date,Payment Due Date,Total Amount Due,Minimum Amount Due,Credit Limit
+15/12/2026,02/01/2027,"15,320.00",770.00,"1,00,000.00"
+
+Date,Transaction Details,Amount (INR),Debit/Credit
+05/12/2026,NEEM CAFE,1250.00,Debit
+''');
+    expect(table.payments.map(brief), ['2026-12-05 Neem Cafe -1250.0']);
+  });
+
+  test('one very long line with many quotes doesn’t take long', () async {
+    final text = '{${List.filled(30000, '"k":"abcdefg"  ').join()}}';
+    final watch = Stopwatch()..start();
+    expect(await readBytes(utf8.encode(text)), isA<NoTable>());
+    expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+  });
+
   group('Excel', () {
     // The same made-up statement, with its text in the cells and in Excel's shared list.
     Uint8List fixture(String name) => File('test/fixtures/$name.xlsx').readAsBytesSync();
@@ -161,6 +381,17 @@ soon,Mira,10,
         expect(table.payments.last.reference, '000000000075');
       });
     }
+
+    test('is read piece by piece, and only as much as a statement can need', () {
+      const line = '<row><c t="str"><v>NEEM CAFE</v></c><c><v>250</v></c></row>';
+      final long = '<sheetData>${line * 21000}';
+      // The end is damaged, but it is never reached.
+      final [rows] = sheetsIn(workbook('$long<c r='));
+      expect(rows, hasLength(20000));
+      expect(rows.last, ['NEEM CAFE', '250']);
+      expect(sheetsIn(workbook('<sheetData>$line<c r=')), isEmpty);
+      expect(sheetsIn(workbook('<sheetData>${' ' * 17000000}$line</sheetData>')), isEmpty);
+    });
 
     test('in the old format, or locked, is told apart from a broken one', () async {
       expect(

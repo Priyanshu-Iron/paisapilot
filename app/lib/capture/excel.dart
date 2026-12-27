@@ -8,7 +8,7 @@ import 'inflate_web.dart' if (dart.library.io) 'inflate_io.dart';
 
 /// The most one part of a workbook may hold once it is unpacked. A 5 MB file can claim to be
 /// thousands of times bigger.
-const _mostUnpacked = 30 * 1024 * 1024;
+const _mostUnpacked = 16 * 1024 * 1024;
 const _mostRows = 20000;
 const _mostColumns = 60;
 
@@ -19,31 +19,29 @@ const readsExcel = canInflate;
 /// isn't a workbook or it is damaged. Nothing in a workbook is ever run.
 List<List<List<String>>> sheetsIn(Uint8List bytes) {
   final parts = _partsIn(bytes);
-  List<XmlEvent>? open(String name) {
+  // The events are made while they are read. All of them together need far more memory.
+  T? read<T>(String name, T Function(Iterable<XmlEvent> events) use) {
     final packed = parts[name];
     if (packed == null) return null;
     final (:data, :deflated) = packed;
     final plain = deflated ? inflate(data, most: _mostUnpacked) : data;
     if (plain == null) return null;
     try {
-      return parseEvents(utf8.decode(plain, allowMalformed: true)).toList();
+      return use(parseEvents(utf8.decode(plain, allowMalformed: true)));
     } on XmlException {
       return null;
     }
   }
 
-  final shared = switch (open('xl/sharedStrings.xml')) {
-    final events? => _strings(events),
-    null => const <String>[],
-  };
+  final shared = read('xl/sharedStrings.xml', _strings) ?? const [];
   return [
     for (var number = 1; number <= 3; number++)
-      if (open('xl/worksheets/sheet$number.xml') case final events?) _rows(events, shared),
+      ?read('xl/worksheets/sheet$number.xml', (events) => _rows(events, shared)),
   ];
 }
 
 /// Text in a cell may be cut into pieces that look different. [XmlTextEvent] is any of them.
-List<String> _strings(List<XmlEvent> events) {
+List<String> _strings(Iterable<XmlEvent> events) {
   final all = <String>[];
   final text = StringBuffer();
   var inText = false;
@@ -65,7 +63,7 @@ List<String> _strings(List<XmlEvent> events) {
   return all;
 }
 
-List<List<String>> _rows(List<XmlEvent> events, List<String> shared) {
+List<List<String>> _rows(Iterable<XmlEvent> events, List<String> shared) {
   final rows = <List<String>>[];
   var cells = <String>[];
   var column = -1;

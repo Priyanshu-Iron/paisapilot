@@ -48,7 +48,22 @@ const sameAtLeast = 0.9;
 
 /// Says for each of [found] whether it is new. A payment in [ledger] matches at most one of them,
 /// however many records it has. The surest match wins, then the nearest in time.
-List<(Candidate, Match)> matchCandidates(List<Candidate> found, Ledger ledger) {
+///
+/// A row comes back without its reference if that turns out not to be its own.
+List<(Candidate, Match)> matchCandidates(List<Candidate> rows, Ledger ledger) {
+  // Only a row with the same reference or amount can match, so nothing else is looked at.
+  final byReference = <String, List<ResolvedEntry>>{};
+  final byAmount = <int, List<ResolvedEntry>>{};
+  for (final known in ledger.all) {
+    final Entry(:reference, :amountPaise, :said) = known.entry;
+    if (reference != null) (byReference[referenceKey(reference)] ??= []).add(known);
+    for (final paise in {amountPaise, ?said.paise}) {
+      (byAmount[paise] ??= []).add(known);
+    }
+  }
+  final found = _withOwnReferences(rows, byReference);
+  final keys = [for (final c in found) _keyOf(c)];
+
   final matches = List<Match?>.filled(found.length, null);
   // Two rows on one image can each have a copy on every other image.
   final copied = <(int row, int page)>{};
@@ -58,6 +73,10 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> found, Ledger ledger) {
       continue;
     }
     for (var j = 0; j < i; j++) {
+      if ((keys[i] == null || keys[i] != keys[j]) &&
+          (c.page == found[j].page || c.amountPaise != found[j].amountPaise)) {
+        continue;
+      }
       if (matches[j] is Excluded || matches[j] is Repeat) continue;
       final sure = _repeats(found[j], c);
       if (sure == null || !copied.add((j, c.page)) && !_sameReference(found[j], c)) continue;
@@ -69,15 +88,18 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> found, Ledger ledger) {
   final pairs = [
     for (final (i, c) in found.indexed)
       if (matches[i] == null)
-        for (final known in ledger.all)
-          if (_live(known.entry))
-            if (_compare(c, known.entry) case final likeness?)
-              (
-                row: i,
-                known: known,
-                likeness: likeness,
-                apart: c.at.difference(known.entry.at).abs(),
-              ),
+        for (final known in {
+          ...?byReference[keys[i]],
+          ...?byAmount[c.amountPaise],
+          ...?byAmount[c.said.paise],
+        })
+          if (_compare(c, known.entry) case final likeness?)
+            (
+              row: i,
+              known: known,
+              likeness: likeness,
+              apart: c.at.difference(known.entry.at).abs(),
+            ),
   ];
   // Rows and entries break ties, so the answer never depends on how the list was sorted.
   pairs.sort((a, b) {
@@ -119,6 +141,74 @@ String _paymentOf(ResolvedEntry record, Ledger ledger) {
   return record.entry.id;
 }
 
+String? _keyOf(Candidate c) => c.reference == null ? null : referenceKey(c.reference!);
+
+final _fromUpi = RegExp(r'^\d{12}$');
+
+/// Banks also print numbers that several payments share: a loan, an account, or a payment and its
+/// charge. The ledger takes one reference for one payment, so each keeps only its own.
+List<Candidate> _withOwnReferences(
+  List<Candidate> rows,
+  Map<String, List<ResolvedEntry>> byReference,
+) {
+  final sharing = <String, List<int>>{};
+  for (final (i, c) in rows.indexed) {
+    if (c.source != EntrySource.statement ||
+        c.status == EntryStatus.failed ||
+        c.status == EntryStatus.pending) {
+      continue;
+    }
+    if (_keyOf(c) case final key?) (sharing[key] ??= []).add(i);
+  }
+  final shared = <int>{};
+  sharing.forEach((key, all) {
+    final most = all.map((i) => rows[i].said.paise ?? 0).reduce((a, b) => a > b ? a : b);
+    // The biggest is the payment, and the others are what the bank took for it.
+    final (main, charges) = (<int>[], <int>[]);
+    for (final i in all) {
+      ((rows[i].said.paise ?? 0) == most ? main : charges).add(i);
+    }
+    shared.addAll(charges);
+    bool another(Candidate a, Candidate b) =>
+        !_wentBack(a.direction, b.direction) &&
+        (_farApart(a.said, b.said) || a.page == b.page && !_fromUpi.hasMatch(key));
+    if (main.any((i) => main.any((j) => i < j && another(rows[i], rows[j])))) shared.addAll(main);
+
+    final known = [
+      for (final ResolvedEntry(:entry) in byReference[key] ?? const <ResolvedEntry>[])
+        if (entry.source == EntrySource.statement || entry.alsoFrom.contains(EntrySource.statement))
+          entry,
+    ];
+    if (known.isEmpty) return;
+    for (final i in all) {
+      final c = rows[i];
+      final own = known.any(
+        (e) =>
+            e.said.paise == c.said.paise &&
+            (_wentBack(e.direction, c.direction) || !_farApart(e.said, c.said)),
+      );
+      if (!own) shared.add(i);
+    }
+  });
+  return [for (final (i, c) in rows.indexed) shared.contains(i) ? c.withoutReference() : c];
+}
+
+/// Two exports can put one payment on different days, but only just.
+bool _farApart(AsRead a, AsRead b) => a.at.difference(b.at).abs() > const Duration(days: 3);
+
+bool _wentBack(PaymentDirection a, PaymentDirection b) =>
+    a != b && a != PaymentDirection.unknown && b != PaymentDirection.unknown;
+
+/// Whether both are the same line of a statement, which has each payment once. What the person
+/// has changed or said since makes no difference to that.
+bool _sameLine(Candidate c, Entry e) =>
+    c.source == EntrySource.statement &&
+    e.source == EntrySource.statement &&
+    c.said.paise == e.said.paise &&
+    c.said.at == e.said.at &&
+    !_wentBack(c.direction, e.direction) &&
+    merchantKeyOf(c.said.payee) == merchantKeyOf(e.said.payee);
+
 bool _sameReference(Candidate a, Candidate b) =>
     a.direction == b.direction && (sameReference(a.reference, b.reference) ?? false);
 
@@ -141,6 +231,14 @@ bool? _repeats(Candidate first, Candidate later) {
 
 /// Null if they are different payments.
 _Likeness? _compare(Candidate c, Entry e) {
+  if (_sameLine(c, e)) {
+    return switch (sameReference(c.reference, e.reference)) {
+      true => _Likeness.reference,
+      false => null,
+      null => _Likeness.time,
+    };
+  }
+  if (!_live(e)) return null;
   final direction = directionOf(e);
   if (c.direction != direction &&
       c.direction != PaymentDirection.unknown &&
@@ -156,14 +254,6 @@ _Likeness? _compare(Candidate c, Entry e) {
   }
   if (c.amountPaise != e.amountPaise || !_paidAlike(c, e)) return null;
 
-  // A statement has each payment once, so the same line on a later one is the same payment.
-  if (c.source == EntrySource.statement &&
-      e.source == EntrySource.statement &&
-      c.timeKnown == e.timeKnown &&
-      c.at == e.at &&
-      merchantKeyOf(c.payee) == e.recordedKey) {
-    return _Likeness.time;
-  }
   final apart = c.at.difference(e.at).abs();
   final unnamed = c.payee == unknownPayee || e.recordedMerchant == unknownPayee;
   final alike = shareWord(c.payee, e.recordedMerchant) || shareWord(c.payee, e.merchant);

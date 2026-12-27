@@ -319,6 +319,9 @@ void main() {
       'IMPS-000000000073-ASHA REED-KKBK-XXXXXXX0001-RENT': 'Asha Reed',
       'MMT/IMPS/000000000073/ASHA REED/ICIC0000001': 'Asha Reed',
       'NEFT CR-SBIN0000001-ASHA REED-SALARY': 'Asha Reed',
+      'UPI/MOB/000000000073/FERN TEA': 'Fern Tea',
+      'BIL/ONL/000000000073/FERN ELECTR/12345': 'Fern Electr',
+      'UPI/000000000073/10:15:20/UPI/neem@bank/UPI': unknownPayee,
       'UPI/DR/000000000073/UPI': unknownPayee,
       'UPI/mira@bank/000000000073': unknownPayee,
     };

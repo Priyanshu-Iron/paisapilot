@@ -132,6 +132,44 @@ void main() {
     expect(find.bySemanticsLabel('Paytm, ₹300, 30%, 1 payment'), findsOneWidget);
   });
 
+  testWidgets('no part is ever more than all of it, even after money came back', (tester) async {
+    await start(
+      tester,
+      entries: [
+        paid('12-02', 'Neem Cafe', 500),
+        paid('12-03', 'Neem Cafe', 200, via: PaymentPlatform.googlePay, reference: '900000000001'),
+        paid(
+          '12-04',
+          'Neem Cafe',
+          200,
+          via: PaymentPlatform.googlePay,
+          kind: EntryKind.refund,
+          reference: '900000000001',
+        ),
+        paid('11-20', 'Neem Cafe', 300, via: PaymentPlatform.paytm, reference: '900000000002'),
+        paid(
+          '12-05',
+          'Neem Cafe',
+          300,
+          via: PaymentPlatform.paytm,
+          kind: EntryKind.refund,
+          reference: '900000000002',
+        ),
+      ],
+    );
+    expect(find.text('₹200'), findsWidgets);
+    expect(find.bySemanticsLabel('Food, ₹200, 100%, 4 payments'), findsOneWidget);
+    expect(find.bySemanticsLabel('PhonePe, ₹500, 100%, 1 payment'), findsOneWidget);
+  });
+
+  testWidgets('says how to name the app, only while one is missing', (tester) async {
+    await start(tester);
+    expect(find.text(s.nameTheApp), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await start(tester, entries: [paid('12-02', 'Neem Cafe', 412)]);
+    expect(find.text(s.nameTheApp), findsNothing);
+  });
+
   testWidgets('says what waits in Review and isn’t counted', (tester) async {
     await start(tester, entries: [...spending, paid('12-12', 'Someone New', 70)]);
     final waiting = controller.ledger.needsReview.where((r) => r.contributionPaise == 0).length;

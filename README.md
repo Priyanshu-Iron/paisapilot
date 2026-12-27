@@ -85,7 +85,7 @@ New in v0.4.1. On Today, tap **Add from PDF, CSV or Excel**, or share the file t
 
 | File | Where it's read |
 | --- | --- |
-| **CSV or Excel** (`.xlsx`) | On your phone. Nothing is sent, and it works offline |
+| **CSV or Excel** (`.xlsx`) | On your phone. The file is never sent, and it works offline |
 | **PDF** | By Sarvam's Document AI, after you see the pages and tap **Send once**. If your bank offers both, choose CSV or Excel |
 
 - **Files with a password work too.** Type it once. The phone opens the file with it, then forgets it. The password is never saved or sent. For a PDF, the unlocked pages go to Sarvam only if you then tap **Send once**.

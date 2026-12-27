@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -255,6 +256,40 @@ void main() {
       expect(intake.locked, 0);
       expect(waiting.files, hasLength(1));
       expect(intake.problem, AiProblem.oldExcel);
+    });
+
+    test('leaving while it is being opened stops that, and nothing comes back later', () async {
+      final opening = Completer<void>();
+      start(
+        unlock: (bytes, password) async {
+          if (password.isEmpty) return null;
+          await opening.future;
+          return bytes == lockedPdf ? openPdf : csv;
+        },
+      );
+      await intake.add([raw(lockedPdf), raw(lockedExcel)]);
+      final unlocking = intake.unlock('FERN0112');
+      intake.forget();
+      opening.complete();
+      expect(await unlocking, isFalse);
+      expect((intake.locked, intake.statement, waiting.files.length), (0, null, 0));
+    });
+
+    test('one that arrives while another is being opened waits too', () async {
+      final opening = Completer<void>();
+      start(
+        unlock: (bytes, password) async {
+          if (password.isEmpty) return null;
+          await opening.future;
+          return csv;
+        },
+      );
+      await intake.add([raw(lockedExcel)]);
+      final unlocking = intake.unlock('FERN0112');
+      await intake.add([raw(lockedPdf)]);
+      opening.complete();
+      expect(await unlocking, isTrue);
+      expect(intake.locked, 1);
     });
 
     test('it can be skipped', () async {

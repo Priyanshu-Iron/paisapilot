@@ -148,7 +148,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         title: ListenableBuilder(
           listenable: widget.intake,
           builder: (context, _) => Text(
-            _reading == null && widget.intake.statement == null
+            _reading == null && (widget.intake.statement == null || widget.intake.locked > 0)
                 ? 'Add from files'
                 : 'Found payments',
           ),
@@ -321,7 +321,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
       above: (_) => [
         const Padding(
           padding: EdgeInsets.only(bottom: 8),
-          child: Text('Read on this device. Nothing was sent.'),
+          child: Text('Read on this device. The file isn’t sent anywhere.'),
         ),
         if (leftOut != null)
           Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(leftOut)),

@@ -22,6 +22,7 @@ final _dayFirst = RegExp(
   r'^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:,?[ -](\d{4})|-(\d{2})(?![\d:]))?(?!\d)',
 );
 final _monthFirst = RegExp(r'^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?(?!\d)');
+final _weekdayFirst = RegExp(r'^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,? (?=\d|[a-z]{3})');
 final _firstWord = RegExp(r'^[\p{L}\p{M}]+', unicode: true);
 
 /// Null if [text] isn't a day, or is after [shot].
@@ -31,6 +32,9 @@ IstDay? dayOf(Object? text, IstDay shot) {
 }
 
 IstDay? _readDay(String text, IstDay shot) {
+  if (_weekdayFirst.matchAsPrefix(text) case final m?) {
+    if (_readDay(text.substring(m.end), shot) case final day?) return day;
+  }
   if (_iso.firstMatch(text) case final m?) {
     return IstDay.tryDate(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
   }

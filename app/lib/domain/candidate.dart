@@ -31,6 +31,7 @@ class Candidate {
     this.paidVia,
     this.page = 0,
     this.marks = const {},
+    this._asRead,
   });
 
   /// Null if no exact amount could be read.
@@ -63,6 +64,11 @@ class Candidate {
   /// By the name of the value in `shared/capture.json`.
   final Map<String, Mark> marks;
 
+  final AsRead? _asRead;
+
+  /// What the source said, whatever the person has put right since.
+  AsRead get said => _asRead ?? (paise: amountPaise, at: at, payee: payee);
+
   /// After the person has checked it.
   Candidate fixed(ReadingFix fix) => Candidate(
     amountPaise: fix.amountPaise,
@@ -78,14 +84,17 @@ class Candidate {
     platform: platform,
     paidVia: paidVia,
     page: page,
+    asRead: said,
   );
 
   /// With what the person says about how it was paid.
-  Candidate paying(PaidVia paidVia) => _with(paidVia, page);
+  Candidate paying(PaidVia paidVia) => _with(paidVia, page, reference);
 
-  Candidate onPage(int page) => _with(paidVia, page);
+  Candidate onPage(int page) => _with(paidVia, page, reference);
 
-  Candidate _with(PaidVia? paidVia, int page) => Candidate(
+  Candidate withoutReference() => _with(paidVia, page, null);
+
+  Candidate _with(PaidVia? paidVia, int page, String? reference) => Candidate(
     amountPaise: amountPaise,
     direction: direction,
     at: at,
@@ -100,6 +109,7 @@ class Candidate {
     paidVia: paidVia,
     page: page,
     marks: marks,
+    asRead: _asRead,
   );
 
   /// Only for a candidate with an amount. With [maybeSameAs] it waits in Review.
@@ -122,6 +132,7 @@ class Candidate {
     timeKnown: timeKnown,
     needsCheck: shaky,
     batch: batch,
+    asRead: source == EntrySource.statement ? _asRead : null,
     maybeSameAs: maybeSameAs,
     duplicateDecision: duplicate,
   );

@@ -153,6 +153,135 @@ void main() {
     });
   });
 
+  group('a number on a statement', () {
+    Candidate line(
+      String when, {
+      int paise = 500000,
+      String reference = 'LN44556677',
+      PaymentDirection direction = PaymentDirection.outgoing,
+    }) => found(
+      when,
+      paise: paise,
+      reference: reference,
+      direction: direction,
+      source: EntrySource.statement,
+    );
+    Entry before(String when, {int paise = 500000}) => known(
+      when,
+      paise: paise,
+      reference: 'LN44556677',
+      source: EntrySource.statement,
+      platform: PaymentPlatform.unknown,
+    );
+
+    /// The reference each row keeps, since the ledger takes one reference for one payment.
+    List<String?> kept(List<Candidate> rows, [List<Entry> ledger = const []]) => [
+      for (final (c, _) in matchCandidates(
+        rows,
+        Ledger.resolve(ledger, rules: const {}, hints: hints),
+      ))
+        c.reference,
+    ];
+
+    test('that several payments share isn’t theirs', () {
+      final instalments = [line('02'), line('24')];
+      expect(verdicts(instalments), ['new', 'new']);
+      expect(kept(instalments), [null, null]);
+      final sameDay = [line('24'), line('24')];
+      expect(verdicts(sameDay), ['new', 'new']);
+      expect(kept(sameDay), [null, null]);
+    });
+
+    test('goes with the payment and not with its charge', () {
+      final rows = [
+        line('24', paise: 590, reference: '900000000001'),
+        line('24', reference: '900000000001'),
+      ];
+      expect(verdicts(rows), ['new', 'new']);
+      expect(kept(rows), [null, '900000000001']);
+    });
+
+    test('that an earlier statement had for another payment isn’t its own', () {
+      for (final other in [before('02'), before('24', paise: 480000)]) {
+        expect(one(line('24'), other), 'new');
+        expect(kept([line('24')], [other]), [null]);
+      }
+      expect(one(line('24'), before('25')), 'same k');
+    });
+
+    test('stays on money that came back, and on a payment that is there twice', () {
+      final back = line('24', reference: '900000000001', direction: PaymentDirection.incoming);
+      final rows = [line('02', reference: '900000000001'), back];
+      expect(verdicts(rows), ['new', 'new']);
+      expect(kept(rows), ['900000000001', '900000000001']);
+      final twice = [line('24', reference: '900000000001'), line('24', reference: '900000000001')];
+      expect(verdicts(twice), ['new', 'repeat 0']);
+    });
+  });
+
+  group('a statement that is added again', () {
+    final line = found('24', source: EntrySource.statement);
+    final numbered = found('24', source: EntrySource.statement, reference: '900000000001');
+
+    test('finds a payment that was corrected before it was added', () {
+      for (final row in [line, numbered]) {
+        final fixed = row
+            .fixed((amountPaise: 2500, payee: 'Neem Books', at: ist('20 09:00'), timeKnown: true))
+            .paying((platform: PaymentPlatform.paytm, app: null))
+            .toEntry('k');
+        expect((fixed.amountPaise, fixed.recordedMerchant), (2500, 'Neem Books'));
+        expect(one(row, fixed), 'same k');
+        expect(one(row, Entry.fromJson(fixed.toJson())), 'same k');
+      }
+    });
+
+    test('finds a payment that was corrected afterwards, whatever the person said about it', () {
+      for (final row in [line, numbered]) {
+        final entry = row.toEntry('k');
+        for (final changed in [
+          entry.checked(amountPaise: 2500, at: ist('20 12:00')),
+          entry.checked(merchant: 'Neem Books').checked(amountPaise: 2500),
+          entry.withDecision(kind: EntryKind.income),
+          entry.withDecision(status: EntryStatus.failed),
+          entry.withDecision(duplicate: DuplicateDecision.duplicate, merchant: 'Neem'),
+          entry.alsoSeen(found('24 10:15')).withDecision(category: Category.food),
+        ]) {
+          expect(one(row, changed), 'same k', reason: '${changed.toJson()}');
+          expect(one(row, Entry.fromJson(changed.toJson())), 'same k');
+        }
+      }
+    });
+
+    test('keeps nothing extra for a payment that wasn’t changed', () {
+      expect(line.toEntry('k').toJson().containsKey('as_read'), isFalse);
+      expect(
+        line.toEntry('k').withDecision(merchant: 'Neem').toJson().containsKey('as_read'),
+        isFalse,
+      );
+    });
+
+    test('doesn’t take the corrected amount for another line', () {
+      final entry = line.toEntry('k').checked(amountPaise: 2500);
+      final other = found('24', paise: 2500, payee: 'Gulmohar', source: EntrySource.statement);
+      expect(verdicts([line, other], [entry]), ['same k', 'new']);
+    });
+  });
+
+  test('a long statement and a long ledger are compared quickly', () {
+    final entries = [
+      for (var i = 0; i < 4000; i++)
+        known('${1 + i % 28}'.padLeft(2, '0'), id: '$i', paise: 100 + i, payee: 'Shop $i'),
+    ];
+    final ledger = Ledger.resolve(entries, rules: const {}, hints: hints);
+    final rows = [
+      for (var i = 0; i < 500; i++)
+        found('24', paise: 100 + i, reference: 'S$i'.padRight(9, '0'), payee: 'Shop $i'),
+    ];
+    final watch = Stopwatch()..start();
+    expect(matchCandidates(rows, ledger), hasLength(500));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+  });
+
   group('amount and direction', () {
     test('one paisa apart is another payment', () {
       expect(one(found('25 09:05', paise: 2001), known('25 09:05')), 'new');

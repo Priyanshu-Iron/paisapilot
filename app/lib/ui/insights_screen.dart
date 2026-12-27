@@ -134,13 +134,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
       );
     }
 
-    final all = seen.byCategory.fold(0, (sum, slice) => sum + slice.paise);
-    Widget bar(String name, int paise, List<ResolvedEntry> items, {required int most}) => _Bar(
+    // [all] has every part of the same list. Money that came back can leave another sum for apps
+    // than for categories.
+    Widget bar(String name, int paise, List<ResolvedEntry> items, Iterable<int> all) => _Bar(
       name: name,
       paise: paise,
-      share: all == 0 ? 0 : (paise * 100 / all).round(),
+      share: (paise * 100 / all.reduce((a, b) => a + b)).round(),
       payments: s.payments(items.length),
-      length: paise / most,
+      length: paise / all.first,
       onTap: () => _openSlice(name, items),
     );
     final question = controller.strategies.insight(seen.shares);
@@ -214,14 +215,21 @@ class _InsightsScreenState extends State<InsightsScreen> {
               slice.name == PaymentPlatform.unknown.label ? s.notKnown : slice.name,
               slice.paise,
               slice.items,
-              most: seen.byApp.first.paise,
+              seen.byApp.map((slice) => slice.paise),
             ),
+          if (seen.byApp.any((slice) => slice.name == PaymentPlatform.unknown.label))
+            Text(s.nameTheApp, style: const TextStyle(color: Quiet.muted, fontSize: 14)),
           const SizedBox(height: 20),
           _Heading(s.byCategory),
           if (seen.riser case final riser?)
             Text(s.grewMost(riser.category.label, formatPaise(riser.morePaise))),
           for (final slice in seen.byCategory)
-            bar(slice.category.label, slice.paise, slice.items, most: seen.byCategory.first.paise),
+            bar(
+              slice.category.label,
+              slice.paise,
+              slice.items,
+              seen.byCategory.map((slice) => slice.paise),
+            ),
           if (question != null) ...[const SizedBox(height: 14), _sarvam(context, question)],
           if (seen.places.isNotEmpty) ...[
             const SizedBox(height: 20),

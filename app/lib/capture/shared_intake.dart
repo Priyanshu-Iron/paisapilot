@@ -69,21 +69,27 @@ class SharedIntake extends ChangeNotifier {
   /// Tries [password] on every locked file, since they are often from one bank. True if it opened
   /// one. The password is not kept.
   Future<bool> unlock(String password) async {
-    final still = <RawFile>[];
+    final visit = _visit;
+    final done = <Uint8List>{};
     final open = <RawFile>[];
     AiProblem? problem;
     for (final raw in _locked) {
       try {
         final bytes = await _unlocker!(raw.bytes!, password);
-        bytes == null
-            ? still.add(raw)
-            : open.add((bytes: bytes, name: raw.name, modifiedAt: raw.modifiedAt, tooBig: false));
+        if (bytes == null) continue;
+        open.add((bytes: bytes, name: raw.name, modifiedAt: raw.modifiedAt, tooBig: false));
       } on PlatformException {
         problem = MediaFile.tryRead(raw.bytes!) == null ? AiProblem.oldExcel : AiProblem.lockedPdf;
       }
+      done.add(raw.bytes!);
     }
-    _locked = still;
-    if (open.isNotEmpty) await add(open);
+    if (visit != _visit) return false;
+    // More may have arrived in the meantime.
+    _locked = [
+      for (final raw in _locked)
+        if (!done.contains(raw.bytes)) raw,
+    ];
+    if (open.isNotEmpty) await _add(open, visit: visit);
     if (problem != null) {
       _problem = problem;
       notifyListeners();
@@ -96,8 +102,12 @@ class SharedIntake extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Goes up when the person leaves, so that a file that is still being opened isn't kept.
+  var _visit = 0;
+
   /// Lets go of everything that is only in memory.
   void forget() {
+    _visit++;
     _statement = null;
     _locked = const [];
   }
@@ -178,7 +188,11 @@ class SharedIntake extends ChangeNotifier {
     if (chosen.isNotEmpty) await add(chosen);
   }
 
-  Future<void> add(List<RawFile> files) async {
+  Future<void> add(List<RawFile> files) => _add(files);
+
+  /// With [visit], only while that one lasts.
+  Future<void> _add(List<RawFile> files, {int? visit}) async {
+    bool left() => visit != null && visit != _visit;
     _problem = null;
     final batch = waiting.newId();
     final good = <({MediaFile file, DateTime? takenAt})>[];
@@ -191,7 +205,9 @@ class SharedIntake extends ChangeNotifier {
       if (file != null) {
         good.add((file: file, takenAt: _dayOf(raw)));
       } else if (raw.bytes case final bytes?) {
-        switch (await readTable(bytes, now: _clock(), batch: batch)) {
+        final outcome = await readTable(bytes, now: _clock(), batch: batch);
+        if (left()) return;
+        switch (outcome) {
           case final TableRead table:
             _keep(table);
           case OldExcel():
@@ -209,6 +225,7 @@ class SharedIntake extends ChangeNotifier {
             : AiProblem.unsupportedFile;
       }
     }
+    if (left()) return;
     if (await waiting.add(good) > 0) _problem ??= AiProblem.tooManyPages;
     _offered++;
     notifyListeners();

@@ -285,6 +285,7 @@ abstract class Strings {
   String get byCategory;
   String get topPlaces;
   String get notKnown;
+  String get nameTheApp;
   String get workedOutHere;
   String soFar(String period);
   String payments(int count);
@@ -906,6 +907,10 @@ class _English extends Strings {
   String get topPlaces => 'Where most of it went';
   @override
   String get notKnown => 'Not known';
+  @override
+  String get nameTheApp =>
+      'Statements rarely say which app you used. To add it, tap Not known, open a payment and tap '
+      'Edit. You can set Paid via for all payments from the same file at once.';
   @override
   String get workedOutHere => 'Worked out on this device, from what PaisaPilot has recorded.';
   @override
@@ -1569,6 +1574,11 @@ class _Hindi extends Strings {
   String get topPlaces => 'सबसे ज़्यादा कहाँ गया';
   @override
   String get notKnown => 'पता नहीं';
+  @override
+  String get nameTheApp =>
+      'स्टेटमेंट में अक्सर नहीं लिखा होता कि आपने कौन-सा ऐप इस्तेमाल किया। इसे जोड़ने के लिए “पता नहीं” पर टैप करें, '
+      'कोई पेमेंट खोलें और “नाम या जानकारी बदलें” पर टैप करें। एक ही फ़ाइल के सभी पेमेंट के लिए Paid via एक साथ चुना जा '
+      'सकता है।';
   @override
   String get workedOutHere => 'यह हिसाब इसी डिवाइस पर लगा है, PaisaPilot में दर्ज खर्च से।';
   @override

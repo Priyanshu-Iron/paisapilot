@@ -623,7 +623,7 @@ void main() {
       await tap(tester, Strings.english.addFile);
       expect(find.text('Found payments'), findsOneWidget);
       expect(find.text('2 payments found'), findsOneWidget);
-      expect(find.text('Read on this device. Nothing was sent.'), findsOneWidget);
+      expect(find.text('Read on this device. The file isn’t sent anywhere.'), findsOneWidget);
       expect(find.text('1 line couldn’t be read for certain, so it was left out.'), findsOneWidget);
       await tap(tester, 'Paid via, for all of these');
       await tester.tap(find.text('PhonePe').last);
@@ -646,6 +646,45 @@ void main() {
       expect(find.text('Already added, from a statement'), findsNWidgets(2));
       await tap(tester, 'Done');
       expect(controller.data.entries, hasLength(2));
+    });
+
+    testWidgets('that is all in the ledger already is left without a question', (tester) async {
+      await start(tester);
+      for (var time = 0; time < 2; time++) {
+        await share(tester, [raw(csv)]);
+        if (time == 0) await tap(tester, 'Add 2');
+      }
+      expect(find.text('Already added, from a statement'), findsNWidgets(2));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without adding?'), findsNothing);
+      expect(find.text('Found payments'), findsNothing);
+      expect(intake.statement, isNull);
+    });
+
+    testWidgets('never says that nothing was sent, since a pair can be', (tester) async {
+      await start(
+        tester,
+        entries: [
+          Entry(
+            id: 'a',
+            source: EntrySource.alert,
+            at: DateTime.parse('2026-12-25T09:03:00+05:30'),
+            merchant: 'Mira Fern',
+            amountPaise: 8000,
+            kind: EntryKind.expense,
+            status: EntryStatus.settled,
+            paymentPlatform: PaymentPlatform.phonePe,
+          ),
+        ],
+      );
+      await share(tester, [raw(csv)]);
+      internet.instead = (_) async => http.Response('{"same":[0.95]}', 200);
+      await tap(tester, 'Ask Sarvam about 1 unclear pair');
+      await tap(tester, 'Send once');
+      expect(uploads(), hasLength(1));
+      expect(find.textContaining('Nothing was sent'), findsNothing);
+      expect(find.textContaining('Read on this device'), findsOneWidget);
     });
 
     testWidgets('leaving says the file can be read again, and forgets it', (tester) async {
@@ -704,6 +743,16 @@ void main() {
       expect(find.text('Check before sending'), findsOneWidget);
       expect(intake.waiting.files.single.file.bytes, pdf);
       expect(uploads(), isEmpty);
+    });
+
+    testWidgets('that comes after another one asks under its own title', (tester) async {
+      await start(tester);
+      await share(tester, [raw(csv), raw(lockedPdf)]);
+      expect(find.text('This statement has a password'), findsOneWidget);
+      expect(find.text('Found payments'), findsNothing);
+      await tap(tester, 'Skip it');
+      expect(find.text('Found payments'), findsOneWidget);
+      expect(find.text('2 payments found'), findsOneWidget);
     });
 
     testWidgets('can be skipped', (tester) async {
