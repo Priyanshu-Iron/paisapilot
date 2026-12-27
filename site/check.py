@@ -19,8 +19,8 @@ FLUTTER = {"https://" + host for host in (
 # A Sarvam key, or an access code or trial for the gateway.
 SECRET = re.compile(r"\bsk_[A-Za-z0-9_]{8,}|\b[2-9a-km-np-z]{4}(?:-[2-9a-km-np-z]{4}){6}\b")
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
-RELEASE = REPO + "/releases/download/v0.4.0/"
-DOWNLOADS = (RELEASE + "paisapilot-v0.4.0.apk", RELEASE + "SHA256SUMS")
+RELEASE = REPO + "/releases/download/v0.4.1/"
+DOWNLOADS = (RELEASE + "paisapilot-v0.4.1.apk", RELEASE + "SHA256SUMS")
 
 
 def require(ok, message):

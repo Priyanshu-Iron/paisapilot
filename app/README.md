@@ -52,7 +52,7 @@ Text that exists in both languages is in `lib/ui/strings.dart`. When you transla
 
 ## Android beta signing
 
-The public [v0.4.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.0) is built with all three Sarvam settings, so it has internet permission and starts offline:
+The public [v0.4.1 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.1) is built with all three Sarvam settings, so it has internet permission and starts offline:
 
 ```bash
 flutter build apk --release \

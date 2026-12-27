@@ -6,17 +6,19 @@
 
 The official event lists 30 December as the submission closing date. Our internal target is to submit by the evening of 29 December; confirm the final instructions on Discord. Items are ticked only when they have been run.
 
-## Where things stand on 26 December
+## Where things stand on 27 December
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.4.0 beta APK](../README.md#android-beta-v040) signed with the same key as the four before it. Installed over v0.3.1 on a physical Moto Edge 70, and the ledger was kept | A ledger after a phone restart |
+| Android | [v0.4.1 beta APK](../README.md#android-beta-v041) signed with the same key as the five before it. Running on a physical Moto Edge 70 | A ledger after a phone restart |
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
+| Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
+| Insights | Spending by payment app, by category and over time, worked out on the phone | Where to start, with the real Sarvam |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. On a phone, only a stand-in has answered |
 | iOS | Shared Flutter code | Any build or device run |
-| Tests | 1,073 Flutter, 633 gateway and 64 Kotlin tests pass in CI, 1,770 in all | Device tests in CI |
+| Tests | 1,228 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 1,985 in all | Device tests in CI |
 
 ## Rules for every day
 
@@ -39,7 +41,7 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Check consent and capture for payment alerts on the phone, using made-up alerts and no real payment (26 December)
 - [ ] Check pause and revoke there too
 - [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
-- [ ] Confirm on a phone that v0.4.0 makes no network requests from launch to savings plan while it stays offline
+- [ ] Confirm on a phone that v0.4.1 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
 - [ ] Fix what fails and list what wasn't tested
@@ -96,6 +98,7 @@ Asked for by the owner after using v0.4.0 on their own phone.
 - [x] A welcome page that shows the brand, and the name on Today
 - [ ] Ask a Hindi reader to review the new Hindi text
 - [ ] Try real statements from more banks. The column names were tested with made-up files only
+- [x] Publish the v0.4.1 signed APK with all of this, and update the Moto Edge 70 (27 December)
 
 ## 27 Dec · Savings analysis that stays on the phone
 
