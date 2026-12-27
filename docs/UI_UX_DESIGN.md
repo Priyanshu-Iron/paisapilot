@@ -182,6 +182,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 
 ## Supporting screens
 
+- **How this total was worked out** — Opens from the total on Today, for the week or month shown. Expenses less refunds, then every record left out, each with its reason. An entry opens from here, and a decision made on it changes the sum.
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
 - **Insights** — Week or Month, with arrows to earlier ones. Lead with the total and one line that compares it with the period before, over the same number of days if this one isn't over. Then six bars for the last six periods, with the chosen one in teal and the rest in a paler teal. Then spending by payment app, by category and the places where most of it went, each as a labelled bar with its amount. Tapping a category or app opens its transactions. Say how many entries wait in Review and aren't counted. **Where to start** comes last. It shows the exact message before anything is sent.
 - **Add from files** — For CSV and Excel, say **Read on this device. The file isn’t sent anywhere.** For a file with a password, ask for it once, say that it isn't saved or sent, and offer to skip the file. Keep the password hidden unless the person chooses to see it.

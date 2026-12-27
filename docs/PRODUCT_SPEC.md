@@ -198,7 +198,7 @@ The person picks one general situation, one obstacle and one priority from the [
 
 ### Insights
 
-A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. The question to Sarvam 105B is optional and has its own approval.
+A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. For a month, one line adds up small payments that repeat: three or more of ₹100 or less at one place, after refunds. The question to Sarvam 105B is optional and has its own approval.
 
 ```json
 {"spending": [{"category": "food", "share": 40, "trend": "up"}, {"category": "utilities", "share": 30, "trend": "same"}]}
