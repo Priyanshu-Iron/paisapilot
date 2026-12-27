@@ -11,6 +11,7 @@ import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/strings.dart';
+import 'package:paisapilot/ui/total_screen.dart';
 import 'package:paisapilot/ui/widgets.dart';
 
 import '../connected.dart';
@@ -155,16 +156,19 @@ void main() {
 
   testWidgets('the total opens as a sum, with what it leaves out and why', (tester) async {
     const s = Strings.english;
-    await start(tester);
+    await start(tester, size: const Size(392, 1400));
     await tapText(tester, s.howTotal);
     expect(find.text('16–22 Nov 2026'), findsOneWidget);
     for (final amount in ['₹1,808', '− ₹20', '₹1,788']) {
       expect(find.text(amount), findsOneWidget);
     }
-    final leftOut = controller.ledger.all.where(
-      (r) => r.contributionPaise == 0 && r.entry.at.isAfter(DateTime.utc(2026, 11, 16)),
+    // Today is still there, behind this page, with rows of its own.
+    final rows = find.descendant(
+      of: find.byType(TotalScreen),
+      matching: find.byType(EntryRow, skipOffstage: false),
+      skipOffstage: false,
     );
-    expect(find.byType(EntryRow, skipOffstage: false), findsNWidgets(leftOut.length));
+    expect(rows, findsNWidgets(4));
     for (final why in [s.failed, s.pending]) {
       expect(find.text(why, skipOffstage: false), findsOneWidget);
     }
@@ -173,7 +177,7 @@ void main() {
     await tapText(tester, 'Keep both expenses');
     expect(find.text('₹2,058'), findsOneWidget);
     expect(find.text('₹2,038'), findsOneWidget);
-    expect(find.byType(EntryRow, skipOffstage: false), findsNWidgets(leftOut.length));
+    expect(rows, findsNWidgets(3), reason: 'it is counted now');
     expect(requests, isEmpty);
   });
 
