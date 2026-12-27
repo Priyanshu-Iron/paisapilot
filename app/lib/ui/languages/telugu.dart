@@ -135,8 +135,7 @@ class Telugu extends SafetyInEnglish {
   String get setGoal => 'పొదుపు లక్ష్యం పెట్టుకోండి';
   String get goalOffer => 'తప్పనిసరి కాదు. ఒక లక్ష్యాన్ని కళ్ల ముందు ఉంచుకోండి.';
   String get goalBody =>
-      'తప్పనిసరి కాదు. PaisaPilot మీ లక్ష్యాన్ని “ఈరోజు” పేజీలో చూపిస్తుంది. ఇది మీ డబ్బును '
-      'ఎక్కడికీ పంపదు. మీరు ఎంత పొదుపు చేశారో చూపించే సదుపాయం ఇంకా లేదు.';
+      'తప్పనిసరి కాదు. PaisaPilot మీ లక్ష్యాన్ని “ఈరోజు” పేజీలో చూపిస్తుంది. ఇది మీ డబ్బును ఎక్కడికీ పంపదు. మీరు పక్కన పెట్టామని చెప్పిన మొత్తాన్ని మాత్రమే లెక్కిస్తుంది.';
   String get goalName => 'దేని కోసం పొదుపు చేస్తున్నారు?';
   String get goalNameError => 'చిన్న పేరు టైప్ చేయండి';
   String get goalAmount => 'లక్ష్యం (రూపాయల్లో)';
@@ -147,8 +146,15 @@ class Telugu extends SafetyInEnglish {
   String get removeGoal => 'లక్ష్యాన్ని తీసేయండి';
   String get goalSaved => 'లక్ష్యం సేవ్ అయింది.';
   String get goalRemoved => 'లక్ష్యాన్ని తీసేశాం.';
-  String goalTarget(String amount) =>
-      'లక్ష్యం $amount. ఎంత పొదుపు అయిందో చూపించే సదుపాయం ఇంకా లేదు.';
+  String goalTarget(String amount) => 'లక్ష్యం $amount. ఇంకా ఏమీ పక్కన పెట్టలేదు.';
+  String goalProgress(String saved, String target) => '$target లో $saved పక్కన పెట్టారు';
+  String goalReached(String saved, String target) =>
+      'లక్ష్యం పూర్తయింది: $target లో $saved పక్కన పెట్టారు';
+  String get asideAmount => 'పక్కన పెట్టిన మొత్తం (రూపాయల్లో)';
+  String get addAside => 'లక్ష్యానికి జోడించండి';
+  String asideAdded(String amount) => 'లక్ష్యానికి $amount జోడించాం.';
+  String takeBackAside(String amount, String date) => '$date న జోడించిన $amount తీసేయండి';
+  String asideTakenBack(String amount) => '$amount తీసేశాం.';
   String get alertStalled =>
       'ఒక అలర్ట్‌ను సేవ్ చేయలేకపోయాం. స్టోరేజ్ చూడండి. మిస్ అయిన పేమెంట్‌లను మీరే జోడించండి.';
   String get alertsUnsaved => 'కొన్ని అలర్ట్‌లు ఇంకా సేవ్ కాలేదు. కాసేపు మళ్లీ ప్రయత్నిస్తున్నాం.';

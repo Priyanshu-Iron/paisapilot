@@ -66,7 +66,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## Find the payments no alert caught
 
-From 1 January 2027, banks in India [don't have to send an SMS](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) for electronic payments of ₹500 or less. They must still email customers who gave an address. Most UPI payments to shops are that small, so an app that waits for alerts will miss more of them. PaisaPilot has three other ways in:
+From 1 January 2027, commercial banks in India [don't have to send an SMS](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) for electronic payments of ₹500 or less. They must still email customers who gave an address. Most UPI payments to shops are that small, so an app that waits for alerts will miss more of them. PaisaPilot has three other ways in:
 
 | | What you do | Taps |
 | --- | --- | --- |
@@ -247,7 +247,7 @@ Implemented and verified by 2,094 tests (1,337 Flutter, 687 gateway and 70 Kotli
 
 - [x] Saaras voice entry and Bulbul read-aloud with bundled samples, in the browser demo only. Checked live through the local gateway and the browser demo
 
-- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
+- [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. In v0.4.2 the goal is only a target to keep in view
 - [x] Ten Indian languages besides English: Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia. [What each one covers](#languages)
 
 - [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
@@ -267,7 +267,12 @@ Not yet:
 - [ ] A phone restart with a saved ledger. It has survived the app being stopped
 - [ ] iOS build and device run
 - [ ] Every screen in every language, checked by people who read them
-- [ ] Goal progress
+
+Built since v0.4.2, and not in the APK yet. Tested on a computer, not on a phone:
+
+- [x] Goal progress, from amounts the person says they put aside. It's never worked out from spending
+- [x] A saved cap beside its own month: the average of the recorded visits against the cost the plan started from, and against the cap
+- [x] Help in the app for when Android blocks notification access because PaisaPilot was installed from a file
 
 ### Languages
 

@@ -135,8 +135,7 @@ class Odia extends SafetyInEnglish {
   String get setGoal => 'ସଞ୍ଚୟ ଲକ୍ଷ୍ୟ ରଖନ୍ତୁ';
   String get goalOffer => 'ଜରୁରୀ ନୁହେଁ। ଗୋଟିଏ ଲକ୍ଷ୍ୟ ଆଖି ଆଗରେ ରଖନ୍ତୁ।';
   String get goalBody =>
-      'ଏହା ଜରୁରୀ ନୁହେଁ। PaisaPilot ଲକ୍ଷ୍ୟକୁ “ଆଜି” ସ୍କ୍ରିନରେ ଦେଖାଏ। ଏହି ଆପ୍ ଆପଣଙ୍କ ଟଙ୍କା କେଉଁଠିକୁ '
-      'ବି ପଠାଏ ନାହିଁ, ଏବଂ କେତେ ସଞ୍ଚୟ ହେଲା ତାହା ଏପର୍ଯ୍ୟନ୍ତ ଦେଖାଇପାରେ ନାହିଁ।';
+      'ଏହା ଜରୁରୀ ନୁହେଁ। PaisaPilot ଲକ୍ଷ୍ୟକୁ “ଆଜି” ସ୍କ୍ରିନରେ ଦେଖାଏ। ଏହି ଆପ୍ ଆପଣଙ୍କ ଟଙ୍କା କେଉଁଠିକୁ ବି ପଠାଏ ନାହିଁ। ଆପଣ ଅଲଗା ରଖିଛନ୍ତି ବୋଲି କହୁଥିବା ଟଙ୍କା ହିଁ ଗଣାଯାଏ।';
   String get goalName => 'କେଉଁଥି ପାଇଁ ଟଙ୍କା ସଞ୍ଚୟ କରୁଛନ୍ତି?';
   String get goalNameError => 'ଛୋଟ ନାମଟିଏ ଲେଖନ୍ତୁ';
   String get goalAmount => 'ଲକ୍ଷ୍ୟ (ଟଙ୍କାରେ)';
@@ -147,8 +146,15 @@ class Odia extends SafetyInEnglish {
   String get removeGoal => 'ଲକ୍ଷ୍ୟ ହଟାନ୍ତୁ';
   String get goalSaved => 'ଲକ୍ଷ୍ୟ ସେଭ୍ ହୋଇଗଲା।';
   String get goalRemoved => 'ଲକ୍ଷ୍ୟ ହଟାଇ ଦିଆଗଲା।';
-  String goalTarget(String amount) =>
-      'ଲକ୍ଷ୍ୟ $amount। କେତେ ସଞ୍ଚୟ ହେଲା, ତାହା ଏପର୍ଯ୍ୟନ୍ତ ଦେଖାଯାଏ ନାହିଁ।';
+  String goalTarget(String amount) => 'ଲକ୍ଷ୍ୟ $amount। ଏପର୍ଯ୍ୟନ୍ତ କିଛି ଅଲଗା ରଖାଯାଇନାହିଁ।';
+  String goalProgress(String saved, String target) => '$target ମଧ୍ୟରୁ $saved ଅଲଗା ରଖାଯାଇଛି';
+  String goalReached(String saved, String target) =>
+      'ଲକ୍ଷ୍ୟ ପୂରଣ ହେଲା: $target ମଧ୍ୟରୁ $saved ଅଲଗା ରଖାଯାଇଛି';
+  String get asideAmount => 'ଅଲଗା ରଖିଥିବା ପରିମାଣ (ଟଙ୍କାରେ)';
+  String get addAside => 'ଲକ୍ଷ୍ୟରେ ଯୋଡ଼ନ୍ତୁ';
+  String asideAdded(String amount) => 'ଲକ୍ଷ୍ୟରେ $amount ଯୋଡ଼ାଗଲା।';
+  String takeBackAside(String amount, String date) => '$date ର $amount ହଟାନ୍ତୁ';
+  String asideTakenBack(String amount) => '$amount ହଟାଇ ଦିଆଗଲା।';
   String get alertStalled =>
       'ଗୋଟିଏ ଆଲର୍ଟ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ। ଷ୍ଟୋରେଜ୍ ଦେଖନ୍ତୁ ଓ ଛାଡ଼ି ଯାଇଥିବା ପେମେଣ୍ଟ ନିଜେ ଯୋଡ଼ନ୍ତୁ।';
   String get alertsUnsaved =>

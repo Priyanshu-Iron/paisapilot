@@ -8,6 +8,7 @@ import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/demo/demo.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
+import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/reading_editor.dart';
@@ -78,6 +79,11 @@ LedgerController _controller(AppLanguage language) {
         ],
         language: language,
         setup: SetupStage.done,
+        goal: SavingsGoal(
+          name: 'Fern Fund',
+          targetPaise: 1200000,
+          aside: [SetAside(at: week.now, paise: 50000)],
+        ),
       ),
     ),
     hints: hints,
@@ -92,7 +98,15 @@ final _kept = RegExp(
   [
     for (final e in Demo.fromJson(canonicalWeek).entries) RegExp.escape(e.merchant),
     for (final p in PaymentPlatform.values) RegExp.escape(p.label),
-    'Fern Repairs', 'PaisaPilot', 'UPI', 'Sarvam', 'PDF', 'CSV', 'Excel', 'Send once', //
+    'Fern Repairs',
+    'Fern Fund',
+    'PaisaPilot',
+    'UPI',
+    'Sarvam',
+    'PDF',
+    'CSV',
+    'Excel',
+    'Send once', //
   ].join('|'),
 );
 
@@ -173,6 +187,13 @@ Future<void> _walk(WidgetTester tester, AppLanguage language, Size size) async {
   await tap(find.text(s.saveExpense));
   expect(find.text(s.amountError), findsOneWidget);
   expect(find.text(s.whereError), findsOneWidget);
+  await back();
+
+  // The goal, and what was put aside for it.
+  await tap(find.text('Fern Fund'));
+  await scroll();
+  await tap(find.text(s.addAside));
+  expect(find.text(s.goalAmountError), findsOneWidget);
   await back();
 
   // Transactions, then one entry that has no category, and changing it.

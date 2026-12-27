@@ -242,5 +242,7 @@ abstract class SafetyInEnglish extends Strings {
   @override
   String get accessHint => Strings.english.accessHint;
   @override
+  String get restrictedHint => Strings.english.restrictedHint;
+  @override
   String get queueNote => Strings.english.queueNote;
 }

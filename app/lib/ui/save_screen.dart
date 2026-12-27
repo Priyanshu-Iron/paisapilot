@@ -77,10 +77,17 @@ class _SaveScreenState extends State<SaveScreen> {
                   'Your ${ended.month.label} plan for ${ended.merchant} has ended. We don’t '
                   'measure what it saved.',
                 ),
+                if (checkPlan(ended, controller.ledger, now: now) case final check?) ...[
+                  const SizedBox(height: 8),
+                  _Check(ended, check, isOver: true),
+                ],
                 TextButton(onPressed: () => _end('Cleared.'), child: const Text('Clear it')),
               ],
             ),
           ),
+        if (saved != null)
+          if (checkPlan(saved, controller.ledger, now: now) case final check?)
+            Panel(color: Quiet.mint, child: _Check(saved, check, isOver: false)),
         if (plan == null)
           _NotEnough(outlook)
         else
@@ -141,7 +148,9 @@ class _SaveScreenState extends State<SaveScreen> {
     final guessed = plan.basis == PlanBasis.unconfirmed;
     final months = goal == null || guessed
         ? null
-        : monthsToGoal(targetPaise: goal.targetPaise, monthlyPaise: plan.projectedPaise);
+        : goal.isReached
+        ? null
+        : monthsToGoal(targetPaise: goal.leftPaise, monthlyPaise: plan.projectedPaise);
 
     return [
       if (guessed)
@@ -218,8 +227,9 @@ class _SaveScreenState extends State<SaveScreen> {
         if (months != null) ...[
           const SizedBox(height: 6),
           Text(
-            '${formatPaise(plan.projectedPaise)} a month would reach '
-            '${formatPaise(goal!.targetPaise)} in '
+            '${formatPaise(plan.projectedPaise)} a month would '
+            '${goal!.asidePaise == 0 ? 'reach' : 'cover the remaining'} '
+            '${formatPaise(goal.leftPaise)} in '
             '${months > 120
                 ? 'more than 10 years'
                 : months == 1
@@ -283,6 +293,57 @@ class _Estimate extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Sets a plan's own month beside what it started from, so that less than before still shows as
+/// less when it is over the cap.
+class _Check extends StatelessWidget {
+  const _Check(this.plan, this.check, {required this.isOver});
+  final SavingsPlan plan;
+  final PlanCheck check;
+  final bool isOver;
+
+  String get _comparison {
+    final (average, cost, cap) = (check.averagePaise, plan.costPaise, plan.capPaise);
+    final before = 'the ${formatPaise(cost)} you started from';
+    final change = average < cost
+        ? '${formatPaise(cost - average)} less than $before'
+        : average > cost
+        ? '${formatPaise(average - cost)} more than $before'
+        : 'the same as $before';
+    final limit = average > cap
+        ? '${average < cost ? 'though' : 'and'} ${formatPaise(average - cap)} over your '
+              '${formatPaise(cap)} cap'
+        : 'and within your ${formatPaise(cap)} cap';
+    return 'The average was ${formatPaise(average)} a visit. That’s $change, $limit.';
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        '${plan.merchant} in ${plan.month.label}${isOver ? '' : ' so far'}',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const SizedBox(height: 4),
+      Text(
+        check.visits == 0
+            ? 'No visits recorded.'
+            : '${check.visits} ${check.visits == 1 ? 'visit' : 'visits'} recorded, '
+                  '${plan.visits} planned.',
+      ),
+      if (check.visits > 0) Text(_comparison),
+      if (check.oneOffs > 0)
+        Text(
+          check.oneOffs == 1
+              ? '1 one-off purchase was left out.'
+              : '${check.oneOffs} one-off purchases were left out.',
+        ),
+      const SizedBox(height: 4),
+      const Text('This only compares recorded visits. It can’t show why they changed.'),
+    ],
   );
 }
 

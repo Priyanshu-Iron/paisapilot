@@ -139,16 +139,7 @@ typedef _Purchase = ({Entry entry, int paise, bool? marked});
 /// would have saved on the visits it is based on.
 SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
   final from = IstDay.of(now).addDays(1 - evidenceDays).start;
-  final refunded = <String, int>{};
-  for (final r in ledger.all) {
-    if (r.state == EntryState.refunded && !r.entry.at.isAfter(now)) {
-      refunded.update(
-        r.relatedId!,
-        (paise) => paise - r.contributionPaise,
-        ifAbsent: () => -r.contributionPaise,
-      );
-    }
-  }
+  final refunded = _refunded(ledger, now);
 
   var oneOffs = 0;
   final outliers = <String>{};
@@ -227,6 +218,73 @@ SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
     building: building,
     oneOffs: oneOffs + outliers.length,
     outlierIds: Set.unmodifiable(outliers),
+  );
+}
+
+/// What has come back by [now] for each purchase, by its ID.
+Map<String, int> _refunded(Ledger ledger, DateTime now) {
+  final refunded = <String, int>{};
+  for (final r in ledger.all) {
+    if (r.state == EntryState.refunded && !r.entry.at.isAfter(now)) {
+      refunded.update(
+        r.relatedId!,
+        (paise) => paise - r.contributionPaise,
+        ifAbsent: () => -r.contributionPaise,
+      );
+    }
+  }
+  return refunded;
+}
+
+/// The visits recorded in a plan's own month, to set beside its cap and the cost it started from.
+///
+/// It says what was recorded. It can't say why that changed, or that anything was saved.
+class PlanCheck {
+  const PlanCheck({required this.visits, required this.averagePaise, required this.oneOffs});
+
+  /// IST days with a purchase that still costs something after refunds.
+  final int visits;
+
+  /// Per visit, rounded down as in [SavingsPlan.costPaise]. Zero without visits.
+  final int averagePaise;
+
+  /// Purchases left out by the same rules as in [savingsOutlook].
+  final int oneOffs;
+}
+
+/// Null before the plan's month starts, and for a plan that isn't based on recorded visits.
+PlanCheck? checkPlan(SavingsPlan plan, Ledger ledger, {required DateTime now}) {
+  if (plan.observedVisits == 0 ||
+      plan.basis == PlanBasis.unconfirmed ||
+      now.isBefore(plan.month.start)) {
+    return null;
+  }
+  final refunded = _refunded(ledger, now);
+  final shop = merchantKeyOf(plan.merchant);
+  final days = <IstDay>{};
+  var spent = 0;
+  var oneOffs = 0;
+  for (final r in ledger.all) {
+    final e = r.entry;
+    if (r.state != EntryState.counted ||
+        e.merchantKey != shop ||
+        !plan.month.contains(e.at) ||
+        e.at.isAfter(now)) {
+      continue;
+    }
+    final paise = r.contributionPaise - (refunded[e.id] ?? 0);
+    if (paise <= 0) continue;
+    if (r.oneOff || (e.userOneOff != false && paise > plan.costPaise * _farAboveUsual)) {
+      oneOffs++;
+    } else {
+      days.add(IstDay.of(e.at));
+      spent += paise;
+    }
+  }
+  return PlanCheck(
+    visits: days.length,
+    averagePaise: days.isEmpty ? 0 : spent ~/ days.length,
+    oneOffs: oneOffs,
   );
 }
 

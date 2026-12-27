@@ -201,6 +201,99 @@ void main() {
       expect(controller.data.plan, isNull);
     });
 
+    group('a plan in its own month', () {
+      LedgerData visited(List<int> paise, {Period? month}) => LedgerData(
+        entries: [
+          for (final (i, p) in paise.indexed)
+            entry('v$i', paise: p, at: '2026-11-1${i}T10:00:00+05:30'),
+        ],
+        plan: SavingsPlan(
+          merchant: 'Neem Café',
+          costPaise: 25000,
+          capPaise: 20000,
+          visits: 4,
+          month: month ?? Period.month(now),
+          observedVisits: 4,
+          basis: PlanBasis.recorded,
+        ),
+      );
+
+      for (final (name, paise, said) in [
+        (
+          'less than before is still said when it is over the cap',
+          [21000, 22000],
+          'The average was ₹215 a visit. That’s ₹35 less than the ₹250 you started from, though '
+              '₹15 over your ₹200 cap.',
+        ),
+        (
+          'within the cap',
+          [19000, 19000],
+          'The average was ₹190 a visit. That’s ₹60 less than the ₹250 you started from, and '
+              'within your ₹200 cap.',
+        ),
+        (
+          'more than before',
+          [27000, 27000],
+          'The average was ₹270 a visit. That’s ₹20 more than the ₹250 you started from, and '
+              '₹70 over your ₹200 cap.',
+        ),
+        (
+          'no change',
+          [25000, 25000],
+          'The average was ₹250 a visit. That’s the same as the ₹250 you started from, and ₹50 '
+              'over your ₹200 cap.',
+        ),
+      ]) {
+        testWidgets(name, (tester) async {
+          await start(tester, data: visited(paise));
+          expect(find.text('Neem Café in November 2026 so far'), findsOneWidget);
+          expect(find.text('2 visits recorded, 4 planned.'), findsOneWidget);
+          expect(find.text(said), findsOneWidget);
+          expect(onPage('It can’t show why they changed'), findsOneWidget);
+        });
+      }
+
+      testWidgets('no visits yet gives no average', (tester) async {
+        await start(tester, data: visited(const []));
+        expect(find.text('No visits recorded.'), findsOneWidget);
+        expect(onPage('The average was'), findsNothing);
+      });
+
+      testWidgets('nothing is compared before it starts', (tester) async {
+        await start(tester, data: visited([21000], month: Period.month(now).next));
+        expect(onPage('recorded visits. It can’t show'), findsNothing);
+        expect(onPage('The average was'), findsNothing);
+      });
+
+      testWidgets('once it has ended it still doesn’t claim a saving', (tester) async {
+        final data = visited(const [], month: Period.month(now).previous);
+        await start(
+          tester,
+          data: data.copyWith(
+            entries: [entry('oct', paise: 21500, at: '2026-10-10T10:00:00+05:30')],
+          ),
+        );
+        expect(onPage('We don’t measure what it saved'), findsOneWidget);
+        expect(find.text('Neem Café in October 2026'), findsOneWidget);
+        expect(onPage('₹35 less than the ₹250 you started from'), findsOneWidget);
+      });
+    });
+
+    testWidgets('an estimate covers only what is left of a goal, and none once it is reached', (
+      tester,
+    ) async {
+      await start(tester);
+      await controller.setGoal(const SavingsGoal(name: 'Goa trip', targetPaise: 1200000));
+      await controller.putAside(900000);
+      await tester.pumpAndSettle();
+      expect(find.text('₹9,000 of ₹12,000 put aside'), findsOneWidget);
+      expect(onPage('₹200 a month would cover the remaining ₹3,000 in 15 months'), findsOneWidget);
+      await controller.putAside(300000);
+      await tester.pumpAndSettle();
+      expect(find.text('Target reached: ₹12,000 of ₹12,000 put aside'), findsOneWidget);
+      expect(onPage('a month would'), findsNothing);
+    });
+
     testWidgets('a goal is compared, never marked as progress', (tester) async {
       await start(tester);
       await controller.setGoal(const SavingsGoal(name: 'Goa trip', targetPaise: 1200000));

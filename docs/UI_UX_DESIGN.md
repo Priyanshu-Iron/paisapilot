@@ -71,15 +71,17 @@ Show **2 of 3** and “How will you add expenses?” Lead with **Use manual entr
 
 List what Android finds, not a fixed four. Under each name say whether PaisaPilot can read its alerts or it is **Manual only**. Before a bank app's alerts are turned on, explain what is read and offer **Not now**. Turning on only manual apps leads to **Continue with manual entry** and never to notification access. Keep a chosen app that has been uninstalled, marked “Not found on this phone”, until the person turns it off. If the look fails, say so and offer Try again.
 
+While access is off and an app is chosen, explain that Android can block access for an app installed from a file, where **Allow restricted settings** is, and to use it only if they trust where they got PaisaPilot.
+
 On return, show on, denied or unavailable. The main button reads **Continue** only when access is on, and **Continue with manual entry** otherwise. Granting access never enables microphone use or cloud processing.
 
 The apps whose alerts are on, and pause, stay in Android's private app storage, not in the ledger, because the listener has to check them before it reads anything. Manual apps are kept in the encrypted ledger, because only Paid via uses them.
 
 ## Savings goal
 
-Show **3 of 3** and “Set a savings goal”. Ask for a name and a target in rupees, with **Save goal** and **Skip for now**. Say that it's optional, that PaisaPilot doesn't move money and that it can't track progress yet.
+Show **3 of 3** and “Set a savings goal”. Ask for a name and a target in rupees, with **Save goal** and **Skip for now**. Say that it's optional, that PaisaPilot doesn't move money and that progress counts only what the person says they put aside.
 
-Afterwards, show the goal on Today and at the top of Save, with the words “Progress isn’t tracked yet.” Tapping it lets the person change or remove it. Removing offers Undo. A goal never affects a total.
+Afterwards, show the goal on Today and at the top of Save, with “₹500 of ₹12,000 put aside”, or “Nothing put aside yet.” Tapping it shows a bar with the same words above it, a field for an amount the person put aside, and a way to take back the last one. Below that they can change or remove the goal. Adding, taking back and removing offer Undo. Never suggest an amount from their spending. A goal never affects a total.
 
 ## 03 Today
 
@@ -130,6 +132,8 @@ Keep both records. Return to the originating list after a decision and announce 
 Lead with **Potential savings in December** and ₹200. Show ₹250 now, ₹200 cap and ₹50 less on one labeled bar. Use editable numeric controls for **Current cost**, **Spending cap** and **Planned visits**. Support direct entry and labeled plus/minus buttons. Recalculate in place without shifting focus.
 
 Say where the numbers come from: recorded days, or numbers the person entered. With too little history, show **Not enough history yet**, what is missing and **Try your own numbers**, with no amount.
+
+During the plan's month, show the recorded visits above the plan: the average, how it compares with the cost the plan started from, then with the cap. Show the same once the month has ended.
 
 **Ways to spend less** opens three groups of choices with nothing selected. Once all three are picked, show the built-in guide straight away. Ask Sarvam 105B sits below it, uses the same send sheet and says “Sarvam is thinking” while it waits. Always say whether a plan is from Sarvam or the built-in guide.
 

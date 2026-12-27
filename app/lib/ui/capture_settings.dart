@@ -145,6 +145,10 @@ class CaptureSettings extends StatelessWidget {
             onPressed: status.chosen.isEmpty ? null : () => _openAccess(context, s),
             child: Text(s.openAccess, textAlign: TextAlign.center),
           ),
+        if (!status.access && status.chosen.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(s.restrictedHint),
+        ],
         const SizedBox(height: 12),
         Text(s.queueNote, style: const TextStyle(color: Quiet.muted)),
       ],

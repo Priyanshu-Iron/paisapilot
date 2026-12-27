@@ -287,4 +287,83 @@ void main() {
     expect(monthsToGoal(targetPaise: 5000, monthlyPaise: 20000), 1);
     expect(monthsToGoal(targetPaise: 5000, monthlyPaise: 0), isNull);
   });
+
+  group('a plan beside its own month', () {
+    final november = Period.month(now);
+    SavingsPlan plan({PlanBasis basis = PlanBasis.recorded, int observed = 4, Period? month}) =>
+        SavingsPlan(
+          merchant: 'Neem Café',
+          costPaise: 25000,
+          capPaise: 20000,
+          visits: 4,
+          month: month ?? november,
+          observedVisits: observed,
+          basis: basis,
+        );
+    Entry visit(int day, int paise, {String shop = 'Neem Café', int month = 11, int hour = 10}) =>
+        entry(
+          '$shop-$month-$day-$hour',
+          merchant: shop,
+          paise: paise,
+          at: '2026-$month-${'$day'.padLeft(2, '0')}T$hour:00:00+05:30',
+        );
+    PlanCheck? check(List<Entry> entries, {SavingsPlan? of, DateTime? at}) =>
+        checkPlan(of ?? plan(), resolve(entries), now: at ?? now);
+
+    test('averages separate days, and leaves out other shops, months and the future', () {
+      final result = check([
+        visit(3, 20000),
+        visit(10, 12000),
+        visit(10, 11000, hour: 18),
+        visit(11, 90000, shop: 'Kiran Electronics'),
+        visit(30, 25000, month: 10),
+        visit(28, 25000),
+      ])!;
+      expect((result.visits, result.averagePaise, result.oneOffs), (2, 21500, 0));
+    });
+
+    test('counts what a visit cost after a refund, and not one that was fully refunded', () {
+      Entry paid(int day, int paise, String reference) =>
+          entry('p$day', paise: paise, reference: reference, at: '2026-11-${day}T10:00:00+05:30');
+      Entry back(int day, int paise, String reference) => entry(
+        'r$day',
+        paise: paise,
+        reference: reference,
+        kind: EntryKind.refund,
+        at: '2026-11-${day}T12:00:00+05:30',
+      );
+      final result = check([
+        paid(10, 25000, '512345678901'),
+        back(10, 5000, '512345678901'),
+        paid(12, 7000, '512345678902'),
+        back(12, 7000, '512345678902'),
+      ])!;
+      expect((result.visits, result.averagePaise), (1, 20000));
+    });
+
+    test('leaves out a one-off by the same rule as a suggestion does', () {
+      final result = check([visit(3, 20000), visit(4, 75001), visit(5, 20000)])!;
+      expect((result.visits, result.averagePaise, result.oneOffs), (2, 20000, 1));
+      final kept = check([visit(3, 20000), visit(4, 75001).withDecision(oneOff: false)])!;
+      expect((kept.visits, kept.oneOffs), (2, 0));
+    });
+
+    test('has nothing to say before its month or without recorded visits behind it', () {
+      final visits = [visit(3, 20000)];
+      expect(check(visits, of: plan(month: december)), isNull);
+      expect(check(visits, of: plan(observed: 0, basis: PlanBasis.entered)), isNull);
+      expect(check(visits, of: plan(basis: PlanBasis.unconfirmed)), isNull);
+      final empty = check(const [])!;
+      expect((empty.visits, empty.averagePaise), (0, 0));
+    });
+
+    test('a finished month stays as it was', () {
+      final later = DateTime.parse('2027-01-05T10:00:00+05:30');
+      final entries = [
+        visit(3, 20000),
+        entry('jan', paise: 40000, at: '2027-01-02T10:00:00+05:30'),
+      ];
+      expect(check(entries, at: later)!.averagePaise, 20000);
+    });
+  });
 }

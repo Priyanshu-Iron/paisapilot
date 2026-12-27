@@ -139,8 +139,7 @@ class Malayalam extends SafetyInEnglish {
   String get setGoal => 'സമ്പാദ്യ ലക്ഷ്യം വയ്ക്കുക';
   String get goalOffer => 'നിർബന്ധമല്ല. ഒരു ലക്ഷ്യം കൺമുന്നിൽ വയ്ക്കാം.';
   String get goalBody =>
-      'നിർബന്ധമല്ല. PaisaPilot നിങ്ങളുടെ ലക്ഷ്യം “ഇന്ന്” പേജിൽ കാണിക്കും. ഇത് നിങ്ങളുടെ പണം '
-      'എങ്ങോട്ടും അയയ്ക്കില്ല. നിങ്ങൾ എത്ര കൂട്ടിവച്ചു എന്ന് കാണിക്കാൻ ഇപ്പോൾ ഇതിന് കഴിയില്ല.';
+      'നിർബന്ധമല്ല. PaisaPilot നിങ്ങളുടെ ലക്ഷ്യം “ഇന്ന്” പേജിൽ കാണിക്കും. ഇത് നിങ്ങളുടെ പണം എങ്ങോട്ടും അയയ്ക്കില്ല. മാറ്റിവച്ചെന്ന് നിങ്ങൾ പറയുന്ന തുക മാത്രമേ കണക്കാക്കൂ.';
   String get goalName => 'എന്തിനു വേണ്ടിയാണ് പണം കൂട്ടിവയ്ക്കുന്നത്?';
   String get goalNameError => 'ചെറിയൊരു പേര് ടൈപ്പ് ചെയ്യുക';
   String get goalAmount => 'ലക്ഷ്യം (രൂപയിൽ)';
@@ -151,8 +150,14 @@ class Malayalam extends SafetyInEnglish {
   String get removeGoal => 'ലക്ഷ്യം നീക്കം ചെയ്യുക';
   String get goalSaved => 'ലക്ഷ്യം സേവ് ചെയ്തു.';
   String get goalRemoved => 'ലക്ഷ്യം നീക്കം ചെയ്തു.';
-  String goalTarget(String amount) =>
-      'ലക്ഷ്യം $amount. എത്ര കൂട്ടിവച്ചു എന്ന് കാണിക്കാൻ ഇപ്പോൾ കഴിയില്ല.';
+  String goalTarget(String amount) => 'ലക്ഷ്യം $amount. ഇതുവരെ ഒന്നും മാറ്റിവച്ചിട്ടില്ല.';
+  String goalProgress(String saved, String target) => '$target ൽ $saved മാറ്റിവച്ചു';
+  String goalReached(String saved, String target) => 'ലക്ഷ്യം എത്തി: $target ൽ $saved മാറ്റിവച്ചു';
+  String get asideAmount => 'മാറ്റിവച്ച തുക (രൂപയിൽ)';
+  String get addAside => 'ലക്ഷ്യത്തിലേക്ക് ചേർക്കുക';
+  String asideAdded(String amount) => 'ലക്ഷ്യത്തിലേക്ക് $amount ചേർത്തു.';
+  String takeBackAside(String amount, String date) => '$date ലെ $amount നീക്കം ചെയ്യുക';
+  String asideTakenBack(String amount) => '$amount നീക്കം ചെയ്തു.';
   String get alertStalled =>
       'ഒരു അലേർട്ട് സേവ് ചെയ്യാനായില്ല. സ്റ്റോറേജ് നോക്കുക. വിട്ടുപോയ പേയ്‌മെന്റുകൾ സ്വയം '
       'ചേർക്കുക.';

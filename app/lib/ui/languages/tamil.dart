@@ -141,8 +141,7 @@ class Tamil extends SafetyInEnglish {
   String get setGoal => 'சேமிப்பு இலக்கை அமை';
   String get goalOffer => 'கட்டாயமில்லை. ஒரு இலக்கைக் கண்முன் வைத்திருங்கள்.';
   String get goalBody =>
-      'கட்டாயமில்லை. PaisaPilot உங்கள் இலக்கை “இன்று” பக்கத்தில் காட்டும். உங்கள் பணத்தை அது '
-      'எங்கும் அனுப்பாது. நீங்கள் எவ்வளவு சேமித்தீர்கள் என்பதை இப்போதைக்கு அதனால் காட்ட முடியாது.';
+      'கட்டாயமில்லை. PaisaPilot உங்கள் இலக்கை “இன்று” பக்கத்தில் காட்டும். உங்கள் பணத்தை அது எங்கும் அனுப்பாது. நீங்கள் எடுத்து வைத்ததாகச் சொல்லும் தொகை மட்டுமே கணக்கிடப்படும்.';
   String get goalName => 'எதற்காகச் சேமிக்கிறீர்கள்?';
   String get goalNameError => 'ஒரு சிறிய பெயரை டைப் செய்யவும்';
   String get goalAmount => 'இலக்குத் தொகை (ரூபாயில்)';
@@ -153,8 +152,15 @@ class Tamil extends SafetyInEnglish {
   String get removeGoal => 'இலக்கை நீக்கு';
   String get goalSaved => 'இலக்கு சேவ் ஆனது.';
   String get goalRemoved => 'இலக்கு நீக்கப்பட்டது.';
-  String goalTarget(String amount) =>
-      'இலக்கு $amount. எவ்வளவு சேமித்தீர்கள் என்பதை இப்போதைக்குக் காட்ட முடியாது.';
+  String goalTarget(String amount) => 'இலக்கு $amount. இதுவரை எதுவும் எடுத்து வைக்கவில்லை.';
+  String goalProgress(String saved, String target) => '$target இல் $saved எடுத்து வைத்துள்ளீர்கள்';
+  String goalReached(String saved, String target) =>
+      'இலக்கை எட்டிவிட்டீர்கள்: $target இல் $saved எடுத்து வைத்துள்ளீர்கள்';
+  String get asideAmount => 'எடுத்து வைத்த தொகை (ரூபாயில்)';
+  String get addAside => 'இலக்கில் சேர்';
+  String asideAdded(String amount) => 'இலக்கில் $amount சேர்க்கப்பட்டது.';
+  String takeBackAside(String amount, String date) => '$date அன்று சேர்த்த $amount ஐ நீக்கு';
+  String asideTakenBack(String amount) => '$amount நீக்கப்பட்டது.';
   String get alertStalled =>
       'ஒரு அலர்ட்டை சேவ் செய்ய முடியவில்லை. ஸ்டோரேஜைப் பார்க்கவும். விடுபட்ட பேமெண்ட்களை நீங்களே '
       'சேர்க்கவும்.';

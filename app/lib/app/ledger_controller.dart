@@ -478,6 +478,26 @@ class LedgerController extends ChangeNotifier {
       undo: goal == null && before != null ? (data) => data.copyWith(goal: () => before) : null,
     );
   });
+
+  /// Adds [paise] to what the person says they have put aside. Changes no entry or total.
+  Future<void> putAside(int paise) => _setAside((goal) {
+    if (!goal.canAdd(paise)) throw ArgumentError.value(paise, 'paise');
+    return [...goal.aside, SetAside(at: clock(), paise: paise)];
+  });
+
+  /// Takes back the amount added last.
+  Future<void> takeBackAside() => _setAside((goal) => goal.aside.sublist(0, goal.aside.length - 1));
+
+  Future<void> _setAside(List<SetAside> Function(SavingsGoal) change) => _write(() async {
+    final before = _data.goal;
+    if (before == null) throw StateError('No goal.');
+    final after = before.withAside(change(before));
+    await _commit(
+      _data.copyWith(goal: () => after),
+      undo: (d) => d.copyWith(goal: () => before),
+    );
+  });
+
   Future<void> chooseLanguage(AppLanguage language) =>
       _change((d) => d.copyWith(language: language));
 

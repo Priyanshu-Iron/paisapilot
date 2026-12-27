@@ -509,7 +509,7 @@ void main() {
       await tapText(tester, 'Use manual entry');
     }
 
-    testWidgets('is checked, saved and shown without claiming progress', (tester) async {
+    testWidgets('is checked, saved and shown with nothing put aside', (tester) async {
       final store = PhoneStore();
       await reachGoal(tester, store);
       await tapText(tester, 'Save goal');
@@ -523,7 +523,7 @@ void main() {
       expect(store.data.goal!.name, 'Goa trip');
       expect(store.data.goal!.targetPaise, 1200000);
       expect(find.text('Goa trip'), findsOneWidget);
-      expect(find.text('₹12,000 target. Progress isn’t tracked yet.'), findsOneWidget);
+      expect(find.text('₹12,000 target. Nothing put aside yet.'), findsOneWidget);
     });
 
     testWidgets('can be changed or removed later, with undo', (tester) async {
@@ -535,7 +535,7 @@ void main() {
 
       await tapText(tester, 'Goa trip');
       expect(find.text('12,000'), findsOneWidget, reason: 'starts from the saved amount');
-      await tester.enterText(find.byType(TextFormField).at(1), '15000');
+      await tester.enterText(find.widgetWithText(TextFormField, english.goalAmount), '15000');
       await tester.tap(find.text('Save goal'));
       await tester.pumpAndSettle();
       expect(store.data.goal!.targetPaise, 1500000);
@@ -547,6 +547,96 @@ void main() {
       await tester.tap(find.text('Undo'));
       await tester.pumpAndSettle();
       expect(store.data.goal!.name, 'Goa trip');
+    });
+
+    testWidgets('adds only what the person says, with undo and a way to take it back', (
+      tester,
+    ) async {
+      final store = PhoneStore(
+        const LedgerData(
+          setup: SetupStage.done,
+          goal: SavingsGoal(name: 'Goa trip', targetPaise: 1200000),
+        ),
+      );
+      await open(tester, store);
+      final amount = find.widgetWithText(TextFormField, english.asideAmount);
+      Future<void> add(String rupees) async {
+        await tapText(tester, 'Goa trip');
+        await tester.enterText(amount, rupees);
+        await tester.tap(find.text('Add to goal'));
+        await tester.pumpAndSettle();
+      }
+
+      await add('');
+      expect(find.text(english.goalAmountError), findsOneWidget);
+      expect(store.data.goal!.aside, isEmpty);
+      await tester.enterText(amount, '500');
+      await tester.tap(find.text('Add to goal'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹500 added to your goal.'), findsOneWidget);
+      expect(find.text('₹500 of ₹12,000 put aside'), findsOneWidget);
+      expect(store.data.entries, isEmpty, reason: 'it is not a payment');
+
+      await add('250.50');
+      expect(store.data.goal!.asidePaise, 75050);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(store.data.goal!.asidePaise, 50000);
+
+      // Changing the goal itself keeps what was put aside.
+      await tapText(tester, 'Goa trip');
+      await tester.enterText(find.widgetWithText(TextFormField, english.goalAmount), '400');
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Target reached: ₹500 of ₹400 put aside'), findsOneWidget);
+
+      await tapText(tester, 'Goa trip');
+      await tester.tap(find.text('Take back ₹500 from 25 Dec'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹500 taken back.'), findsOneWidget);
+      expect(store.data.goal!.aside, isEmpty);
+    });
+
+    testWidgets('an amount typed before Save goal is kept, or refused if it is unclear', (
+      tester,
+    ) async {
+      final store = PhoneStore(
+        const LedgerData(
+          setup: SetupStage.done,
+          goal: SavingsGoal(name: 'Goa trip', targetPaise: 1200000),
+        ),
+      );
+      await open(tester, store);
+      await tapText(tester, 'Goa trip');
+      final amount = find.widgetWithText(TextFormField, english.asideAmount);
+      await tester.enterText(amount, 'some');
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(find.text(english.goalAmountError), findsOneWidget);
+      expect(store.data.goal!.aside, isEmpty);
+      await tester.enterText(amount, '500');
+      await tester.tap(find.text('Save goal'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹500 of ₹12,000 put aside'), findsOneWidget);
+      expect(store.data.goal!.asidePaise, 50000);
+    });
+
+    testWidgets('an amount that was not saved says so and stays typed', (tester) async {
+      final store = PhoneStore(
+        const LedgerData(
+          setup: SetupStage.done,
+          goal: SavingsGoal(name: 'Goa trip', targetPaise: 1200000),
+        ),
+      );
+      await open(tester, store);
+      await tapText(tester, 'Goa trip');
+      store.full = true;
+      await tester.enterText(find.widgetWithText(TextFormField, english.asideAmount), '500');
+      await tester.tap(find.text('Add to goal'));
+      await tester.pumpAndSettle();
+      expect(find.text(english.saveFailed), findsOneWidget);
+      expect(find.text('500'), findsOneWidget);
+      expect(store.data.goal!.aside, isEmpty);
     });
 
     testWidgets('removed from a Today with entries still offers undo', (tester) async {

@@ -120,8 +120,7 @@ class Punjabi extends SafetyInEnglish {
   String get setGoal => 'ਬੱਚਤ ਦਾ ਟੀਚਾ ਰੱਖੋ';
   String get goalOffer => 'ਜ਼ਰੂਰੀ ਨਹੀਂ। ਇੱਕ ਟੀਚਾ ਸਾਹਮਣੇ ਰੱਖੋ।';
   String get goalBody =>
-      'ਇਹ ਜ਼ਰੂਰੀ ਨਹੀਂ ਹੈ। PaisaPilot ਟੀਚਾ “ਅੱਜ” ਸਕ੍ਰੀਨ ’ਤੇ ਦਿਖਾਉਂਦੀ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਪੈਸੇ ਕਿਤੇ ਨਹੀਂ '
-      'ਭੇਜਦੀ, ਅਤੇ ਅਜੇ ਇਹ ਨਹੀਂ ਦੱਸ ਸਕਦੀ ਕਿ ਕਿੰਨੀ ਬੱਚਤ ਹੋਈ।';
+      'ਇਹ ਜ਼ਰੂਰੀ ਨਹੀਂ ਹੈ। PaisaPilot ਟੀਚਾ “ਅੱਜ” ਸਕ੍ਰੀਨ ’ਤੇ ਦਿਖਾਉਂਦੀ ਹੈ। ਇਹ ਤੁਹਾਡੇ ਪੈਸੇ ਕਿਤੇ ਨਹੀਂ ਭੇਜਦੀ। ਸਿਰਫ਼ ਉਹੀ ਰਕਮ ਗਿਣੀ ਜਾਂਦੀ ਹੈ ਜੋ ਤੁਸੀਂ ਦੱਸਦੇ ਹੋ ਕਿ ਵੱਖ ਰੱਖੀ ਹੈ।';
   String get goalName => 'ਤੁਸੀਂ ਕਿਸ ਚੀਜ਼ ਲਈ ਪੈਸੇ ਬਚਾ ਰਹੇ ਹੋ?';
   String get goalNameError => 'ਛੋਟਾ ਜਿਹਾ ਨਾਮ ਲਿਖੋ';
   String get goalAmount => 'ਟੀਚਾ (ਰੁਪਏ ਵਿੱਚ)';
@@ -132,7 +131,15 @@ class Punjabi extends SafetyInEnglish {
   String get removeGoal => 'ਟੀਚਾ ਹਟਾਓ';
   String get goalSaved => 'ਟੀਚਾ ਸੇਵ ਹੋ ਗਿਆ।';
   String get goalRemoved => 'ਟੀਚਾ ਹਟਾ ਦਿੱਤਾ ਗਿਆ।';
-  String goalTarget(String amount) => 'ਟੀਚਾ $amount। ਕਿੰਨੀ ਬੱਚਤ ਹੋਈ, ਇਹ ਅਜੇ ਨਹੀਂ ਦਿਸਦਾ।';
+  String goalTarget(String amount) => 'ਟੀਚਾ $amount। ਅਜੇ ਕੁਝ ਵੱਖ ਨਹੀਂ ਰੱਖਿਆ।';
+  String goalProgress(String saved, String target) => '$target ਵਿੱਚੋਂ $saved ਵੱਖ ਰੱਖੇ';
+  String goalReached(String saved, String target) =>
+      'ਟੀਚਾ ਪੂਰਾ ਹੋਇਆ: $target ਵਿੱਚੋਂ $saved ਵੱਖ ਰੱਖੇ';
+  String get asideAmount => 'ਵੱਖ ਰੱਖੀ ਰਕਮ (ਰੁਪਏ ਵਿੱਚ)';
+  String get addAside => 'ਟੀਚੇ ਵਿੱਚ ਜੋੜੋ';
+  String asideAdded(String amount) => 'ਟੀਚੇ ਵਿੱਚ $amount ਜੋੜੇ ਗਏ।';
+  String takeBackAside(String amount, String date) => '$date ਦੇ $amount ਹਟਾਓ';
+  String asideTakenBack(String amount) => '$amount ਹਟਾ ਦਿੱਤੇ ਗਏ।';
   String get alertStalled =>
       'ਇੱਕ ਅਲਰਟ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਸਟੋਰੇਜ ਦੇਖੋ ਅਤੇ ਰਹਿ ਗਈਆਂ ਪੇਮੈਂਟਾਂ ਆਪ ਜੋੜੋ।';
   String get alertsUnsaved => 'ਕੁਝ ਅਲਰਟ ਅਜੇ ਸੇਵ ਨਹੀਂ ਹੋਏ। ਥੋੜ੍ਹੀ ਦੇਰ ਲਈ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਹੋ ਰਹੀ ਹੈ।';

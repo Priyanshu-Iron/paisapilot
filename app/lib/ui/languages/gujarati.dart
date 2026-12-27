@@ -131,8 +131,7 @@ class Gujarati extends SafetyInEnglish {
   String get setGoal => 'બચતનું લક્ષ્ય રાખો';
   String get goalOffer => 'મરજિયાત. એક લક્ષ્ય નજર સામે રાખો.';
   String get goalBody =>
-      'મરજિયાત. PaisaPilot આ લક્ષ્ય “આજે” પર બતાવતી રહે છે. આ ઍપ તમારા પૈસા ક્યાંય મોકલતી નથી, '
-      'અને કેટલી બચત થઈ તે હજી બતાવી શકતી નથી.';
+      'મરજિયાત. PaisaPilot આ લક્ષ્ય “આજે” પર બતાવતી રહે છે. આ ઍપ તમારા પૈસા ક્યાંય મોકલતી નથી. તમે અલગ રાખ્યા હોવાનું જણાવો એટલી જ રકમ ગણાય છે.';
   String get goalName => 'તમે શેના માટે બચત કરો છો?';
   String get goalNameError => 'ટૂંકું નામ લખો';
   String get goalAmount => 'લક્ષ્ય, રૂપિયામાં';
@@ -143,7 +142,15 @@ class Gujarati extends SafetyInEnglish {
   String get removeGoal => 'લક્ષ્ય કાઢી નાખો';
   String get goalSaved => 'લક્ષ્ય સેવ થયું.';
   String get goalRemoved => 'લક્ષ્ય કાઢી નાખ્યું.';
-  String goalTarget(String amount) => 'લક્ષ્ય $amount. કેટલી બચત થઈ તે હજી ગણાતું નથી.';
+  String goalTarget(String amount) => 'લક્ષ્ય $amount. હજી કંઈ અલગ રાખ્યું નથી.';
+  String goalProgress(String saved, String target) => '$target માંથી $saved અલગ રાખ્યા';
+  String goalReached(String saved, String target) =>
+      'લક્ષ્ય પૂરું થયું: $target માંથી $saved અલગ રાખ્યા';
+  String get asideAmount => 'અલગ રાખેલી રકમ, રૂપિયામાં';
+  String get addAside => 'લક્ષ્યમાં ઉમેરો';
+  String asideAdded(String amount) => 'લક્ષ્યમાં $amount ઉમેર્યા.';
+  String takeBackAside(String amount, String date) => '$date ના $amount કાઢી નાખો';
+  String asideTakenBack(String amount) => '$amount કાઢી નાખ્યા.';
   String get alertStalled =>
       'એક અલર્ટ સેવ થઈ શક્યું નહીં. સ્ટોરેજ ચકાસો અને રહી ગયેલાં પેમેન્ટ જાતે ઉમેરો.';
   String get alertsUnsaved => 'અમુક અલર્ટ હજી સેવ થયાં નથી. થોડી વાર ફરી પ્રયાસ ચાલુ છે.';

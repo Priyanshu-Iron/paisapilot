@@ -215,6 +215,13 @@ abstract class Strings {
   String get goalSaved;
   String get goalRemoved;
   String goalTarget(String amount);
+  String goalProgress(String saved, String target);
+  String goalReached(String saved, String target);
+  String get asideAmount;
+  String get addAside;
+  String asideAdded(String amount);
+  String takeBackAside(String amount, String date);
+  String asideTakenBack(String amount);
 
   // UPI apps on this phone
   String get upiAppsTitle;
@@ -281,6 +288,7 @@ abstract class Strings {
   String get openAccess;
   String get changeAccess;
   String get accessHint;
+  String get restrictedHint;
   String get queueNote;
 
   // Menu and Today
@@ -814,8 +822,7 @@ class _English extends Strings {
   String get goalOffer => 'Optional. Keep one target in view.';
   @override
   String get goalBody =>
-      'Optional. PaisaPilot keeps the target in view on Today. It doesn’t move money, and it '
-      'can’t track your progress yet.';
+      'Optional. PaisaPilot keeps the target in view on Today. It doesn’t move money. Progress counts only what you say you’ve put aside.';
   @override
   String get goalName => 'What are you saving for?';
   @override
@@ -837,7 +844,21 @@ class _English extends Strings {
   @override
   String get goalRemoved => 'Goal removed.';
   @override
-  String goalTarget(String amount) => '$amount target. Progress isn’t tracked yet.';
+  String goalTarget(String amount) => '$amount target. Nothing put aside yet.';
+  @override
+  String goalProgress(String saved, String target) => '$saved of $target put aside';
+  @override
+  String goalReached(String saved, String target) => 'Target reached: $saved of $target put aside';
+  @override
+  String get asideAmount => 'Rupees you’ve put aside';
+  @override
+  String get addAside => 'Add to goal';
+  @override
+  String asideAdded(String amount) => '$amount added to your goal.';
+  @override
+  String takeBackAside(String amount, String date) => 'Take back $amount from $date';
+  @override
+  String asideTakenBack(String amount) => '$amount taken back.';
 
   @override
   String get upiAppsTitle => 'Your UPI apps';
@@ -1000,6 +1021,12 @@ class _English extends Strings {
   String get changeAccess => 'Change or remove access';
   @override
   String get accessHint => 'We couldn’t open it. Look for “notification access” in Settings.';
+  @override
+  String get restrictedHint =>
+      'Android can block this for an app installed from a file, and call it a restricted setting. '
+      'To allow it, open Settings, Apps, PaisaPilot, then the three-dot menu, and tap “Allow '
+      'restricted settings”. That choice may appear only after Android has blocked you once. Do '
+      'this only if you trust where you got PaisaPilot.';
   @override
   String get queueNote =>
       'While PaisaPilot is closed, up to 50 alerts, including their text, can wait in this phone’s '
@@ -1717,8 +1744,7 @@ class _Hindi extends Strings {
   String get goalOffer => 'ज़रूरी नहीं। एक लक्ष्य सामने रखें।';
   @override
   String get goalBody =>
-      'यह ज़रूरी नहीं है। PaisaPilot आपका लक्ष्य “आज” पर दिखाता है। यह ऐप आपके पैसे ट्रांसफ़र नहीं करता। '
-      'अभी यह नहीं बता सकता कि कितनी बचत हुई।';
+      'यह ज़रूरी नहीं है। PaisaPilot आपका लक्ष्य “आज” पर दिखाता है। यह ऐप आपके पैसे ट्रांसफ़र नहीं करता। सिर्फ़ वही रकम गिनी जाती है जो आप बताते हैं कि अलग रख दी है।';
   @override
   String get goalName => 'आप किस चीज़ के लिए पैसे बचा रहे हैं?';
   @override
@@ -1740,7 +1766,22 @@ class _Hindi extends Strings {
   @override
   String get goalRemoved => 'लक्ष्य हटा दिया गया।';
   @override
-  String goalTarget(String amount) => 'लक्ष्य $amount। कितनी बचत हुई, यह अभी नहीं दिखता।';
+  String goalTarget(String amount) => 'लक्ष्य $amount। अभी कुछ अलग नहीं रखा।';
+  @override
+  String goalProgress(String saved, String target) => '$target में से $saved अलग रखे';
+  @override
+  String goalReached(String saved, String target) =>
+      'लक्ष्य पूरा हुआ: $target में से $saved अलग रखे';
+  @override
+  String get asideAmount => 'अलग रखी रकम, रुपये में';
+  @override
+  String get addAside => 'लक्ष्य में जोड़ें';
+  @override
+  String asideAdded(String amount) => '$amount लक्ष्य में जुड़ गए।';
+  @override
+  String takeBackAside(String amount, String date) => '$date के $amount हटाएँ';
+  @override
+  String asideTakenBack(String amount) => '$amount हटा दिए गए।';
 
   @override
   String get upiAppsTitle => 'आपके UPI ऐप';
@@ -1900,6 +1941,12 @@ class _Hindi extends Strings {
   String get changeAccess => 'एक्सेस बदलें या हटाएँ';
   @override
   String get accessHint => 'सेटिंग नहीं खुल पाई। फ़ोन की Settings में “notification access” खोजें।';
+  @override
+  String get restrictedHint =>
+      'फ़ाइल से इंस्टॉल किए गए ऐप के लिए Android इसे रोक सकता है और इसे “restricted setting” कहता है। '
+      'अनुमति देने के लिए Settings, Apps, PaisaPilot, फिर तीन बिंदु वाला मेन्यू खोलें और “Allow '
+      'restricted settings” पर टैप करें। यह विकल्प शायद तभी दिखे जब Android आपको एक बार रोक चुका हो। '
+      'ऐसा तभी करें जब आपको भरोसा हो कि PaisaPilot सही जगह से लिया है।';
   @override
   String get queueNote =>
       'PaisaPilot बंद हो, तो ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 24 घंटे तक इस फ़ोन की '

@@ -131,8 +131,7 @@ class Marathi extends SafetyInEnglish {
   String get setGoal => 'बचतीचे ध्येय ठरवा';
   String get goalOffer => 'ऐच्छिक. एक ध्येय नजरेसमोर ठेवा.';
   String get goalBody =>
-      'ऐच्छिक. PaisaPilot हे ध्येय “आज” वर दाखवत राहते. हे ॲप तुमचे पैसे कुठेही पाठवत नाही, आणि '
-      'किती बचत झाली हे अजून सांगू शकत नाही.';
+      'ऐच्छिक. PaisaPilot हे ध्येय “आज” वर दाखवत राहते. हे ॲप तुमचे पैसे कुठेही पाठवत नाही. तुम्ही बाजूला ठेवल्याचे सांगता तेवढीच रक्कम मोजली जाते.';
   String get goalName => 'तुम्ही कशासाठी बचत करत आहात?';
   String get goalNameError => 'छोटे नाव लिहा';
   String get goalAmount => 'ध्येय, रुपयांत';
@@ -143,7 +142,15 @@ class Marathi extends SafetyInEnglish {
   String get removeGoal => 'ध्येय काढून टाका';
   String get goalSaved => 'ध्येय सेव्ह झाले.';
   String get goalRemoved => 'ध्येय काढून टाकले.';
-  String goalTarget(String amount) => 'ध्येय $amount. किती बचत झाली ते अजून मोजले जात नाही.';
+  String goalTarget(String amount) => 'ध्येय $amount. अजून काही बाजूला ठेवलेले नाही.';
+  String goalProgress(String saved, String target) => '$target पैकी $saved बाजूला ठेवले';
+  String goalReached(String saved, String target) =>
+      'ध्येय पूर्ण झाले: $target पैकी $saved बाजूला ठेवले';
+  String get asideAmount => 'बाजूला ठेवलेली रक्कम, रुपयांत';
+  String get addAside => 'ध्येयात जोडा';
+  String asideAdded(String amount) => 'ध्येयात $amount जोडले.';
+  String takeBackAside(String amount, String date) => '$date चे $amount काढून टाका';
+  String asideTakenBack(String amount) => '$amount काढून टाकले.';
   String get alertStalled =>
       'एक अलर्ट सेव्ह करता आला नाही. स्टोरेज तपासा आणि राहिलेली पेमेंट स्वतः जोडा.';
   String get alertsUnsaved =>

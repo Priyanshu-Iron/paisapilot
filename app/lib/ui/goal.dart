@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../domain/calendar.dart';
 import '../domain/goal.dart';
 import '../domain/money.dart';
 import 'strings.dart';
@@ -50,6 +51,7 @@ class _GoalFormState extends State<GoalForm> with AutomaticKeepAliveClientMixin<
       SavingsGoal(
         name: _name.text.trim().replaceAll(RegExp(r'\s+'), ' '),
         targetPaise: parseRupees(_amount.text)!,
+        aside: widget.goal?.aside ?? const [],
       ),
     );
   }
@@ -82,7 +84,11 @@ class _GoalFormState extends State<GoalForm> with AutomaticKeepAliveClientMixin<
             validator: (text) => parseRupees(text ?? '') == null ? s.goalAmountError : null,
           ),
           const SizedBox(height: 18),
-          FilledButton(onPressed: _save, child: Text(s.saveGoal)),
+          // Beside an amount to add, changing the goal is the smaller of the two.
+          if (widget.goal == null)
+            FilledButton(onPressed: _save, child: Text(s.saveGoal))
+          else
+            OutlinedButton(onPressed: _save, child: Text(s.saveGoal)),
         ],
       ),
     );
@@ -105,7 +111,7 @@ class GoalPanel extends StatelessWidget {
           ? s.invalidGoal
           : goal == null
           ? s.goalOffer
-          : s.goalTarget(formatPaise(goal.targetPaise)),
+          : goalStanding(goal, s),
       color: Quiet.sage,
       ink: Quiet.ink,
       onTap: () => _editGoal(context, controller),
@@ -113,12 +119,23 @@ class GoalPanel extends StatelessWidget {
   }
 }
 
+/// What has been put aside, in words. Never only a bar or a colour.
+String goalStanding(SavingsGoal goal, Strings s) {
+  final target = formatPaise(goal.targetPaise);
+  final aside = formatPaise(goal.asidePaise);
+  return goal.asidePaise == 0
+      ? s.goalTarget(target)
+      : goal.isReached
+      ? s.goalReached(aside, target)
+      : s.goalProgress(aside, target);
+}
+
 Future<void> _editGoal(BuildContext context, LedgerController controller) async {
   final s = Strings.of(controller.data.language);
   final session = controller.generation;
   // Removing the goal can remove the panel that opened this, so the message can't rely on it.
   final page = Navigator.of(context).context;
-  final changed = await showModalBottomSheet<bool>(
+  final done = await showModalBottomSheet<({String message, bool undo})>(
     context: context,
     isScrollControlled: true,
     enableDrag: false,
@@ -128,11 +145,11 @@ Future<void> _editGoal(BuildContext context, LedgerController controller) async 
       child: _GoalSheet(controller: controller, strings: s),
     ),
   );
-  if (changed != true || !page.mounted || controller.generation != session) return;
-  if (controller.data.goal == null) {
-    showUndo(page, s.goalRemoved, controller);
+  if (done == null || !page.mounted || controller.generation != session) return;
+  if (done.undo) {
+    showUndo(page, done.message, controller);
   } else {
-    showMessage(page, s.goalSaved);
+    showMessage(page, done.message);
   }
 }
 
@@ -149,10 +166,87 @@ class _GoalSheetState extends State<_GoalSheet> with SavesChanges<_GoalSheet> {
   /// The goal as it was when the sheet opened, so nothing shifts while it closes.
   late final SavingsGoal? _goal = widget.controller.data.goal;
 
-  Future<void> _set(SavingsGoal? goal) async {
-    final saved = await store(() => widget.controller.setGoal(goal));
-    if (saved && mounted) Navigator.of(context).pop(true);
+  final _asideForm = GlobalKey<FormState>();
+  final _aside = TextEditingController();
+
+  @override
+  void dispose() {
+    _aside.dispose();
+    super.dispose();
   }
+
+  Future<void> _then(Future<void> Function() change, String message, {bool undo = true}) async {
+    final saved = await store(change);
+    if (saved && mounted) Navigator.of(context).pop((message: message, undo: undo));
+  }
+
+  Future<void> _remove() =>
+      _then(() => widget.controller.setGoal(null), widget.strings.goalRemoved);
+
+  /// An amount that was typed but not added goes in too, so it isn't lost without a word.
+  Future<void> _save(SavingsGoal goal) async {
+    var next = goal;
+    if (_goal != null && _aside.text.trim().isNotEmpty) {
+      if (!_asideForm.currentState!.validate()) return;
+      next = goal.withAside([
+        ...goal.aside,
+        SetAside(at: widget.controller.clock(), paise: parseRupees(_aside.text)!),
+      ]);
+    }
+    await _then(() => widget.controller.setGoal(next), widget.strings.goalSaved, undo: false);
+  }
+
+  Future<void> _add() async {
+    if (!_asideForm.currentState!.validate()) return;
+    final paise = parseRupees(_aside.text)!;
+    await _then(
+      () => widget.controller.putAside(paise),
+      widget.strings.asideAdded(formatPaise(paise)),
+    );
+  }
+
+  /// Only what the person says. The amount is never suggested from their spending.
+  List<Widget> _progress(SavingsGoal goal, Strings s) => [
+    Text(goalStanding(goal, s), style: Theme.of(context).textTheme.titleMedium),
+    const SizedBox(height: 8),
+    // The words above already say it.
+    ExcludeSemantics(
+      child: LinearProgressIndicator(
+        value: goal.isReached ? 1 : goal.asidePaise / goal.targetPaise,
+        minHeight: 10,
+        borderRadius: BorderRadius.circular(5),
+        color: Quiet.forest,
+        backgroundColor: Quiet.sage,
+      ),
+    ),
+    const SizedBox(height: 16),
+    Form(
+      key: _asideForm,
+      child: TextFormField(
+        controller: _aside,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: s.asideAmount, prefixText: '₹ ', errorMaxLines: 3),
+        validator: (text) => switch (parseRupees(text ?? '')) {
+          final paise? when goal.canAdd(paise) => null,
+          _ => s.goalAmountError,
+        },
+      ),
+    ),
+    const SizedBox(height: 12),
+    FilledButton(onPressed: _add, child: Text(s.addAside)),
+    if (goal.aside.lastOrNull case final last?)
+      TextButton(
+        onPressed: () =>
+            _then(widget.controller.takeBackAside, s.asideTakenBack(formatPaise(last.paise))),
+        child: Text(
+          s.takeBackAside(formatPaise(last.paise), s.shortDate(IstDay.of(last.at))),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    const SizedBox(height: 12),
+    const Divider(color: Quiet.border),
+    const SizedBox(height: 12),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -172,12 +266,13 @@ class _GoalSheetState extends State<_GoalSheet> with SavesChanges<_GoalSheet> {
               const SizedBox(height: 6),
               Text(s.goalBody),
               const SizedBox(height: 16),
-              GoalForm(strings: s, goal: _goal, onSave: _set),
+              if (_goal case final goal?) ..._progress(goal, s),
+              GoalForm(strings: s, goal: _goal, onSave: _save),
               if (saveFailed) SaveFailed(s.saveFailed),
               if (_goal != null) ...[
                 const SizedBox(height: 8),
                 TextButton(
-                  onPressed: () => _set(null),
+                  onPressed: _remove,
                   style: TextButton.styleFrom(foregroundColor: Quiet.red),
                   child: Text(s.removeGoal),
                 ),

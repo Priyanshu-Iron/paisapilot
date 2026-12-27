@@ -191,6 +191,23 @@ void main() {
     expect(android.calls.where((c) => c == 'openAccessSettings'), hasLength(1));
   });
 
+  testWidgets('explains Android’s block on apps from a file, only while access is needed', (
+    tester,
+  ) async {
+    final android = FakeAndroid();
+    await start(tester, android: android);
+    await openSettings(tester);
+    expect(find.text(english.restrictedHint), findsNothing, reason: 'no app is chosen');
+    await tap(tester, appSwitch('PhonePe'));
+    expect(find.text(english.restrictedHint), findsOneWidget);
+    expect(english.restrictedHint, contains('only if you trust'));
+    android
+      ..access = true
+      ..connected = true;
+    await comeBack(tester, android);
+    expect(find.text(english.restrictedHint), findsNothing);
+  });
+
   testWidgets('says so when the phone has no such settings page', (tester) async {
     await start(
       tester,

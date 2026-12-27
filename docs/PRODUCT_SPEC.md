@@ -35,7 +35,7 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 - **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
-- **Goal** — an optional name and a target in integer paise. Nothing measures progress toward it yet.
+- **Goal** — an optional name and a target in integer paise, with the dated amounts the person says they put aside. Those amounts are the only progress. They never change an entry or a total, and are never worked out from spending or an estimate. If one can't be read, keep the whole goal as it was stored and ask for a new one.
 - **Language and setup** — English or one of ten Indian languages, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
 
 Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification.
@@ -117,7 +117,8 @@ Suggestions come from Food, Shopping and Entertainment only. Travel, groceries, 
 | What-if | The person can type a name, cost, cap and visits. The form starts empty and the result is labelled as their own numbers. Changing the cost or visits of a suggestion does the same. |
 | Older plans | A plan saved by v0.1.0 may hold a guessed visit count. Show no estimate until the person sets the visits. |
 | Ended plans | Once the plan's month is over in India, say it has ended and make no projection from it. |
-| Goal | Show how many months the estimate would take to reach the target, only if the money is put aside. Never show it as progress. |
+| In the plan's month | Show the recorded visits, their average, and how that compares with the cost the plan started from and with the cap. Less than before still reads as less when it is over the cap. Use the same rules for refunds and one-offs. Only for a plan based on recorded visits. Say that it can't show why they changed, and never call it a saving. |
+| Goal | Show how many months the estimate would take to cover what is left of the target, only if the money is put aside. Never show it as progress. |
 
 Rank by visit days, then how recent the habit is, then the projection.
 

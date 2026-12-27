@@ -135,8 +135,7 @@ class Kannada extends SafetyInEnglish {
   String get setGoal => 'ಉಳಿತಾಯದ ಗುರಿ ಇಡಿ';
   String get goalOffer => 'ಕಡ್ಡಾಯವಲ್ಲ. ಒಂದು ಗುರಿ ಕಣ್ಣ ಮುಂದೆ ಇರಲಿ.';
   String get goalBody =>
-      'ಕಡ್ಡಾಯವಲ್ಲ. PaisaPilot ಈ ಗುರಿಯನ್ನು “ಇಂದು” ಪುಟದಲ್ಲಿ ತೋರಿಸುತ್ತಿರುತ್ತದೆ. ಈ ಆ್ಯಪ್ ನಿಮ್ಮ '
-      'ಹಣವನ್ನು ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ, ಮತ್ತು ಎಷ್ಟು ಉಳಿತಾಯವಾಗಿದೆ ಎಂದು ಇನ್ನೂ ತೋರಿಸುವುದಿಲ್ಲ.';
+      'ಕಡ್ಡಾಯವಲ್ಲ. PaisaPilot ಈ ಗುರಿಯನ್ನು “ಇಂದು” ಪುಟದಲ್ಲಿ ತೋರಿಸುತ್ತಿರುತ್ತದೆ. ಈ ಆ್ಯಪ್ ನಿಮ್ಮ ಹಣವನ್ನು ಎಲ್ಲಿಗೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ತೆಗೆದಿಟ್ಟಿದ್ದೇನೆ ಎಂದು ನೀವು ಹೇಳಿದ ಮೊತ್ತವನ್ನು ಮಾತ್ರ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ.';
   String get goalName => 'ಯಾವುದಕ್ಕಾಗಿ ಉಳಿಸುತ್ತಿದ್ದೀರಿ?';
   String get goalNameError => 'ಚಿಕ್ಕ ಹೆಸರು ನಮೂದಿಸಿ';
   String get goalAmount => 'ಗುರಿ, ರೂಪಾಯಿಗಳಲ್ಲಿ';
@@ -147,8 +146,15 @@ class Kannada extends SafetyInEnglish {
   String get removeGoal => 'ಗುರಿ ತೆಗೆದುಹಾಕಿ';
   String get goalSaved => 'ಗುರಿ ಸೇವ್ ಆಗಿದೆ.';
   String get goalRemoved => 'ಗುರಿ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.';
-  String goalTarget(String amount) =>
-      'ಗುರಿ $amount. ಎಷ್ಟು ಉಳಿತಾಯವಾಗಿದೆ ಎಂದು ಇನ್ನೂ ಲೆಕ್ಕ ಇಡುತ್ತಿಲ್ಲ.';
+  String goalTarget(String amount) => 'ಗುರಿ $amount. ಇನ್ನೂ ಏನೂ ತೆಗೆದಿಟ್ಟಿಲ್ಲ.';
+  String goalProgress(String saved, String target) => '$target ರಲ್ಲಿ $saved ತೆಗೆದಿಡಲಾಗಿದೆ';
+  String goalReached(String saved, String target) =>
+      'ಗುರಿ ತಲುಪಿದೆ: $target ರಲ್ಲಿ $saved ತೆಗೆದಿಡಲಾಗಿದೆ';
+  String get asideAmount => 'ತೆಗೆದಿಟ್ಟ ಮೊತ್ತ, ರೂಪಾಯಿಗಳಲ್ಲಿ';
+  String get addAside => 'ಗುರಿಗೆ ಸೇರಿಸಿ';
+  String asideAdded(String amount) => 'ಗುರಿಗೆ $amount ಸೇರಿಸಲಾಗಿದೆ.';
+  String takeBackAside(String amount, String date) => '$date ರ $amount ತೆಗೆದುಹಾಕಿ';
+  String asideTakenBack(String amount) => '$amount ತೆಗೆದುಹಾಕಲಾಗಿದೆ.';
   String get alertStalled =>
       'ಒಂದು ಅಲರ್ಟ್ ಸೇವ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಸ್ಟೋರೇಜ್ ನೋಡಿ, ಬಿಟ್ಟುಹೋದ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ಸೇರಿಸಿ.';
   String get alertsUnsaved =>

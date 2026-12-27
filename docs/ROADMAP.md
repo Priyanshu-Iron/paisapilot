@@ -45,6 +45,8 @@ The official event lists 30 December as the submission closing date. Our interna
 - [ ] Confirm on a phone that v0.4.2 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
+- [ ] Install the APK from a file on a phone that never had PaisaPilot, and see whether Android blocks notification access. The app explains what to do, but nobody has followed those steps yet
+- [ ] Make one UPI Lite payment and see whether it sends an alert. Until then a Lite top-up on a statement counts as an expense that Review asks about
 - [ ] Fix what fails and list what wasn't tested
 
 ## Added on 26 Dec · Optional Sarvam for the phone app
@@ -110,7 +112,8 @@ Done on 26 December, a day early.
 - [x] Find repeated habits in the person's own ledger and suggest one realistic cap
 - [x] Show how each figure was worked out, with plain arithmetic and no language model
 - [x] Show how long an estimate would take to reach a savings goal
-- [ ] Track real progress toward a goal. The app can't know what was put aside, so this needs the person to say
+- [x] Track progress toward a goal, from amounts the person says they put aside (27 December, not in an APK yet)
+- [x] Compare a saved cap with the visits recorded in its month (27 December, not in an APK yet)
 - [x] Say when there isn't enough data, and keep every figure labelled as an estimate
 - [x] Test it on made-up ledgers, including refunds, duplicates, one-offs and month boundaries
 - [x] Ask Sarvam 105B for a strategy from three generic choices, with an offline guide and no ledger data
