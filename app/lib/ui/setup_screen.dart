@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
@@ -138,15 +139,21 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
             child: ExcludeFocus(
               excluding: _busy,
               child: Scaffold(
-                body: SafeArea(
-                  // A new page is announced, and starts from the top.
-                  child: Semantics(
-                    key: ValueKey(_step),
-                    scopesRoute: true,
-                    namesRoute: true,
-                    explicitChildNodes: true,
-                    label: name,
-                    child: page,
+                backgroundColor: _step == _Step.welcome ? Quiet.forest : null,
+                body: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: _step == _Step.welcome
+                      ? SystemUiOverlayStyle.light
+                      : SystemUiOverlayStyle.dark,
+                  child: SafeArea(
+                    // A new page is announced, and starts from the top.
+                    child: Semantics(
+                      key: ValueKey(_step),
+                      scopesRoute: true,
+                      namesRoute: true,
+                      explicitChildNodes: true,
+                      label: name,
+                      child: page,
+                    ),
                   ),
                 ),
               ),
@@ -164,30 +171,46 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
     _Step.goal => _asksAboutAi ? 4 : 3,
   }, _asksAboutAi ? 4 : 3);
 
-  Widget _welcome(Strings s) => ActionPage(
-    action: [
-      if (saveFailed) SaveFailed(s.saveFailed),
-      FilledButton(onPressed: _busy ? null : _start, child: Text(s.getStarted)),
-    ],
-    children: [
+  Widget _welcome(Strings s) => _WelcomePage(
+    action: FilledButton(
+      onPressed: _busy ? null : _start,
+      style: FilledButton.styleFrom(backgroundColor: Quiet.lime, foregroundColor: Quiet.ink),
+      child: Text(s.getStarted),
+    ),
+    problem: saveFailed ? SaveFailed(s.saveFailed) : null,
+    progress: _progress(s),
+    promise: '${s.welcomeFirst} ${s.welcomeSecond}',
+    notes: [
       if (_showErased)
         Panel(
           color: Quiet.sage,
           child: Text(s.startedOver(alerts: widget.capture != null)),
         ),
       DemoNote(s, (w) => w.welcome),
-      const SizedBox(height: 6),
-      _Title(s.chooseLanguage),
-      const SizedBox(height: 10),
-      LanguagePicker(
-        controller: widget.controller,
-        onSelect: (language) {
-          if (!_busy) store(() => widget.controller.chooseLanguage(language));
-        },
+    ],
+    children: [
+      Text(s.welcomeBody, style: const TextStyle(fontSize: 17, height: 1.45)),
+      const SizedBox(height: 22),
+      Panel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Title(s.chooseLanguage),
+            const SizedBox(height: 10),
+            LanguagePicker(
+              controller: widget.controller,
+              onSelect: (language) {
+                if (!_busy) store(() => widget.controller.chooseLanguage(language));
+              },
+            ),
+          ],
+        ),
       ),
-      const SizedBox(height: 16),
-      _Hero(strings: s, progress: _progress(s)),
-      const SizedBox(height: 24),
+      const SizedBox(height: 14),
+      _SampleDay(s),
+      const SizedBox(height: 10),
+      Text(s.sampleNote),
+      const SizedBox(height: 28),
       _Point(
         Icons.lock_outline,
         s.localTitle,
@@ -343,87 +366,122 @@ class _Heading extends StatelessWidget {
 }
 
 class _Title extends StatelessWidget {
-  const _Title(this.text);
+  const _Title(this.text, {this.color = Quiet.ink});
   final String text;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) =>
-      Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleMedium));
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium!.copyWith(color: color)),
+  );
 }
 
-/// The promise, above a picture of what a day in the ledger looks like.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.strings, required this.progress});
-  final Strings strings;
+/// The first thing a person sees: the mark, the name and the promise, on the brand's own green.
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage({
+    required this.progress,
+    required this.promise,
+    required this.notes,
+    required this.children,
+    required this.action,
+    required this.problem,
+  });
+
   final String progress;
+  final String promise;
+
+  /// Above the mark. Mostly empty.
+  final List<Widget> notes;
+  final List<Widget> children;
+  final Widget action;
+  final Widget? problem;
 
   @override
-  Widget build(BuildContext context) => Panel(
-    color: Quiet.forest,
-    child: DefaultTextStyle.merge(
-      style: const TextStyle(color: Quiet.onForest),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final side = sideMargin(box.maxWidth);
+      final end = [?problem, action];
+      // As in ActionPage.
+      final pinned = box.maxHeight >= 520 && MediaQuery.textScalerOf(context).scale(16) <= 22;
+      final page = ListView(
+        padding: EdgeInsets.only(bottom: pinned ? 20 : 32),
         children: [
-          Ends(
-            children: [
-              const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  BrandMark(size: 36),
-                  SizedBox(width: 10),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'PaisaPilot',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, 14, side, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(progress, textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
+                if (notes.isNotEmpty) const SizedBox(height: 8),
+                ...notes,
+              ],
+            ),
+          ),
+          BrandHero(height: (box.maxHeight * .27).clamp(120, 260)),
+          Padding(
+            padding: EdgeInsets.fromLTRB(side, 18, side, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Already large, so it stops growing before a word has to break.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'PaisaPilot',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 48,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1,
+                            height: 1.15,
+                          ),
                         ),
                       ),
-                    ),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          promise,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w600,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...children,
+                if (!pinned) ...end,
+              ],
+            ),
+          ),
+        ],
+      );
+      return DefaultTextStyle.merge(
+        style: const TextStyle(color: Quiet.onForest),
+        child: !pinned
+            ? page
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: page),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(side, 10, side, 14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: end),
                   ),
                 ],
               ),
-              Text(progress),
-            ],
-          ),
-          const SizedBox(height: 26),
-          // Already large, so it stops growing before single words have to break.
-          MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.5,
-            child: Semantics(
-              header: true,
-              child: Text.rich(
-                TextSpan(
-                  text: '${strings.welcomeFirst}\n',
-                  children: [
-                    TextSpan(
-                      text: strings.welcomeSecond,
-                      style: const TextStyle(color: Quiet.lime),
-                    ),
-                  ],
-                ),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 32,
-                  fontWeight: FontWeight.w700,
-                  height: 1.3,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(strings.welcomeBody, style: const TextStyle(fontSize: 16)),
-          const SizedBox(height: 20),
-          _SampleDay(strings),
-          const SizedBox(height: 10),
-          Text(strings.sampleNote),
-        ],
-      ),
-    ),
+      );
+    },
   );
 }
 
@@ -496,16 +554,20 @@ class _Point extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
+    padding: const EdgeInsets.only(bottom: 22),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconTile(icon),
-        const SizedBox(width: 14),
+        Icon(icon, color: Quiet.bars[1], size: 26),
+        const SizedBox(width: 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [_Title(title), const SizedBox(height: 2), Text(detail)],
+            children: [
+              _Title(title, color: Colors.white),
+              const SizedBox(height: 2),
+              Text(detail),
+            ],
           ),
         ),
       ],

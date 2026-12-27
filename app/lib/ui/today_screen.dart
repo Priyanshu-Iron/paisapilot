@@ -14,6 +14,7 @@ import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
 import 'app.dart' show Tabs;
+import 'brand.dart';
 import 'capture_settings.dart';
 import 'coverage_card.dart';
 import 'entry_screen.dart';
@@ -106,7 +107,29 @@ class _TodayScreenState extends State<TodayScreen> {
       children: [
         Row(
           children: [
-            Expanded(child: Text(s.today, style: Theme.of(context).textTheme.headlineMedium)),
+            const BrandMark(size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'PaisaPilot',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.2),
+                    ),
+                  ),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      '${s.today}, ${IstDay.of(now).shortDate}',
+                      style: const TextStyle(color: Quiet.muted, fontSize: 15),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             IconButton(
               tooltip: s.settings,
               icon: const Icon(Icons.tune),

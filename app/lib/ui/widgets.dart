@@ -20,7 +20,7 @@ class Speech extends StatelessWidget {
 }
 
 /// The margin that keeps content readable on tablets and in a browser window.
-double _sideOf(double width) => width > 600 ? (width - 560) / 2 : (width < 360 ? 16 : 20);
+double sideMargin(double width) => width > 600 ? (width - 560) / 2 : (width < 360 ? 16 : 20);
 
 class ScreenBody extends StatelessWidget {
   const ScreenBody({required this.children, super.key});
@@ -29,7 +29,7 @@ class ScreenBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final side = _sideOf(box.maxWidth);
+      final side = sideMargin(box.maxWidth);
       return ListView(padding: EdgeInsets.fromLTRB(side, 12, side, 32), children: children);
     },
   );
@@ -47,7 +47,7 @@ class ActionPage extends StatelessWidget {
       if (box.maxHeight < 520 || MediaQuery.textScalerOf(context).scale(16) > 22) {
         return ScreenBody(children: [...children, ...action]);
       }
-      final side = _sideOf(box.maxWidth);
+      final side = sideMargin(box.maxWidth);
       return Column(
         children: [
           Expanded(child: ScreenBody(children: children)),

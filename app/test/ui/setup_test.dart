@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
@@ -8,10 +9,12 @@ import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/discovery/upi_discovery.dart';
+import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/payment_app.dart';
 import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/ui/brand.dart';
 import 'package:paisapilot/ui/device_app.dart';
 import 'package:paisapilot/ui/strings.dart';
 
@@ -138,6 +141,75 @@ void main() {
       expect(android.calls, isNot(contains('openAccessSettings')));
       expect(android.calls, isNot(contains('setSource')));
       expect(upi.calls, isEmpty, reason: 'no page has a use for the list yet');
+    });
+
+    testWidgets('opens on the brand and its promise, with the way on in sight', (tester) async {
+      await open(tester, PhoneStore(), size: const Size(392, 780));
+      for (final seen in [
+        find.byType(BrandHero),
+        find.text('PaisaPilot'),
+        find.text('Your spending stays yours.'),
+        find.text('हिन्दी'),
+        find.text('Get started'),
+      ]) {
+        expect(seen.hitTestable(), findsOneWidget, reason: '$seen');
+      }
+      await tapText(tester, 'Get started');
+      await tapText(tester, 'Use manual entry');
+      await tapText(tester, 'Skip for now');
+      // The first page of the app itself has the name too.
+      expect(find.text('PaisaPilot'), findsOneWidget);
+      expect(find.text('Today, ${IstDay.of(now).shortDate}'), findsOneWidget);
+    });
+
+    testWidgets('the mark moves once, and not at all if the person turned motion off', (
+      tester,
+    ) async {
+      Future<void> show({required bool still}) => tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: still),
+          child: BrandHero(key: ValueKey(still)),
+        ),
+      );
+      await show(still: false);
+      expect(tester.hasRunningAnimations, isTrue);
+      await tester.pumpAndSettle();
+      await show(still: true);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('the turning needle is never cut off by the space it rests in', (tester) async {
+      const above = 60, height = 200, wide = 390;
+      final page = GlobalKey();
+      await tester.pumpWidget(
+        Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: page,
+            child: const SizedBox(
+              width: wide + 0.0,
+              height: height + 2.0 * above,
+              child: Center(child: BrandHero(height: height + 0.0)),
+            ),
+          ),
+        ),
+      );
+      // How many points are drawn in the first row above that space, as the needle goes by.
+      var over = 0;
+      for (var frame = 0; frame < 16; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(() async {
+          final image = await (page.currentContext!.findRenderObject()! as RenderRepaintBoundary)
+              .toImage();
+          final bytes = (await image.toByteData())!;
+          for (var x = 0; x < wide; x++) {
+            if (bytes.getUint8(((above - 1) * wide + x) * 4 + 3) > 0) over++;
+          }
+          image.dispose();
+        });
+      }
+      expect(over, isPositive);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('manual entry needs no permission and leads to an empty Today', (tester) async {
