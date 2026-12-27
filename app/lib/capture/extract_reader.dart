@@ -97,12 +97,12 @@ List<Candidate> readExtract(
 
     final shot = IstDay.of(takenAt[page]);
     final day = dayOf(row['date'], shot);
-    final time = _timeOf(row['time']);
+    final time = timeOf(row['time']);
     final paise = switch (row['amount_inr']) {
       final Object amount => parseRupees('$amount'),
       null => null,
     };
-    final status = _statusOf(row['status'], ifMissing: one ? null : EntryStatus.settled);
+    final status = statusOf(row['status'], ifMissing: one ? null : EntryStatus.settled);
     final marks = {for (final MapEntry(:key, :value) in note.entries) key: ?_markOf(value)};
     bool clear(String name) => (marks[name]?.confidence ?? 0) >= shakyBelow;
     found.add(
@@ -116,7 +116,7 @@ List<Candidate> readExtract(
         at: time == null ? (day ?? shot).noon : (day ?? shot).start.add(time),
         timeKnown: time != null,
         payee: payeeOf(row['payee_name']),
-        reference: _referenceOf(row['upi_reference']),
+        reference: referenceOf(row['upi_reference']),
         source: from.kind == ExtractKind.statement ? EntrySource.statement : EntrySource.screenshot,
         status: status,
         platform: app,
@@ -188,7 +188,7 @@ bool _sameDay(Object? note, IstDay day) => switch (note) {
 final _clock = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(?:([ap])\.?m\.?)?$');
 
 /// Since midnight. Null if [text] isn't a time.
-Duration? _timeOf(Object? text) {
+Duration? timeOf(Object? text) {
   final match = _clock.firstMatch(_word(text));
   if (match == null) return null;
   var hour = int.parse(match[1]!);
@@ -206,7 +206,7 @@ final _settled = RegExp('^(?:payment |transaction )?(?:success|paid|complete|rec
 
 /// A list only marks the payments that didn't go through, so nothing there means it did. A
 /// receipt always says.
-EntryStatus _statusOf(Object? text, {required EntryStatus? ifMissing}) {
+EntryStatus statusOf(Object? text, {required EntryStatus? ifMissing}) {
   final word = _word(text);
   if (word.isEmpty) return ifMissing ?? EntryStatus.unknown;
   if (_failed.hasMatch(word)) return EntryStatus.failed;
@@ -240,7 +240,7 @@ String payeeOf(Object? text) {
       .join(' ');
 }
 
-String? _referenceOf(Object? text) {
+String? referenceOf(Object? text) {
   if (text is! String) return null;
   final reference = text.replaceAll(RegExp(r'\s+'), '').toUpperCase();
   return RegExp(r'^(?=.*\d)[A-Z0-9]{6,35}$').hasMatch(reference) ? reference : null;

@@ -17,7 +17,10 @@ const _months = [
 const _weekdays = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 final _iso = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)');
 final _numbers = RegExp(r'^(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)');
-final _dayFirst = RegExp(r'^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:,?[ -](\d{4}))?(?!\d)');
+// A year of two digits only after a dash. In "25 Dec 10 PM" the 10 is a time.
+final _dayFirst = RegExp(
+  r'^(\d{1,2})(?:st|nd|rd|th)?[ -]([a-z]{3,9})\.?(?:,?[ -](\d{4})|-(\d{2})(?![\d:]))?(?!\d)',
+);
 final _monthFirst = RegExp(r'^([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?(?!\d)');
 final _firstWord = RegExp(r'^[\p{L}\p{M}]+', unicode: true);
 
@@ -35,7 +38,9 @@ IstDay? _readDay(String text, IstDay shot) {
     final year = int.parse(m[4]!);
     return IstDay.tryDate(year < 100 ? 2000 + year : year, int.parse(m[3]!), int.parse(m[1]!));
   }
-  if (_dayFirst.firstMatch(text) case final m?) return _named(m[2]!, m[1]!, m[3], shot);
+  if (_dayFirst.firstMatch(text) case final m?) {
+    return _named(m[2]!, m[1]!, m[3] ?? (m[4] == null ? null : '20${m[4]}'), shot);
+  }
   if (_monthFirst.firstMatch(text) case final m?) return _named(m[1]!, m[2]!, m[3], shot);
   final word = _firstWord.stringMatch(text);
   // "Kal" and "parson" can also be days to come, but a payment was made in the past.
