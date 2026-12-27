@@ -1,10 +1,22 @@
-/// The languages a person can pick. Each is named in its own script, so either can be found
-/// from the other.
+/// The languages a person can pick. Each is named in its own script, so any of them can be found
+/// from the others.
 enum AppLanguage {
-  english('English'),
-  hindi('हिन्दी');
+  english('en', 'English'),
+  hindi('hi', 'हिन्दी'),
+  bengali('bn', 'বাংলা'),
+  marathi('mr', 'मराठी'),
+  telugu('te', 'తెలుగు'),
+  tamil('ta', 'தமிழ்'),
+  gujarati('gu', 'ગુજરાતી'),
+  kannada('kn', 'ಕನ್ನಡ'),
+  malayalam('ml', 'മലയാളം'),
+  punjabi('pa', 'ਪੰਜਾਬੀ'),
+  odia('or', 'ଓଡ଼ିଆ');
 
-  const AppLanguage(this.label);
+  const AppLanguage(this.code, this.label);
+
+  /// Tells the phone which voice and letter shapes to use.
+  final String code;
   final String label;
 }
 

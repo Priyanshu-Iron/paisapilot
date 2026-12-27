@@ -20,6 +20,9 @@ FLUTTER = {"https://" + host for host in (
 SECRET = re.compile(r"\bsk_[A-Za-z0-9_]{8,}|\b[2-9a-km-np-z]{4}(?:-[2-9a-km-np-z]{4}){6}\b")
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
 RELEASE = REPO + "/releases/download/v0.4.1/"
+# The web demo's fonts, one for each script a language is written in.
+SCRIPTS = ("Devanagari", "Bengali", "Telugu", "Tamil", "Gujarati", "Kannada", "Malayalam", "Gurmukhi",
+           "Oriya")
 DOWNLOADS = (RELEASE + "paisapilot-v0.4.1.apk", RELEASE + "SHA256SUMS")
 
 
@@ -133,7 +136,8 @@ def web_app(root, page_url, reach, addresses, assets):
     require(main, "Missing Flutter entry point")
     for asset in (main[1], "canvaskit/canvaskit.wasm",
                   "assets/assets/shared/purpose_hints.json", "assets/assets/shared/strategies.json",
-                  "assets/assets/demo/NotoSansDevanagari-Regular.ttf", *assets):
+                  *(f"assets/assets/demo/NotoSans{script}-Regular.ttf" for script in SCRIPTS),
+                  *assets):
         local(root, asset)
     samples = json.loads((root / "assets/assets/samples/samples.json").read_text(encoding="utf-8"))
     for name in [f for image in samples["images"] for f in image["files"]]:

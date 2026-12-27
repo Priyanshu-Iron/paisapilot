@@ -46,7 +46,7 @@ class CoverageCard extends StatelessWidget {
               child: _Gap(
                 s,
                 unexplainedPaise(before: before, now: now, ledger: controller.ledger),
-                '${IstDay.of(before.at).shortDate}, ${istTime(before.at)}',
+                '${s.shortDate(IstDay.of(before.at))}, ${istTime(before.at)}',
               ),
             ),
           Align(

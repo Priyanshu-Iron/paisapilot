@@ -49,7 +49,7 @@ class _AssistantSettingsState extends State<AssistantSettings> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => Speech(
-        s,
+        s.safety,
         child: AlertDialog(
           scrollable: true,
           title: Text(s.disconnectTitle),
@@ -143,7 +143,7 @@ Future<void> connectWithCode(BuildContext context, LedgerController controller) 
     useSafeArea: true,
     backgroundColor: Quiet.canvas,
     builder: (_) => Speech(
-      s,
+      s.safety,
       child: _ConnectSheet(controller: controller, strings: s),
     ),
   );

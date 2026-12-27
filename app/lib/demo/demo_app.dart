@@ -282,6 +282,7 @@ class _DemoAppState extends State<DemoApp> {
       title: 'PaisaPilot demo',
       debugShowCheckedModeBanner: false,
       theme: quietTheme(),
+      builder: (_, page) => FlutterWords(_controller, child: page!),
       navigatorKey: _navigator,
       scaffoldMessengerKey: _messenger,
       home: Scaffold(

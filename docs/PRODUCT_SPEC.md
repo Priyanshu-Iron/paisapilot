@@ -36,7 +36,7 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
 - **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
 - **Goal** — an optional name and a target in integer paise. Nothing measures progress toward it yet.
-- **Language and setup** — English or Hindi, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
+- **Language and setup** — English or one of ten Indian languages, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
 
 Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification.
 

@@ -43,101 +43,102 @@ class EntryScreen extends StatelessWidget {
   final UpiDiscovery? discovery;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(Strings.of(controller.data.language).transaction)),
-    body: ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final s = Strings.of(controller.data.language);
-        final item = controller.ledger[id];
-        // Gone after an undo or erase.
-        if (item == null) return const Center(child: Text('This entry was removed.'));
-        return ScreenBody(
-          children: [
-            Speech(
-              s,
-              child: _Header(
-                item,
-                s,
-                controller.clock(),
-                // The question about an unclear reading has its own button for this.
-                onEdit: item.review == ReviewReason.shakyReading
-                    ? null
-                    : () => showEditEntry(context, controller, id, discovery: discovery),
-              ),
-            ),
-            if (item.state == EntryState.notSpending || item.state == EntryState.counted)
+  Widget build(BuildContext context) => Speech(
+    Strings.of(controller.data.language),
+    child: Scaffold(
+      appBar: AppBar(title: Text(Strings.of(controller.data.language).transaction)),
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) {
+          final s = Strings.of(controller.data.language);
+          final item = controller.ledger[id];
+          // Gone after an undo or erase.
+          if (item == null) return Center(child: Text(s.entryRemoved));
+          return ScreenBody(
+            children: [
               Speech(
                 s,
-                child: ExpansionTile(
-                  key: ValueKey(item.state),
-                  title: Text(s.changeType),
-                  children: [_typeChoice(item, s)],
+                child: _Header(
+                  item,
+                  s,
+                  controller.clock(),
+                  // The question about an unclear reading has its own button for this.
+                  onEdit: item.review == ReviewReason.shakyReading
+                      ? null
+                      : () => showEditEntry(context, controller, id, discovery: discovery),
                 ),
               ),
-            ...switch (item.review) {
-              ReviewReason.possibleDuplicate => [_DuplicateChoice(controller, item)],
-              ReviewReason.unclearType ||
-              ReviewReason.conflictingDetails => [Speech(s, child: _typeChoice(item, s))],
-              ReviewReason.shakyReading => [Speech(s, child: _ShakyChoice(controller, item, s))],
-              ReviewReason.unclearStatus => [
+              if (item.state == EntryState.notSpending || item.state == EntryState.counted)
                 Speech(
                   s,
-                  child: _Question(
-                    title: s.wentThrough,
-                    detail: s.checkStatus,
-                    choices: {
-                      s.succeeded: () => controller.clarifyStatus(id, EntryStatus.settled),
-                      s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
-                    },
+                  child: ExpansionTile(
+                    key: ValueKey(item.state),
+                    title: Text(s.changeType),
+                    children: [_typeChoice(item, s)],
+                  ),
+                ),
+              ...switch (item.review) {
+                ReviewReason.possibleDuplicate => [_DuplicateChoice(controller, item)],
+                ReviewReason.unclearType ||
+                ReviewReason.conflictingDetails => [Speech(s, child: _typeChoice(item, s))],
+                ReviewReason.shakyReading => [Speech(s, child: _ShakyChoice(controller, item, s))],
+                ReviewReason.unclearStatus => [
+                  Speech(
+                    s,
+                    child: _Question(
+                      title: s.wentThrough,
+                      detail: s.checkStatus,
+                      choices: {
+                        s.succeeded: () => controller.clarifyStatus(id, EntryStatus.settled),
+                        s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
+                      },
+                      controller: controller,
+                    ),
+                  ),
+                ],
+                null when item.state == EntryState.notSpending => [
+                  Speech(s, child: Text(s.notSpent)),
+                ],
+                ReviewReason.unmatchedRefund => [
+                  _Question(
+                    title: s.refundTitle,
+                    detail: s.refundDetail,
+                    choices: {s.leaveOut: () => controller.clarifyKind(id, EntryKind.income)},
                     controller: controller,
                   ),
-                ),
-              ],
-              null when item.state == EntryState.notSpending => [
-                Speech(s, child: Text(s.notSpent)),
-              ],
-              ReviewReason.unmatchedRefund => [
-                _Question(
-                  title: 'We couldn’t match this refund',
-                  detail:
-                      'We couldn’t identify one earlier purchase that covers this refund. '
-                      'Check the purchase and reference. Your total hasn’t changed.',
-                  choices: {'Leave it out': () => controller.clarifyKind(id, EntryKind.income)},
-                  controller: controller,
-                ),
-              ],
-              ReviewReason.uncategorised || null when item.state == EntryState.counted => [
-                _CategoryChoice(
-                  controller,
-                  item,
-                  key: ValueKey((item.category, controller.assistantRevision(id))),
-                ),
-                if (flexibleCategories.contains(item.category)) _OneOff(controller, item),
-              ],
-              _ => [Text(_explain(item))],
-            },
-            // The question about an unclear reading has its own button for this.
-            if (_wasFound(item.entry) && item.review != ReviewReason.shakyReading)
-              Speech(
-                s,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 18),
-                  child: TextButton.icon(
-                    onPressed: () async {
-                      await controller.removeEntry(id);
-                      if (!context.mounted) return;
-                      showUndo(context, s.typeSaved, controller);
-                      Navigator.of(context).pop();
-                    },
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(s.shakyRemove),
+                ],
+                ReviewReason.uncategorised || null when item.state == EntryState.counted => [
+                  _CategoryChoice(
+                    controller,
+                    item,
+                    key: ValueKey((item.category, controller.assistantRevision(id))),
+                  ),
+                  if (flexibleCategories.contains(item.category)) _OneOff(controller, item),
+                ],
+                _ => [Text(_explain(item, s))],
+              },
+              // The question about an unclear reading has its own button for this.
+              if (_wasFound(item.entry) && item.review != ReviewReason.shakyReading)
+                Speech(
+                  s,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        await controller.removeEntry(id);
+                        if (!context.mounted) return;
+                        showUndo(context, s.typeSaved, controller);
+                        Navigator.of(context).pop();
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(s.shakyRemove),
+                    ),
                   ),
                 ),
-              ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     ),
   );
 
@@ -167,13 +168,13 @@ class EntryScreen extends StatelessWidget {
     );
   }
 
-  static String _explain(ResolvedEntry item) => switch (item.state) {
-    EntryState.refunded => 'Taken off your spending in ${item.category!.label}.',
-    EntryState.duplicate => 'A second record of a payment that is already counted.',
-    EntryState.merged => 'Another record of the same payment. It is counted once.',
-    EntryState.pending => 'Not counted unless it goes through.',
-    EntryState.failed => 'Not counted, because the payment failed.',
-    EntryState.notSpending => 'Not counted, because this isn’t spending.',
+  static String _explain(ResolvedEntry item, Strings s) => switch (item.state) {
+    EntryState.refunded => s.takenOff(s.categoryName(item.category!)),
+    EntryState.duplicate => s.isDuplicate,
+    EntryState.merged => s.isMerged,
+    EntryState.pending => s.isPending,
+    EntryState.failed => s.isFailed,
+    EntryState.notSpending => s.notSpent,
     EntryState.counted || EntryState.held => '',
   };
 }
@@ -189,9 +190,9 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = item.entry;
     final from = switch (e.source) {
-      EntrySource.manual => 'Added by you',
+      EntrySource.manual => s.sourceName(EntrySource.manual),
       EntrySource.alert => s.fromAlert,
-      EntrySource.import => 'Imported by you',
+      EntrySource.import => s.importedByYou,
       EntrySource.screenshot => s.fromScreenshot,
       EntrySource.voice => s.fromVoice,
       EntrySource.statement => s.fromStatement,
@@ -211,13 +212,14 @@ class _Header extends StatelessWidget {
             ),
           if (e.source == EntrySource.alert) ...[
             if (transactionType(item, s) case final label?) Text(label),
-            if (e.paymentPlatform != PaymentPlatform.unknown) Text(e.paidVia),
+            if (e.paymentPlatform != PaymentPlatform.unknown)
+              Text(e.paymentApp ?? s.platform(e.paymentPlatform)),
             if (e.reference case final ref?) Text('${s.paymentRef} $ref'),
           ] else if (e.paymentPlatform != PaymentPlatform.unknown)
-            Text('Paid via ${e.paidVia}'),
+            Text(s.paidVia(e.paymentApp ?? s.platform(e.paymentPlatform))),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
-            '${IstDay.of(e.at).labelAt(now)}${e.timeKnown ? ', ${istTime(e.at)}' : ''} · $from',
+            '${IstDay.of(e.at).labelAt(now, s.dates)}${e.timeKnown ? ', ${istTime(e.at)}' : ''} · $from',
             style: const TextStyle(color: Quiet.muted),
           ),
           if (onEdit != null) ...[
@@ -288,6 +290,7 @@ class _OneOff extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = Strings.of(controller.data.language);
     final automatic = item.entry.userOneOff == null;
     final outlier =
         automatic &&
@@ -297,28 +300,24 @@ class _OneOff extends StatelessWidget {
           now: controller.clock(),
         ).outlierIds.contains(item.entry.id);
     final explanation = outlier
-        ? 'Automatically left out of savings ideas because this cost more than three times the usual price here.'
+        ? s.oneOffCostly
         : automatic && item.oneOff
-        ? 'Automatically left out of savings ideas because this looks like a durable purchase.'
+        ? s.oneOffDurable
         : item.oneOff
-        ? 'You chose to leave this purchase out of savings ideas.'
-        : 'This purchase can count towards savings ideas.';
+        ? s.oneOffChosen
+        : s.oneOffNot;
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Panel(
         child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('One-off purchase'),
-          subtitle: Text('$explanation It still counts as spending.'),
+          title: Text(s.oneOff),
+          subtitle: Text('$explanation ${s.stillSpending}'),
           value: item.oneOff || outlier,
           onChanged: (on) async {
             await controller.markOneOff(item.entry.id, on);
             if (!context.mounted) return;
-            showUndo(
-              context,
-              on ? 'Left out of savings ideas.' : 'Eligible for savings ideas.',
-              controller,
-            );
+            showUndo(context, on ? s.oneOffOut : s.oneOffIn, controller);
           },
         ),
       ),
@@ -396,6 +395,7 @@ class _DuplicateChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = Strings.of(controller.data.language);
     final match = controller.ledger[item.relatedId!]!.entry;
     final period = Period.week(item.entry.at);
     final week = controller.ledger.summary(period).netPaise;
@@ -406,7 +406,7 @@ class _DuplicateChoice extends StatelessWidget {
       onTap: () async {
         await controller.decideDuplicate(item.entry.id, decision);
         if (!context.mounted) return;
-        showUndo(context, 'Saved. Week total ${formatPaise(total)}.', controller);
+        showUndo(context, s.savedWeekTotal(formatPaise(total)), controller);
         Navigator.of(context).pop();
       },
       child: Column(
@@ -415,7 +415,7 @@ class _DuplicateChoice extends StatelessWidget {
           Text(label, style: Theme.of(context).textTheme.titleMedium!.copyWith(color: Quiet.teal)),
           Text(detail),
           const SizedBox(height: 6),
-          Text('Week total ${formatPaise(total)}', style: amountStyle),
+          Text(s.weekTotal(formatPaise(total)), style: amountStyle),
         ],
       ),
     );
@@ -424,22 +424,25 @@ class _DuplicateChoice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          refund ? 'One refund or two?' : 'One expense or two?',
+          refund ? s.oneOrTwoRefunds : s.oneOrTwoExpenses,
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 6),
         Text(
-          'Another record shows ${formatPaise(match.amountPaise)} at ${match.merchant} '
-          'on ${IstDay.of(match.at).shortDate}${match.timeKnown ? ' at ${istTime(match.at)}' : ''}. '
-          'This one isn’t counted until you decide.',
+          s.anotherRecord(
+            formatPaise(match.amountPaise),
+            match.merchant,
+            s.shortDate(IstDay.of(match.at)),
+            match.timeKnown ? istTime(match.at) : null,
+          ),
         ),
         const SizedBox(height: 16),
-        choice('Mark as duplicate', 'Leave this record out.', week, DuplicateDecision.duplicate),
+        choice(s.markDuplicate, s.leaveRecordOut, week, DuplicateDecision.duplicate),
         choice(
-          refund ? 'Keep both refunds' : 'Keep both expenses',
+          refund ? s.keepBothRefunds : s.keepBothExpenses,
           separate[item.entry.id]!.review == ReviewReason.unmatchedRefund
-              ? 'This refund still needs a matching purchase.'
-              : 'Keep this as a separate transaction.',
+              ? s.refundNeedsPurchase
+              : s.keepSeparate,
           separate.summary(period).netPaise,
           DuplicateDecision.separate,
         ),
@@ -470,6 +473,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
         _ => null,
       };
   var _remember = false;
+  Strings get _strings => Strings.of(widget.controller.data.language);
   var _asking = false;
   AiOutcome? _answer;
 
@@ -515,30 +519,27 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
     final messenger = context;
     await controller.chooseCategory(widget.item.entry.id, choice, remember: _remember);
     if (!messenger.mounted) return;
-    showUndo(messenger, 'Saved in ${choice.label}.', controller);
+    showUndo(messenger, _strings.savedIn(_strings.categoryName(choice)), controller);
     Navigator.of(messenger).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final unknown = widget.item.review != null;
+    final s = _strings;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          unknown ? 'What was this for?' : 'Category',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        Text(unknown ? s.whatFor : s.category, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 6),
         Text(
           unknown
-              ? 'It’s already in your total as Uncategorised. Pick what fits.'
+              ? s.alreadyCounted
               : switch (widget.item.categoryFrom) {
-                  CategorySource.wordList =>
-                    'Picked on this phone from the name. Change it if it’s wrong.',
-                  CategorySource.rememberedRule => 'Picked because you asked us to remember it.',
-                  _ => 'Chosen by you.',
+                  CategorySource.wordList => s.pickedByName,
+                  CategorySource.rememberedRule => s.pickedByRule,
+                  _ => s.chosenByYou,
                 },
         ),
         const SizedBox(height: 14),
@@ -549,7 +550,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           children: [
             for (final c in Category.choices)
               ChoiceChip(
-                label: Text(c.label),
+                label: Text(s.categoryName(c)),
                 selected: _choice == c,
                 onSelected: (_) => setState(() => _manualChoice = c),
               ),
@@ -562,16 +563,13 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _remember,
             onChanged: (on) => setState(() => _remember = on ?? false),
-            title: Text('Always use this category for ${widget.item.entry.merchant}'),
-            subtitle: const Text(
-              'Also fills in their other payments, past and new, unless you picked a category '
-              'yourself. Remembered only on this phone.',
-            ),
+            title: Text(s.always(widget.item.entry.merchant)),
+            subtitle: Text(s.alwaysNote),
           ),
         const SizedBox(height: 8),
         FilledButton(
           onPressed: _choice == null || _asking ? null : _save,
-          child: const Text('Save category'),
+          child: Text(s.saveCategory),
         ),
         if (unknown && widget.controller.trialOver) ...[
           const SizedBox(height: 18),

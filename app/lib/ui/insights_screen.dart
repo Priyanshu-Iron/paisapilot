@@ -7,6 +7,7 @@ import '../assistant/capture_client.dart';
 import '../demo/pretending.dart';
 import '../demo/words.dart';
 import '../discovery/upi_discovery.dart';
+import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/insights.dart';
 import '../domain/ledger.dart';
@@ -144,6 +145,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
       length: paise / all.first,
       onTap: () => _openSlice(name, items),
     );
+    // Apps keep their own names, and "Cash" or "Card" follow the language.
+    String appName(String name) => name == PaymentPlatform.unknown.label
+        ? s.notKnown
+        : switch (PaymentPlatform.values.where((p) => p.label == name).firstOrNull) {
+            final platform? => s.platform(platform),
+            null => name,
+          };
     final question = controller.strategies.insight(seen.shares);
 
     return ScreenBody(
@@ -167,7 +175,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           children: [
             Expanded(
               child: Text(
-                seen.soFar ? s.soFar(seen.period.label) : seen.period.label,
+                seen.soFar ? s.soFar(s.periodLabel(seen.period)) : s.periodLabel(seen.period),
                 style: text.titleMedium,
               ),
             ),
@@ -199,12 +207,12 @@ class _InsightsScreenState extends State<InsightsScreen> {
             s.comparedWith(
               formatPaise((seen.totalPaise - before).abs()),
               (seen.totalPaise - before).sign,
-              seen.period.previous.label,
+              s.periodLabel(seen.period.previous),
               sameDays: seen.soFar,
             ),
           ),
         const SizedBox(height: 18),
-        _Trend(seen, onPick: _show),
+        _Trend(seen, dates: s.dates, onPick: _show),
         const SizedBox(height: 24),
         if (seen.byCategory.isEmpty)
           Text(s.nothingInPeriod)
@@ -212,7 +220,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
           _Heading(s.byApp),
           for (final slice in seen.byApp)
             bar(
-              slice.name == PaymentPlatform.unknown.label ? s.notKnown : slice.name,
+              appName(slice.name),
               slice.paise,
               slice.items,
               seen.byApp.map((slice) => slice.paise),
@@ -222,10 +230,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
           const SizedBox(height: 20),
           _Heading(s.byCategory),
           if (seen.riser case final riser?)
-            Text(s.grewMost(riser.category.label, formatPaise(riser.morePaise))),
+            Text(s.grewMost(s.categoryName(riser.category), formatPaise(riser.morePaise))),
           for (final slice in seen.byCategory)
             bar(
-              slice.category.label,
+              s.categoryName(slice.category),
               slice.paise,
               slice.items,
               seen.byCategory.map((slice) => slice.paise),
@@ -331,7 +339,8 @@ class _Heading extends StatelessWidget {
 
 /// One column for each of six periods. Tapping one opens it.
 class _Trend extends StatelessWidget {
-  const _Trend(this.seen, {required this.onPick});
+  const _Trend(this.seen, {required this.dates, required this.onPick});
+  final DateNames dates;
   final Insights seen;
   final void Function(int back) onPick;
 
@@ -374,7 +383,7 @@ class _Trend extends StatelessWidget {
                       child: Semantics(
                         button: true,
                         selected: period.label == seen.period.label,
-                        label: '${period.label}, ${formatPaise(paise)}',
+                        label: '${period.labelIn(dates)}, ${formatPaise(paise)}',
                         child: ExcludeSemantics(
                           child: InkWell(
                             borderRadius: BorderRadius.circular(8),
@@ -405,7 +414,7 @@ class _Trend extends StatelessWidget {
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(
-                                        period.short,
+                                        period.shortIn(dates),
                                         style: period.label == seen.period.label
                                             ? small.copyWith(
                                                 color: Quiet.ink,

@@ -409,6 +409,10 @@ void main() {
     expect(android.paused, isTrue);
     expect(find.textContaining('Paused.'), findsOneWidget);
     expect(find.text('Last payment alert recorded: 22 Nov, 19:00.'), findsOneWidget);
+    await controller.chooseLanguage(AppLanguage.tamil);
+    await tester.pumpAndSettle();
+    final tamil = Strings.of(AppLanguage.tamil);
+    expect(find.text(tamil.lastAlert('22 ${tamil.dates.short[10]}, 19:00')), findsOneWidget);
   });
 
   testWidgets('reports alerts that were not recorded', (tester) async {

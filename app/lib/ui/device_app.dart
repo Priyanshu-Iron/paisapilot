@@ -195,6 +195,7 @@ class _DeviceAppState extends State<DeviceApp> {
       title: 'PaisaPilot',
       debugShowCheckedModeBanner: false,
       theme: quietTheme(),
+      builder: (_, page) => FlutterWords(widget.controller, child: page!),
       home: switch (_problem) {
         _ when _settingUp => SetupScreen(
           controller: widget.controller,

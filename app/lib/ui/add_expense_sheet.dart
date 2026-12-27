@@ -27,7 +27,7 @@ Future<void> showAddExpense(
     builder: (_) => _AddExpense(controller, discovery, draft),
   );
   if (saved != null && context.mounted && session == controller.generation) {
-    showUndo(context, 'Added ${formatPaise(saved)}.', controller);
+    showUndo(context, Strings.of(controller.data.language).added(formatPaise(saved)), controller);
   }
 }
 
@@ -77,71 +77,77 @@ class _AddExpenseState extends State<_AddExpense> with SavesChanges<_AddExpense>
   }
 
   @override
-  Widget build(BuildContext context) => guardSave(
-    SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.draft == null ? 'New expense' : 'Check this expense',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              if (widget.draft != null) ...[
-                const SizedBox(height: 6),
-                const Text(
-                  'Filled in from the sample. Change anything that’s wrong. Nothing is added until '
-                  'you save it.',
-                ),
-              ],
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Amount in rupees', prefixText: '₹ '),
-                validator: (text) =>
-                    parseRupees(text ?? '') == null ? 'Enter an amount like 250 or 99.50' : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _merchant,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Where did you spend it?'),
-                validator: (text) => (text ?? '').trim().isEmpty ? 'Enter a shop or a note' : null,
-              ),
-              const SizedBox(height: 6),
-              PaidViaField(
-                controller: widget.controller,
-                discovery: widget.discovery,
-                value: _paidVia,
-                onChanged: (via) => setState(() => _paidVia = via),
-              ),
-              const SizedBox(height: 14),
-              const Text('Category (optional)'),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
+  Widget build(BuildContext context) {
+    final s = Strings.of(widget.controller.data.language);
+    return Speech(
+      s,
+      child: guardSave(
+        SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+            child: Form(
+              key: _form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final c in Category.choices)
-                    ChoiceChip(
-                      label: Text(c.label),
-                      selected: _category == c,
-                      onSelected: (on) => setState(() => _category = on ? c : null),
+                  Text(
+                    widget.draft == null ? s.newExpense : 'Check this expense',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  if (widget.draft != null) ...[
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Filled in from the sample. Change anything that’s wrong. Nothing is added until '
+                      'you save it.',
                     ),
+                  ],
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _amount,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: s.amountInRupees, prefixText: '₹ '),
+                    validator: (text) => parseRupees(text ?? '') == null ? s.amountError : null,
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _merchant,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 40,
+                    decoration: InputDecoration(labelText: s.whereSpent),
+                    validator: (text) => (text ?? '').trim().isEmpty ? s.whereError : null,
+                  ),
+                  const SizedBox(height: 6),
+                  PaidViaField(
+                    controller: widget.controller,
+                    discovery: widget.discovery,
+                    value: _paidVia,
+                    label: s.optionalLabel(s.paidViaLabel),
+                    onChanged: (via) => setState(() => _paidVia = via),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(s.optionalLabel(s.category)),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      for (final c in Category.choices)
+                        ChoiceChip(
+                          label: Text(s.categoryName(c)),
+                          selected: _category == c,
+                          onSelected: (on) => setState(() => _category = on ? c : null),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (saveFailed) SaveFailed(s.saveFailed),
+                  FilledButton(onPressed: saving ? null : _save, child: Text(s.saveExpense)),
                 ],
               ),
-              const SizedBox(height: 16),
-              if (saveFailed) SaveFailed(Strings.of(widget.controller.data.language).saveFailed),
-              FilledButton(onPressed: saving ? null : _save, child: const Text('Save expense')),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

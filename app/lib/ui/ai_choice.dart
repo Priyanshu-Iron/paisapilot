@@ -42,7 +42,7 @@ class _AiChoiceState extends State<AiChoice> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => Speech(
-        s,
+        s.safety,
         child: AlertDialog(
           scrollable: true,
           title: Text(s.keyEraseTitle),
@@ -176,7 +176,7 @@ class TrialOverPanel extends StatelessWidget {
     final s = Strings.of(controller.data.language);
     final ownKey = controller.ownKey != null;
     return Speech(
-      s,
+      s.safety,
       child: Panel(
         color: Quiet.sage,
         child: Column(
@@ -256,7 +256,7 @@ Future<void> _use(
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Quiet.canvas,
-      builder: (_) => Speech(s, child: sheet(s)),
+      builder: (_) => Speech(s.safety, child: sheet(s)),
     );
     if (stored != true || !context.mounted) return;
   }

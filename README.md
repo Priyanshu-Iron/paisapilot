@@ -34,7 +34,7 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
   <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
 </p>
 
-The welcome page is from a real phone. The others were drawn by a test, from the browser demo and its made-up sample week.
+These screens were drawn by a test, from the app, the browser demo and its made-up sample week.
 
 ## Why we're building this
 
@@ -246,7 +246,7 @@ Implemented and verified by 1,985 tests (1,228 Flutter, 687 gateway and 70 Kotli
 - [x] Saaras voice entry and Bulbul read-aloud with bundled samples, in the browser demo only. Checked live through the local gateway and the browser demo
 
 - [x] First-launch setup, an empty Today screen, branded launch screens and a savings goal you can set, change or remove. The goal is a target to keep in view. It doesn't track progress
-- [x] Hindi for setup, goals, payment alerts, the menu and Today's main labels. Everything else is still in English, and the app says so where you choose the language
+- [x] Ten Indian languages besides English: Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia. [What each one covers](#languages)
 
 - [x] [Installed UPI app discovery](docs/upi-app-discovery.md) in Android setup, Settings and Add expense. Payment apps are listed only when detected on the phone; additional UPI-capable banking apps support manual entry. Tested with fictional app fixtures, not real bank apps.
 - [x] Debit alerts from six bank apps. Adverts, balances, passwords and requests are dropped. If a bank and a UPI app report the same payment, it's counted once and you're asked about the other. [Tried on a phone](#on-a-real-phone-26-december-2026) with made-up Kotak811 alerts
@@ -264,7 +264,30 @@ Not yet:
 - [ ] A real alert from a bank or payment app. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. v0.4.0 catches a made-up copy of it. We haven't seen how the other five banks word their alerts
 - [ ] A phone restart with a saved ledger. It has survived the app being stopped
 - [ ] iOS build and device run
-- [ ] Hindi on the other screens and goal progress
+- [ ] Every screen in every language, checked by people who read them
+- [ ] Goal progress
+
+### Languages
+
+Pick a language on the first page or in Settings. It changes at once and stays on the phone. No text is sent anywhere to be translated.
+
+<p>
+  <img src="docs/design/app/today-hindi.png" width="240" alt="Today screen in Hindi">
+  <img src="docs/design/app/today-tamil.png" width="240" alt="Today screen in Tamil">
+  <img src="docs/design/app/today-bengali.png" width="240" alt="Today screen in Bengali">
+</p>
+
+| | Hindi | Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia |
+| --- | --- | --- |
+| Welcome, choosing how to add expenses, savings goal | Yes | Yes, apart from the part about payment alerts |
+| Today, Transactions, Review, Insights | Yes | Yes |
+| Adding and editing an expense, categories, dates | Yes | Yes |
+| Settings, payment alerts, keys, erasing, recovery | Yes | English |
+| Save, reading files, voice, Sarvam's screens | English | English |
+
+**Why warnings stay in English in nine of them.** Nobody who reads these languages has checked the words yet. A wrong word on a button is a nuisance. A wrong word about who can read your notifications, or what erasing deletes, could mislead you. The app says this under the language choice.
+
+Hindi is the only one that was in v0.4.1, and it covered less there. Names of months and days come from Unicode's [CLDR](https://cldr.unicode.org/). Shop names, app names and amounts stay as they are.
 
 ### Android capture: privacy and coverage
 
@@ -395,7 +418,8 @@ On the same Moto Edge 70, with Sarvam off and made-up files put there from a com
 - A screenshot or recording read through our public server, from the app or the judges' page. The live checks of those services ran on a computer.
 - Real statements, receipts and histories, real voices, accents and noise. We don't know how each bank lays out its files.
 - **Where to start** on Insights with the real Sarvam.
-- The Hindi text, by someone who reads Hindi.
+- The Hindi text and the nine other languages, by people who read them. They were written with an AI model, and tests can only check that nothing is missing, in the wrong script or cut off.
+- The nine new languages on a phone. The pictures and layout tests use the web demo's fonts.
 - A share from another app's own share button, tapping the reminder, and restarting the phone.
 - How long Sarvam really keeps files, and whether it trains on them.
 - Anything on an iPhone. The missed payments page in Safari or Firefox.

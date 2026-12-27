@@ -58,73 +58,77 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
     final narrowed = _filter != _Filter.all || _search.text.trim().isNotEmpty;
     final text = Theme.of(context).textTheme;
+    final s = Strings.of(widget.controller.data.language);
 
-    return ScreenBody(
-      children: [
-        Text('Transactions', style: text.headlineMedium),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _search,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            labelText: 'Search merchant or amount',
-            prefixIcon: Icon(Icons.search),
+    return Speech(
+      s,
+      child: ScreenBody(
+        children: [
+          Text(s.transactions, style: text.headlineMedium),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: s.searchHint,
+              prefixIcon: const Icon(Icons.search),
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final (filter, label) in const [
-              (_Filter.all, 'All'),
-              (_Filter.review, 'Review'),
-              (_Filter.expenses, 'Expenses'),
-              (_Filter.refunds, 'Refunds'),
-            ])
-              ChoiceChip(
-                label: Text(label),
-                selected: _filter == filter,
-                onSelected: (_) => setState(() => _filter = filter),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (filter, label) in [
+                (_Filter.all, s.all),
+                (_Filter.review, s.review),
+                (_Filter.expenses, s.expenses),
+                (_Filter.refunds, s.refunds),
+              ])
+                ChoiceChip(
+                  label: Text(label),
+                  selected: _filter == filter,
+                  onSelected: (_) => setState(() => _filter = filter),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (days.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Column(
+                children: [
+                  Text(narrowed ? s.noMatches : s.emptyTitle),
+                  if (narrowed)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _search.clear();
+                        _filter = _Filter.all;
+                      }),
+                      child: Text(s.clearSearch),
+                    ),
+                ],
+              ),
+            ),
+          for (final MapEntry(key: day, value: items) in days.entries) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
+              child: Ends(
+                children: [
+                  Text(s.dayLabel(day), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (!narrowed) Text(s.spent(formatPaise(totals[day]!))),
+                ],
+              ),
+            ),
+            for (final r in items)
+              EntryRow(
+                strings: s,
+                item: r,
+                onTap: () =>
+                    openEntry(context, widget.controller, r.entry.id, discovery: widget.discovery),
               ),
           ],
-        ),
-        const SizedBox(height: 6),
-        if (days.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 32),
-            child: Column(
-              children: [
-                Text(narrowed ? 'No matching transactions' : 'No expenses recorded yet'),
-                if (narrowed)
-                  TextButton(
-                    onPressed: () => setState(() {
-                      _search.clear();
-                      _filter = _Filter.all;
-                    }),
-                    child: const Text('Clear search and filters'),
-                  ),
-              ],
-            ),
-          ),
-        for (final MapEntry(key: day, value: items) in days.entries) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
-            child: Ends(
-              children: [
-                Text(day.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-                if (!narrowed) Text('${formatPaise(totals[day]!)} spent'),
-              ],
-            ),
-          ),
-          for (final r in items)
-            EntryRow(
-              strings: Strings.of(widget.controller.data.language),
-              item: r,
-              onTap: () =>
-                  openEntry(context, widget.controller, r.entry.id, discovery: widget.discovery),
-            ),
         ],
-      ],
+      ),
     );
   }
 }

@@ -28,7 +28,10 @@ void ensureBinding() {
   SemanticsBinding.instance.ensureSemantics();
 }
 
-Future<void> launch() async => runApp(await demoApp());
+Future<void> launch() async {
+  runApp(await demoApp());
+  await loadOtherScripts();
+}
 
 /// The phone app from its first launch, on a pretend phone. Nothing typed here is stored.
 ///

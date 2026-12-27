@@ -15,6 +15,7 @@ import 'package:paisapilot/capture/device_capture.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/demo/words.dart';
 import 'package:paisapilot/discovery/upi_discovery.dart';
+import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/launch.dart' show loadHindiFont;
 import 'package:paisapilot/launch_demo.dart' show demoApp, phone;
 import 'package:paisapilot/ui/device_app.dart';
@@ -89,6 +90,20 @@ void main() => testExecutable(() {
     await tap(tester, s.transactions);
     await tap(tester, 'Sri Print Point');
     await shoot(tester, 'review');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.today_outlined));
+    await tester.pumpAndSettle();
+    var now = s;
+    for (final language in [AppLanguage.hindi, AppLanguage.tamil, AppLanguage.bengali]) {
+      await tester.tap(find.byTooltip(now.settings));
+      await tester.pumpAndSettle();
+      await tap(tester, language.label);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      now = Strings.of(language);
+      await shoot(tester, 'today-${language.name}');
+    }
   });
 
   testWidgets('AI choice screens', (tester) async {
@@ -105,6 +120,7 @@ void main() => testExecutable(() {
     );
     await tester.pumpWidget(DeviceApp(controller: controller));
     await tester.pumpAndSettle();
+    await shoot(tester, 'welcome');
 
     await tap(tester, s.getStarted);
     await tap(tester, s.useManual);

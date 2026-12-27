@@ -97,6 +97,8 @@ Asked for by the owner after using v0.4.0 on their own phone.
 - [ ] Ask the real Sarvam that question once, with made-up shares
 - [x] A welcome page that shows the brand, and the name on Today
 - [ ] Ask a Hindi reader to review the new Hindi text
+- [x] Nine more Indian languages for the everyday screens, and Hindi for the rest of them
+- [ ] Ask someone who reads each language to check it, then translate the warnings too
 - [ ] Try real statements from more banks. The column names were tested with made-up files only
 - [x] Publish the v0.4.1 signed APK with all of this, and update the Moto Edge 70 (27 December)
 
@@ -135,4 +137,4 @@ Done on 26 December, two days early.
 
 ## Not in this plan
 
-Hindi on the remaining screens, a home screen widget and an iOS share extension wait until the work above is done.
+Every screen in all ten Indian languages, a home screen widget and an iOS share extension wait until the work above is done.

@@ -12,40 +12,48 @@ class ReviewScreen extends StatelessWidget {
   final UpiDiscovery? discovery;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Review')),
-    body: ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final items = controller.ledger.needsReview;
-        return ScreenBody(
-          children: [
-            if (items.isEmpty)
-              const Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Nothing to check', style: TextStyle(fontWeight: FontWeight.w600)),
-                    SizedBox(height: 4),
-                    Text('Your total includes every payment we could read.'),
-                  ],
-                ),
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text('Only you can settle these. Leave any of them for later.'),
-              ),
-            for (final r in items)
-              EntryRow(
-                strings: Strings.of(controller.data.language),
-                item: r,
-                showDate: true,
-                onTap: () => openEntry(context, controller, r.entry.id, discovery: discovery),
-              ),
-          ],
-        );
-      },
-    ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, _) {
+      final s = Strings.of(controller.data.language);
+      return Speech(
+        s,
+        child: Scaffold(
+          appBar: AppBar(title: Text(s.review)),
+          body: Builder(
+            builder: (context) {
+              final items = controller.ledger.needsReview;
+              return ScreenBody(
+                children: [
+                  if (items.isEmpty)
+                    Panel(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.nothingToCheck,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(s.allIncluded),
+                        ],
+                      ),
+                    )
+                  else
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(s.onlyYou)),
+                  for (final r in items)
+                    EntryRow(
+                      strings: s,
+                      item: r,
+                      showDate: true,
+                      onTap: () => openEntry(context, controller, r.entry.id, discovery: discovery),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
+    },
   );
 }

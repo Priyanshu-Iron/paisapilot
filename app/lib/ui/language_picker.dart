@@ -6,7 +6,7 @@ import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Switches language as soon as the choice is saved, and says how much Hindi there is so far.
+/// Switches language as soon as the choice is saved, and says how much of the app is in it.
 class LanguagePicker extends StatefulWidget {
   const LanguagePicker({required this.controller, this.onSelect, super.key});
   final LedgerController controller;
@@ -24,7 +24,7 @@ class _LanguagePickerState extends State<LanguagePicker> with SavesChanges<Langu
     final choices = [
       for (final language in AppLanguage.values)
         _Choice(
-          label: language.label,
+          language: language,
           selected: language == current,
           onTap: () {
             if (!mounted || saving || widget.controller.erasing) return;
@@ -36,8 +36,6 @@ class _LanguagePickerState extends State<LanguagePicker> with SavesChanges<Langu
           },
         ),
     ];
-    // Side by side until the text is too large to fit two on a narrow phone.
-    final stacked = MediaQuery.textScalerOf(context).scale(16) > 22;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,29 +44,30 @@ class _LanguagePickerState extends State<LanguagePicker> with SavesChanges<Langu
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: stacked
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: choices)
-                : Row(children: [for (final choice in choices) Expanded(child: choice)]),
+            child: Wrap(children: choices),
           ),
         ),
         if (saveFailed) SaveFailed(s.saveFailed),
         const SizedBox(height: 8),
-        Text(s.languageCoverage, style: const TextStyle(color: Quiet.muted)),
+        Speech(
+          s,
+          child: Text(s.languageCoverage, style: const TextStyle(color: Quiet.muted)),
+        ),
       ],
     );
   }
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice({required this.label, required this.selected, required this.onTap});
-  final String label;
+  const _Choice({required this.language, required this.selected, required this.onTap});
+  final AppLanguage language;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: Semantics(
-      localeForSubtree: label == AppLanguage.hindi.label ? const Locale("hi") : const Locale("en"),
+      localeForSubtree: Locale(language.code),
       selected: selected,
       inMutuallyExclusiveGroup: true,
       child: TextButton(
@@ -78,16 +77,18 @@ class _Choice extends StatelessWidget {
           foregroundColor: selected ? Colors.white : const Color(0xFF071D1A),
           textStyle: Theme.of(context).textTheme.bodyLarge!
               .copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (selected) ...[
               const Icon(Icons.check, size: 18, color: Quiet.lime),
               const SizedBox(width: 8),
             ],
-            Flexible(child: Text(label)),
+            Flexible(child: Text(language.label)),
           ],
         ),
       ),

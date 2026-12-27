@@ -123,7 +123,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   Semantics(
                     header: true,
                     child: Text(
-                      '${s.today}, ${IstDay.of(now).shortDate}',
+                      '${s.today}, ${s.shortDate(IstDay.of(now))}',
                       style: const TextStyle(color: Quiet.muted, fontSize: 15),
                     ),
                   ),
@@ -180,8 +180,8 @@ class _TodayScreenState extends State<TodayScreen> {
               if (count == 0) return const SizedBox.shrink();
               return LinkPanel(
                 icon: Icons.photo_library_outlined,
-                title: '$count ${count == 1 ? 'file' : 'files'} waiting',
-                detail: 'Nothing is sent until you approve it. Have them read, or type them in.',
+                title: s.filesWaiting(count),
+                detail: s.filesWaitingNote,
                 color: Quiet.sage,
                 ink: Quiet.ink,
                 onTap: widget.openCapture!,
@@ -191,7 +191,7 @@ class _TodayScreenState extends State<TodayScreen> {
         if (review.isNotEmpty)
           LinkPanel(
             icon: Icons.error_outline,
-            title: 'Check ${review.length} ${review.length == 1 ? 'entry' : 'entries'}',
+            title: s.checkEntries(review.length),
             detail:
                 '${review.first.entry.merchant}, ${formatPaise(review.first.entry.amountPaise)}: '
                 '${reviewDetail(review.first, s)}',
@@ -206,10 +206,8 @@ class _TodayScreenState extends State<TodayScreen> {
         if (idea != null)
           LinkPanel(
             icon: Icons.savings_outlined,
-            title: '${formatPaise(idea.projectedPaise)} potential savings',
-            detail:
-                '${formatPaise(idea.lessPerVisitPaise)} less per visit to ${idea.merchant}, if you '
-                'go ${idea.visits} times again next month',
+            title: s.couldSave(formatPaise(idea.projectedPaise)),
+            detail: s.lessPerVisit(formatPaise(idea.lessPerVisitPaise), idea.merchant, idea.visits),
             color: Quiet.mint,
             ink: Quiet.forest,
             onTap: () => widget.openTab(Tabs.save),
@@ -338,8 +336,8 @@ class _SpendCard extends StatelessWidget {
             ),
             Text(
               [
-                period.label,
-                if (summary.refundPaise > 0) 'After ${formatPaise(summary.refundPaise)} refund',
+                strings.periodLabel(period),
+                if (summary.refundPaise > 0) strings.afterRefund(formatPaise(summary.refundPaise)),
               ].join(' · '),
             ),
             if (showBar) ...[
@@ -385,7 +383,7 @@ class _SpendCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
-                            Flexible(child: Text(c.key.label)),
+                            Flexible(child: Text(strings.categoryName(c.key))),
                           ],
                         ),
                         Text(

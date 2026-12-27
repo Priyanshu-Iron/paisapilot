@@ -87,78 +87,75 @@ class _EditEntryState extends State<_EditEntry> with SavesChanges<_EditEntry> {
   }
 
   @override
-  Widget build(BuildContext context) => guardSave(
-    SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Edit transaction', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: _name,
-                textCapitalization: TextCapitalization.words,
-                maxLength: 40,
-                decoration: const InputDecoration(labelText: 'Name'),
-                validator: (text) => cleanAppName(text) == null ? 'Enter a name' : null,
-              ),
-              const SizedBox(height: 6),
-              PaidViaField(
-                controller: widget.controller,
-                discovery: widget.discovery,
-                value: _paidVia,
-                past: true,
-                label: 'Paid via',
-                onChanged: (via) => setState(() => _paidVia = via),
-              ),
-              if (_others > 0 && _paidVia != _before && _paidVia != unknownPaidVia)
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _wholeBatch,
-                  onChanged: (on) => setState(() => _wholeBatch = on ?? false),
-                  title: Text(
-                    'Also use it for the $_others other ${_others == 1 ? 'payment' : 'payments'} '
-                    'added with this one',
+  Widget build(BuildContext context) {
+    final s = Strings.of(widget.controller.data.language);
+    return Speech(
+      s,
+      child: guardSave(
+        SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+            child: Form(
+              key: _form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.editTitle, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 40,
+                    decoration: InputDecoration(labelText: s.name),
+                    validator: (text) => cleanAppName(text) == null ? s.nameError : null,
                   ),
-                  subtitle: const Text('Only those that don’t say how they were paid.'),
-                ),
-              const SizedBox(height: 14),
-              if (_canChangeAmount) ...[
-                TextFormField(
-                  controller: _amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: 'Amount in rupees',
-                    prefixText: '₹ ',
+                  const SizedBox(height: 6),
+                  PaidViaField(
+                    controller: widget.controller,
+                    discovery: widget.discovery,
+                    value: _paidVia,
+                    past: true,
+                    label: s.paidViaLabel,
+                    onChanged: (via) => setState(() => _paidVia = via),
                   ),
-                  validator: (text) =>
-                      parseRupees(text ?? '') == null ? 'Enter an amount like 250 or 99.50' : null,
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _pickDay,
-                  icon: const Icon(Icons.event_outlined),
-                  label: Text('${_day.label} ${_day.year}'),
-                ),
-              ] else
-                Text(
-                  _entry.source == EntrySource.alert
-                      ? 'The amount and day come from the payment alert, so they stay.'
-                      : 'The amount and day come from more than one record, so they stay.',
-                  style: const TextStyle(color: Quiet.muted),
-                ),
-              const SizedBox(height: 18),
-              if (saveFailed) SaveFailed(Strings.of(widget.controller.data.language).saveFailed),
-              FilledButton(onPressed: saving ? null : _save, child: const Text('Save changes')),
-            ],
+                  if (_others > 0 && _paidVia != _before && _paidVia != unknownPaidVia)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: _wholeBatch,
+                      onChanged: (on) => setState(() => _wholeBatch = on ?? false),
+                      title: Text(s.alsoForOthers(_others)),
+                      subtitle: Text(s.alsoForOthersNote),
+                    ),
+                  const SizedBox(height: 14),
+                  if (_canChangeAmount) ...[
+                    TextFormField(
+                      controller: _amount,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(labelText: s.amountInRupees, prefixText: '₹ '),
+                      validator: (text) => parseRupees(text ?? '') == null ? s.amountError : null,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _pickDay,
+                      icon: const Icon(Icons.event_outlined),
+                      label: Text('${s.dayLabel(_day)} ${_day.year}'),
+                    ),
+                  ] else
+                    Text(
+                      _entry.source == EntrySource.alert ? s.fixedByAlert : s.fixedByRecords,
+                      style: const TextStyle(color: Quiet.muted),
+                    ),
+                  const SizedBox(height: 18),
+                  if (saveFailed) SaveFailed(s.saveFailed),
+                  FilledButton(onPressed: saving ? null : _save, child: Text(s.saveChanges)),
+                ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

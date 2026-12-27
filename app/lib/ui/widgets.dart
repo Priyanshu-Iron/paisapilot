@@ -4,6 +4,7 @@ import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
+import '../domain/setup.dart';
 import '../app/ledger_controller.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -13,8 +14,30 @@ class Speech extends StatelessWidget {
   final Strings strings;
   final Widget child;
   @override
-  Widget build(BuildContext context) => Semantics(
-    localeForSubtree: strings == Strings.hindi ? const Locale('hi') : const Locale('en'),
+  Widget build(BuildContext context) =>
+      Semantics(localeForSubtree: Locale(strings.language.code), child: child);
+}
+
+/// Puts Flutter's own words, such as the calendar's and "Back", in the app's language. For a
+/// [MaterialApp.builder], so dialogs get them too.
+class FlutterWords extends StatelessWidget {
+  const FlutterWords(this.controller, {required this.child, super.key});
+  final LedgerController controller;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, child) => Localizations.override(
+      context: context,
+      // India's English, or a typed 05/12 would be 12 May.
+      locale: switch (controller.data.language) {
+        AppLanguage.english => const Locale('en', 'IN'),
+        final language => Locale(language.code),
+      },
+      delegates: GlobalMaterialLocalizations.delegates,
+      child: child,
+    ),
     child: child,
   );
 }
@@ -238,23 +261,23 @@ IconData iconFor(ResolvedEntry r) => switch (r) {
 
 /// A short word for where an entry stands. Colour is never the only signal.
 String stateLabel(ResolvedEntry r, Strings s) => switch (r.state) {
-  _ when r.review != null => 'Review',
-  EntryState.counted => 'Recorded',
-  EntryState.refunded => 'Refund',
-  EntryState.held => 'Review',
-  EntryState.merged => 'Same payment',
-  EntryState.duplicate => 'Duplicate',
-  EntryState.pending => 'Pending',
-  EntryState.failed => 'Failed',
+  _ when r.review != null => s.review,
+  EntryState.counted => s.recorded,
+  EntryState.refunded => s.refundType,
+  EntryState.held => s.review,
+  EntryState.merged => s.samePayment,
+  EntryState.duplicate => s.duplicate,
+  EntryState.pending => s.pending,
+  EntryState.failed => s.failed,
   EntryState.notSpending => s.notSpent,
 };
 
 String reviewDetail(ResolvedEntry r, Strings s) => switch (r.review) {
-  ReviewReason.uncategorised => 'counted, needs a category',
-  ReviewReason.possibleDuplicate => 'possible duplicate, not counted',
+  ReviewReason.uncategorised => s.needsCategory,
+  ReviewReason.possibleDuplicate => s.maybeDuplicate,
   ReviewReason.unclearType => s.unclearType,
-  ReviewReason.unclearStatus => 'may not have gone through, not counted',
-  ReviewReason.unmatchedRefund => 'refund without a purchase, not counted',
+  ReviewReason.unclearStatus => s.maybeFailed,
+  ReviewReason.unmatchedRefund => s.refundAlone,
   ReviewReason.conflictingDetails => s.conflictSummary,
   ReviewReason.shakyReading => s.shakySummary,
   null => '',
@@ -300,10 +323,13 @@ class EntryRow extends StatelessWidget {
     final quiet = review ? Quiet.amberInk : Quiet.muted;
     final e = item.entry;
     final about = [
-      if (showDate) IstDay.of(e.at).shortDate,
+      if (showDate) strings.shortDate(IstDay.of(e.at)),
       if (e.timeKnown) istTime(e.at),
       if (e.source == EntrySource.alert) ?transactionType(item, strings),
-      if (review) reviewDetail(item, strings) else if (item.category != null) item.category!.label,
+      if (review)
+        reviewDetail(item, strings)
+      else if (item.category != null)
+        strings.categoryName(item.category!),
     ].join(' · ');
     final refund = item.state == EntryState.refunded;
     return Padding(

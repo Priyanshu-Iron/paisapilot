@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 /// Quiet Ledger colours. See docs/UI_UX_DESIGN.md.
@@ -29,11 +28,27 @@ const amountStyle = TextStyle(
   fontFeatures: [FontFeature.tabularFigures()],
 );
 
-/// Loaded by the browser demo. Noto Sans has no Devanagari.
+/// Noto Sans has no Indian scripts. Phones bring their own, and a browser page has only what it
+/// loads.
 const hindiFont = 'Noto Sans Devanagari';
 
-/// Phones have their own font for Hindi. A browser page has only what it brings.
-const _fallback = kIsWeb ? [hindiFont] : null;
+/// The other scripts a language can be written in. Marathi uses Hindi's.
+const otherScripts = [
+  'Bengali', 'Telugu', 'Tamil', 'Gujarati', 'Kannada', 'Malayalam', 'Gurmukhi', 'Oriya', //
+];
+
+/// A phone doesn't know these names and falls back to its own fonts.
+const _fallback = [
+  hindiFont,
+  'Noto Sans Bengali',
+  'Noto Sans Telugu',
+  'Noto Sans Tamil',
+  'Noto Sans Gujarati',
+  'Noto Sans Kannada',
+  'Noto Sans Malayalam',
+  'Noto Sans Gurmukhi',
+  'Noto Sans Oriya',
+];
 
 ThemeData quietTheme() {
   final base = ThemeData(
@@ -151,6 +166,7 @@ ThemeData quietTheme() {
       surfaceTintColor: Colors.transparent,
     ),
     inputDecorationTheme: InputDecorationThemeData(
+      errorMaxLines: 4,
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),

@@ -25,7 +25,7 @@ Future<void> eraseWithCapture(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => Speech(
-      s,
+      s.safety,
       child: AlertDialog(
         scrollable: true,
         title: Text(s.eraseTitle),
@@ -84,9 +84,9 @@ class SettingsScreen extends StatelessWidget {
       final session = controller.generation;
       bool active() => context.mounted && !controller.erasing && session == controller.generation;
       return Speech(
-        s,
+        s.safety,
         child: Scaffold(
-          appBar: AppBar(title: Text(s.settings)),
+          appBar: AppBar(title: Speech(s, child: Text(s.settings))),
           body: ScreenBody(
             children: [
               Panel(

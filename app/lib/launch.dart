@@ -9,7 +9,7 @@ import 'assistant/own_key.dart';
 import 'assistant/prompts.dart';
 import 'domain/purpose_hints.dart';
 import 'domain/strategy.dart';
-import 'ui/theme.dart' show hindiFont;
+import 'ui/theme.dart' show hindiFont, otherScripts;
 
 /// The assistant is part of the build only when a gateway address is given to it. An address that
 /// isn't allowed leaves it out too. The access code is never part of the build.
@@ -57,6 +57,15 @@ void showFontLicense() => LicenseRegistry.addLicense(() async* {
 Future<void> loadHindiFont() => (FontLoader(
   hindiFont,
 )..addFont(rootBundle.load('assets/demo/NotoSansDevanagari-Regular.ttf'))).load();
+
+/// For the web demo, which offers every language. Text that is already on the page is drawn
+/// again when these arrive, so nothing has to wait for them.
+Future<void> loadOtherScripts() => Future.wait([
+  for (final script in otherScripts)
+    (FontLoader(
+      'Noto Sans $script',
+    )..addFont(rootBundle.load('assets/demo/NotoSans$script-Regular.ttf'))).load(),
+]);
 
 Future<Map<String, dynamic>> bundledJson(String name) async =>
     jsonDecode(await rootBundle.loadString('assets/shared/$name')) as Map<String, dynamic>;

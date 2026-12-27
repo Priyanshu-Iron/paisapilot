@@ -1,11 +1,22 @@
+import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../assistant/gateway.dart' show AiProblem;
 import '../domain/setup.dart';
+import 'languages/bengali.dart';
+import 'languages/gujarati.dart';
+import 'languages/kannada.dart';
+import 'languages/malayalam.dart';
+import 'languages/marathi.dart';
+import 'languages/odia.dart';
+import 'languages/punjabi.dart';
+import 'languages/tamil.dart';
+import 'languages/telugu.dart';
 
-/// Text that exists in both languages. A new label has to be written in each to compile.
+/// Text that exists in every language. A new label has to be written in each to compile.
 ///
-/// Hindi is partial: only what is listed here changes, and [languageCoverage] says so wherever
-/// the language is chosen. Keep that sentence true when adding to this file.
+/// Hindi is written here in full. The others leave consent, keys, erasing and Settings in
+/// English, which `SafetyInEnglish` does for them. What isn't listed here is English everywhere,
+/// and [languageCoverage] says so wherever the language is chosen. Keep it true.
 abstract class Strings {
   const Strings();
 
@@ -15,7 +26,22 @@ abstract class Strings {
   static Strings of(AppLanguage language) => switch (language) {
     AppLanguage.english => english,
     AppLanguage.hindi => hindi,
+    AppLanguage.bengali => const Bengali(),
+    AppLanguage.marathi => const Marathi(),
+    AppLanguage.telugu => const Telugu(),
+    AppLanguage.tamil => const Tamil(),
+    AppLanguage.gujarati => const Gujarati(),
+    AppLanguage.kannada => const Kannada(),
+    AppLanguage.malayalam => const Malayalam(),
+    AppLanguage.punjabi => const Punjabi(),
+    AppLanguage.odia => const Odia(),
   };
+
+  AppLanguage get language;
+  DateNames get dates;
+
+  /// What the parts about consent, keys and erasing are written in, for a screen reader.
+  Strings get safety => this;
 
   // Transaction review
   String get conflictSummary;
@@ -294,10 +320,137 @@ abstract class Strings {
   String comparedWith(String amount, int way, String before, {required bool sameDays});
   String grewMost(String category, String amount);
   String waitingNotCounted(int count);
+
+  // Categories and ways to pay
+
+  /// In the order of [Category].
+  List<String> get categories;
+  String get otherUpi;
+  String get card;
+  String get cash;
+  String get bankTransfer;
+  String get otherWay;
+  String get unknownWay;
+  String get paidViaLabel;
+
+  // Adding and editing an expense
+  String get newExpense;
+  String get amountInRupees;
+  String get amountError;
+  String get whereSpent;
+  String get whereError;
+  String get category;
+  String get saveExpense;
+  String added(String amount);
+  String optionalLabel(String label);
+  String get editTitle;
+  String get name;
+  String get nameError;
+  String alsoForOthers(int count);
+  String get alsoForOthersNote;
+  String get fixedByAlert;
+  String get fixedByRecords;
+  String get saveChanges;
+
+  // Transactions and Review
+  String get review;
+  String get nothingToCheck;
+  String get allIncluded;
+  String get onlyYou;
+  String get searchHint;
+  String get all;
+  String get expenses;
+  String get refunds;
+  String get noMatches;
+  String get clearSearch;
+  String spent(String amount);
+  String get recorded;
+  String get samePayment;
+  String get duplicate;
+  String get pending;
+  String get failed;
+  String get needsCategory;
+  String get maybeDuplicate;
+  String get maybeFailed;
+  String get refundAlone;
+
+  // One transaction
+  String get entryRemoved;
+  String get refundTitle;
+  String get refundDetail;
+  String get leaveOut;
+  String takenOff(String category);
+  String get isDuplicate;
+  String get isMerged;
+  String get isPending;
+  String get isFailed;
+  String get importedByYou;
+  String get oneOff;
+  String get oneOffCostly;
+  String get oneOffDurable;
+  String get oneOffChosen;
+  String get oneOffNot;
+  String get stillSpending;
+  String get oneOffOut;
+  String get oneOffIn;
+  String get oneOrTwoExpenses;
+  String get oneOrTwoRefunds;
+  String anotherRecord(String amount, String merchant, String day, String? time);
+  String get markDuplicate;
+  String get leaveRecordOut;
+  String get keepBothExpenses;
+  String get keepBothRefunds;
+  String get refundNeedsPurchase;
+  String get keepSeparate;
+  String weekTotal(String amount);
+  String savedWeekTotal(String amount);
+  String get whatFor;
+  String get alreadyCounted;
+  String get pickedByName;
+  String get pickedByRule;
+  String get chosenByYou;
+  String always(String merchant);
+  String get alwaysNote;
+  String get saveCategory;
+  String savedIn(String category);
+
+  // More on Today
+  String filesWaiting(int count);
+  String get filesWaitingNote;
+  String checkEntries(int count);
+  String couldSave(String amount);
+  String lessPerVisit(String amount, String merchant, int visits);
+  String afterRefund(String amount);
+
+  String categoryName(Category category) => categories[category.index];
+
+  /// Payment apps keep their own names.
+  String platform(PaymentPlatform platform) => switch (platform) {
+    PaymentPlatform.otherUpi => otherUpi,
+    PaymentPlatform.card => card,
+    PaymentPlatform.cash => cash,
+    PaymentPlatform.bankTransfer => bankTransfer,
+    PaymentPlatform.other => otherWay,
+    PaymentPlatform.unknown => unknownWay,
+    _ => platform.label,
+  };
+
+  /// What an entry says about how it was paid.
+  String paidVia(String way) => '$paidViaLabel: $way';
+
+  /// Such as "5 Dec".
+  String shortDate(IstDay day) => day.shortIn(dates);
+  String dayLabel(IstDay day) => day.labelIn(dates);
+  String periodLabel(Period period) => period.labelIn(dates);
 }
 
 class _English extends Strings {
   const _English();
+
+  @override
+  AppLanguage get language => AppLanguage.english;
+  @override
+  DateNames get dates => DateNames.english;
 
   @override
   String get conflictSummary => 'details disagree, excluded from spending';
@@ -577,8 +730,9 @@ class _English extends Strings {
   String get chooseLanguage => 'Choose a language';
   @override
   String get languageCoverage =>
-      'Hindi is partial. It covers setup, goals, alert controls, key settings, recovery, the menu and Today’s main labels. '
-      'Expense forms, dates, categories and much of Review and Save are still in English.';
+      'Hindi covers most of the app. The other languages cover the everyday screens. '
+      'In those, Save, reading files, Sarvam and Settings stay in English, and so do messages about access, your Sarvam key and erasing. '
+      'Nobody who reads these languages has checked the words yet.';
 
   @override
   String step(int number, int total) => '$number of $total';
@@ -929,10 +1083,239 @@ class _English extends Strings {
   String waitingNotCounted(int count) => count == 1
       ? '1 entry waits in Review and isn’t counted.'
       : '$count entries wait in Review and aren’t counted.';
+
+  @override
+  List<String> get categories => const [
+    'Food',
+    'Travel',
+    'Groceries',
+    'Shopping',
+    'Bills',
+    'Health',
+    'Education',
+    'Entertainment',
+    'Other',
+    'Uncategorised',
+  ];
+  @override
+  String get otherUpi => 'Other UPI';
+  @override
+  String get card => 'Card';
+  @override
+  String get cash => 'Cash';
+  @override
+  String get bankTransfer => 'Bank transfer';
+  @override
+  String get otherWay => 'Other';
+  @override
+  String get unknownWay => 'Unknown';
+  @override
+  String get paidViaLabel => 'Paid via';
+  @override
+  String paidVia(String way) => 'Paid via $way';
+
+  @override
+  String get newExpense => 'New expense';
+  @override
+  String get amountInRupees => 'Amount in rupees';
+  @override
+  String get amountError => 'Enter an amount like 250 or 99.50';
+  @override
+  String get whereSpent => 'Where did you spend it?';
+  @override
+  String get whereError => 'Enter a shop or a note';
+  @override
+  String get category => 'Category';
+  @override
+  String get saveExpense => 'Save expense';
+  @override
+  String added(String amount) => 'Added $amount.';
+  @override
+  String optionalLabel(String label) => '$label (optional)';
+  @override
+  String get editTitle => 'Edit transaction';
+  @override
+  String get name => 'Name';
+  @override
+  String get nameError => 'Enter a name';
+  @override
+  String alsoForOthers(int count) =>
+      '${count == 1 ? 'Also use it for the 1 other payment' : 'Also use it for the $count other payments'} added with this one';
+  @override
+  String get alsoForOthersNote => 'Only those that don’t say how they were paid.';
+  @override
+  String get fixedByAlert => 'The amount and day come from the payment alert, so they stay.';
+  @override
+  String get fixedByRecords => 'The amount and day come from more than one record, so they stay.';
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get review => 'Review';
+  @override
+  String get nothingToCheck => 'Nothing to check';
+  @override
+  String get allIncluded => 'Your total includes every payment we could read.';
+  @override
+  String get onlyYou => 'Only you can settle these. Leave any of them for later.';
+  @override
+  String get searchHint => 'Search merchant or amount';
+  @override
+  String get all => 'All';
+  @override
+  String get expenses => 'Expenses';
+  @override
+  String get refunds => 'Refunds';
+  @override
+  String get noMatches => 'No matching transactions';
+  @override
+  String get clearSearch => 'Clear search and filters';
+  @override
+  String spent(String amount) => '$amount spent';
+  @override
+  String get recorded => 'Recorded';
+  @override
+  String get samePayment => 'Same payment';
+  @override
+  String get duplicate => 'Duplicate';
+  @override
+  String get pending => 'Pending';
+  @override
+  String get failed => 'Failed';
+  @override
+  String get needsCategory => 'counted, needs a category';
+  @override
+  String get maybeDuplicate => 'possible duplicate, not counted';
+  @override
+  String get maybeFailed => 'may not have gone through, not counted';
+  @override
+  String get refundAlone => 'refund without a purchase, not counted';
+
+  @override
+  String get entryRemoved => 'This entry was removed.';
+  @override
+  String get refundTitle => 'We couldn’t match this refund';
+  @override
+  String get refundDetail =>
+      'We couldn’t identify one earlier purchase that covers this refund. Check the purchase and reference. Your total hasn’t changed.';
+  @override
+  String get leaveOut => 'Leave it out';
+  @override
+  String takenOff(String category) => 'Taken off your spending in $category.';
+  @override
+  String get isDuplicate => 'A second record of a payment that is already counted.';
+  @override
+  String get isMerged => 'Another record of the same payment. It is counted once.';
+  @override
+  String get isPending => 'Not counted unless it goes through.';
+  @override
+  String get isFailed => 'Not counted, because the payment failed.';
+  @override
+  String get importedByYou => 'Imported by you';
+  @override
+  String get oneOff => 'One-off purchase';
+  @override
+  String get oneOffCostly =>
+      'Automatically left out of savings ideas because this cost more than three times the usual price here.';
+  @override
+  String get oneOffDurable =>
+      'Automatically left out of savings ideas because this looks like a durable purchase.';
+  @override
+  String get oneOffChosen => 'You chose to leave this purchase out of savings ideas.';
+  @override
+  String get oneOffNot => 'This purchase can count towards savings ideas.';
+  @override
+  String get stillSpending => 'It still counts as spending.';
+  @override
+  String get oneOffOut => 'Left out of savings ideas.';
+  @override
+  String get oneOffIn => 'Eligible for savings ideas.';
+  @override
+  String get oneOrTwoExpenses => 'One expense or two?';
+  @override
+  String get oneOrTwoRefunds => 'One refund or two?';
+  @override
+  String anotherRecord(String amount, String merchant, String day, String? time) =>
+      'Another record shows $amount at $merchant on $day${time == null ? '' : ' at $time'}. This one isn’t counted until you decide.';
+  @override
+  String get markDuplicate => 'Mark as duplicate';
+  @override
+  String get leaveRecordOut => 'Leave this record out.';
+  @override
+  String get keepBothExpenses => 'Keep both expenses';
+  @override
+  String get keepBothRefunds => 'Keep both refunds';
+  @override
+  String get refundNeedsPurchase => 'This refund still needs a matching purchase.';
+  @override
+  String get keepSeparate => 'Keep this as a separate transaction.';
+  @override
+  String weekTotal(String amount) => 'Week total $amount';
+  @override
+  String savedWeekTotal(String amount) => 'Saved. Week total $amount.';
+  @override
+  String get whatFor => 'What was this for?';
+  @override
+  String get alreadyCounted => 'It’s already in your total as Uncategorised. Pick what fits.';
+  @override
+  String get pickedByName => 'Picked on this phone from the name. Change it if it’s wrong.';
+  @override
+  String get pickedByRule => 'Picked because you asked us to remember it.';
+  @override
+  String get chosenByYou => 'Chosen by you.';
+  @override
+  String always(String merchant) => 'Always use this category for $merchant';
+  @override
+  String get alwaysNote =>
+      'Also fills in their other payments, past and new, unless you picked a category yourself. Remembered only on this phone.';
+  @override
+  String get saveCategory => 'Save category';
+  @override
+  String savedIn(String category) => 'Saved in $category.';
+
+  @override
+  String filesWaiting(int count) => '$count ${count == 1 ? 'file' : 'files'} waiting';
+  @override
+  String get filesWaitingNote =>
+      'Nothing is sent until you approve it. Have them read, or type them in.';
+  @override
+  String checkEntries(int count) => 'Check $count ${count == 1 ? 'entry' : 'entries'}';
+  @override
+  String couldSave(String amount) => '$amount potential savings';
+  @override
+  String lessPerVisit(String amount, String merchant, int visits) =>
+      '$amount less per visit to $merchant, if you go $visits times again next month';
+  @override
+  String afterRefund(String amount) => 'After $amount refund';
 }
 
 class _Hindi extends Strings {
   const _Hindi();
+
+  @override
+  AppLanguage get language => AppLanguage.hindi;
+  @override
+  DateNames get dates => const DateNames(
+    months: [
+      'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', //
+      'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर',
+    ],
+    short: [
+      'जन॰',
+      'फ़र॰',
+      'मार्च',
+      'अप्रैल',
+      'मई',
+      'जून',
+      'जुल॰',
+      'अग॰',
+      'सित॰',
+      'अक्टू॰',
+      'नव॰',
+      'दिस॰', //
+    ],
+    weekdays: ['सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि', 'रवि'],
+  );
 
   @override
   String get conflictSummary => 'जानकारी अलग है, खर्च में शामिल नहीं';
@@ -952,13 +1335,13 @@ class _Hindi extends Strings {
   @override
   String get unclearType => 'प्रकार चुनें, खर्च में शामिल नहीं';
   @override
-  String get transaction => 'लेनदेन';
+  String get transaction => 'लेन-देन';
   @override
   String get partyUnknown => 'नाम नहीं मिला';
   @override
   String get chooseType => 'क्या हुआ था?';
   @override
-  String get changeType => 'लेनदेन का प्रकार बदलें';
+  String get changeType => 'लेन-देन का प्रकार बदलें';
   @override
   String get typeHelp => 'अपने पेमेंट ऐप में जाँचें। सिर्फ़ खरीदारी खर्च में जुड़ती है।';
   @override
@@ -983,13 +1366,13 @@ class _Hindi extends Strings {
   @override
   String get bought => 'मैंने खरीदारी की';
   @override
-  String get wentThrough => 'क्या लेनदेन पूरा हुआ?';
+  String get wentThrough => 'क्या लेन-देन पूरा हुआ?';
   @override
   String get checkStatus => 'अपने पेमेंट ऐप में स्थिति जाँचें।';
   @override
   String get succeeded => 'हाँ, पूरा हुआ';
   @override
-  String get didFail => 'लेनदेन विफल हुआ';
+  String get didFail => 'लेन-देन विफल हुआ';
   @override
   String get later => 'बाद में तय करें';
   @override
@@ -1205,7 +1588,7 @@ class _Hindi extends Strings {
   String get checking => 'अलर्ट की सेटिंग जाँची जा रही है…';
   @override
   String get manualWarning =>
-      'खुद खर्च दर्ज करने का विकल्प चुनने पर किसी भी ऐप के अलर्ट नहीं पढ़े जाएँगे। जिन ऐप के पेमेंट आप खुद जोड़ते हैं, वे “Paid via” में बने रहेंगे। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
+      'खुद खर्च दर्ज करने का विकल्प चुनने पर किसी भी ऐप के अलर्ट नहीं पढ़े जाएँगे। जिन ऐप के पेमेंट आप खुद जोड़ते हैं, वे “भुगतान का तरीका” में बने रहेंगे। नोटिफ़िकेशन एक्सेस अलग से Android की Settings में जाकर हटाएँ।';
   @override
   String get keepAlerts => 'अलर्ट बंद होने की पुष्टि के बिना आगे बढ़ें';
   @override
@@ -1250,8 +1633,9 @@ class _Hindi extends Strings {
   String get chooseLanguage => 'भाषा चुनें';
   @override
   String get languageCoverage =>
-      'हिन्दी अभी आंशिक है। सेटअप, लक्ष्य, पेमेंट अलर्ट, मुख्य सेटिंग, रिकवरी, मेन्यू और “आज” के मुख्य शब्द हिन्दी में हैं। '
-      'खर्च का फ़ॉर्म, तारीख़, कैटेगरी और समीक्षा व बचत के कई हिस्से अभी अंग्रेज़ी में हैं।';
+      'ऐप का ज़्यादातर हिस्सा हिन्दी में है: सेटअप, “आज”, लेन-देन, खर्च का फ़ॉर्म, विश्लेषण, लक्ष्य, अलर्ट और सेटिंग। '
+      'बचत के सुझाव, फ़ाइलें पढ़ना, आवाज़ और Sarvam की स्क्रीन अभी अंग्रेज़ी में हैं। '
+      'हिन्दी पढ़ने वाले किसी व्यक्ति ने ये शब्द अभी जाँचे नहीं हैं।';
 
   @override
   String step(int number, int total) => '$total में से $number';
@@ -1303,7 +1687,7 @@ class _Hindi extends Strings {
   String get manualBody => 'रकम और दुकान का नाम लिखें। किसी अनुमति की ज़रूरत नहीं।';
   @override
   String get manualApps =>
-      '“Paid via” में इस फ़ोन पर मिले UPI ऐप दिखते हैं। इनमें UPI लिंक खोलने वाले बैंक ऐप भी हैं।';
+      '“भुगतान का तरीका” में इस फ़ोन पर मिले UPI ऐप दिखते हैं। इनमें UPI लिंक खोलने वाले बैंक ऐप भी हैं।';
   @override
   String get useManual => 'खर्च खुद दर्ज करें';
   @override
@@ -1369,7 +1753,7 @@ class _Hindi extends Strings {
       'यह पता नहीं चल सका कि इस फ़ोन में कौन-से UPI ऐप हैं। आपके चुने हुए ऐप अब भी यहाँ हैं।';
   @override
   String get upiAppsUnsupported =>
-      'PaisaPilot यह नहीं देख सकता कि इस फ़ोन में कौन-से पेमेंट ऐप हैं। खर्च जोड़ते समय “Paid via” चुनें।';
+      'PaisaPilot यह नहीं देख सकता कि इस फ़ोन में कौन-से पेमेंट ऐप हैं। खर्च जोड़ते समय “भुगतान का तरीका” चुनें।';
   @override
   String get upiAppsPrivacy =>
       'हम Android से सिर्फ़ यह पूछते हैं कि कौन-से ऐप UPI पेमेंट लिंक खोल सकते हैं। PaisaPilot न इन्हें '
@@ -1577,7 +1961,7 @@ class _Hindi extends Strings {
   @override
   String get nameTheApp =>
       'स्टेटमेंट में अक्सर नहीं लिखा होता कि आपने कौन-सा ऐप इस्तेमाल किया। इसे जोड़ने के लिए “पता नहीं” पर टैप करें, '
-      'कोई पेमेंट खोलें और “नाम या जानकारी बदलें” पर टैप करें। एक ही फ़ाइल के सभी पेमेंट के लिए Paid via एक साथ चुना जा '
+      'कोई पेमेंट खोलें और “नाम या जानकारी बदलें” पर टैप करें। एक ही फ़ाइल के सभी पेमेंट के लिए “भुगतान का तरीका” एक साथ चुना जा '
       'सकता है।';
   @override
   String get workedOutHere => 'यह हिसाब इसी डिवाइस पर लगा है, PaisaPilot में दर्ज खर्च से।';
@@ -1595,4 +1979,206 @@ class _Hindi extends Strings {
   String grewMost(String category, String amount) => 'सबसे ज़्यादा $category बढ़ा, $amount।';
   @override
   String waitingNotCounted(int count) => '$count एंट्री जाँच के इंतज़ार में हैं और गिनी नहीं गईं।';
+
+  @override
+  List<String> get categories => const [
+    'खाना',
+    'यात्रा',
+    'किराना',
+    'ख़रीदारी',
+    'बिल',
+    'स्वास्थ्य',
+    'शिक्षा',
+    'मनोरंजन',
+    'अन्य',
+    'बिना कैटेगरी',
+  ];
+  @override
+  String get otherUpi => 'अन्य UPI';
+  @override
+  String get card => 'कार्ड';
+  @override
+  String get cash => 'नकद';
+  @override
+  String get bankTransfer => 'बैंक ट्रांसफ़र';
+  @override
+  String get otherWay => 'अन्य';
+  @override
+  String get unknownWay => 'पता नहीं';
+  @override
+  String get paidViaLabel => 'भुगतान का तरीका';
+
+  @override
+  String get newExpense => 'नया खर्च';
+  @override
+  String get amountInRupees => 'रकम, रुपये में';
+  @override
+  String get amountError => '250 या 99.50 जैसी रकम लिखें';
+  @override
+  String get whereSpent => 'कहाँ खर्च किया?';
+  @override
+  String get whereError => 'दुकान का नाम या कोई नोट लिखें';
+  @override
+  String get category => 'कैटेगरी';
+  @override
+  String get saveExpense => 'खर्च सेव करें';
+  @override
+  String added(String amount) => '$amount जोड़ दिया गया।';
+  @override
+  String optionalLabel(String label) => '$label (वैकल्पिक)';
+  @override
+  String get editTitle => 'लेन-देन बदलें';
+  @override
+  String get name => 'नाम';
+  @override
+  String get nameError => 'नाम लिखें';
+  @override
+  String alsoForOthers(int count) => 'इसके साथ जोड़े गए बाकी $count पेमेंट के लिए भी यही चुनें';
+  @override
+  String get alsoForOthersNote => 'सिर्फ़ उनके लिए जिनमें भुगतान का तरीका नहीं लिखा है।';
+  @override
+  String get fixedByAlert => 'रकम और दिन पेमेंट अलर्ट से आए हैं, इसलिए वे नहीं बदलेंगे।';
+  @override
+  String get fixedByRecords => 'रकम और दिन एक से ज़्यादा रिकॉर्ड से आए हैं, इसलिए वे नहीं बदलेंगे।';
+  @override
+  String get saveChanges => 'बदलाव सेव करें';
+
+  @override
+  String get review => 'समीक्षा';
+  @override
+  String get nothingToCheck => 'जाँचने के लिए कुछ नहीं है';
+  @override
+  String get allIncluded => 'जो भी पेमेंट हम पढ़ सके, वे सब कुल खर्च में शामिल हैं।';
+  @override
+  String get onlyYou => 'इन्हें सिर्फ़ आप तय कर सकते हैं। चाहें तो बाद के लिए छोड़ दें।';
+  @override
+  String get searchHint => 'दुकान या रकम खोजें';
+  @override
+  String get all => 'सभी';
+  @override
+  String get expenses => 'खर्च';
+  @override
+  String get refunds => 'रिफ़ंड';
+  @override
+  String get noMatches => 'ऐसा कोई लेन-देन नहीं मिला';
+  @override
+  String get clearSearch => 'खोज और फ़िल्टर हटाएँ';
+  @override
+  String spent(String amount) => '$amount खर्च';
+  @override
+  String get recorded => 'दर्ज';
+  @override
+  String get samePayment => 'वही पेमेंट';
+  @override
+  String get duplicate => 'डुप्लिकेट';
+  @override
+  String get pending => 'बाकी है';
+  @override
+  String get failed => 'विफल';
+  @override
+  String get needsCategory => 'खर्च में शामिल, कैटेगरी चुननी है';
+  @override
+  String get maybeDuplicate => 'शायद डुप्लिकेट, खर्च में शामिल नहीं';
+  @override
+  String get maybeFailed => 'शायद पूरा नहीं हुआ, खर्च में शामिल नहीं';
+  @override
+  String get refundAlone => 'रिफ़ंड की खरीदारी नहीं मिली, शामिल नहीं';
+
+  @override
+  String get entryRemoved => 'यह एंट्री हटा दी गई है।';
+  @override
+  String get refundTitle => 'इस रिफ़ंड की खरीदारी नहीं मिली';
+  @override
+  String get refundDetail =>
+      'हमें पहले की ऐसी कोई एक खरीदारी नहीं मिली जिसका यह रिफ़ंड हो। खरीदारी और रेफ़रेंस जाँच लें। आपका कुल खर्च नहीं बदला है।';
+  @override
+  String get leaveOut => 'इसे शामिल न करें';
+  @override
+  String takenOff(String category) => '$category के खर्च से घटा दिया गया।';
+  @override
+  String get isDuplicate => 'यह पहले से शामिल पेमेंट का दूसरा रिकॉर्ड है।';
+  @override
+  String get isMerged => 'यह उसी पेमेंट का एक और रिकॉर्ड है। इसे एक ही बार गिना गया है।';
+  @override
+  String get isPending => 'जब तक पेमेंट पूरा न हो, इसे शामिल नहीं किया जाएगा।';
+  @override
+  String get isFailed => 'पेमेंट विफल हुआ, इसलिए शामिल नहीं है।';
+  @override
+  String get importedByYou => 'आपने इंपोर्ट किया';
+  @override
+  String get oneOff => 'एक बार की खरीदारी';
+  @override
+  String get oneOffCostly =>
+      'यह यहाँ की आम कीमत से तीन गुना से भी ज़्यादा थी, इसलिए इसे बचत के सुझावों से अपने-आप बाहर रखा गया है।';
+  @override
+  String get oneOffDurable =>
+      'यह लंबे समय तक चलने वाली चीज़ लगती है, इसलिए इसे बचत के सुझावों से अपने-आप बाहर रखा गया है।';
+  @override
+  String get oneOffChosen => 'आपने इस खरीदारी को बचत के सुझावों से बाहर रखा है।';
+  @override
+  String get oneOffNot => 'यह खरीदारी बचत के सुझावों में गिनी जा सकती है।';
+  @override
+  String get stillSpending => 'यह खर्च में शामिल रहेगी।';
+  @override
+  String get oneOffOut => 'बचत के सुझावों से बाहर रखा गया।';
+  @override
+  String get oneOffIn => 'अब बचत के सुझावों में गिनी जा सकती है।';
+  @override
+  String get oneOrTwoExpenses => 'एक खर्च या दो?';
+  @override
+  String get oneOrTwoRefunds => 'एक रिफ़ंड या दो?';
+  @override
+  String anotherRecord(String amount, String merchant, String day, String? time) =>
+      'एक और रिकॉर्ड में $merchant पर $amount का पेमेंट है, $day${time == null ? '' : ', $time'}। जब तक आप तय नहीं करते, इसे शामिल नहीं किया जाएगा।';
+  @override
+  String get markDuplicate => 'डुप्लिकेट मानें';
+  @override
+  String get leaveRecordOut => 'यह रिकॉर्ड शामिल न करें।';
+  @override
+  String get keepBothExpenses => 'दोनों खर्च रखें';
+  @override
+  String get keepBothRefunds => 'दोनों रिफ़ंड रखें';
+  @override
+  String get refundNeedsPurchase => 'इस रिफ़ंड की खरीदारी अभी नहीं मिली है।';
+  @override
+  String get keepSeparate => 'इसे अलग लेन-देन रखें।';
+  @override
+  String weekTotal(String amount) => 'हफ़्ते का कुल $amount';
+  @override
+  String savedWeekTotal(String amount) => 'सेव हो गया। हफ़्ते का कुल $amount।';
+  @override
+  String get whatFor => 'यह खर्च किसलिए था?';
+  @override
+  String get alreadyCounted =>
+      'यह “बिना कैटेगरी” के रूप में कुल खर्च में शामिल है। सही कैटेगरी चुनें।';
+  @override
+  String get pickedByName => 'नाम देखकर इसी फ़ोन पर चुनी गई। गलत हो तो बदल दें।';
+  @override
+  String get pickedByRule => 'आपने इसे याद रखने को कहा था, इसलिए चुनी गई।';
+  @override
+  String get chosenByYou => 'आपने चुनी है।';
+  @override
+  String always(String merchant) => '$merchant के लिए हमेशा यही कैटेगरी चुनें';
+  @override
+  String get alwaysNote =>
+      'इनके पुराने और नए, बाकी पेमेंट में भी यही कैटेगरी लगेगी, सिवाय उनके जिनकी कैटेगरी आपने खुद चुनी है। यह सिर्फ़ इसी फ़ोन पर याद रहेगा।';
+  @override
+  String get saveCategory => 'कैटेगरी सेव करें';
+  @override
+  String savedIn(String category) => '$category में सेव हो गया।';
+
+  @override
+  String filesWaiting(int count) => '$count फ़ाइलें इंतज़ार में';
+  @override
+  String get filesWaitingNote =>
+      'आपकी मंज़ूरी के बिना कुछ नहीं भेजा जाता। इन्हें पढ़वाएँ, या खुद लिखें।';
+  @override
+  String checkEntries(int count) => '$count एंट्री जाँचें';
+  @override
+  String couldSave(String amount) => '$amount तक की बचत हो सकती है';
+  @override
+  String lessPerVisit(String amount, String merchant, int visits) =>
+      'अगले महीने $merchant पर फिर $visits बार जाएँ और हर बार $amount कम खर्च करें, तो';
+  @override
+  String afterRefund(String amount) => '$amount का रिफ़ंड घटाकर';
 }

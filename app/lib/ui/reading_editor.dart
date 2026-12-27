@@ -110,8 +110,14 @@ class _EditorState extends State<_Editor> {
 Future<IstDay?> pickDay(BuildContext context, IstDay day, {required DateTime now}) async {
   final today = IstDay.of(now);
   DateTime date(IstDay d) => DateTime(d.year, d.month, d.day);
+  // Typing is offered only where Flutter reads 20/12/2026 the way it's written in India. In a
+  // few languages it wants the month first, or that script's own digits.
+  final asTyped = MaterialLocalizations.of(context).formatCompactDate(DateTime(2026, 12, 20));
   final picked = await showDatePicker(
     context: context,
+    initialEntryMode: asTyped == '20/12/2026'
+        ? DatePickerEntryMode.calendar
+        : DatePickerEntryMode.calendarOnly,
     initialDate: date(day.compareTo(today) > 0 ? today : day),
     firstDate: DateTime(2016, 4),
     lastDate: date(today),

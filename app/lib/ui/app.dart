@@ -67,6 +67,7 @@ class PaisaPilotApp extends StatelessWidget {
     title: 'PaisaPilot',
     debugShowCheckedModeBanner: false,
     theme: quietTheme(),
+    builder: (_, page) => FlutterWords(controller, child: page!),
     home: _Home(
       controller: controller,
       voice: voice ?? Pretending.of(context)?.voice,

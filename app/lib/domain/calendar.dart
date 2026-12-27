@@ -2,11 +2,26 @@
 library;
 
 const _ist = Duration(hours: 5, minutes: 30);
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', //
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// What months and days are called in a language.
+class DateNames {
+  const DateNames({required this.months, required this.short, required this.weekdays});
+
+  static const english = DateNames(
+    months: [
+      'January', 'February', 'March', 'April', 'May', 'June', //
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ],
+    short: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  );
+
+  final List<String> months;
+  final List<String> short;
+
+  /// Monday first.
+  final List<String> weekdays;
+}
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -44,11 +59,14 @@ class IstDay implements Comparable<IstDay> {
 
   IstDay addDays(int days) => IstDay._(DateTime.utc(year, month, day + days));
 
-  String get label => '${_weekdays[weekday - 1]}, $shortDate';
+  String get label => labelIn(DateNames.english);
+  String labelIn(DateNames names) => '${names.weekdays[weekday - 1]}, ${shortIn(names)}';
 
   /// [label], and the year if it isn't the one [now] is in.
-  String labelAt(DateTime now) => year == IstDay.of(now).year ? label : '$label $year';
-  String get shortDate => '$day ${_months[month - 1].substring(0, 3)}';
+  String labelAt(DateTime now, [DateNames names = DateNames.english]) =>
+      year == IstDay.of(now).year ? labelIn(names) : '${labelIn(names)} $year';
+  String get shortDate => shortIn(DateNames.english);
+  String shortIn(DateNames names) => '$day ${names.short[month - 1]}';
 
   @override
   int compareTo(IstDay other) => _date.compareTo(other._date);
@@ -62,18 +80,12 @@ class IstDay implements Comparable<IstDay> {
 
 /// Includes its first instant and excludes [end].
 class Period {
-  const Period._(this._first, this._after, this.label);
+  const Period._(this._first, this._after);
 
   factory Period.week(DateTime now) {
     final today = IstDay.of(now);
     final first = today.addDays(1 - today.weekday);
-    final last = first.addDays(6);
-    final label = first.year != last.year
-        ? '${first.shortDate} ${first.year} – ${last.shortDate} ${last.year}'
-        : first.month != last.month
-        ? '${first.shortDate} – ${last.shortDate} ${last.year}'
-        : '${first.day}–${last.shortDate} ${last.year}';
-    return Period._(first, first.addDays(7), label);
+    return Period._(first, first.addDays(7));
   }
 
   factory Period.month(DateTime now) {
@@ -83,11 +95,7 @@ class Period {
 
   factory Period._month(int year, int month) {
     final first = IstDay._(DateTime.utc(year, month));
-    return Period._(
-      first,
-      IstDay._(DateTime.utc(year, month + 1)),
-      '${_months[first.month - 1]} ${first.year}',
-    );
+    return Period._(first, IstDay._(DateTime.utc(year, month + 1)));
   }
 
   final IstDay _first;
@@ -96,8 +104,20 @@ class Period {
   bool get _isWeek => _after == _first.addDays(7);
 
   /// The first day of a week, or the month, for the foot of a chart.
-  String get short => _isWeek ? _first.shortDate : _months[_first.month - 1].substring(0, 3);
-  final String label;
+  String shortIn(DateNames names) =>
+      _isWeek ? _first.shortIn(names) : names.short[_first.month - 1];
+
+  String get label => labelIn(DateNames.english);
+  String labelIn(DateNames names) {
+    if (!_isWeek) return '${names.months[_first.month - 1]} ${_first.year}';
+    final last = _after.addDays(-1);
+    final (from, to) = (_first.shortIn(names), last.shortIn(names));
+    return _first.year != last.year
+        ? '$from ${_first.year} – $to ${last.year}'
+        : _first.month != last.month
+        ? '$from – $to ${last.year}'
+        : '${_first.day}–$to ${last.year}';
+  }
 
   DateTime get start => _first.start;
   DateTime get end => _after.start;

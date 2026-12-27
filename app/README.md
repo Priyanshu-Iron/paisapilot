@@ -44,7 +44,15 @@ For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that t
 
 First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart` decides who sees it. The browser demo starts with it too, and **Start again** in its menu goes back there. To see it again on a phone, use **Erase everything** in Settings, which also deletes that phone's ledger.
 
-Text that exists in both languages is in `lib/ui/strings.dart`. When you translate more, update the sentence there that tells people what is in Hindi.
+### Languages
+
+`lib/ui/strings.dart` lists every translated text, with English and Hindi. The other nine languages are in `lib/ui/languages/`, one file each. They extend `SafetyInEnglish`, which keeps consent, keys, erasing, recovery and Settings in English, so only the everyday texts are theirs to write. A language that misses one doesn't compile.
+
+- **A new text** goes into `Strings`, `_English` and `_Hindi`, then either into all nine files or into `safety_in_english.dart`. Add it to `test/everyday_texts.dart` if it's an everyday one.
+- **A new language** needs a value in `AppLanguage`, its own file, month and day names from CLDR and a font for the web demo in `assets/demo/`.
+- **When a screen moves from English to a language**, change `languageCoverage`, the sentence under the language choice.
+
+`test/ui/languages_test.dart` checks that every text is there, in the right script and with its amounts, and opens the everyday screens in each language on a 320 px phone at 200% text. It can't tell whether a translation is good.
 
 `lib/launch_live.dart` has its own `main` and is the judges' page at `/live/`. It's the only code that opens a browser's file chooser or microphone, and phone builds don't include it. `tool/make_samples.py` draws its images.
 

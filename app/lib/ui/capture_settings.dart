@@ -72,14 +72,14 @@ class CaptureSettings extends StatelessWidget {
     return [
       if (status == null) s.alertsUnavailable,
       if (alerts.isNotEmpty)
-        s.lastAlert(_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later))),
+        s.lastAlert(_when(alerts.map((e) => e.updatedAt ?? e.at).reduce(_later), s)),
       if (unread > 0) s.unreadAlerts(unread),
       if (status != null && status.missed > 0) s.droppedAlerts(status.missed),
     ];
   }
 
   static DateTime _later(DateTime a, DateTime b) => b.isAfter(a) ? b : a;
-  static String _when(DateTime at) => '${IstDay.of(at).shortDate}, ${istTime(at)}';
+  static String _when(DateTime at, Strings s) => '${s.shortDate(IstDay.of(at))}, ${istTime(at)}';
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

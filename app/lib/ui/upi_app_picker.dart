@@ -138,7 +138,7 @@ class _UpiAppPickerState extends State<UpiAppPicker> with LooksForUpiApps<UpiApp
     final allowed = await showDialog<bool>(
       context: context,
       builder: (context) => Speech(
-        s,
+        s.safety,
         child: AlertDialog(
           scrollable: true,
           title: Text(s.bankConsentTitle(app)),

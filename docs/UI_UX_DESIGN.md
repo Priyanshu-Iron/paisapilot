@@ -7,7 +7,7 @@
 
 Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board sets the visual direction. Where it differs from the text here, follow the text.
 
-**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Insights, Save, Add expense, entry editing, Add from files and Settings. **Hindi so far:** Welcome, Capture choice, Savings goal, payment alert controls, the bottom menu and Today's main labels. **Not built yet:** Local coach and Hindi on every other screen. The setup screens haven't been checked on a phone or with a screen reader.
+**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Insights, Save, Add expense, entry editing, Add from files and Settings. **Hindi so far:** everything except Save, Add from files, voice and Sarvam's screens. **Nine more languages:** the everyday screens only, with consent, keys, erasing and Settings [kept in English on purpose](../README.md#languages). **Not built yet:** Local coach. The setup screens haven't been checked on a phone or with a screen reader.
 
 ## Navigation
 
@@ -31,7 +31,7 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 
 - Use the 392 × 904 phone frames as a layout reference. Allow content to grow. Follow system insets, use 20dp side margins at reference width, 16dp on narrow screens, 16–20dp card corners, 1dp outlines and 12–18dp internal padding.
 - Use warm canvas `#FAFAF6`, white cards, ink `#142F2B`, muted text `#4D655F`, dark summary cards `#103E36`, teal actions `#086052`, pale mint `#DCF1E7`, soft gray-green `#EAF0EA` and borders `#D8E2DB`. Use lime for emphasis on dark surfaces, amber for review and red for errors. Pair each state with words and an icon.
-- The board sets setup headings in a serif. No serif is bundled, so the app uses Noto Sans Bold and keeps the lime second line. Use Noto Sans for controls and labels. The bundled files have no Devanagari, so Hindi falls back to the phone's own font. Bundle Noto Sans Devanagari only if a device check shows a problem. Start at 48sp for hero amounts, 26sp for screen titles, 16sp for body and 13–14sp for metadata. Use tabular numerals, Indian grouping and enough room for paise.
+- The board sets setup headings in a serif. No serif is bundled, so the app uses Noto Sans Bold and keeps the lime second line. Use Noto Sans for controls and labels. The bundled files have no Indian scripts, so those languages use the phone's own fonts. The web demo loads a small Noto Sans font for each. Bundle them with the phone app only if a device check shows a problem. Start at 48sp for hero amounts, 26sp for screen titles, 16sp for body and 13–14sp for metadata. Use tabular numerals, Indian grouping and enough room for paise.
 - Reuse a period switch, summary card, labeled category bar, transaction row, review banner, source comparison, numeric stepper, expandable question and approval sheet. Use stable value regions without count-up animation. Keep touch targets at least 48dp, including each stepper button.
 - Check text contrast at 4.5:1 for normal text. Allow wrapping, stacked controls and vertical scrolling at large font sizes. Keep amount, state and source readable together. Announce selection, expanded state and changed results to TalkBack. Respect reduced motion.
 
@@ -59,7 +59,7 @@ This is the one page where the brand leads. It fills the screen in dark green `#
 
 Below that comes the language choice, and then the sample panel. Label the 22 Nov card **Sample ledger**. Neem Café ₹250 and Gulmohar Metro ₹600 total ₹850. This is an illustration and must never seed the user's ledger. Say so on the card.
 
-Offer English / हिन्दी and update copy immediately. Say beneath the choice, whichever language is selected, which parts are in Hindi so far. Then explain privacy in three points: the ledger stays on this phone and can't be recovered if it's lost, it works offline, and nothing is sent without approval. Keep **Get started** visible. No account, permissions or cloud call on launch.
+Offer English and ten Indian languages as chips that wrap, each named in its own script, and update copy immediately. Say beneath the choice, whichever language is selected, which parts are translated so far and that no reader has checked them. Then explain privacy in three points: the ledger stays on this phone and can't be recovered if it's lost, it works offline, and nothing is sent without approval. Keep **Get started** visible. No account, permissions or cloud call on launch.
 
 ## 02 Capture choice
 
@@ -187,7 +187,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 
 ## Acceptance walkthrough
 
-1. At 392dp compare the screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in English and Hindi. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
+1. At 392dp compare the screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in every language. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
 2. Complete setup with permissions declined. Add a manual item offline. In the separate fictional scenario, ask a first-time user to identify the recorded amount and next action within ten seconds. Record observed results.
 3. Find N1 through search and Review. Try both decisions, Undo and Decide later. Confirm navigation restores context and all weekly views agree.
 4. Change four visits to two. Verify the projection and Local coach change together before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.

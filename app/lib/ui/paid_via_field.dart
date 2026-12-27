@@ -5,6 +5,7 @@ import '../capture/alert_parser.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/entry.dart';
 import '../domain/payment_app.dart';
+import 'strings.dart';
 import 'upi_app_picker.dart';
 
 const PaidVia unknownPaidVia = (platform: PaymentPlatform.unknown, app: null);
@@ -17,7 +18,7 @@ class PaidViaField extends StatefulWidget {
     required this.discovery,
     required this.value,
     required this.onChanged,
-    this.label = 'Paid via (optional)',
+    required this.label,
     this.past = false,
     super.key,
   });
@@ -79,7 +80,7 @@ class _PaidViaFieldState extends State<PaidViaField> with LooksForUpiApps<PaidVi
           DropdownMenuItem(
             value: choice,
             child: Text(
-              choice.app ?? choice.platform.label,
+              choice.app ?? Strings.of(widget.controller.data.language).platform(choice.platform),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
