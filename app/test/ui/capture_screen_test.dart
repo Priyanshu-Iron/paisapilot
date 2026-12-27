@@ -52,22 +52,24 @@ Map<String, Object?> line(String payee, num? amount, {String date = 'Today', Str
   'status': status,
 };
 
-http.Response answer(List<(Map<String, Object?>, double)> rows) => http.Response.bytes(
-  utf8.encode(
-    jsonEncode({
-      'result': {
-        'rows': [for (final (row, _) in rows) row],
-      },
-      'annotations': {
-        'rows': [
-          for (final (_, confidence) in rows) {'amount_inr': mark(confidence), 'date': mark(1)},
-        ],
-      },
-      'pages': 1,
-    }),
-  ),
-  200,
-);
+http.Response answer(List<(Map<String, Object?>, double)> rows, {String? from}) =>
+    http.Response.bytes(
+      utf8.encode(
+        jsonEncode({
+          'result': {
+            'source': ?from,
+            'rows': [for (final (row, _) in rows) row],
+          },
+          'annotations': {
+            'rows': [
+              for (final (_, confidence) in rows) {'amount_inr': mark(confidence), 'date': mark(1)},
+            ],
+          },
+          'pages': 1,
+        }),
+      ),
+      200,
+    );
 
 void main() {
   WidgetController.hitTestWarningShouldBeFatal = true;
@@ -124,9 +126,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> read(WidgetTester tester, List<(Map<String, Object?>, double)> rows) async {
-    internet.instead = (request) async =>
-        request.url.path == '/health' ? http.Response('{"status":"ok"}', 200) : answer(rows);
+  Future<void> read(
+    WidgetTester tester,
+    List<(Map<String, Object?>, double)> rows, {
+    String? from,
+  }) async {
+    internet.instead = (request) async => request.url.path == '/health'
+        ? http.Response('{"status":"ok"}', 200)
+        : answer(rows, from: from);
     // The answers below are lists.
     if (find.text('Payment list').evaluate().isNotEmpty) await tap(tester, 'Payment list');
     await tap(tester, 'Read with Sarvam');
@@ -279,6 +286,65 @@ void main() {
       expect(find.text('Added 2 payments.'), findsOneWidget);
       await tap(tester, 'Undo');
       expect(controller.data.entries, isEmpty);
+    });
+
+    testWidgets('Paid via is asked once for all of them when the screenshot doesn’t say', (
+      tester,
+    ) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [
+        (line('Fern Tea', 20), 1),
+        (line('Neem Books', 140), 1),
+        ({...line('Asha Reed', 50), 'direction': 'credit'}, 1),
+      ]);
+      expect(find.text('Paid via, for all of these'), findsOneWidget);
+      await tap(tester, 'Unknown');
+      await tester.tap(find.text('Paytm').hitTestable().last);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Add 3');
+      expect(
+        {for (final e in controller.data.entries) e.merchant: e.paidVia},
+        {'Fern Tea': 'Paytm', 'Neem Books': 'Paytm', 'Asha Reed': 'Unknown'},
+      );
+      expect(
+        controller.data.entries.map((e) => e.recordedPlatform),
+        everyElement(PaymentPlatform.unknown),
+        reason: 'the screenshot still didn’t say',
+      );
+    });
+
+    testWidgets('Paid via is filled in when the screenshot names the app', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      await read(tester, [(line('Fern Tea', 20), 1)], from: 'PhonePe');
+      expect(find.text('PhonePe'), findsOneWidget);
+      await tap(tester, 'Add 1');
+      expect(controller.data.entries.single.recordedPlatform, PaymentPlatform.phonePe);
+      expect(controller.data.entries.single.userPaidVia, isNull);
+    });
+
+    testWidgets('a receipt from another app is paid via that app', (tester) async {
+      await start(tester);
+      await share(tester, [raw(pixel)]);
+      internet.instead = (request) async => request.url.path == '/health'
+          ? http.Response('{"status":"ok"}', 200)
+          : http.Response.bytes(
+              utf8.encode(
+                jsonEncode({
+                  'result': {...line('Fern Tea', 20), 'app_name': 'Fern Pay', 'status': 'Paid'},
+                  'annotations': {'amount_inr': mark(1), 'date': mark(1)},
+                  'pages': 1,
+                }),
+              ),
+              200,
+            );
+      await tap(tester, 'Read with Sarvam');
+      await tap(tester, 'Send once');
+      expect(find.text('Fern Pay'), findsOneWidget);
+      await tap(tester, 'Add 1');
+      expect(controller.data.entries.single.paidVia, 'Fern Pay');
+      expect(controller.data.entries.single.paymentPlatform, PaymentPlatform.otherUpi);
     });
 
     testWidgets('Add takes only ticked rows', (tester) async {

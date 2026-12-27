@@ -49,6 +49,14 @@ class Reading {
 
   late final List<Candidate> candidates = readExtract(_from, takenAt: takenAt, batch: batch);
 
+  /// The app a receipt says it was paid with, if it isn't one the app knows. Null for a list: a
+  /// bank's list has payments from every app.
+  String? get otherApp =>
+      _from.kind == ExtractKind.receipt &&
+          _platform(_from.result['app_name']) == PaymentPlatform.unknown
+      ? cleanAppName(_from.result['app_name'])
+      : null;
+
   /// Moves every payment on [page] whose day was counted from the screenshot. The rows stay in the
   /// same places.
   Reading takenOn(int page, IstDay day) => Reading(

@@ -28,6 +28,7 @@ class Candidate {
     required this.batch,
     this.reference,
     this.platform = PaymentPlatform.unknown,
+    this.paidVia,
     this.page = 0,
     this.marks = const {},
   });
@@ -43,7 +44,12 @@ class Candidate {
   final String? reference;
   final EntrySource source;
   final EntryStatus status;
+
+  /// What the source itself says.
   final PaymentPlatform platform;
+
+  /// What the person says instead, or next to a source that doesn't. Matching ignores it.
+  final PaidVia? paidVia;
 
   /// Something that decides the total wasn't read clearly.
   final bool shaky;
@@ -70,7 +76,26 @@ class Candidate {
     batch: batch,
     reference: reference,
     platform: platform,
+    paidVia: paidVia,
     page: page,
+  );
+
+  /// With what the person says about how it was paid.
+  Candidate paying(PaidVia paidVia) => Candidate(
+    amountPaise: amountPaise,
+    direction: direction,
+    at: at,
+    timeKnown: timeKnown,
+    payee: payee,
+    source: source,
+    status: status,
+    shaky: shaky,
+    batch: batch,
+    reference: reference,
+    platform: platform,
+    paidVia: paidVia,
+    page: page,
+    marks: marks,
   );
 
   /// Only for a candidate with an amount. With [maybeSameAs] it waits in Review.
@@ -78,6 +103,7 @@ class Candidate {
     id: id,
     source: source,
     paymentPlatform: platform,
+    userPaidVia: paidVia,
     at: at,
     merchant: payee,
     amountPaise: amountPaise!,

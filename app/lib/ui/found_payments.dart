@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../app/ledger_controller.dart';
 import '../assistant/capture_client.dart';
 import '../assistant/connection.dart' show AiProblem;
+import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/matching.dart';
 import '../domain/media.dart';
 import '../domain/money.dart';
+import 'paid_via_field.dart';
 import 'reading_editor.dart';
 import 'send_sheet.dart';
 import 'strings.dart';
@@ -26,6 +28,9 @@ class FoundPayments extends StatefulWidget {
     this.files = const [],
     this.above,
     this.verb = 'Add',
+    this.asksPaidVia = false,
+    this.otherApp,
+    this.discovery,
     super.key,
   });
 
@@ -43,6 +48,11 @@ class FoundPayments extends StatefulWidget {
   /// What the button says before the number of payments.
   final String verb;
 
+  /// Whether to ask how all of them were paid. [otherApp] and what the source says fill it in.
+  final bool asksPaidVia;
+  final String? otherApp;
+  final UpiDiscovery? discovery;
+
   @override
   State<FoundPayments> createState() => _FoundPaymentsState();
 }
@@ -56,6 +66,39 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
   /// Corrected rows whose day the person chose. The others still follow their screenshot's day.
   final _ownDay = <int>{};
   final _ticks = <int, bool>{};
+
+  /// Null until the person picks something.
+  PaidVia? _chosenVia;
+
+  PaidVia get _recordedVia {
+    final said = {
+      for (final c in widget.candidates)
+        if (c.direction != PaymentDirection.incoming) c.platform,
+    };
+    return (platform: said.length == 1 ? said.single : PaymentPlatform.unknown, app: null);
+  }
+
+  PaidVia get _paidVia =>
+      _chosenVia ??
+      switch (widget.otherApp) {
+        final app? when _recordedVia == unknownPaidVia => (
+          platform: PaymentPlatform.otherUpi,
+          app: app,
+        ),
+        _ => _recordedVia,
+      };
+
+  /// [found] with how it was paid, unless its source already says the same.
+  Candidate _withPaidVia(Candidate found) {
+    final via = _paidVia;
+    final said = (platform: found.platform, app: null);
+    return !widget.asksPaidVia ||
+            found.direction == PaymentDirection.incoming ||
+            (_chosenVia == null && via == unknownPaidVia) ||
+            via == said
+        ? found
+        : found.paying(via);
+  }
 
   /// Rows that Sarvam was asked about, and whether it was sure they repeat a payment.
   final _asked = <int, bool>{};
@@ -195,7 +238,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     final found = _found;
     final rows = <FoundRow>[
       for (final (i, (c, match)) in found.indexed)
-        (found: c, match: match, add: _ticked(i, c, match)),
+        (found: _withPaidVia(c), match: match, add: _ticked(i, c, match)),
     ];
     final chosen = rows.where((r) => r.add).length;
     final unclear = rows
@@ -241,6 +284,17 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                   const SizedBox(height: 6),
                   const Text('Nothing is added until you say so. Tap a payment to change it.'),
                   const SizedBox(height: 12),
+                  if (widget.asksPaidVia) ...[
+                    PaidViaField(
+                      controller: _controller,
+                      discovery: widget.discovery,
+                      value: _paidVia,
+                      past: true,
+                      label: 'Paid via, for all of these',
+                      onChanged: (via) => setState(() => _chosenVia = via),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   ...?widget.above?.call([for (final (c, _) in found) c]),
                   if (_problem case final problem?)
                     SaveFailed(Strings.of(_controller.data.language).assistantProblem(problem)),

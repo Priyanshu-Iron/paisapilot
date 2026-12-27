@@ -282,6 +282,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
       controller: _controller,
       candidates: reading.candidates,
       files: [for (final file in _read) file.file],
+      asksPaidVia: true,
+      otherApp: reading.otherApp,
+      discovery: widget.discovery,
       above: (_) => [
         for (final (page, at) in reading.takenAt.indexed)
           if (reading.countsFrom(page))
