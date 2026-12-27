@@ -16,6 +16,14 @@ class NewPayment extends Match {
 class SamePayment extends Match {
   const SamePayment(this.known);
   final Entry known;
+
+  /// A reference identifies the payment, but doesn't resolve a disagreement on
+  /// its amount. Recognise the original line again after a manual correction.
+  bool amountConflict(Candidate c) =>
+      c.amountPaise != null &&
+      c.amountPaise != known.recordedAmountPaise &&
+      (sameReference(c.reference, known.reference) ?? false) &&
+      !_sameLine(c, known);
 }
 
 /// May be in the ledger already. Only the person, or Sarvam Prism if they ask it, can tell.
@@ -39,7 +47,7 @@ class Excluded extends Match {
 }
 
 /// A found payment and what the person decided. If [add] is false and it is a [SamePayment], the
-/// entry that is already there only learns where else it was seen.
+/// entry learns where else it was seen. Conflicting amounts are kept for Review.
 typedef FoundRow = ({Candidate found, Match match, bool add});
 
 /// How sure Sarvam Prism has to be before two records count as one payment. The same as
@@ -116,7 +124,11 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> rows, Ledger ledger) {
   for (final (:row, :known, :likeness, apart: _) in pairs) {
     if (matches[row] != null) continue;
     // A reference says which record it is, even while another may be the same payment.
-    if (!used.add(_paymentOf(known, ledger)) && likeness != _Likeness.reference) continue;
+    if (!used.add(_paymentOf(known, ledger)) &&
+        likeness != _Likeness.reference &&
+        likeness != _Likeness.disputedReference) {
+      continue;
+    }
     final entry = known.entry;
     matches[row] = likeness == _Likeness.maybe ? MaybeSame(entry) : SamePayment(entry);
   }
@@ -124,7 +136,7 @@ List<(Candidate, Match)> matchCandidates(List<Candidate> rows, Ledger ledger) {
 }
 
 /// Surest first.
-enum _Likeness { reference, time, maybe }
+enum _Likeness { reference, disputedReference, time, maybe }
 
 bool _live(Entry e) =>
     (e.userStatus ?? e.status) != EntryStatus.failed &&
@@ -247,7 +259,10 @@ _Likeness? _compare(Candidate c, Entry e) {
   }
   switch (sameReference(c.reference, e.reference)) {
     case true:
-      return _Likeness.reference;
+      // Prefer the agreeing record on reimport, even if the other is closer in time.
+      return c.amountPaise == e.recordedAmountPaise
+          ? _Likeness.reference
+          : _Likeness.disputedReference;
     case false:
       return null;
     case null:

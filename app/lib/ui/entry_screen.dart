@@ -151,11 +151,15 @@ class EntryScreen extends StatelessWidget {
   Widget _typeChoice(ResolvedEntry item, Strings s) {
     final conflict = item.review == ReviewReason.conflictingDetails;
     final confirm = conflict || (item.entry.userStatus ?? item.entry.status) == EntryStatus.unknown;
+    final amounts = conflict || item.entry.userAmountPaise != null
+        ? controller.ledger.recordedAmounts(id)
+        : const <int, EntrySource>{};
+    int? selected = item.entry.userAmountPaise;
     Future<void> choose(EntryKind kind) =>
-        controller.clarifyKind(id, kind, confirmSuccess: confirm);
-    return _Question(
+        controller.clarifyKind(id, kind, confirmSuccess: confirm, confirmedAmount: selected);
+    final question = _Question(
       title: s.chooseType,
-      detail: conflict ? s.conflictHelp : s.typeHelp,
+      detail: conflict && amounts.length < 2 ? s.conflictHelp : s.typeHelp,
       choices: {
         s.gotMoney: () => choose(EntryKind.income),
         s.sentMoney: () => choose(EntryKind.transfer),
@@ -165,6 +169,27 @@ class EntryScreen extends StatelessWidget {
       },
       stayFor: s.bought,
       controller: controller,
+    );
+    if (amounts.length < 2) return question;
+    return StatefulBuilder(
+      builder: (context, redraw) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s.amountInRupees, style: Theme.of(context).textTheme.titleMedium),
+          Text(s.conflictHelp),
+          for (final MapEntry(:key, :value) in amounts.entries)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ChoiceChip(
+                selected: selected == key,
+                label: Text('${s.sourceName(value)} · ${formatPaise(key)}'),
+                onSelected: (_) => redraw(() => selected = key),
+              ),
+            ),
+          const SizedBox(height: 12),
+          if (selected != null) question,
+        ],
+      ),
     );
   }
 

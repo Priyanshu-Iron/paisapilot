@@ -96,7 +96,7 @@ class Entry {
     required this.source,
     required this.at,
     required String merchant,
-    required this.amountPaise,
+    required int amountPaise,
     required this.kind,
     required this.status,
     PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
@@ -112,13 +112,15 @@ class Entry {
     this.asRead,
     this.alsoFrom = const {},
     this.userCategory,
+    this.userAmountPaise,
     this.userKind,
     this.userStatus,
     this.duplicateDecision,
     this.userOneOff,
     this.userMerchant,
     this.userPaidVia,
-  }) : recordedMerchant = merchant,
+  }) : recordedAmountPaise = amountPaise,
+       recordedMerchant = merchant,
        recordedPlatform = paymentPlatform,
        recordedApp = paymentApp;
 
@@ -134,6 +136,7 @@ class Entry {
     at: DateTime.parse(json['at'] as String).toUtc(),
     merchant: _readName(json),
     amountPaise: json['amount_paise'] as int,
+    userAmountPaise: json['user_amount_paise'] as int?,
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
     direction: _named(PaymentDirection.values, json['direction']) ?? PaymentDirection.unknown,
@@ -187,7 +190,11 @@ class Entry {
   final String? recordedApp;
 
   final DateTime at;
-  final int amountPaise;
+  final int recordedAmountPaise;
+
+  /// Which of the recorded amounts the person confirmed when sources disagreed.
+  final int? userAmountPaise;
+  int get amountPaise => userAmountPaise ?? recordedAmountPaise;
   final EntryKind kind;
   final PaymentDirection direction;
   final EntryStatus status;
@@ -240,7 +247,7 @@ class Entry {
   String get recordedKey => merchantKeyOf(recordedMerchant);
 
   /// What the source said, whatever was put right since.
-  AsRead get said => asRead ?? (paise: amountPaise, at: at, payee: recordedMerchant);
+  AsRead get said => asRead ?? (paise: recordedAmountPaise, at: at, payee: recordedMerchant);
   AsRead? get _keptSaid => source == EntrySource.statement ? said : null;
 
   PaymentPlatform get paymentPlatform => userPaidVia?.platform ?? recordedPlatform;
@@ -263,6 +270,7 @@ class Entry {
     PaymentPlatform? paymentPlatform,
     String? paymentApp,
     Category? category,
+    int? confirmedAmount,
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
@@ -273,6 +281,7 @@ class Entry {
     paymentPlatform ?? recordedPlatform,
     paymentPlatform == null ? recordedApp : paymentApp,
     category ?? userCategory,
+    confirmedAmount ?? userAmountPaise,
     kind ?? userKind,
     status ?? userStatus,
     duplicate ?? duplicateDecision,
@@ -290,7 +299,8 @@ class Entry {
     paymentApp: recordedApp,
     at: at ?? this.at,
     merchant: merchant ?? recordedMerchant,
-    amountPaise: amountPaise ?? this.amountPaise,
+    amountPaise: amountPaise ?? recordedAmountPaise,
+    userAmountPaise: amountPaise == null ? userAmountPaise : null,
     kind: kind,
     status: status,
     reference: reference,
@@ -325,7 +335,8 @@ class Entry {
       paymentApp: recordedApp,
       at: timed ? other.at : at,
       merchant: named ? other.payee : recordedMerchant,
-      amountPaise: amountPaise,
+      amountPaise: recordedAmountPaise,
+      userAmountPaise: userAmountPaise,
       kind: kind,
       status: status.isFinal || other.shaky ? status : other.status,
       reference: reference ?? other.reference,
@@ -353,6 +364,7 @@ class Entry {
     recordedPlatform,
     recordedApp,
     other.userCategory,
+    other.userAmountPaise,
     other.userKind,
     other.userStatus,
     other.duplicateDecision,
@@ -365,6 +377,7 @@ class Entry {
     PaymentPlatform platform,
     String? app,
     Category? category,
+    int? confirmedAmount,
     EntryKind? kind,
     EntryStatus? status,
     DuplicateDecision? duplicate,
@@ -378,7 +391,8 @@ class Entry {
     paymentApp: app,
     at: at,
     merchant: recordedMerchant,
-    amountPaise: amountPaise,
+    amountPaise: recordedAmountPaise,
+    userAmountPaise: confirmedAmount,
     kind: this.kind,
     status: this.status,
     reference: reference,
@@ -407,7 +421,8 @@ class Entry {
     'payment_app': ?recordedApp,
     'at': at.toUtc().toIso8601String(),
     'merchant': recordedMerchant,
-    'amount_paise': amountPaise,
+    'amount_paise': recordedAmountPaise,
+    'user_amount_paise': ?userAmountPaise,
     'kind': kind.name,
     'status': status.name,
     if (direction != PaymentDirection.unknown) 'direction': direction.name,

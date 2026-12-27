@@ -9,11 +9,13 @@ import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/assistant/classify_client.dart';
 import 'package:paisapilot/assistant/strategy_client.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
+import 'package:paisapilot/capture/table_reader.dart';
 import 'package:paisapilot/data/encrypted_ledger_store.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
+import 'package:paisapilot/domain/matching.dart';
 import 'package:paisapilot/domain/savings.dart';
 
 import '../connected.dart';
@@ -88,6 +90,149 @@ void main() {
   setUp(() async {
     h = Harness();
     await h.controller.load();
+  });
+
+  group('statement reconciliation', () {
+    final at = DateTime.parse('2026-11-21T10:00:00+05:30');
+    const header = 'Date,Description,Debit,Credit,UTR\n';
+    const debit = '21/11/2026,SRI PRINT POINT,120,,512345678901\n';
+    const credit = '22/11/2026,SRI PRINT POINT,,120,512345678901\n';
+    Future<List<FoundRow>> rows(String lines) async {
+      final table =
+          await readTable(utf8.encode('$header$lines'), now: now, batch: 'test') as TableRead;
+      return [
+        for (final (c, match) in matchCandidates(table.payments, h.controller.ledger))
+          (found: c, match: match, add: match is NewPayment),
+      ];
+    }
+
+    test('a debit and credit with one reference survive import and reimport', () async {
+      final before = h.week.netPaise;
+      for (var i = 0; i < 2; i++) {
+        final found = await rows('$credit$debit');
+        expect(found.map((r) => r.add), [i == 0, i == 0]);
+        await h.controller.addFound(found);
+        await h.controller.load();
+        expect(h.controller.ledger.all.where((r) => r.entry.batch == 'test').map((r) => r.state), [
+          EntryState.counted,
+          EntryState.notSpending,
+        ]);
+        expect(h.week.netPaise, before + 12000);
+      }
+    });
+
+    test('a statement credit keeps the earlier alert debit counted', () async {
+      final before = h.week.netPaise;
+      await h.capture(printAlert, id: 'slot', at: at);
+      await h.controller.addFound(await rows('$debit$credit'));
+      expect(h.week.netPaise, before + 12000);
+      expect(h.controller.ledger['slot']!.state, EntryState.counted);
+    });
+
+    test('undo removes the import but keeps the subsequent payment alert', () async {
+      final before = h.week.netPaise;
+      await h.capture('$pendingAlert UPI Ref 512345678901', id: 'slot', at: at);
+      await h.controller.addFound(await rows('$debit$credit'));
+      final undo = h.controller.undo;
+      final updated = at.add(const Duration(seconds: 3));
+      await h.controller.captureAlert(
+        source: source,
+        texts: [printAlert],
+        receivedAt: updated,
+        deliveryId: 'slot',
+        mayBeReused: true,
+      );
+      expect(h.controller.ledger['slot']!.entry.alsoFrom, {EntrySource.statement});
+      await undo();
+      await h.controller.load();
+      final entry = h.controller.ledger['slot']!.entry;
+      expect(entry.status, EntryStatus.settled);
+      expect(entry.updatedAt, updated);
+      expect(entry.alsoFrom, isEmpty);
+      expect(h.controller.data.entries.where((e) => e.batch == 'test'), isEmpty);
+      expect(h.week.netPaise, before + 12000);
+    });
+
+    test('undo without independent confirmation restores the pending alert', () async {
+      await h.capture('$pendingAlert UPI Ref 512345678901', id: 'slot', at: at);
+      await h.controller.addFound(await rows(debit));
+      expect(h.controller.ledger['slot']!.state, EntryState.counted);
+      await h.controller.undo();
+      expect(h.controller.ledger['slot']!.state, EntryState.pending);
+    });
+
+    test('a failed alert write leaves the import undo snapshot unchanged', () async {
+      final store = FailingStore();
+      h = Harness(store: store);
+      await h.capture('$pendingAlert UPI Ref 512345678901', id: 'slot', at: at);
+      await h.controller.addFound(await rows(debit));
+      final undo = h.controller.undo;
+      store.fail = true;
+      await expectLater(
+        h.capture(printAlert, id: 'slot', at: at.add(const Duration(seconds: 1))),
+        throwsException,
+      );
+      store.fail = false;
+      await undo();
+      expect(h.controller.ledger['slot']!.state, EntryState.pending);
+    });
+
+    test('reimport keeps a corrected amount on the same statement line', () async {
+      await h.controller.addFound(await rows(debit));
+      final id = h.controller.data.entries.last.id;
+      await h.controller.editEntry(id, amountPaise: 16000);
+      await h.controller.addFound(await rows(debit));
+      expect(h.controller.ledger[id]!.contributionPaise, 16000);
+      expect(h.controller.data.entries.where((e) => e.batch == 'test'), hasLength(1));
+    });
+
+    test('conflicting amounts on one reference wait for review, also after reimport', () async {
+      final before = h.week.netPaise;
+      await h.capture(printAlert, id: 'slot', at: at);
+      final statement = debit.replaceFirst('120,', '1200,');
+      for (var i = 0; i < 2; i++) {
+        final found = await rows(statement);
+        expect(found.single.match, isA<SamePayment>());
+        await h.controller.addFound(found);
+        await h.controller.load();
+        expect(h.controller.ledger['slot']!.review, ReviewReason.conflictingDetails);
+        expect(
+          h.controller.data.entries.where((e) => e.batch == 'test').single.amountPaise,
+          120000,
+        );
+        expect(h.week.netPaise, before);
+      }
+      await expectLater(
+        h.controller.clarifyKind(
+          'slot',
+          EntryKind.expense,
+          confirmSuccess: true,
+          confirmedAmount: 1,
+        ),
+        throwsStateError,
+      );
+      Future<void> confirm() => h.controller.clarifyKind(
+        'slot',
+        EntryKind.expense,
+        confirmSuccess: true,
+        confirmedAmount: 120000,
+      );
+      await confirm();
+      expect(h.week.netPaise, before + 120000);
+      await h.controller.undo();
+      expect(h.controller.ledger['slot']!.review, ReviewReason.conflictingDetails);
+      await confirm();
+      await h.capture(printAlert, id: 'slot', at: at.add(const Duration(seconds: 30)));
+      await h.controller.addFound(await rows(statement));
+      final saved = LedgerData.fromJson(
+        jsonDecode(jsonEncode(h.controller.data.toJson())) as Map<String, dynamic>,
+      );
+      final again = Harness(store: MemoryLedgerStore(saved));
+      await again.controller.load();
+      expect(again.week.netPaise, before + 120000);
+      expect(again.controller.ledger['slot']!.entry.recordedAmountPaise, 12000);
+      expect(again.controller.ledger.recordedAmounts('slot').keys, [12000, 120000]);
+    });
   });
 
   group('capture, clarify, recompute', () {

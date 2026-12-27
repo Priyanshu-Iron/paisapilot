@@ -134,7 +134,7 @@ class _BalanceSheetState extends State<_BalanceSheet> with SavesChanges<_Balance
 
   Future<void> _save() async {
     // An empty account is a balance too.
-    final empty = RegExp(r'^\s*₹?\s*0+(\.0{1,2})?\s*$').hasMatch(_balance.text);
+    final empty = RegExp(r'^\s*₹?\s*0+(\.0{1,2})?\s*$').hasMatch(latinDigits(_balance.text));
     final paise = empty ? 0 : parseRupees(_balance.text);
     if (paise == null) {
       setState(() => _unclear = true);

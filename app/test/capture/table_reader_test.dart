@@ -123,7 +123,16 @@ soon,Mira,10,
 ,Total,280,0
 ''');
     expect(table.payments.map((c) => c.payee), ['Neem']);
-    expect(table.unread, 4, reason: 'too exact, in the future, no day, both ways');
+    expect(table.unread, 5, reason: 'too exact, in the future, no day, both ways, no amount');
+  });
+
+  test('blank amounts count only on transaction lines', () async {
+    final table = await read(
+      'Date,Description,Amount\n01/12/26,Store,120\n02/12/26,Books,\n'
+      '03/12/26,Total,\n04/12/26,,\n05/12/26,Free,0.00\n',
+    );
+    expect(table.payments.single.payee, 'Store');
+    expect(table.unread, 1);
   });
 
   test('quotes, line breaks inside them, and other encodings', () async {
@@ -203,6 +212,16 @@ soon,Mira,10,
   });
 
   group('which way the money went', () {
+    test('an autopay debit does not make salary look like spending', () async {
+      final table = await read(
+        'Date,Description,Amount\n01/12/2026,UPI AUTOPAY,-120\n02/12/2026,SALARY,50000',
+      );
+      expect(table.payments.map((c) => c.direction), [
+        PaymentDirection.outgoing,
+        PaymentDirection.incoming,
+      ]);
+    });
+
     test('a card counts purchases up and payments down', () async {
       final table = await read(
         'Date,Description,Amount\n05/12/2026,NEEM CAFE,"1,250.00"\n06/12/2026,FERN BOOKS,300.00\n'

@@ -326,7 +326,17 @@ class _Table {
       final (out, into) = (_Money.of(_cell(row, _debit)), _Money.of(_cell(row, _credit)));
       final money = out ?? into ?? _Money.of(_cell(row, _amount));
       final text = _cell(row, _name);
-      if (money == null || _sum.hasMatch(text)) continue;
+      if (_sum.hasMatch(text)) continue;
+      if (money == null) {
+        // A dated transaction with blank amount cells still needs attention. Ignore
+        // separators, headings and explicit zero amounts.
+        if (day != null &&
+            (text.isNotEmpty || _cell(row, _reference).isNotEmpty) &&
+            [_debit, _credit, _amount].every((column) => _cell(row, column).isEmpty)) {
+          unread++;
+        }
+        continue;
+      }
       if (day == null) {
         if (_dayLike.hasMatch(written) || written.isEmpty && text.isNotEmpty) {
           unread++;
@@ -430,8 +440,9 @@ class _Table {
     return minuses >= plains ? (minus: out, plain: into) : (minus: unknown, plain: unknown);
   }
 
+  // Autopay can be a debit from a bank account. It doesn't establish card signs.
   static final _paidBack = RegExp(
-    r'payment (?:received|thank)|thank you|refund|revers|cash ?back|auto ?pay',
+    r'payment (?:received|thank)|thank you|refund|revers|cash ?back',
     caseSensitive: false,
   );
 

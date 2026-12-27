@@ -79,7 +79,7 @@ final _currency = RegExp(
 Recap readTyped(String text, {required DateTime now, required String batch}) {
   final candidates = <Candidate>[];
   final unclear = <String>[];
-  for (final part in _latinDigits(text).split(_between)) {
+  for (final part in latinDigits(text).split(_between)) {
     final phrase = part.trim();
     if (phrase.isEmpty) continue;
     final amounts = _amount.allMatches(phrase).toList();
@@ -98,7 +98,7 @@ Recap readTyped(String text, {required DateTime now, required String batch}) {
 
 /// The one amount in [text]. Null if there is none, or more than one.
 int? amountIn(String text) {
-  final amounts = _amount.allMatches(_latinDigits(text)).toList();
+  final amounts = _amount.allMatches(latinDigits(text)).toList();
   return amounts.length == 1 ? parseRupees(amounts.single[0]!) : null;
 }
 
@@ -168,6 +168,3 @@ String _nameOf(Object? what, Object? payee) {
   if (thing == null || shop == null) return thing ?? shop ?? unknownPayee;
   return thing.toLowerCase() == shop.toLowerCase() ? thing : '$thing, $shop';
 }
-
-String _latinDigits(String text) =>
-    text.replaceAllMapped(RegExp('[०-९]'), (digit) => '${digit[0]!.codeUnitAt(0) - 0x966}');

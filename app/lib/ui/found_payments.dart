@@ -211,12 +211,21 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     });
   }
 
+  bool _disputed(FoundRow row) => switch (row.match) {
+    final SamePayment match => match.amountConflict(row.found),
+    _ => false,
+  };
+
   Future<void> _add(List<FoundRow> rows) async {
     if (!await store(() => _controller.addFound(rows)) || !mounted) return;
     final count = rows.where((r) => r.add).length;
     showUndo(
       context,
-      count == 0 ? 'Nothing new to add.' : 'Added $count ${count == 1 ? 'payment' : 'payments'}.',
+      rows.any(_disputed)
+          ? 'Check the amounts that disagree in Review.'
+          : count == 0
+          ? 'Nothing new to add.'
+          : 'Added $count ${count == 1 ? 'payment' : 'payments'}.',
       _controller,
     );
     Navigator.of(context).pop();
@@ -248,20 +257,26 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     final unclear = rows
         .where(
           (r) =>
+              _disputed(r) ||
               r.add &&
-              (r.found.shaky ||
-                  r.found.direction != PaymentDirection.incoming &&
-                      switch (r.match) {
-                        MaybeSame() || Repeat(sure: false) => true,
-                        _ => false,
-                      }),
+                  (r.found.shaky ||
+                      r.found.direction != PaymentDirection.incoming &&
+                          switch (r.match) {
+                            MaybeSame() || Repeat(sure: false) => true,
+                            _ => false,
+                          }),
         )
         .length;
     final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
     final pairs = _asked.isEmpty ? _controller.previewPairs(found) : null;
     return PopScope<Object?>(
       // With everything in the ledger already, there is nothing to lose.
-      canPop: chosen == 0 && !_asking && !saving && rows.every((r) => r.match is SamePayment),
+      canPop:
+          chosen == 0 &&
+          unclear == 0 &&
+          !_asking &&
+          !saving &&
+          rows.every((r) => r.match is SamePayment),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_asking && !saving) unawaited(_leave());
       },
@@ -318,7 +333,10 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                     _FoundRow(
                       c,
                       now: _controller.clock(),
-                      about: _about(match, asked: _asked.containsKey(i)),
+                      about: match is SamePayment && match.amountConflict(c)
+                          ? 'This reference also shows ${formatPaise(match.known.recordedAmountPaise)}. '
+                                'Choose the correct amount in Review.'
+                          : _about(match, asked: _asked.containsKey(i)),
                       file: c.page < widget.files.length ? widget.files[c.page] : null,
                       ticked: _ticked(i, c, match),
                       onTick: c.amountPaise == null ? null : (on) => setState(() => _ticks[i] = on),

@@ -165,6 +165,33 @@ void main() {
     expect(find.text('What was this for?'), findsOneWidget);
   });
 
+  testWidgets('a disputed purchase uses the amount selected in Review', (tester) async {
+    final at = DateTime.utc(2026, 11, 22, 4);
+    Entry record(EntrySource source, int amount) => Entry(
+      id: source.name,
+      source: source,
+      at: at,
+      merchant: 'Fern Cafe',
+      reference: '512345678901',
+      amountPaise: amount,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+    );
+    await start(
+      tester,
+      demo: false,
+      entries: [record(EntrySource.alert, 12000), record(EntrySource.statement, 120000)],
+    );
+    await tapText(tester, 'Transactions');
+    await tapText(tester, 'Fern Cafe');
+    expect(find.text('Payment alerts · ₹120'), findsOneWidget);
+    expect(find.text(Strings.english.bought), findsNothing);
+    await tapText(tester, 'Statements · ₹1,200');
+    await tapText(tester, Strings.english.bought);
+    expect(controller.ledger['alert']!.contributionPaise, 120000);
+    expect(controller.ledger['statement']!.contributionPaise, 0);
+  });
+
   for (final language in AppLanguage.values) {
     testWidgets('resolve conflicting directions and change type in ${language.name}', (
       tester,

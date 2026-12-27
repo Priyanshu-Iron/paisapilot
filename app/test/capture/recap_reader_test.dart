@@ -125,6 +125,8 @@ void main() {
       ]);
       expect(typed('chai 20 aur auto 60 rupaye'), [('Chai', 2000), ('Auto', 6000)]);
       expect(typed('चाय ₹२० और ऑटो ₹६०'), [('चाय', 2000), ('ऑटो', 6000)]);
+      expect(typed('চা ₹২০, বাস ১৫.৫০'), [('চা', 2000), ('বাস', 1550)]);
+      expect(amountIn('₹২৫০.০০'), 25000);
       expect(typed('tea 1,240 and bus 15'), [('Tea', 124000), ('Bus', 1500)]);
       expect(typed('20 chai\n60 auto'), [('Chai', 2000), ('Auto', 6000)]);
     });

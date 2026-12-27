@@ -108,6 +108,13 @@ class Ledger {
 
   ResolvedEntry? operator [](String id) => _byId[id];
 
+  /// Amounts reported for this payment, before any choice the person made.
+  Map<int, EntrySource> recordedAmounts(String id) => {
+    for (final r in all)
+      if (r.entry.id == id || r.state == EntryState.merged && r.relatedId == id)
+        r.entry.recordedAmountPaise: r.entry.source,
+  };
+
   Summary summary(Period period) {
     var gross = 0;
     var refunds = 0;
@@ -155,11 +162,23 @@ class _Resolver {
   }
 
   Iterable<_Payment> _combineRecords(List<Entry> ordered) sync* {
+    // A statement can show both sides of a payment under one reference. A credit
+    // alone doesn't prove a refund. Keep it separate from the original debit,
+    // even when one of the two was captured by an alert.
+    final imported = {
+      for (final e in ordered)
+        if (e.reference != null &&
+            (e.source == EntrySource.statement || e.source == EntrySource.screenshot))
+          referenceKey(e.reference!),
+    };
     final groups = <Object, List<Entry>>{};
     for (final e in ordered) {
-      final key = e.reference == null
-          ? e.id
-          : (referenceKey(e.reference!), e.kind == EntryKind.refund);
+      final reference = e.reference == null ? null : referenceKey(e.reference!);
+      // Use recorded facts so a later change of type can't regroup the records.
+      final credit =
+          e.kind == EntryKind.refund ||
+          imported.contains(reference) && e.direction == PaymentDirection.incoming;
+      final key = reference == null ? e.id : (reference, credit);
       groups.putIfAbsent(key, () => []).add(e);
     }
     for (final records in groups.values) {
@@ -180,6 +199,7 @@ class _Resolver {
         paymentPlatform: paid?.recordedPlatform,
         paymentApp: paid?.recordedApp,
         category: _firstSet(records, (e) => e.userCategory),
+        confirmedAmount: _firstSet(records, (e) => e.userAmountPaise),
         kind: _firstSet(records, (e) => e.userKind),
         status: _firstSet(records, (e) => e.userStatus),
         duplicate: _firstSet(records, (e) => e.duplicateDecision),
@@ -195,18 +215,25 @@ class _Resolver {
         ..remove(merchantKeyOf(unknownPayee));
       final kinds = records.map((e) => e.kind).toSet()..remove(EntryKind.unknown);
       final directions = records.map((e) => e.direction).toSet()..remove(PaymentDirection.unknown);
+      final amountsAgree = records.every((e) => e.recordedAmountPaise == first.recordedAmountPaise);
       final sameDetails =
+          amountsAgree &&
           directions.length <= 1 &&
           merchants.length <= 1 &&
           kinds.length <= 1 &&
-          records.every((e) => !e.conflicting && e.amountPaise == first.amountPaise);
+          records.every((e) => !e.conflicting);
       // Confirming success alone never resolves contradictory evidence about the type.
       final disputed = !sameDetails || outcomes.length > 1;
       yield (
         entry: entry,
         kind: entry.userKind ?? (disputed ? EntryKind.unknown : kinds.firstOrNull ?? entry.kind),
         status: entry.userStatus ?? outcomes.firstOrNull ?? records.last.status,
-        conflict: entry.userStatus == null && disputed,
+        // An earlier decision about success doesn't choose between different amounts.
+        conflict:
+            entry.userStatus == null && disputed ||
+            !amountsAgree &&
+                entry.userAmountPaise == null &&
+                entry.userStatus != EntryStatus.failed,
         // One clear record of the same payment is enough.
         shaky: records.every((e) => e.needsCheck),
       );

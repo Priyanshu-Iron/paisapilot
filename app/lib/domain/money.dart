@@ -6,13 +6,19 @@ const maxAmountPaise = 1000000000;
 
 final _amount = RegExp(r'^₹?\s*(\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$');
 
+// Each of these scripts has ten consecutive digits starting at its own zero.
+final _digits = <String, String>{
+  for (final zero in '०০੦૦୦௦౦೦൦'.codeUnits)
+    for (var i = 0; i < 10; i++) String.fromCharCode(zero + i): '$i',
+};
+final _localDigit = RegExp('[${_digits.keys.join()}]');
+
+/// Accept digits from every language in the picker, including mixed keyboard input.
+String latinDigits(String text) => text.replaceAllMapped(_localDigit, (m) => _digits[m[0]]!);
+
 /// Reads a positive rupee amount, or returns null if it is not clearly one.
 int? parseRupees(String text) {
-  final normalized = text.trim().replaceAllMapped(
-    RegExp('[०-९]'),
-    (digit) => (digit[0]!.codeUnitAt(0) - 0x0966).toString(),
-  );
-  final match = _amount.firstMatch(normalized);
+  final match = _amount.firstMatch(latinDigits(text.trim()));
   if (match == null) return null;
   final digits = match[1]!.replaceAll(',', '');
   if (digits.length > 9) return null;

@@ -328,6 +328,20 @@ void main() {
     });
   }
 
+  testWidgets('a statement date before April 2016 opens and stays selected', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    final original = IstDay.tryDate(2015, 12, 1)!;
+    final picked = pickDay(
+      tester.element(find.byType(Scaffold)),
+      original,
+      now: DateTime.utc(2026, 12, 27),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(TextButton).last);
+    await tester.pumpAndSettle();
+    expect(await picked, original);
+  });
+
   testWidgets('a typed date is day first, or typing isn’t offered', (tester) async {
     for (final language in AppLanguage.values) {
       final controller = _controller(language);

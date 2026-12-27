@@ -106,6 +106,14 @@ base class _Approval {
   var _used = false;
 }
 
+/// An import can fill gaps in existing alerts. Keep their pre-import versions up
+/// to date with later notifications so Undo removes only the import's evidence.
+class _Undo {
+  _Undo(this.reverse, this.beforeImport);
+  final LedgerData Function(LedgerData) reverse;
+  final Map<String, Entry>? beforeImport;
+}
+
 /// The app's single source of truth. Every screen reads [ledger], which is worked out again
 /// after each change, so views cannot disagree.
 class LedgerController extends ChangeNotifier {
@@ -169,7 +177,7 @@ class LedgerController extends ChangeNotifier {
 
   LedgerData _data = const LedgerData();
   late Ledger _ledger = _resolve(_data);
-  LedgerData Function(LedgerData)? _undo;
+  _Undo? _undo;
   // Fresh identities on each consent generation, entry replacement or return to Review.
   // Unrelated writes (for example a savings plan) leave these identities intact.
   final _revisions = <String, Object>{};
@@ -297,6 +305,8 @@ class LedgerController extends ChangeNotifier {
     // Commit both lines together, under the same live consent check.
     final entries = [..._data.entries];
     final unread = {..._data.unreadDeliveries};
+    final beforeImport = _undo?.beforeImport;
+    final updates = <String, Entry>{};
     var changed = false;
     late Entry entry;
     for (final alert in alerts) {
@@ -321,6 +331,11 @@ class LedgerController extends ChangeNotifier {
       } else {
         final known = entries[index];
         entry = separate ? read : reconcile(known, read);
+        if (updates[read.id] ?? beforeImport?[read.id] case final original?) {
+          // The statement may already have supplied the same successful outcome.
+          // Even then, the alert now confirms it independently.
+          updates[read.id] = reconcile(original, alert);
+        }
         if (mapEquals(known.toJson(), entry.toJson())) continue;
         entries[index] = entry;
       }
@@ -328,22 +343,20 @@ class LedgerController extends ChangeNotifier {
       if (!_isWaiting(entry)) unread.remove(entry.id);
     }
     if (changed) {
-      await _commit(
-        _data.copyWith(entries: entries, unreadDeliveries: unread),
-        undo: _undo,
-      );
+      await _save(_data.copyWith(entries: entries, unreadDeliveries: unread), _undo);
     }
+    // Never change the undo snapshot if the write failed.
+    beforeImport?.addAll(updates);
     return entry;
   });
 
-  Future<void> _countUnread(String id, {required Future<bool> Function()? stillAllowed}) => _write(
-    () async {
-      if (stillAllowed != null && !await stillAllowed()) return;
-      if (_data.entries.any((e) => e.id == id && !_isWaiting(e))) return;
-      if (_data.unreadDeliveries.contains(id)) return;
-      await _commit(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), undo: _undo);
-    },
-  );
+  Future<void> _countUnread(String id, {required Future<bool> Function()? stillAllowed}) =>
+      _write(() async {
+        if (stillAllowed != null && !await stillAllowed()) return;
+        if (_data.entries.any((e) => e.id == id && !_isWaiting(e))) return;
+        if (_data.unreadDeliveries.contains(id)) return;
+        await _save(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), _undo);
+      });
 
   Future<void> chooseCategory(String id, Category category, {bool remember = false}) =>
       _decide(id, (e) => e.withDecision(category: category), ruleFor: remember ? category : null);
@@ -365,22 +378,32 @@ class LedgerController extends ChangeNotifier {
   Future<void> markOneOff(String id, bool oneOff) =>
       _decide(id, (e) => e.withDecision(oneOff: oneOff));
 
-  Future<void> clarifyKind(String id, EntryKind kind, {bool confirmSuccess = false}) => _decide(
-    id,
-    (e) => e.withDecision(kind: kind, status: confirmSuccess ? EntryStatus.settled : null),
-  );
+  Future<void> clarifyKind(
+    String id,
+    EntryKind kind, {
+    bool confirmSuccess = false,
+    int? confirmedAmount,
+  }) => _decide(id, (e) {
+    if (confirmedAmount != null && !_ledger.recordedAmounts(id).containsKey(confirmedAmount)) {
+      throw StateError('That amount was not reported for this payment');
+    }
+    return e.withDecision(
+      kind: kind,
+      status: confirmSuccess ? EntryStatus.settled : null,
+      confirmedAmount: confirmedAmount,
+    );
+  });
 
   Future<void> clarifyStatus(String id, EntryStatus status) =>
       _decide(id, (e) => e.withDecision(status: status));
 
   // A snackbar may outlive its route, the decision or the entire ledger.
   Future<void> Function() get undo {
-    final reverse = _undo;
+    final action = _undo;
     final session = generation;
     return () => _write(() async {
-      if (session != generation || !identical(reverse, _undo)) return;
-      if (reverse == null) return;
-      await _commit(reverse(_data), undo: null);
+      if (session != generation || action == null || !identical(action, _undo)) return;
+      await _commit(action.reverse(_data), undo: null);
     });
   }
 
@@ -722,7 +745,8 @@ class LedgerController extends ChangeNotifier {
   );
 
   /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review, and a
-  /// payment that was already here only learns where else it was seen.
+  /// payment already here learns where else it was seen. Preserve contradictory
+  /// amounts as evidence under the same reference so the ledger holds the payment.
   Future<void> addFound(List<FoundRow> rows) => _write(() {
     final ids = [for (final row in rows) row.add ? newId() : null];
     final added = <Entry>[];
@@ -731,7 +755,12 @@ class LedgerController extends ChangeNotifier {
       if (!add) {
         if (match case SamePayment(:final known)) {
           final now = seen[known.id] ?? _data.entries.where((e) => e.id == known.id).firstOrNull;
-          if (now != null) seen[known.id] = now.alsoSeen(found);
+          if (now == null) continue;
+          if (SamePayment(now).amountConflict(found)) {
+            added.add(found.toEntry(newId()));
+          } else {
+            seen[known.id] = now.alsoSeen(found);
+          }
         }
         continue;
       }
@@ -758,6 +787,7 @@ class LedgerController extends ChangeNotifier {
     final fresh = {for (final entry in added) entry.id};
     return _commit(
       _data.copyWith(entries: [for (final e in _data.entries) seen[e.id] ?? e, ...added]),
+      beforeImport: before,
       undo: (d) => d.copyWith(
         entries: [
           for (final e in d.entries)
@@ -907,10 +937,16 @@ class LedgerController extends ChangeNotifier {
   });
 
   Future<void> _change(LedgerData Function(LedgerData) edit) =>
-      _write(() => _commit(edit(_data), undo: _undo));
+      _write(() => _save(edit(_data), _undo));
+
+  Future<void> _commit(
+    LedgerData next, {
+    required LedgerData Function(LedgerData)? undo,
+    Map<String, Entry>? beforeImport,
+  }) => _save(next, undo == null ? null : _Undo(undo, beforeImport));
 
   /// Saves first, so the screen never shows something that would be lost on restart.
-  Future<void> _commit(LedgerData next, {required LedgerData Function(LedgerData)? undo}) async {
+  Future<void> _save(LedgerData next, _Undo? undo) async {
     await _store.save(next);
     _undo = undo;
     _show(next);
