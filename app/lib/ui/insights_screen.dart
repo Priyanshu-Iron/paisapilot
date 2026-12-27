@@ -242,6 +242,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
           if (seen.places.isNotEmpty) ...[
             const SizedBox(height: 20),
             _Heading(s.topPlaces),
+            if (seen.smallRepeat case final small?)
+              Text(
+                s.smallRepeats(
+                  small.name,
+                  small.items.length,
+                  formatPaise(Insights.smallPaise),
+                  formatPaise(small.paise),
+                ),
+              ),
             for (final place in seen.places.take(5))
               _Place(
                 name: place.name,

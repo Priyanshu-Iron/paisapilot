@@ -153,6 +153,35 @@ void main() {
     expect(find.text('Neem Café'), findsOneWidget);
   });
 
+  testWidgets('the total opens as a sum, with what it leaves out and why', (tester) async {
+    const s = Strings.english;
+    await start(tester);
+    await tapText(tester, s.howTotal);
+    expect(find.text('16–22 Nov 2026'), findsOneWidget);
+    for (final amount in ['₹1,808', '− ₹20', '₹1,788']) {
+      expect(find.text(amount), findsOneWidget);
+    }
+    final leftOut = controller.ledger.all.where(
+      (r) => r.contributionPaise == 0 && r.entry.at.isAfter(DateTime.utc(2026, 11, 16)),
+    );
+    expect(find.byType(EntryRow, skipOffstage: false), findsNWidgets(leftOut.length));
+    for (final why in [s.failed, s.pending]) {
+      expect(find.text(why, skipOffstage: false), findsOneWidget);
+    }
+    // A decision made from here changes the sum.
+    await tap(tester, find.textContaining(s.maybeDuplicate));
+    await tapText(tester, 'Keep both expenses');
+    expect(find.text('₹2,058'), findsOneWidget);
+    expect(find.text('₹2,038'), findsOneWidget);
+    expect(find.byType(EntryRow, skipOffstage: false), findsNWidgets(leftOut.length));
+    expect(requests, isEmpty);
+  });
+
+  testWidgets('there is no total to explain before anything is recorded', (tester) async {
+    await start(tester, demo: false);
+    expect(find.text(Strings.english.howTotal), findsNothing);
+  });
+
   testWidgets('unclear payment asks what it was', (tester) async {
     await start(tester);
     await playAlert(tester);

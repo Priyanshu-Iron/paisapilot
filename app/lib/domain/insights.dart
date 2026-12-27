@@ -37,6 +37,7 @@ class Insights {
     required this.places,
     required this.trend,
     required this.riser,
+    required this.smallRepeat,
   });
 
   /// [back] is how many periods before the one with [now] in it.
@@ -129,8 +130,40 @@ class Insights {
           },
       ],
       riser: riser,
+      smallRepeat: span == Span.month ? _smallRepeat(places.largestFirst) : null,
     );
   }
+
+  /// The place with the most spent in small payments, if any place has enough of them.
+  static Slice? _smallRepeat(List<(String, int, List<ResolvedEntry>)> places) {
+    Slice? most;
+    for (final (_, _, items) in places) {
+      final back = <String, int>{};
+      for (final r in items) {
+        if (r.contributionPaise < 0) {
+          back.update(
+            r.relatedId!,
+            (paise) => paise - r.contributionPaise,
+            ifAbsent: () => -r.contributionPaise,
+          );
+        }
+      }
+      final small = [
+        for (final r in items)
+          if (r.contributionPaise > (back[r.entry.id] ?? 0) && r.contributionPaise <= smallPaise) r,
+      ];
+      if (small.length < _repeats) continue;
+      final paise = small.fold(0, (sum, r) => sum + r.contributionPaise - (back[r.entry.id] ?? 0));
+      if (paise > (most?.paise ?? 0)) {
+        most = (name: items.first.entry.merchant, paise: paise, items: small);
+      }
+    }
+    return most;
+  }
+
+  /// What a payment can cost and still be easy to forget.
+  static const smallPaise = 10000;
+  static const _repeats = 3;
 
   static const _columns = 6;
   static const _lateStartDays = 3;
@@ -157,6 +190,9 @@ class Insights {
 
   /// The category that grew the most, if one did.
   final ({Category category, int morePaise})? riser;
+
+  /// Three or more payments of [smallPaise] or less at one place in a month, after refunds.
+  final Slice? smallRepeat;
 
   /// Rounded to whole percent, of everything above zero.
   List<CategoryShare> get shares {

@@ -327,6 +327,13 @@ abstract class Strings {
   /// [way] is 1 for more, -1 for less and 0 for the same.
   String comparedWith(String amount, int way, String before, {required bool sameDays});
   String grewMost(String category, String amount);
+
+  /// [count] is three or more.
+  String smallRepeats(String shop, int count, String limit, String amount);
+  String get howTotal;
+
+  /// Above the records a total leaves out.
+  String get notInTotal;
   String waitingNotCounted(int count);
 
   // Categories and ways to pay
@@ -1104,6 +1111,13 @@ class _English extends Strings {
     return way == 0 ? 'As much as $when' : '$amount ${way > 0 ? 'more' : 'less'} than $when';
   }
 
+  @override
+  String get howTotal => 'How this total was worked out';
+  @override
+  String get notInTotal => 'Not in this total';
+  @override
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$count payments of $limit or less at $shop came to $amount.';
   @override
   String grewMost(String category, String amount) => '$category grew the most, by $amount.';
   @override
@@ -2022,6 +2036,13 @@ class _Hindi extends Strings {
     return way == 0 ? '$when के बराबर' : '$when से $amount ${way > 0 ? 'ज़्यादा' : 'कम'}';
   }
 
+  @override
+  String get howTotal => 'यह कुल खर्च कैसे निकला';
+  @override
+  String get notInTotal => 'जो इसमें शामिल नहीं है';
+  @override
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit या उससे कम के $count पेमेंट, कुल $amount।';
   @override
   String grewMost(String category, String amount) => 'सबसे ज़्यादा $category बढ़ा, $amount।';
   @override

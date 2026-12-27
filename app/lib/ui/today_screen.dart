@@ -23,6 +23,7 @@ import 'review_screen.dart';
 import 'settings_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
+import 'total_screen.dart';
 import 'voice_screens.dart';
 import 'widgets.dart';
 
@@ -154,6 +155,12 @@ class _TodayScreenState extends State<TodayScreen> {
           period: period,
           month: _month,
           onPeriod: (month) => setState(() => _month = month),
+          onExplain: ledger.all.any((r) => period.contains(r.entry.at))
+              ? () => openClear(
+                  context,
+                  TotalScreen(controller: controller, period: period, discovery: widget.discovery),
+                )
+              : null,
         ),
         if (widget.capture case final capture?)
           ListenableBuilder(
@@ -296,6 +303,7 @@ class _SpendCard extends StatelessWidget {
     required this.period,
     required this.month,
     required this.onPeriod,
+    required this.onExplain,
   });
 
   final Strings strings;
@@ -303,6 +311,9 @@ class _SpendCard extends StatelessWidget {
   final Period period;
   final bool month;
   final void Function(bool month) onPeriod;
+
+  /// Null while nothing is recorded in [period].
+  final VoidCallback? onExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -395,6 +406,24 @@ class _SpendCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (onExplain != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: onExplain,
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerLeft,
+                ),
+                child: Text(
+                  strings.howTotal,
+                  style: const TextStyle(
+                    decoration: TextDecoration.underline,
+                    decorationColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

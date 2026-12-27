@@ -189,6 +189,14 @@ Future<void> _walk(WidgetTester tester, AppLanguage language, Size size) async {
   expect(find.text(s.whereError), findsOneWidget);
   await back();
 
+  // How the total was worked out, for a month with something left out of it.
+  await tap(find.text(s.month));
+  await tap(find.text(s.howTotal));
+  await scroll(to: find.text(s.notInTotal));
+  expect(find.text(s.notInTotal), findsOneWidget);
+  await scroll();
+  await back();
+
   // The goal, and what was put aside for it.
   await tap(find.text('Fern Fund'));
   await scroll();

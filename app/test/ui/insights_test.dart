@@ -233,4 +233,19 @@ void main() {
   test('Save moved over for it, and Back still goes to Today', () {
     expect(Tabs.save, 3);
   });
+
+  testWidgets('small payments at one place are added up, also on a small phone', (tester) async {
+    await start(
+      tester,
+      entries: [
+        for (final day in ['12-02', '12-05', '12-09']) paid(day, 'Neem Cafe', 80),
+      ],
+      size: const Size(320, 640),
+      text: 2,
+    );
+    final line = find.text(s.smallRepeats('Neem Cafe', 3, '₹100', '₹240'));
+    await tester.scrollUntilVisible(line, 150, scrollable: find.byType(Scrollable).first);
+    expect(line, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

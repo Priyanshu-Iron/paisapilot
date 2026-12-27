@@ -245,6 +245,10 @@ class Malayalam extends SafetyInEnglish {
         : '$when ചെലവിനേക്കാൾ $amount ${way > 0 ? 'കൂടുതൽ' : 'കുറവ്'}';
   }
 
+  String get howTotal => 'ഈ ആകെത്തുക എങ്ങനെ കണക്കാക്കി';
+  String get notInTotal => 'ഈ ആകെത്തുകയിൽ കൂട്ടാത്തവ';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit അല്ലെങ്കിൽ അതിൽ കുറഞ്ഞ $count പേയ്‌മെന്റുകൾ, ആകെ $amount.';
   String grewMost(String category, String amount) =>
       'ഏറ്റവും കൂടിയ ചെലവ് $category: $amount കൂടുതൽ.';
   String waitingNotCounted(int count) => count == 1

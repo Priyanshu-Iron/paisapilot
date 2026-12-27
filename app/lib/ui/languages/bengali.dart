@@ -240,6 +240,11 @@ class Bengali extends SafetyInEnglish {
     return way == 0 ? '$when সমান' : '$when চেয়ে $amount ${way > 0 ? 'বেশি' : 'কম'}';
   }
 
+  String get howTotal => 'এই মোট কীভাবে হিসাব হয়েছে';
+  String get notInTotal => 'যা এই মোটে ধরা হয়নি';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit বা তার কম টাকার $count'
+      'টি পেমেন্ট, মোট $amount।';
   String grewMost(String category, String amount) => 'সবচেয়ে বেশি বেড়েছে $category, $amount।';
   String waitingNotCounted(int count) =>
       '$count'

@@ -246,4 +246,45 @@ void main() {
       expect(reason('food', 'biggest'), isNotNull);
     });
   });
+
+  group('small payments that repeat', () {
+    test('three of ₹100 or less at one place in a month', () {
+      final small = look([
+        paid('12-01', 'Neem Cafe', 80),
+        paid('12-08', 'NEEM CAFE', 100),
+        paid('12-10', 'Neem Cafe', 90),
+        paid('12-11', 'Neem Cafe', 101),
+        paid('11-30', 'Neem Cafe', 50),
+      ]).smallRepeat!;
+      expect((small.items.length, small.paise), (3, 27000), reason: '₹101 and November are out');
+    });
+
+    test('two are not enough, and neither is a week', () {
+      final two = [paid('12-14', 'Neem Cafe', 80), paid('12-15', 'Neem Cafe', 90)];
+      expect(look(two).smallRepeat, isNull);
+      final three = [...two, paid('12-16', 'Neem Cafe', 70)];
+      expect(look(three).smallRepeat, isNotNull);
+      expect(look(three, span: Span.week).smallRepeat, isNull);
+    });
+
+    test('money that came back is taken off, and a full refund is no payment', () {
+      final bought = [
+        paid('12-01', 'Neem Cafe', 80, reference: '720000000011'),
+        paid('12-02', 'Neem Cafe', 90, reference: '720000000012'),
+        paid('12-03', 'Neem Cafe', 70, reference: '720000000013'),
+      ];
+      Entry back(int rupees) =>
+          paid('12-04', 'Neem Cafe', rupees, kind: EntryKind.refund, reference: '720000000013');
+      expect(look([...bought, back(20)]).smallRepeat!.paise, 22000);
+      expect(look([...bought, back(70)]).smallRepeat, isNull);
+    });
+
+    test('the place with the most spent this way is the one named', () {
+      final small = look([
+        for (final day in ['12-01', '12-02', '12-03']) paid(day, 'Neem Cafe', 20),
+        for (final day in ['12-01', '12-02', '12-03']) paid(day, 'Reed Mart', 60),
+      ]).smallRepeat!;
+      expect(small.name, 'Reed Mart');
+    });
+  });
 }

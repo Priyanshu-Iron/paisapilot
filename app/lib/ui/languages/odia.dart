@@ -243,6 +243,11 @@ class Odia extends SafetyInEnglish {
     return way == 0 ? '$when ସହ ସମାନ' : '$when ଅପେକ୍ଷା $amount ${way > 0 ? 'ଅଧିକ' : 'କମ୍'}';
   }
 
+  String get howTotal => 'ଏହି ମୋଟ କିପରି ହିସାବ କରାଗଲା';
+  String get notInTotal => 'ଏହି ମୋଟରେ ଧରାଯାଇନଥିବା';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit କିମ୍ବା ତା’ଠାରୁ କମ୍ ରାଶିର $count'
+      'ଟି ପେମେଣ୍ଟ, ମୋଟ $amount।';
   String grewMost(String category, String amount) => 'ସବୁଠାରୁ ଅଧିକ ବଢ଼ିଛି $category, $amount।';
   String waitingNotCounted(int count) =>
       '$count'

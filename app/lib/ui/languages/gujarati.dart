@@ -232,6 +232,10 @@ class Gujarati extends SafetyInEnglish {
     return '$than $amount ${way > 0 ? 'વધુ' : 'ઓછો'}';
   }
 
+  String get howTotal => 'આ કુલ રકમ કેવી રીતે ગણાઈ';
+  String get notInTotal => 'આ કુલ રકમમાં ન ગણેલા';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit કે તેથી ઓછી રકમના $count પેમેન્ટ, કુલ $amount.';
   String grewMost(String category, String amount) => '$category: સૌથી વધુ વધારો, $amount.';
   String waitingNotCounted(int count) => count == 1
       ? '1 એન્ટ્રી ચકાસણીમાં બાકી છે અને ગણી નથી.'

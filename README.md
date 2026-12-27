@@ -268,11 +268,13 @@ Not yet:
 - [ ] iOS build and device run
 - [ ] Every screen in every language, checked by people who read them
 
-Built since v0.4.2, and not in the APK yet. Tested on a computer, not on a phone:
+Built since v0.4.2, and not in the APK yet. Tested on a computer. On a phone, only goal progress and the encrypted ledger were tried, in a separate test app:
 
 - [x] Goal progress, from amounts the person says they put aside. It's never worked out from spending
 - [x] A saved cap beside its own month: the average of the recorded visits against the cost the plan started from, and against the cap
 - [x] Help in the app for when Android blocks notification access because PaisaPilot was installed from a file
+- [x] **How this total was worked out**, from the total on Today: expenses less refunds, and every record left out with its reason
+- [x] Small payments that repeat: three or more of ₹100 or less at one place in a month, added up on Insights
 - [x] **Skip to 13 December** in the web demo, so a cap can be compared with two later visits
 
 ### Languages

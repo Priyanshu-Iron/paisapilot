@@ -241,6 +241,10 @@ class Telugu extends SafetyInEnglish {
         : '$when $amount ${way > 0 ? 'ఎక్కువ' : 'తక్కువ'}';
   }
 
+  String get howTotal => 'ఈ మొత్తం ఎలా లెక్కించాం';
+  String get notInTotal => 'ఈ మొత్తంలో చేర్చనివి';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit లేదా అంతకంటే తక్కువ ఉన్న $count పేమెంట్‌లు, మొత్తం $amount.';
   String grewMost(String category, String amount) =>
       'ఎక్కువగా పెరిగిన ఖర్చు $category: $amount పెరిగింది.';
   String waitingNotCounted(int count) => count == 1

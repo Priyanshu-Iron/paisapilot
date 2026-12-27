@@ -233,6 +233,10 @@ class Marathi extends SafetyInEnglish {
     return '$than $amount ${way > 0 ? 'जास्त' : 'कमी'}';
   }
 
+  String get howTotal => 'ही एकूण रक्कम कशी काढली';
+  String get notInTotal => 'या रकमेत न धरलेल्या नोंदी';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit किंवा त्यापेक्षा कमी रकमेची $count पेमेंट, एकूण $amount.';
   String grewMost(String category, String amount) => '$category: सर्वात जास्त वाढ, $amount.';
   String waitingNotCounted(int count) => count == 1
       ? '1 नोंद तपासणीत बाकी आहे आणि खर्चात धरलेली नाही.'

@@ -240,6 +240,10 @@ class Kannada extends SafetyInEnglish {
     return '$than $amount ${way > 0 ? 'ಹೆಚ್ಚು' : 'ಕಡಿಮೆ'}';
   }
 
+  String get howTotal => 'ಈ ಒಟ್ಟು ಮೊತ್ತವನ್ನು ಹೇಗೆ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ';
+  String get notInTotal => 'ಈ ಒಟ್ಟು ಮೊತ್ತಕ್ಕೆ ಸೇರದವು';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit ಅಥವಾ ಅದಕ್ಕಿಂತ ಕಡಿಮೆ ಮೊತ್ತದ $count ಪೇಮೆಂಟ್‌ಗಳು, ಒಟ್ಟು $amount.';
   String grewMost(String category, String amount) => '$category: ಅತಿ ಹೆಚ್ಚು ಏರಿಕೆ, $amount.';
   String waitingNotCounted(int count) => count == 1
       ? '1 ಎಂಟ್ರಿ ಪರಿಶೀಲನೆಗೆ ಬಾಕಿ ಇದೆ, ಖರ್ಚಿಗೆ ಸೇರಿಲ್ಲ.'

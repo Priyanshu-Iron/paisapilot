@@ -222,6 +222,10 @@ class Punjabi extends SafetyInEnglish {
     return way == 0 ? '$when ਦੇ ਬਰਾਬਰ' : '$when ਨਾਲੋਂ $amount ${way > 0 ? 'ਵੱਧ' : 'ਘੱਟ'}';
   }
 
+  String get howTotal => 'ਇਹ ਕੁੱਲ ਖਰਚਾ ਕਿਵੇਂ ਕੱਢਿਆ ਗਿਆ';
+  String get notInTotal => 'ਜੋ ਇਸ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit ਜਾਂ ਇਸ ਤੋਂ ਘੱਟ ਦੀਆਂ $count ਪੇਮੈਂਟਾਂ, ਕੁੱਲ $amount।';
   String grewMost(String category, String amount) => 'ਸਭ ਤੋਂ ਵੱਧ ਵਾਧਾ: $category, $amount।';
   String waitingNotCounted(int count) => count == 1
       ? '1 ਐਂਟਰੀ ਜਾਂਚ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ ਅਤੇ ਕੁੱਲ ਖਰਚੇ ਵਿੱਚ ਸ਼ਾਮਲ ਨਹੀਂ ਹੈ।'

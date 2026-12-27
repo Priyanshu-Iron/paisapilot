@@ -252,6 +252,10 @@ class Tamil extends SafetyInEnglish {
         : '$when விட $amount ${way > 0 ? 'அதிகம்' : 'குறைவு'}';
   }
 
+  String get howTotal => 'இந்த மொத்தம் எப்படிக் கணக்கிடப்பட்டது';
+  String get notInTotal => 'இந்த மொத்தத்தில் சேராதவை';
+  String smallRepeats(String shop, int count, String limit, String amount) =>
+      '$shop: $limit அல்லது அதற்குக் குறைவான $count பேமெண்ட்கள், மொத்தம் $amount.';
   String grewMost(String category, String amount) =>
       'அதிகமாக உயர்ந்த செலவு $category: $amount கூடுதல்.';
   String waitingNotCounted(int count) => count == 1
