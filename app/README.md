@@ -29,6 +29,12 @@ flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://lo
 
 `test_live` runs the phone app from its entry point. `flutter test` leaves it out, because three of its four files make a real 105B call. [`live_gateway_check.py`](../gateway/scripts/live_gateway_check.py) and [`live_choice_check.py`](../gateway/scripts/live_choice_check.py) start them. `screenshots_test.dart` makes no request, and draws most of the pictures in `docs/design/app`.
 
+### On a phone
+
+`sh tool/device_test.sh` tests the encrypted ledger on a connected, unlocked Android phone. It uses a separate app, `io.github.priyanshuiron.paisapilot.devicetest`, with made-up payments, and removes it afterwards. Set `ANDROID_HOME` and `JAVA_HOME` first.
+
+**Don't use `flutter test -d` or `flutter run` on a phone that has the real PaisaPilot.** Flutter can uninstall it, and the ledger goes with it.
+
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
 | Folder | What it does |

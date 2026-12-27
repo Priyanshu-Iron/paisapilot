@@ -15,6 +15,8 @@ val gateway = defines["PAISAPILOT_GATEWAY"].orEmpty()
 // Dart reads anything but "true" as false.
 val trial = defines["PAISAPILOT_TRIAL"] == "true"
 val ownKey = defines["PAISAPILOT_BYOK"] == "true"
+// A separate app with its own storage, so a test on a phone can't touch the ledger in the real one.
+val deviceTest = defines["PAISAPILOT_DEVICE_TEST"] == "true"
 
 android {
     namespace = "io.github.priyanshuiron.paisapilot"
@@ -50,6 +52,9 @@ android {
     sourceSets.getByName("release").manifest.srcFile("src/$reach/AndroidManifest.xml")
 
     buildTypes {
+        debug {
+            if (deviceTest) applicationIdSuffix = ".devicetest"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

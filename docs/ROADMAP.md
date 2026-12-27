@@ -38,7 +38,8 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Publish the v0.4.0 signed APK, which finds missed payments (26 December)
 - [x] Update the Moto Edge 70 from v0.3.1 to v0.4.0 and launch it (26 December)
 - [x] Save made-up entries on the Moto Edge 70, stop the app and read them back (26 December)
-- [ ] Restart the phone and read them back. Confirm the ledger file has no readable text
+- [x] Confirm on the phone that the ledger file has no readable text, locks without its key and survives the app being stopped (27 December, `tool/device_test.sh`, in a separate test app)
+- [ ] Restart the phone and read the ledger back
 - [x] Check consent and capture for payment alerts on the phone, using made-up alerts and no real payment (26 December)
 - [ ] Check pause and revoke there too
 - [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
