@@ -167,9 +167,11 @@ class _TodayScreenState extends State<TodayScreen> {
                 '${reviewDetail(review.first, s)}',
             color: Quiet.amber,
             ink: Quiet.amberInk,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => ReviewScreen(controller: controller))),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReviewScreen(controller: controller, discovery: widget.discovery),
+              ),
+            ),
           ),
         if (idea != null)
           LinkPanel(
@@ -219,7 +221,7 @@ class _TodayScreenState extends State<TodayScreen> {
               strings: s,
               item: r,
               showDate: true,
-              onTap: () => openEntry(context, controller, r.entry.id),
+              onTap: () => openEntry(context, controller, r.entry.id, discovery: widget.discovery),
             ),
           const SizedBox(height: 10),
           CoverageCard(controller: controller, recap: widget.recap),

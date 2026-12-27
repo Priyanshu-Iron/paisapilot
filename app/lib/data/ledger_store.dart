@@ -2,6 +2,7 @@ import '../domain/ai_route.dart';
 import '../domain/coverage.dart';
 import '../domain/entry.dart';
 import '../domain/goal.dart';
+import '../domain/narration.dart';
 import '../domain/payment_app.dart';
 import '../domain/savings.dart';
 import '../domain/setup.dart';
@@ -31,8 +32,10 @@ class LedgerData {
           Entry.fromJson(entry as Map<String, dynamic>),
       ],
       rules: {
+        // Up to 0.4.0 the key could be a bank's whole line. See [Entry.fromJson].
         for (final rule in (json['rules'] as Map<String, dynamic>? ?? const {}).entries)
-          rule.key: Category.values.byName(rule.value as String),
+          for (final key in {rule.key, ?_namedIn(rule.key)})
+            key: Category.values.byName(rule.value as String),
       },
       plan: switch (json['plan']) {
         final Map<String, dynamic> plan => SavingsPlan.fromJson(plan),
@@ -60,6 +63,11 @@ class LedgerData {
       },
     );
   }
+
+  static String? _namedIn(String key) => switch (nameInNarration(key)) {
+    null || unknownPayee => null,
+    final name => merchantKeyOf(name),
+  };
 
   /// A ledger saved before setup existed doesn't say how far it got. If anything was ever
   /// saved in it, somebody is already using the app.

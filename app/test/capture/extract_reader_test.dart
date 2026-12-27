@@ -304,6 +304,74 @@ void main() {
     expect(name('A' * 80).length, lessThanOrEqualTo(40));
   });
 
+  group('a bank’s line about a UPI payment', () {
+    // Made up, in the shapes Indian banks print.
+    const lines = {
+      'UPI/MIRA FERN/SBIN/ /UPI': 'Mira Fern',
+      'UPI/MIRA/UBIN/UPI': 'Mira',
+      'UPI/Mira Fern/000000000073/UPI': 'Mira Fern',
+      'TO TRANSFER-UPI/DR/000000000073/MIRA FERN/SBIN/mira@bank/Payment': 'Mira Fern',
+      'BY TRANSFER-UPI/CR/000000000073/MIRA FERN/HDFC/mira@bank/UPI--': 'Mira Fern',
+      'UPI-NEEM CAFE-NEEMCAFE@BANK-SBIN0000001-000000000073-UPI': 'Neem Cafe',
+      'UPI/P2M/000000000073/NEEM CAFE/Payment/HDFC BANK': 'Neem Cafe',
+      'UPI/000000000073/NEEM CAFE/neem@bank/STATE BANK OF INDIA': 'Neem Cafe',
+      'WDL TFR UPI/DR/000000000073/Neem Cafe/YESB/neem@bank/UPI': 'Neem Cafe',
+      'IMPS-000000000073-ASHA REED-KKBK-XXXXXXX0001-RENT': 'Asha Reed',
+      'MMT/IMPS/000000000073/ASHA REED/ICIC0000001': 'Asha Reed',
+      'NEFT CR-SBIN0000001-ASHA REED-SALARY': 'Asha Reed',
+      'UPI/DR/000000000073/UPI': unknownPayee,
+      'UPI/mira@bank/000000000073': unknownPayee,
+    };
+    lines.forEach((line, name) {
+      test('“$line” is about $name', () => expect(payeeOf(line), name));
+    });
+
+    test('that was saved before is shown by its name too', () {
+      for (final (saved, name) in [
+        ('Upi/mira/ubin/upi', 'Mira'),
+        ('Upi/mira Fern/sbin/ /upi', 'Mira Fern'),
+      ]) {
+        for (final source in ['screenshot', 'statement']) {
+          final json =
+              row({'amount_inr': 20, 'date': 'Today', 'payee_name': 'Fern'}).toEntry('e1').toJson()
+                ..['merchant'] = saved
+                ..['source'] = source;
+          expect(Entry.fromJson(json).merchant, name, reason: saved);
+        }
+      }
+    });
+
+    test('keeps a category that was remembered for it', () {
+      final data = LedgerData.fromJson(const {
+        'rules': {
+          'upi/mira fern/sbin/ /upi': 'food',
+          'upi/ /upi': 'other',
+          'neem books': 'education',
+        },
+      });
+      expect(data.rules['mira fern'], Category.food);
+      expect(data.rules['neem books'], Category.education);
+      expect(data.rules.keys, isNot(contains(merchantKeyOf(unknownPayee))));
+    });
+
+    test('names a bank only if the bank itself was paid', () {
+      expect(
+        payeeOf('UPI/DR/000000000073/FERN BANK LIMITED/UTIB/card@bank/Bill'),
+        'Fern Bank Limited',
+      );
+      expect(payeeOf('UPI/000000000073/Payment/mira@bank/FERN BANK'), unknownPayee);
+    });
+
+    test('is the only thing that changes: shop names stay as they are', () {
+      for (final name in [
+        'Neem Café', 'A-One Store', 'Fern/Reed Books', 'Upi Snacks', 'Bank Road Tea', //
+        'Mira-Fern', 'Sbin Traders', '24/7 Mart',
+      ]) {
+        expect(payeeOf(name), name);
+      }
+    });
+  });
+
   test('a statement is its own source', () {
     final c = read(ExtractKind.statement, {
       'rows': [

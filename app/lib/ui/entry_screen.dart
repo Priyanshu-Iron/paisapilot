@@ -4,33 +4,43 @@ import '../app/ledger_controller.dart';
 import '../assistant/classify_client.dart';
 import '../demo/pretending.dart';
 import '../demo/words.dart';
+import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'ai_choice.dart';
+import 'edit_entry_sheet.dart';
 import 'send_sheet.dart';
 import 'reading_editor.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-Future<void> openEntry(BuildContext context, LedgerController controller, String id) {
+Future<void> openEntry(
+  BuildContext context,
+  LedgerController controller,
+  String id, {
+  UpiDiscovery? discovery,
+}) {
   // An earlier message would cover the buttons on this screen.
   ScaffoldMessenger.of(context).clearSnackBars();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => EntryScreen(controller: controller, id: id),
+      builder: (_) => EntryScreen(controller: controller, id: id, discovery: discovery),
     ),
   );
 }
 
 /// One entry, with whatever the ledger still needs to know about it.
 class EntryScreen extends StatelessWidget {
-  const EntryScreen({required this.controller, required this.id, super.key});
+  const EntryScreen({required this.controller, required this.id, this.discovery, super.key});
   final LedgerController controller;
   final String id;
+
+  /// Finds the UPI apps on this phone, for Paid via.
+  final UpiDiscovery? discovery;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -44,7 +54,18 @@ class EntryScreen extends StatelessWidget {
         if (item == null) return const Center(child: Text('This entry was removed.'));
         return ScreenBody(
           children: [
-            Speech(s, child: _Header(item, s, controller.clock())),
+            Speech(
+              s,
+              child: _Header(
+                item,
+                s,
+                controller.clock(),
+                // The question about an unclear reading has its own button for this.
+                onEdit: item.review == ReviewReason.shakyReading
+                    ? null
+                    : () => showEditEntry(context, controller, id, discovery: discovery),
+              ),
+            ),
             if (item.state == EntryState.notSpending || item.state == EntryState.counted)
               Speech(
                 s,
@@ -158,7 +179,8 @@ class EntryScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.item, this.s, this.now);
+  const _Header(this.item, this.s, this.now, {required this.onEdit});
+  final VoidCallback? onEdit;
   final Strings s;
   final DateTime now;
   final ResolvedEntry item;
@@ -182,6 +204,11 @@ class _Header extends StatelessWidget {
             e.merchant == unknownPayee ? s.partyUnknown : e.merchant,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          if (e.recordedMerchant != unknownPayee && e.recordedKey != e.merchantKey)
+            Text(
+              '${s.recordedAs} ${e.recordedMerchant}',
+              style: const TextStyle(color: Quiet.muted),
+            ),
           if (e.source == EntrySource.alert) ...[
             if (transactionType(item, s) case final label?) Text(label),
             if (e.paymentPlatform != PaymentPlatform.unknown) Text(e.paidVia),
@@ -193,6 +220,14 @@ class _Header extends StatelessWidget {
             '${IstDay.of(e.at).labelAt(now)}${e.timeKnown ? ', ${istTime(e.at)}' : ''} · $from',
             style: const TextStyle(color: Quiet.muted),
           ),
+          if (onEdit != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(s.edit),
+            ),
+          ],
         ],
       ),
     );

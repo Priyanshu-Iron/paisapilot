@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
-import '../capture/alert_parser.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
-import '../domain/payment_app.dart';
 import '../domain/voice.dart';
+import 'paid_via_field.dart';
 import 'strings.dart';
 import 'theme.dart';
-import 'upi_app_picker.dart';
 import 'widgets.dart';
 
 /// With a [discovery], Paid via also offers the UPI apps it finds on this phone. A [draft] fills
@@ -33,9 +31,6 @@ Future<void> showAddExpense(
   }
 }
 
-/// A built-in platform, or Other UPI with the name of an app that was picked or found.
-typedef _PaidVia = ({PaymentPlatform platform, String? app});
-
 class _AddExpense extends StatefulWidget {
   const _AddExpense(this.controller, this.discovery, this.draft);
   final LedgerController controller;
@@ -46,11 +41,7 @@ class _AddExpense extends StatefulWidget {
   State<_AddExpense> createState() => _AddExpenseState();
 }
 
-class _AddExpenseState extends State<_AddExpense>
-    with SavesChanges<_AddExpense>, LooksForUpiApps<_AddExpense> {
-  @override
-  UpiDiscovery? get discovery => widget.discovery;
-
+class _AddExpenseState extends State<_AddExpense> with SavesChanges<_AddExpense> {
   final _form = GlobalKey<FormState>();
   late final _amount = TextEditingController(
     text: switch (widget.draft) {
@@ -60,32 +51,7 @@ class _AddExpenseState extends State<_AddExpense>
   );
   late final _merchant = TextEditingController(text: widget.draft?.merchant);
   late Category? _category = widget.draft?.category;
-  static const _PaidVia _unknown = (platform: PaymentPlatform.unknown, app: null);
-  _PaidVia _paidVia = _unknown;
-
-  /// Android lists only confirmed installed UPI apps. Generic payment choices remain available
-  /// if discovery fails; iOS and the fictional browser demo retain their manual choices.
-  List<_PaidVia> get _paidViaChoices {
-    final discovery = widget.discovery;
-    final detectsApps = discovery != null && discovery.state != UpiDiscoveryState.unsupported;
-    final installed = discovery?.apps ?? const <PaymentApp>[];
-    final knownInstalled = {for (final app in installed) ?AlertParser.platforms[app.package]};
-    final apps = (detectsApps ? installed : widget.controller.data.paymentApps).where(
-      (app) => !AlertParser.platforms.containsKey(app.package),
-    );
-    final choices = <_PaidVia>[
-      for (final platform in PaymentPlatform.values)
-        if (!detectsApps ||
-            !AlertParser.platforms.containsValue(platform) ||
-            knownInstalled.contains(platform)) ...[
-          if (platform == PaymentPlatform.otherUpi)
-            for (final name in paidViaNames(apps)) (platform: platform, app: name),
-          (platform: platform, app: null),
-        ],
-    ];
-    // An app that disappears while this is open stays chosen.
-    return choices.contains(_paidVia) ? choices : [...choices, _paidVia];
-  }
+  PaidVia _paidVia = unknownPaidVia;
 
   @override
   void dispose() {
@@ -149,25 +115,11 @@ class _AddExpenseState extends State<_AddExpense>
                 validator: (text) => (text ?? '').trim().isEmpty ? 'Enter a shop or a note' : null,
               ),
               const SizedBox(height: 6),
-              ListenableBuilder(
-                listenable: Listenable.merge([widget.discovery]),
-                builder: (context, _) => DropdownButtonFormField<_PaidVia>(
-                  initialValue: _paidVia,
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Paid via (optional)'),
-                  items: [
-                    for (final choice in _paidViaChoices)
-                      DropdownMenuItem(
-                        value: choice,
-                        child: Text(
-                          choice.app ?? choice.platform.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _paidVia = value ?? _unknown),
-                ),
+              PaidViaField(
+                controller: widget.controller,
+                discovery: widget.discovery,
+                value: _paidVia,
+                onChanged: (via) => setState(() => _paidVia = via),
               ),
               const SizedBox(height: 14),
               const Text('Category (optional)'),

@@ -7,6 +7,7 @@ import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import '../domain/narration.dart';
 import 'day_reader.dart';
 
 /// Below this, a value is shown as unclear. The same as `shaky_below` in `shared/capture.json`.
@@ -221,6 +222,7 @@ final _private = RegExp(r'\S+@\S+|\b[xX*]+\d{3,}|\d{6,}');
 /// A name that is safe to show and keep. [unknownPayee] if nothing is left of it.
 String payeeOf(Object? text) {
   if (text is! String) return unknownPayee;
+  if (nameInNarration(text) case final name?) return name;
   final name = cleanAppName(text.replaceAll(_private, ' '));
   if (name == null) return unknownPayee;
   if (name != name.toUpperCase()) return name;

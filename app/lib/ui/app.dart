@@ -189,7 +189,7 @@ class _HomeState extends State<_Home> {
                 recap: widget.recap,
                 voice: widget.voice,
               ),
-              1 => TransactionsScreen(controller: widget.controller),
+              1 => TransactionsScreen(controller: widget.controller, discovery: widget.discovery),
               _ => SaveScreen(controller: widget.controller, voice: widget.voice),
             },
           ),

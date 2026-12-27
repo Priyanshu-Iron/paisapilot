@@ -767,6 +767,81 @@ class LedgerController extends ChangeNotifier {
     );
   });
 
+  /// Whether the person may put another amount or day on [id]. Not if a payment app gave them, or
+  /// if a second record of the same payment has to agree.
+  bool canChangeAmount(String id) {
+    final item = _ledger[id];
+    return item != null &&
+        item.entry.source != EntrySource.alert &&
+        item.entry.source != EntrySource.import &&
+        item.state != EntryState.merged &&
+        !_ledger.all.any((r) => r.state == EntryState.merged && r.relatedId == id);
+  }
+
+  Iterable<Entry> _addedWith(Entry entry) => entry.batch == null
+      ? const []
+      : _data.entries.where(
+          (e) =>
+              e.id != entry.id &&
+              e.batch == entry.batch &&
+              e.paymentPlatform == PaymentPlatform.unknown,
+        );
+
+  /// How many payments were added together with [id] and don't say how they were paid.
+  int alsoWithoutPaidVia(String id) =>
+      _addedWith(_data.entries.firstWhere((e) => e.id == id)).length;
+
+  /// Puts right what the person wants changed, and leaves whatever isn't given. What was recorded
+  /// is kept next to a new name, except for something the person typed in themselves.
+  /// [wholeBatch] also gives [paidVia] to [alsoWithoutPaidVia].
+  Future<void> editEntry(
+    String id, {
+    String? merchant,
+    PaidVia? paidVia,
+    int? amountPaise,
+    DateTime? at,
+    bool wholeBatch = false,
+  }) => _write(() {
+    if ((amountPaise != null || at != null) && !canChangeAmount(id)) {
+      throw StateError('Recorded by a payment app');
+    }
+    final entry = _data.entries.firstWhere((e) => e.id == id);
+    final name = cleanAppName(merchant);
+    final after = <String, Entry>{
+      if (wholeBatch && paidVia != null)
+        for (final e in _addedWith(entry)) e.id: e.withDecision(paidVia: paidVia),
+    };
+    final moved = amountPaise == null && at == null
+        ? entry
+        : entry.checked(amountPaise: amountPaise, at: at);
+    after[id] = entry.source == EntrySource.manual
+        ? moved
+              .checked(merchant: name)
+              .withDecision(paymentPlatform: paidVia?.platform, paymentApp: paidVia?.app)
+        : moved.withDecision(
+            merchant: name == null || name == moved.merchant ? null : name,
+            paidVia: paidVia,
+          );
+    final before = {
+      for (final e in _data.entries)
+        if (after.containsKey(e.id)) e.id: e,
+    };
+    return _commit(
+      _data.copyWith(entries: [for (final e in _data.entries) after[e.id] ?? e]),
+      undo: (d) => d.copyWith(
+        entries: [
+          for (final e in d.entries)
+            switch (before[e.id]) {
+              // An alert may have been updated since, so only what the person said goes back.
+              final old? when e.source == EntrySource.alert => e.withDecisionsOf(old),
+              final old? => old,
+              null => e,
+            },
+        ],
+      ),
+    );
+  });
+
   /// Takes out an entry that was read or heard wrongly.
   Future<void> removeEntry(String id) => _write(() {
     final index = _data.entries.indexWhere((e) => e.id == id);
@@ -781,22 +856,28 @@ class LedgerController extends ChangeNotifier {
 
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
-    final key = before.merchantKey;
-    final oldRule = _data.rules[key];
-    LedgerData swap(LedgerData d, Entry Function(Entry) change, Category? rule) => d.copyWith(
-      entries: [for (final e in d.entries) e.id == id ? change(e) : e],
-      rules: ruleFor == null
-          ? null
-          : {
-              for (final r in d.rules.entries)
-                if (r.key != key) r.key: r.value,
-              key: ?rule,
-            },
-    );
+    // Later payments arrive with the recorded name, whatever the person calls this payee.
+    final shown = _ledger[id]?.entry ?? before;
+    final keys = {shown.merchantKey, if (shown.recordedMerchant != unknownPayee) shown.recordedKey};
+    final oldRules = {for (final key in keys) key: ?_data.rules[key]};
+    LedgerData swap(LedgerData d, Entry Function(Entry) change, Map<String, Category> rules) =>
+        d.copyWith(
+          entries: [for (final e in d.entries) e.id == id ? change(e) : e],
+          rules: ruleFor == null
+              ? null
+              : {
+                  for (final r in d.rules.entries)
+                    if (!keys.contains(r.key)) r.key: r.value,
+                  ...rules,
+                },
+        );
     return _commit(
-      swap(_data, edit, ruleFor),
+      swap(_data, edit, {
+        if (ruleFor != null)
+          for (final key in keys) key: ruleFor,
+      }),
       // Only the decision is taken back. The alert may have been updated since.
-      undo: (d) => swap(d, (e) => e.withDecisionsOf(before), oldRule),
+      undo: (d) => swap(d, (e) => e.withDecisionsOf(before), oldRules),
     );
   });
 

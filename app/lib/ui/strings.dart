@@ -52,6 +52,8 @@ abstract class Strings {
   String get fromScreenshot;
   String get fromVoice;
   String get fromStatement;
+  String get edit;
+  String get recordedAs;
 
   // Shared
   String get back;
@@ -341,6 +343,10 @@ class _English extends Strings {
   String get fromAlert => 'From a payment alert';
   @override
   String get fromScreenshot => 'Read from a screenshot';
+  @override
+  String get edit => 'Edit';
+  @override
+  String get recordedAs => 'Recorded as';
   @override
   String get fromVoice => 'From a voice recap';
   @override
@@ -925,6 +931,10 @@ class _Hindi extends Strings {
   String get fromAlert => 'पेमेंट अलर्ट से';
   @override
   String get fromScreenshot => 'स्क्रीनशॉट से पढ़ा गया';
+  @override
+  String get edit => 'नाम या जानकारी बदलें';
+  @override
+  String get recordedAs => 'रिकॉर्ड में नाम:';
   @override
   String get fromVoice => 'बोलकर बताया गया';
   @override

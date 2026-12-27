@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../discovery/upi_discovery.dart';
 import 'entry_screen.dart';
 import 'strings.dart';
 import 'widgets.dart';
 
 class ReviewScreen extends StatelessWidget {
-  const ReviewScreen({required this.controller, super.key});
+  const ReviewScreen({required this.controller, this.discovery, super.key});
   final LedgerController controller;
+  final UpiDiscovery? discovery;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -39,7 +41,7 @@ class ReviewScreen extends StatelessWidget {
                 strings: Strings.of(controller.data.language),
                 item: r,
                 showDate: true,
-                onTap: () => openEntry(context, controller, r.entry.id),
+                onTap: () => openEntry(context, controller, r.entry.id, discovery: discovery),
               ),
           ],
         );

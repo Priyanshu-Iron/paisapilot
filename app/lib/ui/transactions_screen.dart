@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
@@ -11,8 +12,9 @@ import 'widgets.dart';
 enum _Filter { all, review, expenses, refunds }
 
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({required this.controller, super.key});
+  const TransactionsScreen({required this.controller, this.discovery, super.key});
   final LedgerController controller;
+  final UpiDiscovery? discovery;
 
   @override
   State<TransactionsScreen> createState() => _TransactionsScreenState();
@@ -39,6 +41,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return kept &&
         (query.isEmpty ||
             r.entry.merchantKey.contains(query) ||
+            r.entry.recordedKey.contains(query) ||
             formatPaise(r.entry.amountPaise).replaceAll(',', '').contains(query));
   }
 
@@ -117,7 +120,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             EntryRow(
               strings: Strings.of(widget.controller.data.language),
               item: r,
-              onTap: () => openEntry(context, widget.controller, r.entry.id),
+              onTap: () =>
+                  openEntry(context, widget.controller, r.entry.id, discovery: widget.discovery),
             ),
         ],
       ],

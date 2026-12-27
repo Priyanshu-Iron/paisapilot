@@ -1,4 +1,5 @@
 import 'candidate.dart';
+import 'narration.dart';
 
 const unknownPayee = 'Unknown payee';
 
@@ -126,7 +127,7 @@ class Entry {
         ? cleanAppName(json['payment_app'])
         : null,
     at: DateTime.parse(json['at'] as String).toUtc(),
-    merchant: json['merchant'] as String,
+    merchant: _readName(json),
     amountPaise: json['amount_paise'] as int,
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
@@ -153,6 +154,15 @@ class Entry {
     userMerchant: cleanAppName(json['user_merchant']),
     userPaidVia: _paidVia(json['user_platform'], json['user_app']),
   );
+
+  /// Versions up to 0.4.0 kept a bank's whole line as the name.
+  static String _readName(Map<String, dynamic> json) {
+    final name = json['merchant'] as String;
+    final read =
+        json['source'] == EntrySource.screenshot.name ||
+        json['source'] == EntrySource.statement.name;
+    return read ? nameInNarration(name) ?? name : name;
+  }
 
   final String id;
   final EntrySource source;
