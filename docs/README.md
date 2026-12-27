@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.1](../README.md#android-beta-v041) runs on the same phone |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.2](../README.md#android-beta-v042) runs on the same phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
@@ -129,7 +129,14 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 - [x] Statements from PDF, CSV and Excel files, also with a password. Editing, readable names, Insights and a welcome page
 - [x] Ask Sarvam fills in a likely category, where it often seemed to do nothing
 - [x] CI passed with 1,228 Flutter, 687 gateway and 70 Kotlin tests
-- [x] Android beta APK with the same settings and signing key. [Tried on a Moto Edge 70](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files. Download, requirements and warnings are in the [main README](../README.md#android-beta-v041)
+- [x] Android beta APK with the same settings and signing key. [Tried on a Moto Edge 70](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files. Replaced by v0.4.2
+
+### 27 Dec · Seventh release, v0.4.2
+
+- [x] Nine more [Indian languages](../README.md#languages) for the everyday screens, and Hindi for the rest of them. Not yet checked by anyone who reads them
+- [x] The calendar and screen reader follow the language, and a typed date is read day first
+- [x] CI passed with 1,337 Flutter, 687 gateway and 70 Kotlin tests
+- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v042)
 
 ### 26–29 Dec · What's next
 
