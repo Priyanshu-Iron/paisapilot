@@ -57,6 +57,7 @@ Future<DemoApp> demoApp() async {
   final player = browserPlayer();
   return DemoApp(
     week: Demo.fromJson(await bundledJson('canonical_week.json')),
+    fortnight: Demo.fromJson(await bundledJson('followup_fortnight.json')),
     phone: phone,
     hints: hints,
     strategies: strategies,

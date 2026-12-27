@@ -22,6 +22,10 @@ abstract class DemoWords {
   String get options;
   String get skip;
   String get loadWeek;
+  String get skipAhead;
+
+  /// [shop] is where a suggested cap was saved for the person, if they had none.
+  String skippedAhead(String? shop);
   String get playAlert;
   String get missed;
   String get startAgain;
@@ -95,6 +99,14 @@ class _English extends DemoWords {
   @override
   String get loadWeek => 'Load sample week';
   @override
+  String get skipAhead => 'Skip to 13 December';
+  @override
+  String skippedAhead(String? shop) => [
+    'It’s now 13 December, with sample payments since the 1st.',
+    if (shop != null) 'You hadn’t saved a cap, so the suggested one for $shop was saved for you.',
+    'Open Save to see how the cap compares.',
+  ].join(' ');
+  @override
   String get playAlert => 'Play a sample alert';
   @override
   String get missed => 'Find missed payments';
@@ -122,8 +134,8 @@ class _English extends DemoWords {
       'Sarvam.';
   @override
   String get aboutData =>
-      'Everything stays in this page’s memory and is gone when you reload. The date is always '
-      '22 November 2026, so the sample week makes sense.';
+      'Everything stays in this page’s memory and is gone when you reload. The date is '
+      '22 November 2026 so the sample week makes sense, or 13 December if you skip to it.';
   @override
   String get close => 'Close';
 
@@ -208,6 +220,15 @@ class _Hindi extends DemoWords {
   @override
   String get loadWeek => 'नमूना हफ़्ता जोड़ें';
   @override
+  String get skipAhead => 'सीधे 13 दिसंबर पर जाएँ';
+  @override
+  String skippedAhead(String? shop) => [
+    'अब 13 दिसंबर है और 1 दिसंबर से अब तक के नमूना भुगतान जुड़ गए हैं।',
+    if (shop != null)
+      'आपने कोई सीमा सेव नहीं की थी, इसलिए $shop के लिए सुझाई गई सीमा सेव कर दी गई है।',
+    'सीमा की तुलना देखने के लिए “${Strings.hindi.save}” खोलें।',
+  ].join(' ');
+  @override
   String get playAlert => 'नमूना अलर्ट चलाएँ';
   @override
   String get missed => 'छूटे हुए भुगतान ढूँढें';
@@ -234,7 +255,7 @@ class _Hindi extends DemoWords {
   @override
   String get aboutData =>
       'सब कुछ इस पेज की मेमोरी में रहता है और पेज दोबारा खोलने पर मिट जाता है। नमूना हफ़्ता सही दिखे, इसलिए '
-      'तारीख़ हमेशा 22 नवंबर 2026 रहती है।';
+      'तारीख़ 22 नवंबर 2026 रहती है, या आगे जाने पर 13 दिसंबर।';
   @override
   String get close => 'बंद करें';
 

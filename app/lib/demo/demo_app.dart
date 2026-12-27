@@ -11,6 +11,7 @@ import '../data/ledger_store.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/money.dart';
 import '../domain/purpose_hints.dart';
+import '../domain/savings.dart';
 import '../domain/setup.dart';
 import '../domain/strategy.dart';
 import '../ui/device_app.dart';
@@ -34,6 +35,7 @@ typedef DemoConnections = ({AssistantConnection? assistant, OwnKeyConnection? ow
 class DemoApp extends StatefulWidget {
   const DemoApp({
     required this.week,
+    required this.fortnight,
     required this.phone,
     required this.hints,
     required this.strategies,
@@ -45,6 +47,9 @@ class DemoApp extends StatefulWidget {
   });
 
   final Demo week;
+
+  /// What was paid in the three weeks after [week], for a look at how a cap went.
+  final Demo fortnight;
   final PretendPhone phone;
   final PurposeHints hints;
   final StrategyCatalog strategies;
@@ -73,6 +78,9 @@ class _DemoAppState extends State<DemoApp> {
   var _played = 0;
   var _erased = 0;
 
+  /// Whether the clock has moved on to [DemoApp.fortnight].
+  var _ahead = false;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +94,8 @@ class _DemoAppState extends State<DemoApp> {
     super.dispose();
   }
 
+  DateTime get _now => _ahead ? widget.fortnight.now : widget.week.now;
+
   String _newId() => 'demo-${++_ids}';
 
   _Session _begin(LedgerData data) {
@@ -94,7 +104,7 @@ class _DemoAppState extends State<DemoApp> {
       store: MemoryLedgerStore(data),
       hints: widget.hints,
       strategies: widget.strategies,
-      clock: () => widget.week.now,
+      clock: () => _now,
       newId: _newId,
       parser: AlertParser(allowedSources: AlertParser.platforms.keys.toSet(), newId: _newId),
       assistant: assistant,
@@ -121,6 +131,34 @@ class _DemoAppState extends State<DemoApp> {
       data.copyWith(entries: [...widget.week.entries, ...data.entries], setup: SetupStage.done),
     );
   }
+
+  /// Moves to December with the cap the person saved, or else the suggested one, which it says.
+  void _skipAhead() {
+    final data = _controller.data;
+    if (_controller.erasing || _ahead) return;
+    final plan = data.plan == null
+        ? savingsOutlook(_controller.ledger, now: _now).ideas.firstOrNull
+        : null;
+    // Said first, because the next session doesn't know the language until it has loaded.
+    _say(_words.skippedAhead(plan?.merchant));
+    _ahead = true;
+    _open(
+      data.copyWith(
+        entries: [...data.entries, ...widget.fortnight.entries],
+        plan: () => data.plan ?? plan,
+      ),
+    );
+  }
+
+  void _say(String words) => _messenger.currentState
+    ?..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        // Clear of the app's own menu.
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+        content: Speech(_strings, child: Text(words)),
+      ),
+    );
 
   Future<void> _startAgain() async {
     final words = _words;
@@ -152,6 +190,7 @@ class _DemoAppState extends State<DemoApp> {
     _pass = MemoryCodeStore();
     _key = MemoryCodeStore();
     _played = 0;
+    _ahead = false;
     _messenger.currentState?.clearSnackBars();
     _open(const LedgerData());
   }
@@ -221,23 +260,14 @@ class _DemoAppState extends State<DemoApp> {
     final controller = _controller;
     if (!phone.reads(source)) await phone.allow(source);
     final before = {for (final e in controller.data.entries) e.id};
-    await phone.post(text, source: source, at: widget.week.alertTime(_played));
+    await phone.post(text, source: source, at: Demo.alertTime(_played, _now));
     if (!mounted || !identical(controller, _controller)) return;
     setState(() => _played++);
     final added = controller.data.entries.where((e) => !before.contains(e.id)).firstOrNull;
-    _messenger.currentState?.showSnackBar(
-      SnackBar(
-        // Clear of the app's own menu.
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
-        content: Speech(
-          _strings,
-          child: Text(
-            added == null
-                ? _words.alertIgnored
-                : _words.alertRead(formatPaise(added.amountPaise), added.merchant),
-          ),
-        ),
-      ),
+    _say(
+      added == null
+          ? _words.alertIgnored
+          : _words.alertRead(formatPaise(added.amountPaise), added.merchant),
     );
   }
 
@@ -247,26 +277,35 @@ class _DemoAppState extends State<DemoApp> {
     if (_controller.timesErased != _erased) {
       _erased = _controller.timesErased;
       _played = 0;
+      _ahead = false;
     }
     final settingUp = _settingUp;
     final loaded = widget.week.isIn(data.entries);
     final canPlay = !settingUp && _played < Demo.alerts.length;
+    final canSkipAhead = !settingUp && loaded && !_ahead;
+    // Once every alert has been played, moving on is what is left to do.
+    final skipFirst = canSkipAhead && !canPlay;
     final playFirst = loaded || widget.phone.reads(widget.phone.alertSource);
     return _DemoBar(
       words: _words,
       label: settingUp
           ? _words.skip
+          : skipFirst
+          ? _words.skipAhead
           : playFirst
           ? _words.playAlert
           : _words.loadWeek,
       onPressed: settingUp || !playFirst
           ? _loadWeek
+          : skipFirst
+          ? _skipAhead
           : canPlay
           ? _playAlert
           : null,
       menu: {
         if (canPlay && !playFirst) _words.playAlert: _playAlert,
         if (!settingUp && !loaded && playFirst) _words.loadWeek: _loadWeek,
+        if (canSkipAhead && !skipFirst) _words.skipAhead: _skipAhead,
         _words.missed: _findMissed,
         _words.startAgain: _startAgain,
         _words.about: _about,

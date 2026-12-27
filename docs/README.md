@@ -170,5 +170,5 @@ The [roadmap](ROADMAP.md) has the checklist for each day.
 | 0:00–0:40 | The sample week. Play the print shop alert and watch it count as Uncategorised |
 | 0:40–1:20 | The possible duplicate, both totals, a decision and Undo |
 | 1:20–2:00 | Ask Sarvam: the exact words, decline once, then approve and confirm the suggestion |
-| 2:00–2:40 | Save: four café visits at ₹50 less is ₹200, two is ₹100. An estimate, not money saved |
+| 2:00–2:40 | Save: four café visits at ₹50 less is ₹200. An estimate, not money saved. Then **Skip to 13 December**: two visits, averaging ₹195 against the ₹200 cap |
 | 2:40–3:00 | What stays on the phone, what was tested and what wasn't |

@@ -29,6 +29,6 @@ extension SampleWeek on Demo {
   Future<Entry?> play(LedgerController controller, int index) => controller.captureAlert(
     source: source,
     texts: [Demo.alerts[index]],
-    receivedAt: alertTime(index),
+    receivedAt: Demo.alertTime(index, now),
   );
 }

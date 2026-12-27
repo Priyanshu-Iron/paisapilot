@@ -1,0 +1,97 @@
+{
+  "about": "Fictional entries for 1 to 13 December, added to canonical_week.json when the browser demo skips ahead. Times are IST. They leave a plan's month partly over, so its cap can be compared with recorded visits.",
+  "now": "2026-12-13T19:00:00+05:30",
+  "entries": [
+    {
+      "id": "D1",
+      "source": "alert",
+      "at": "2026-12-01T09:05:00+05:30",
+      "merchant": "Kadam Canteen",
+      "amount_paise": 8000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "googlePay"
+    },
+    {
+      "id": "D2",
+      "source": "alert",
+      "at": "2026-12-02T08:40:00+05:30",
+      "merchant": "Gulmohar Metro",
+      "amount_paise": 30000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "phonePe"
+    },
+    {
+      "id": "D3",
+      "source": "alert",
+      "at": "2026-12-03T20:15:00+05:30",
+      "merchant": "Amaltas Kitchen",
+      "amount_paise": 22000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "googlePay"
+    },
+    {
+      "id": "D4",
+      "source": "alert",
+      "at": "2026-12-05T18:20:00+05:30",
+      "merchant": "Neem Café",
+      "amount_paise": 19000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "googlePay"
+    },
+    {
+      "id": "D5",
+      "source": "alert",
+      "at": "2026-12-08T13:10:00+05:30",
+      "merchant": "Kadam Canteen",
+      "amount_paise": 8000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "phonePe"
+    },
+    {
+      "id": "D6",
+      "source": "alert",
+      "at": "2026-12-09T08:45:00+05:30",
+      "merchant": "Gulmohar Metro",
+      "amount_paise": 30000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "phonePe"
+    },
+    {
+      "id": "D7",
+      "source": "alert",
+      "at": "2026-12-10T13:05:00+05:30",
+      "merchant": "Kadam Canteen",
+      "amount_paise": 9000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "googlePay"
+    },
+    {
+      "id": "D8",
+      "source": "alert",
+      "at": "2026-12-12T17:55:00+05:30",
+      "merchant": "Neem Café",
+      "amount_paise": 20000,
+      "kind": "expense",
+      "status": "settled",
+      "payment_platform": "paytm"
+    }
+  ],
+  "expected": {
+    "december_paise": 146000,
+    "week_paise": 67000,
+    "week_before_paise": 79000,
+    "plan": {
+      "merchant": "Neem Café",
+      "cap_paise": 20000,
+      "visits": 2,
+      "average_paise": 19500
+    }
+  }
+}

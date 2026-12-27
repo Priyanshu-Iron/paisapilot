@@ -23,6 +23,7 @@ Map<String, dynamic> readShared(String path) =>
     jsonDecode(File('${sharedDir.path}/$path').readAsStringSync()) as Map<String, dynamic>;
 
 final canonicalWeek = readShared('golden/canonical_week.json');
+final followupFortnight = readShared('golden/followup_fortnight.json');
 final classificationContract = readShared('golden/classification_contract.json');
 final strategyContract = readShared('golden/strategy_contract.json');
 final voiceContract = readShared('golden/voice_contract.json');

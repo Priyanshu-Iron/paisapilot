@@ -214,10 +214,90 @@ void main() {
     }
     expect(find.text(words.alertIgnored), findsOneWidget);
     expect(find.text('₹1,908'), findsOneWidget);
+    expect(find.text(words.playAlert), findsNothing);
+    await tapText(tester, words.skipAhead);
     expect(
       tester.widget<TextButton>(find.widgetWithText(TextButton, words.playAlert)).onPressed,
       isNull,
+      reason: 'nothing is left to play or skip to',
     );
+  });
+
+  testWidgets('skipping to December compares the suggested cap, and says it was saved', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, find.byTooltip(words.options));
+    expect(find.text(words.skipAhead), findsNothing, reason: 'there is no week to go on from');
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    await skip(tester);
+    await menu(tester, words.skipAhead);
+    expect(find.text(words.skippedAhead('Neem Café')), findsOneWidget);
+    expect(find.text('₹670'), findsOneWidget);
+    await tapText(tester, s.save);
+    expect(find.text('Neem Café in December 2026 so far'), findsOneWidget);
+    expect(find.text('2 visits recorded, 4 planned.'), findsOneWidget);
+    expect(
+      find.text(
+        'The average was ₹195 a visit. That’s ₹55 less than the ₹250 you started from, '
+        'and within your ₹200 cap.',
+      ),
+      findsOneWidget,
+    );
+
+    // An alert played now belongs to December.
+    await tapText(tester, words.playAlert);
+    await tapText(tester, words.allowAndRead);
+    await tapText(tester, s.today);
+    expect(find.text('₹790'), findsOneWidget);
+
+    await tap(tester, find.byTooltip(words.options));
+    expect(find.text(words.skipAhead), findsNothing, reason: 'already there');
+    await tapText(tester, words.startAgain);
+    await tapText(tester, words.startAgain);
+    await skip(tester);
+    expect(find.text('₹1,788'), findsOneWidget, reason: 'back in November');
+  });
+
+  testWidgets('skipping to December speaks Hindi, also right after an English visit', (
+    tester,
+  ) async {
+    const h = Strings.hindi;
+    final hindi = DemoWords.of(h);
+    await open(tester);
+    await skip(tester);
+    await menu(tester, words.skipAhead);
+    await menu(tester, words.startAgain);
+    await tapText(tester, words.startAgain);
+    expect(find.text(words.skippedAhead('Neem Café')), findsNothing);
+    await tapText(tester, 'हिन्दी');
+    await tapText(tester, hindi.skip);
+    await tap(tester, find.byTooltip(hindi.options));
+    await tapText(tester, hindi.skipAhead);
+    expect(find.text(hindi.skippedAhead('Neem Café')), findsOneWidget);
+    expect(find.text(words.skippedAhead('Neem Café')), findsNothing);
+  });
+
+  testWidgets('skipping to December keeps a cap the person saved, and erasing goes back', (
+    tester,
+  ) async {
+    await open(tester);
+    await skip(tester);
+    await tapText(tester, s.save);
+    await tapText(tester, 'Set this plan');
+    await menu(tester, words.skipAhead);
+    expect(find.text(words.skippedAhead(null)), findsOneWidget);
+    await tapText(tester, s.save);
+    expect(find.text('Neem Café in December 2026 so far'), findsOneWidget);
+
+    await tapText(tester, s.today);
+    await tap(tester, find.byTooltip(s.settings));
+    await tapText(tester, s.erase);
+    await tapText(tester, s.erase);
+    await skip(tester);
+    expect(find.text('₹1,788'), findsOneWidget);
+    expect(find.text('₹670'), findsNothing);
   });
 
   testWidgets('money sent to a person stays out of spending until its type is chosen', (
@@ -324,6 +404,7 @@ void main() {
       await skip(tester);
       await tapText(tester, words.playAlert);
       await tapText(tester, words.allowAndRead);
+      await menu(tester, words.skipAhead);
       expect(tester.takeException(), isNull);
     });
   }
