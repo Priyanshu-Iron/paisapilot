@@ -506,4 +506,22 @@ void main() {
       expect((e.timeKnown, e.at), (true, ist('25 09:05')));
     });
   });
+  test('a name or Paid via the person changed never hides that a payment is already there', () {
+    Entry changed(Entry e) =>
+        e.withDecision(merchant: 'Didi', paidVia: (platform: PaymentPlatform.cash, app: null));
+    expect(verdicts([found('25 20:15')], [changed(known('25 20:15'))]), ['same k']);
+    for (final source in [EntrySource.screenshot, EntrySource.statement]) {
+      final before = known('25', source: source, platform: PaymentPlatform.unknown);
+      expect(
+        verdicts([found('25')], [changed(before)]),
+        verdicts([found('25')], [before]),
+        reason: source.name,
+      );
+    }
+  });
+
+  test('the name the person gave also counts as a name', () {
+    final e = known('25 20:15', payee: 'MF0042').withDecision(merchant: 'Fern Tea');
+    expect(verdicts([found('25 20:15')], [e]), ['same k']);
+  });
 }

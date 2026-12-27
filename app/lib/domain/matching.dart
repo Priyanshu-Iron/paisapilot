@@ -157,8 +157,8 @@ _Likeness? _compare(Candidate c, Entry e) {
   if (c.amountPaise != e.amountPaise || !_paidAlike(c, e)) return null;
 
   final apart = c.at.difference(e.at).abs();
-  final unnamed = c.payee == unknownPayee || e.merchant == unknownPayee;
-  final alike = shareWord(c.payee, e.merchant);
+  final unnamed = c.payee == unknownPayee || e.recordedMerchant == unknownPayee;
+  final alike = shareWord(c.payee, e.recordedMerchant) || shareWord(c.payee, e.merchant);
   // Typing one in later says nothing about when it was paid.
   if (c.timeKnown && e.timeKnown && e.source != EntrySource.manual) {
     if (apart > duplicateWindow) return null;
@@ -166,7 +166,7 @@ _Likeness? _compare(Candidate c, Entry e) {
   }
   // Payment apps mostly agree on a name. A bank may name the owner, and people say "chai".
   final comparable =
-      !unnamed && _appNamed(c.source, c.platform) && _appNamed(e.source, e.paymentPlatform);
+      !unnamed && _appNamed(c.source, c.platform) && _appNamed(e.source, e.recordedPlatform);
   if (!comparable && IstDay.of(c.at) == IstDay.of(e.at)) return _Likeness.maybe;
   return alike &&
           apart <= const Duration(hours: 36) &&
@@ -192,8 +192,8 @@ bool _paidAlike(Candidate c, Entry e) {
     PaymentPlatform.card => other == PaymentPlatform.card || other == PaymentPlatform.unknown,
     _ => true,
   };
-  return fits(c.platform, e.paymentPlatform, e.source) &&
-      fits(e.paymentPlatform, c.platform, c.source);
+  return fits(c.platform, e.recordedPlatform, e.source) &&
+      fits(e.recordedPlatform, c.platform, c.source);
 }
 
 final _notWord = RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true);

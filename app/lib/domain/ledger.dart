@@ -167,7 +167,7 @@ class _Resolver {
       final paid = records
           .where(
             (e) =>
-                e.paymentPlatform != PaymentPlatform.unknown &&
+                e.recordedPlatform != PaymentPlatform.unknown &&
                 // See [Entry.isBankAlert].
                 (e.source == EntrySource.alert || !first.isBankAlert),
           )
@@ -177,19 +177,21 @@ class _Resolver {
       }
       // A decision belongs to the payment, whichever record it was made on.
       final entry = first.withDecision(
-        paymentPlatform: paid?.paymentPlatform,
-        paymentApp: paid?.paymentApp,
+        paymentPlatform: paid?.recordedPlatform,
+        paymentApp: paid?.recordedApp,
         category: _firstSet(records, (e) => e.userCategory),
         kind: _firstSet(records, (e) => e.userKind),
         status: _firstSet(records, (e) => e.userStatus),
         duplicate: _firstSet(records, (e) => e.duplicateDecision),
         oneOff: _firstSet(records, (e) => e.userOneOff),
+        merchant: _firstSet(records, (e) => e.userMerchant),
+        paidVia: _firstSet(records, (e) => e.userPaidVia),
       );
       final outcomes = {
         for (final e in records)
           if (e.status.isFinal) e.status,
       };
-      final merchants = records.map((e) => e.merchantKey).toSet()
+      final merchants = records.map((e) => e.recordedKey).toSet()
         ..remove(merchantKeyOf(unknownPayee));
       final kinds = records.map((e) => e.kind).toSet()..remove(EntryKind.unknown);
       final directions = records.map((e) => e.direction).toSet()..remove(PaymentDirection.unknown);
@@ -271,15 +273,20 @@ class _Resolver {
           category: category ?? Category.uncategorised,
           categoryFrom: from,
           contributionPaise: entry.amountPaise,
-          oneOff: entry.userOneOff ?? _hints.looksDurable(entry.merchant),
+          oneOff:
+              entry.userOneOff ??
+              (_hints.looksDurable(entry.merchant) || _hints.looksDurable(entry.recordedMerchant)),
         );
     }
   }
 
   (Category?, CategorySource?) _categoryOf(Entry entry) {
     if (entry.userCategory case final chosen?) return (chosen, CategorySource.person);
-    if (_rules[entry.merchantKey] case final rule?) return (rule, CategorySource.rememberedRule);
-    if (_hints.localCategory(entry.merchant) case final word?) {
+    if (_rules[entry.merchantKey] ?? _rules[entry.recordedKey] case final rule?) {
+      return (rule, CategorySource.rememberedRule);
+    }
+    if (_hints.localCategory(entry.merchant) ?? _hints.localCategory(entry.recordedMerchant)
+        case final word?) {
       return (word, CategorySource.wordList);
     }
     return (null, null);
@@ -305,7 +312,7 @@ class _Resolver {
         .where(
           (other) =>
               // The bank and the UPI app often name the same shop differently.
-              (other.merchantKey == entry.merchantKey ||
+              (other.recordedKey == entry.recordedKey ||
                   other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
                   entry.duplicateDecision == DuplicateDecision.duplicate) &&
               other.amountPaise == entry.amountPaise &&
@@ -328,17 +335,17 @@ class _Resolver {
         _entries.values.any((e) => e.kind != EntryKind.refund && quoted(e))) {
       final purchase = _countedPurchases.where(quoted).singleOrNull;
       if (purchase == null || _refundable[purchase.id]! < refund.amountPaise) return null;
-      if (refund.merchant != unknownPayee &&
-          purchase.merchant != unknownPayee &&
-          purchase.merchantKey != refund.merchantKey) {
+      if (refund.recordedMerchant != unknownPayee &&
+          purchase.recordedMerchant != unknownPayee &&
+          purchase.recordedKey != refund.recordedKey) {
         return null;
       }
       return _done[purchase.id];
     }
-    if (refund.merchant == unknownPayee) return null;
+    if (refund.recordedMerchant == unknownPayee) return null;
     return _countedPurchases
         .where(
-          (e) => e.merchantKey == refund.merchantKey && _refundable[e.id]! >= refund.amountPaise,
+          (e) => e.recordedKey == refund.recordedKey && _refundable[e.id]! >= refund.amountPaise,
         )
         .map((e) => _done[e.id]!)
         .singleOrNull;

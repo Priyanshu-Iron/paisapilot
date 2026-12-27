@@ -40,6 +40,9 @@ enum PaymentPlatform {
   final String label;
 }
 
+/// What the person says a payment was made with. [app] is only for Other UPI.
+typedef PaidVia = ({PaymentPlatform platform, String? app});
+
 enum EntryKind { expense, refund, transfer, topUp, income, unknown }
 
 /// An alert can say money went out without saying what it was for.
@@ -87,12 +90,12 @@ class Entry {
     required this.id,
     required this.source,
     required this.at,
-    required this.merchant,
+    required String merchant,
     required this.amountPaise,
     required this.kind,
     required this.status,
-    this.paymentPlatform = PaymentPlatform.unknown,
-    this.paymentApp,
+    PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
+    String? paymentApp,
     this.reference,
     this.direction = PaymentDirection.unknown,
     this.updatedAt,
@@ -107,7 +110,11 @@ class Entry {
     this.userStatus,
     this.duplicateDecision,
     this.userOneOff,
-  });
+    this.userMerchant,
+    this.userPaidVia,
+  }) : recordedMerchant = merchant,
+       recordedPlatform = paymentPlatform,
+       recordedApp = paymentApp;
 
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
     id: json['id'] as String,
@@ -143,17 +150,20 @@ class Entry {
     userStatus: _named(EntryStatus.values, json['user_status']),
     duplicateDecision: _named(DuplicateDecision.values, json['duplicate_decision']),
     userOneOff: json['one_off'] as bool?,
+    userMerchant: cleanAppName(json['user_merchant']),
+    userPaidVia: _paidVia(json['user_platform'], json['user_app']),
   );
 
   final String id;
   final EntrySource source;
-  final PaymentPlatform paymentPlatform;
 
-  /// The payment app's own name, such as a bank's, when [paymentPlatform] is Other UPI. The person
-  /// picked it from the apps on their phone. Null for everything else.
-  final String? paymentApp;
+  /// What the record itself says. Matching compares only these, so that a name or an app the
+  /// person picks later can never count a payment twice or drop one.
+  final String recordedMerchant;
+  final PaymentPlatform recordedPlatform;
+  final String? recordedApp;
+
   final DateTime at;
-  final String merchant;
   final int amountPaise;
   final EntryKind kind;
   final PaymentDirection direction;
@@ -194,16 +204,31 @@ class Entry {
   /// affects savings ideas, never a total.
   final bool? userOneOff;
 
+  /// The person's own name for whoever was paid.
+  final String? userMerchant;
+  final PaidVia? userPaidVia;
+
+  /// The name to show.
+  String get merchant => userMerchant ?? recordedMerchant;
   String get merchantKey => merchantKeyOf(merchant);
+  String get recordedKey => merchantKeyOf(recordedMerchant);
+
+  PaymentPlatform get paymentPlatform => userPaidVia?.platform ?? recordedPlatform;
+
+  /// The payment app's own name, such as a bank's, when [paymentPlatform] is Other UPI. The person
+  /// picked it from the apps on their phone. Null for everything else.
+  String? get paymentApp => userPaidVia == null ? recordedApp : userPaidVia!.app;
 
   /// What to show after "Paid via".
   String get paidVia => paymentApp ?? paymentPlatform.label;
 
   /// Whether a bank app reported this. The UPI apps always say which app paid, and a bank can't.
   /// The ledger compares the two, so nothing that is learned later may fill in the app.
-  bool get isBankAlert => source == EntrySource.alert && paymentPlatform == PaymentPlatform.unknown;
+  bool get isBankAlert =>
+      source == EntrySource.alert && recordedPlatform == PaymentPlatform.unknown;
 
-  /// [paymentApp] belongs to [paymentPlatform], so a new platform replaces both.
+  /// [paymentPlatform] and [paymentApp] are what was recorded. They belong together, so a new
+  /// platform replaces both. [merchant] and [paidVia] are what the person says instead.
   Entry withDecision({
     PaymentPlatform? paymentPlatform,
     String? paymentApp,
@@ -212,14 +237,18 @@ class Entry {
     EntryStatus? status,
     DuplicateDecision? duplicate,
     bool? oneOff,
+    String? merchant,
+    PaidVia? paidVia,
   }) => _decided(
-    paymentPlatform ?? this.paymentPlatform,
-    paymentPlatform == null ? this.paymentApp : paymentApp,
+    paymentPlatform ?? recordedPlatform,
+    paymentPlatform == null ? recordedApp : paymentApp,
     category ?? userCategory,
     kind ?? userKind,
     status ?? userStatus,
     duplicate ?? duplicateDecision,
     oneOff ?? userOneOff,
+    merchant ?? userMerchant,
+    paidVia ?? userPaidVia,
   );
 
   /// After the person has looked at an unclear reading and put right whatever was wrong. Saying
@@ -227,10 +256,10 @@ class Entry {
   Entry checked({int? amountPaise, String? merchant, DateTime? at, bool? timeKnown}) => Entry(
     id: id,
     source: source,
-    paymentPlatform: paymentPlatform,
-    paymentApp: paymentApp,
+    paymentPlatform: recordedPlatform,
+    paymentApp: recordedApp,
     at: at ?? this.at,
-    merchant: merchant ?? this.merchant,
+    merchant: merchant ?? recordedMerchant,
     amountPaise: amountPaise ?? this.amountPaise,
     kind: kind,
     status: status,
@@ -247,6 +276,8 @@ class Entry {
     userStatus: userStatus ?? (status == EntryStatus.unknown ? EntryStatus.settled : null),
     duplicateDecision: duplicateDecision,
     userOneOff: userOneOff,
+    userMerchant: merchant == null ? userMerchant : null,
+    userPaidVia: userPaidVia,
   );
 
   /// This entry after another record of the same payment. Only gaps are filled in: what was
@@ -256,12 +287,12 @@ class Entry {
     return Entry(
       id: id,
       source: source,
-      paymentPlatform: paymentPlatform == PaymentPlatform.unknown && !isBankAlert
+      paymentPlatform: recordedPlatform == PaymentPlatform.unknown && !isBankAlert
           ? other.platform
-          : paymentPlatform,
-      paymentApp: paymentApp,
+          : recordedPlatform,
+      paymentApp: recordedApp,
       at: timed ? other.at : at,
-      merchant: merchant == unknownPayee ? other.payee : merchant,
+      merchant: recordedMerchant == unknownPayee ? other.payee : recordedMerchant,
       amountPaise: amountPaise,
       kind: kind,
       status: status.isFinal || other.shaky ? status : other.status,
@@ -279,18 +310,22 @@ class Entry {
       userStatus: userStatus,
       duplicateDecision: duplicateDecision,
       userOneOff: userOneOff,
+      userMerchant: userMerchant,
+      userPaidVia: userPaidVia,
     );
   }
 
   /// What this entry records, with exactly the decisions made on [other].
   Entry withDecisionsOf(Entry other) => _decided(
-    paymentPlatform,
-    paymentApp,
+    recordedPlatform,
+    recordedApp,
     other.userCategory,
     other.userKind,
     other.userStatus,
     other.duplicateDecision,
     other.userOneOff,
+    other.userMerchant,
+    other.userPaidVia,
   );
 
   Entry _decided(
@@ -301,13 +336,15 @@ class Entry {
     EntryStatus? status,
     DuplicateDecision? duplicate,
     bool? oneOff,
+    String? name,
+    PaidVia? paidVia,
   ) => Entry(
     id: id,
     source: source,
     paymentPlatform: platform,
     paymentApp: app,
     at: at,
-    merchant: merchant,
+    merchant: recordedMerchant,
     amountPaise: amountPaise,
     kind: this.kind,
     status: this.status,
@@ -325,15 +362,17 @@ class Entry {
     userStatus: status,
     duplicateDecision: duplicate,
     userOneOff: oneOff,
+    userMerchant: name,
+    userPaidVia: paidVia,
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'source': source.name,
-    'payment_platform': paymentPlatform.name,
-    if (paymentApp != null) 'payment_app': paymentApp,
+    'payment_platform': recordedPlatform.name,
+    'payment_app': ?recordedApp,
     'at': at.toUtc().toIso8601String(),
-    'merchant': merchant,
+    'merchant': recordedMerchant,
     'amount_paise': amountPaise,
     'kind': kind.name,
     'status': status.name,
@@ -351,7 +390,15 @@ class Entry {
     if (userStatus != null) 'user_status': userStatus!.name,
     if (duplicateDecision != null) 'duplicate_decision': duplicateDecision!.name,
     if (userOneOff != null) 'one_off': userOneOff,
+    'user_merchant': ?userMerchant,
+    if (userPaidVia case final via?) ...{'user_platform': via.platform.name, 'user_app': ?via.app},
   };
+
+  static PaidVia? _paidVia(Object? platform, Object? app) {
+    final known = PaymentPlatform.values.where((p) => p.name == platform).firstOrNull;
+    if (known == null) return null;
+    return (platform: known, app: known == PaymentPlatform.otherUpi ? cleanAppName(app) : null);
+  }
 }
 
 T? _named<T extends Enum>(List<T> values, Object? name) =>

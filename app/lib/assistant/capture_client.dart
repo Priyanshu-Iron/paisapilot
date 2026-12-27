@@ -47,7 +47,7 @@ Map<String, Object?> _record(Candidate c) =>
     _fields(c.amountPaise!, c.direction, c.at, c.timeKnown, c.payee, c.source);
 
 Map<String, Object?> _entryRecord(Entry e) =>
-    _fields(e.amountPaise, directionOf(e), e.at, e.timeKnown, e.merchant, e.source);
+    _fields(e.amountPaise, directionOf(e), e.at, e.timeKnown, e.recordedMerchant, e.source);
 
 Map<String, Object?> _fields(
   int paise,

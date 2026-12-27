@@ -125,14 +125,14 @@ Entry reconcile(Entry known, Entry update) {
 
   final isOver = known.status.isFinal;
   // The app's name goes with its platform, so both come from the same alert.
-  final paid = known.paymentPlatform == PaymentPlatform.unknown ? update : known;
+  final paid = known.recordedPlatform == PaymentPlatform.unknown ? update : known;
   return Entry(
     id: known.id,
     source: known.source,
-    paymentPlatform: paid.paymentPlatform,
-    paymentApp: paid.paymentApp,
+    paymentPlatform: paid.recordedPlatform,
+    paymentApp: paid.recordedApp,
     at: known.at,
-    merchant: filled(known.merchant, update.merchant, unknownPayee),
+    merchant: filled(known.recordedMerchant, update.recordedMerchant, unknownPayee),
     amountPaise: !isOver && update.status.isFinal ? update.amountPaise : known.amountPaise,
     kind: filled(known.kind, update.kind, EntryKind.unknown),
     status: isOver || update.status == EntryStatus.unknown ? known.status : update.status,
@@ -143,7 +143,7 @@ Entry reconcile(Entry known, Entry update) {
     conflicting:
         known.conflicting ||
         update.conflicting ||
-        differ(known.merchantKey, update.merchantKey, merchantKeyOf(unknownPayee)) ||
+        differ(known.recordedKey, update.recordedKey, merchantKeyOf(unknownPayee)) ||
         known.amountPaise != update.amountPaise ||
         differ(known.direction, update.direction, PaymentDirection.unknown) ||
         differ(known.kind, update.kind, EntryKind.unknown) ||
@@ -189,13 +189,13 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
         previous.status.isFinal &&
         read.reference == null &&
         previous.amountPaise == read.amountPaise &&
-        previous.merchantKey == read.merchantKey &&
+        previous.recordedKey == read.recordedKey &&
         previous.kind == read.kind) {
       return previous;
     }
     if ((previous.at == read.at || previous.updatedAt == read.at) &&
         previous.amountPaise == read.amountPaise &&
-        previous.merchantKey == read.merchantKey &&
+        previous.recordedKey == read.recordedKey &&
         previous.reference == read.reference &&
         previous.kind == read.kind &&
         previous.status == read.status &&
@@ -206,16 +206,16 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
 
   final distinctRefs = newest.reference != null && read.reference != null;
   final sameAmount = newest.amountPaise == read.amountPaise;
-  final sameShop = newest.merchantKey == read.merchantKey;
+  final sameShop = newest.recordedKey == read.recordedKey;
   final plausibleShop =
-      sameShop || newest.merchant == unknownPayee || read.merchant == unknownPayee;
+      sameShop || newest.recordedMerchant == unknownPayee || read.recordedMerchant == unknownPayee;
   if (!distinctRefs &&
       (newest.status == EntryStatus.pending ||
           (newest.status.isFinal && newest.status != read.status)) &&
       read.status.isFinal &&
       sameAmount &&
       sameShop &&
-      newest.merchant != unknownPayee &&
+      newest.recordedMerchant != unknownPayee &&
       newest.kind == read.kind &&
       isSoonAfter(newest, read.at)) {
     return reconcile(newest, read);

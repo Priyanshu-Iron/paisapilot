@@ -323,6 +323,23 @@ void main() {
       return (controller.previewPairs(found)!, found);
     }
 
+    test('the person’s own name for a payee is never part of what is asked', () async {
+      final (_, found) = await unclear();
+      final renamed = [
+        for (final (c, match) in found)
+          (
+            c,
+            switch (match) {
+              MaybeSame(:final known) => MaybeSame(known.withDecision(merchant: 'Didi')),
+              _ => match,
+            },
+          ),
+      ];
+      expect(renamed.any((r) => r.$2 is MaybeSame), isTrue);
+      expect(controller.previewPairs(renamed)!.body, controller.previewPairs(found)!.body);
+      expect(controller.previewPairs(renamed)!.body, isNot(contains('Didi')));
+    });
+
     test('asks once for all pairs, with nothing but what is needed to tell', () async {
       final (preview, _) = await unclear();
       expect(jsonDecode(preview.body), {

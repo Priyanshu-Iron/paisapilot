@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
@@ -499,6 +501,112 @@ void main() {
         final ledger = resolve([sent, read('a', '12:00', maybe: 'sent')]);
         expect(ledger['a']!.state, state, reason: '$kind');
       }
+    });
+  });
+  group('a name or Paid via that the person changed', () {
+    const phonePe = (platform: PaymentPlatform.phonePe, app: null);
+    Entry named(Entry e, String name) => e.withDecision(merchant: name);
+
+    test('is shown, and what was recorded is kept', () {
+      final e = entry('a').withDecision(merchant: 'Chai Stall', paidVia: phonePe);
+      expect((e.merchant, e.merchantKey, e.paidVia), ('Chai Stall', 'chai stall', 'PhonePe'));
+      expect((e.recordedMerchant, e.recordedKey), ('Neem Café', 'neem café'));
+      expect(e.recordedPlatform, PaymentPlatform.unknown);
+      final saved = Entry.fromJson(jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>);
+      expect((saved.merchant, saved.recordedMerchant), ('Chai Stall', 'Neem Café'));
+      expect((saved.paidVia, saved.recordedPlatform), ('PhonePe', PaymentPlatform.unknown));
+      final other = e.withDecision(paidVia: (platform: PaymentPlatform.otherUpi, app: 'Fern Bank'));
+      expect(Entry.fromJson(other.toJson()).paidVia, 'Fern Bank');
+      expect(entry('a').toJson().keys, isNot(contains(startsWith('user_'))));
+    });
+
+    test('from a newer version is ignored if it can’t be read', () {
+      final json = entry('a').toJson()
+        ..['user_merchant'] = 7
+        ..['user_platform'] = 'crypto';
+      expect(Entry.fromJson(json).merchant, 'Neem Café');
+      expect(Entry.fromJson(json).paymentPlatform, PaymentPlatform.unknown);
+    });
+
+    test('belongs to the payment, whichever of its records was changed', () {
+      for (final changed in ['a', 'b']) {
+        final ledger = resolve([
+          for (final e in [
+            entry('a', reference: '111'),
+            entry('b', reference: '111', at: '2026-11-22T10:01:00+05:30'),
+          ])
+            e.id == changed ? e.withDecision(merchant: 'Chai Stall', paidVia: phonePe) : e,
+        ]);
+        expect(ledger.needsReview.map((r) => r.review), isNot(contains(isNotNull)));
+        expect(week(ledger).netPaise, 10000);
+        expect(
+          (ledger['a']!.entry.merchant, ledger['a']!.entry.paidVia),
+          ('Chai Stall', 'PhonePe'),
+        );
+        expect(ledger['b']!.state, EntryState.merged);
+      }
+    });
+
+    test('never decides whether two records are one payment', () {
+      final again = entry('b', at: '2026-11-22T10:01:00+05:30');
+      for (final entries in [
+        [named(entry('a'), 'Chai Stall'), again],
+        [entry('a'), named(again, 'Chai Stall')],
+      ]) {
+        expect(resolve(entries)['b']!.review, ReviewReason.possibleDuplicate);
+      }
+      // Two autos within ten minutes stay two, even after both are called Auto.
+      final apart = resolve([
+        named(entry('a', merchant: 'Mira Fern'), 'Auto'),
+        named(entry('b', merchant: 'Asha Reed', at: '2026-11-22T10:01:00+05:30'), 'Auto'),
+      ]);
+      expect(week(apart).netPaise, 20000);
+      expect(apart.needsReview, isEmpty);
+    });
+
+    test('leaves a bank alert one that the UPI app may repeat', () {
+      Entry alert(String id, PaymentPlatform platform, String merchant) => Entry(
+        id: id,
+        source: EntrySource.alert,
+        paymentPlatform: platform,
+        at: now.subtract(const Duration(hours: 1)),
+        merchant: merchant,
+        amountPaise: 7300,
+        kind: EntryKind.expense,
+        status: EntryStatus.settled,
+      );
+      final bank = alert('a', PaymentPlatform.unknown, 'Mira').withDecision(paidVia: phonePe);
+      expect(bank.isBankAlert, isTrue);
+      final ledger = resolve([bank, alert('b', PaymentPlatform.phonePe, 'Neem Café')]);
+      expect(ledger['b']!.review, ReviewReason.possibleDuplicate);
+    });
+
+    test('still lets a refund find its purchase', () {
+      final ledger = resolve([
+        named(entry('a'), 'Chai Stall'),
+        entry('r', kind: EntryKind.refund, paise: 4000, at: '2026-11-22T11:00:00+05:30'),
+      ]);
+      expect(week(ledger).netPaise, 6000);
+    });
+
+    test('can bring a category, but never loses one', () {
+      final cafe = entry('a', merchant: 'Neem Cafe');
+      expect(
+        resolve([named(entry('a', merchant: 'Mira Fern'), 'Petrol')])['a']!.category,
+        Category.travel,
+      );
+      expect(resolve([named(cafe, 'Mira')])['a']!.category, Category.food);
+      final rules = {'mira fern': Category.education};
+      final fern = entry('a', merchant: 'Mira Fern');
+      expect(resolve([named(fern, 'Chai Stall')], rules: rules)['a']!.category, Category.education);
+      expect(
+        resolve(
+          [named(fern, 'Classes')],
+          rules: {...rules, 'classes': Category.other},
+        )['a']!.category,
+        Category.other,
+        reason: 'the newer name decides first',
+      );
     });
   });
 }

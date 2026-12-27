@@ -49,6 +49,18 @@ void main() {
     );
   });
 
+  test('an update to a payment the person renamed is still about that payment', () {
+    final pending = read('₹30 payment to EXAMPLE is pending.')!.withDecision(merchant: 'Chai');
+    final settled = read('₹30 paid to EXAMPLE.')!;
+    for (final now in [
+      reconcile(pending, settled),
+      placeInNotification(settled, [pending]),
+    ]) {
+      expect((now.merchant, now.recordedMerchant), ('Chai', 'Example'));
+      expect((now.status, now.conflicting), (EntryStatus.settled, false));
+    }
+  });
+
   test('reads a settled purchase', () {
     final e = read('₹120.00 paid to SRI PRINT POINT via UPI. UPI Ref 512345678901.')!;
     expect(e.amountPaise, 12000);
