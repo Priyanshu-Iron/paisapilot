@@ -483,9 +483,13 @@ class LedgerController extends ChangeNotifier {
   /// Starts or stops ideas about a category that is left out unless the person wants it.
   Future<void> lookIn(Category category, {required bool on}) async {
     if (!optional.contains(category)) throw ArgumentError.value(category, 'category');
-    await _change(
-      (d) => d.copyWith(alsoIn: on ? {...d.alsoIn, category} : ({...d.alsoIn}..remove(category))),
-    );
+    await _write(() {
+      final before = _data.alsoIn;
+      return _commit(
+        _data.copyWith(alsoIn: on ? {...before, category} : ({...before}..remove(category))),
+        undo: (d) => d.copyWith(alsoIn: before),
+      );
+    });
   }
 
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
@@ -571,11 +575,13 @@ class LedgerController extends ChangeNotifier {
   });
 
   /// Stops or starts ideas about [category]. Its spending still counts.
-  Future<void> leaveAlone(Category category, {required bool on}) => _change(
-    (d) => d.copyWith(
-      leaveAlone: on ? {...d.leaveAlone, category} : ({...d.leaveAlone}..remove(category)),
-    ),
-  );
+  Future<void> leaveAlone(Category category, {required bool on}) => _write(() {
+    final before = _data.leaveAlone;
+    return _commit(
+      _data.copyWith(leaveAlone: on ? {...before, category} : ({...before}..remove(category))),
+      undo: (d) => d.copyWith(leaveAlone: before),
+    );
+  });
 
   Future<void> chooseLanguage(AppLanguage language) =>
       _change((d) => d.copyWith(language: language));

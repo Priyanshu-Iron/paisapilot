@@ -9,6 +9,8 @@ const _comparableDays = 7 * weeksCompared;
 
 const _planDays = 7;
 
+final _unnamed = merchantKeyOf(unknownPayee);
+
 /// What the person says about the week, once it is over.
 enum WeekAnswer { normal, missing, unusual }
 
@@ -22,6 +24,7 @@ class WeekPlan {
     required this.keys,
     required this.notAt,
     required this.category,
+    required this.kinds,
     required this.start,
     required this.weeks,
     required this.compared,
@@ -32,16 +35,24 @@ class WeekPlan {
 
   factory WeekPlan.of(Habit habit, Ledger ledger, {required IstDay start, required int aim}) {
     if (aim < 1 || aim >= habit.usual) throw ArgumentError.value(aim, 'aim');
-    final unnamed = merchantKeyOf(unknownPayee);
+    // New payments arrive with the recorded name, whatever the person calls the place.
+    final own = {...habit.places, for (final id in habit.ids) ?ledger[id]?.entry.recordedKey}
+      ..remove(_unnamed);
+    final notAt = {
+      ...habit.notAt,
+      for (final ResolvedEntry(entry: e) in ledger.all)
+        if (habit.place == null) ...[
+          if (habit.notAt.contains(e.merchantKey)) e.recordedKey,
+        ] else if (own.contains(e.recordedKey))
+          // Another place that is recorded under the same name.
+          e.merchantKey,
+    };
     return WeekPlan._(
       place: habit.place,
-      // Its payments arrive with the recorded name, whatever the person calls it.
-      keys: habit.place == null
-          ? const {}
-          : ({...habit.places, for (final id in habit.ids) ?ledger[id]?.entry.recordedKey}
-              ..remove(unnamed)),
-      notAt: habit.notAt,
+      keys: habit.place == null ? const {} : own,
+      notAt: notAt.difference(own),
       category: habit.category,
+      kinds: habit.kinds,
       start: start,
       weeks: UsualWeeks.before(start),
       compared: {
@@ -74,6 +85,7 @@ class WeekPlan {
         keys: _names(json['places']),
         notAt: _names(json['not_at']),
         category: kind,
+        kinds: {kind, for (final name in _names(json['kinds'])) ?Category.values.asNameMap()[name]},
         start: first,
         weeks: UsualWeeks.from(weeks),
         compared: compared.cast<int>().toSet(),
@@ -98,9 +110,13 @@ class WeekPlan {
   /// Every form of the place's name. Empty if there are several.
   final Set<String> keys;
 
-  /// Places in [category] that this isn't about, if there are several.
+  /// Places this isn't about: others that are recorded under a name in [keys] or, if there are
+  /// several, the ones in [category] with a habit of their own or left alone.
   final Set<String> notAt;
   final Category category;
+
+  /// The categories it is about at [place]. The groceries of a shop don't belong to its orders.
+  final Set<Category> kinds;
   final IstDay start;
   final UsualWeeks weeks;
 
@@ -120,9 +136,15 @@ class WeekPlan {
 
   bool includes(ResolvedEntry item) {
     final e = item.entry;
+    if (notAt.contains(e.merchantKey)) return false;
+    // A payment without a category may well belong to the one place. It can't belong to several.
     return place == null
-        ? item.category == category && !notAt.contains(e.merchantKey)
-        : keys.contains(e.merchantKey) || keys.contains(e.recordedKey);
+        ? item.category == category &&
+              !item.oneOff &&
+              e.merchantKey != _unnamed &&
+              !notAt.contains(e.recordedKey)
+        : (keys.contains(e.merchantKey) || keys.contains(e.recordedKey)) &&
+              (item.category == Category.uncategorised || kinds.contains(item.category));
   }
 
   WeekPlan aiming(int aim) => _with(aim: aim);
@@ -138,6 +160,7 @@ class WeekPlan {
     keys: keys,
     notAt: notAt,
     category: category,
+    kinds: kinds,
     start: start ?? this.start,
     weeks: weeks,
     compared: compared ?? this.compared,
@@ -151,6 +174,7 @@ class WeekPlan {
     if (keys.isNotEmpty) 'places': keys.toList(),
     if (notAt.isNotEmpty) 'not_at': notAt.toList(),
     'category': category.name,
+    'kinds': [for (final kind in kinds) kind.name],
     'start': '$start',
     'weeks_from': '${weeks.first}',
     'compared': compared.toList()..sort(),
@@ -282,7 +306,10 @@ class WeekCheck {
       final drop = amounts.first - week.paise;
       if (week.paise > amounts.last) return More(week.paise - amounts.last);
       if (drop <= 0) return const Within();
-      final unsorted = spent(plan.start, (r) => r.category == Category.uncategorised);
+      final unsorted = spent(
+        plan.start,
+        (r) => r.category == Category.uncategorised && !plan.includes(r),
+      );
       bool kind(ResolvedEntry r) => r.category == plan.category || plan.includes(r);
       final all = [for (final i in usable) spent(plan.weeks.startOf(i), kind).paise]..sort();
       final allDrop = all.first - spent(plan.start, kind).paise;

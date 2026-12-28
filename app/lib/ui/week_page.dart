@@ -26,6 +26,22 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
   /// Null until the person changes it.
   int? _aim;
 
+  /// Whether midnight passed between the last look and the tap on Start.
+  var _moved = false;
+  late final AppLifecycleListener _resumed;
+
+  @override
+  void initState() {
+    super.initState();
+    _resumed = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _resumed.dispose();
+    super.dispose();
+  }
+
   /// The same habit in the ledger as it is now, or null if it is no longer one.
   Habit? get _habit => [
     for (final (:habit, :checkFirst) in widget.controller.opportunities.ideas)
@@ -36,6 +52,8 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
   ].firstOrNull;
 
   Future<void> _start(WeekPlan plan) async {
+    // The dates and the weeks beside them were for the day before.
+    if (plan.start != IstDay.of(widget.controller.clock())) return setState(() => _moved = true);
     if (!await store(() => widget.controller.setWeekPlan(plan)) || !mounted) return;
     showUndo(
       context,
@@ -78,17 +96,14 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
     final aim = chosen > most ? most : chosen;
     // Without the skipped weeks there may be no time to spare.
     final plan = aim < 1 ? null : WeekPlan.of(habit, controller.ledger, start: today, aim: aim);
-    // Set beside each other the way the review will do it.
-    final whole = WeekCheck.of(
-      WeekPlan.of(all, controller.ledger, start: today, aim: all.usual - 1),
-      controller.ledger,
-      now: controller.clock(),
-    );
-    final spent = {for (final w in whole.before) w.start: w};
+    final already = plan == null
+        ? 0
+        : WeekCheck.of(plan, controller.ledger, now: controller.clock()).week.times;
     final counted = habit.weeks.where((w) => w.usable).length;
 
     return ActionPage(
       action: [
+        if (_moved) const SaveFailed('It’s a new day, so the dates moved. Check them, then start.'),
         if (saveFailed) SaveFailed(Strings.of(controller.data.language).saveFailed),
         FilledButton(
           onPressed: plan == null ? null : () => _start(plan),
@@ -99,8 +114,7 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
       ],
       children: [
         Text(datesText(today, today.addDays(6)), style: text.titleMedium),
-        if (whole.week.times > 0)
-          Text('Today already has ${times(whole.week.times)}, and it counts.'),
+        if (already > 0) Text('Today already has ${times(already)}, and it counts.'),
         const SizedBox(height: 14),
         Panel(
           child: Column(
@@ -134,12 +148,12 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
         Text('Compared with', style: text.titleMedium),
         const Text('Untick a week that wasn’t normal. At least $fewestWeeks are needed.'),
         for (final (i, week) in all.weeks.indexed)
-          if (spent[week.start] case final w?)
+          if (week.usable)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(datesText(w.start, w.start.addDays(6))),
-              subtitle: Text('${formatPaise(w.paise)} · ${times(w.times)}'),
+              title: Text(datesText(week.start, week.start.addDays(6))),
+              subtitle: Text('${formatPaise(week.paise)} · ${times(week.times.length)}'),
               value: !_skipped.contains(i),
               onChanged: !_skipped.contains(i) && counted <= fewestWeeks
                   ? null

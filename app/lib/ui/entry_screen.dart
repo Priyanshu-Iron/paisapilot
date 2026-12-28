@@ -82,20 +82,9 @@ class EntryScreen extends StatelessWidget {
                 ReviewReason.unclearType ||
                 ReviewReason.conflictingDetails => [Speech(s, child: _typeChoice(item, s))],
                 ReviewReason.shakyReading => [Speech(s, child: _ShakyChoice(controller, item, s))],
-                ReviewReason.unclearStatus => [
-                  Speech(
-                    s,
-                    child: _Question(
-                      title: s.wentThrough,
-                      detail: s.checkStatus,
-                      choices: {
-                        s.succeeded: () => controller.clarifyStatus(id, EntryStatus.settled),
-                        s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
-                      },
-                      controller: controller,
-                    ),
-                  ),
-                ],
+                ReviewReason.unclearStatus => [_wentThrough(s, s.checkStatus)],
+                // Its second alert may never come.
+                null when item.state == EntryState.pending => [_wentThrough(s, s.isPending)],
                 null when item.state == EntryState.notSpending => [
                   Speech(s, child: Text(s.notSpent)),
                 ],
@@ -163,6 +152,19 @@ class EntryScreen extends StatelessWidget {
     EntrySource.screenshot || EntrySource.statement || EntrySource.voice => true,
     EntrySource.alert || EntrySource.manual || EntrySource.import => false,
   };
+
+  Widget _wentThrough(Strings s, String detail) => Speech(
+    s,
+    child: _Question(
+      title: s.wentThrough,
+      detail: detail,
+      choices: {
+        s.succeeded: () => controller.clarifyStatus(id, EntryStatus.settled),
+        s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
+      },
+      controller: controller,
+    ),
+  );
 
   Widget _typeChoice(ResolvedEntry item, Strings s) {
     final conflict = item.review == ReviewReason.conflictingDetails;

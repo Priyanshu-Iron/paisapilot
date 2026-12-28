@@ -203,7 +203,8 @@ class _GoalSheetState extends State<_GoalSheet> with SavesChanges<_GoalSheet> {
   Future<void> _takeOut(SavingsGoal goal) async {
     final paise = parseRupees(_aside.text);
     setState(() => _tooMuch = paise != null && !goal.canTakeOut(paise));
-    if (_tooMuch || !_asideForm.currentState!.validate() || paise == null) return;
+    if (paise == null) _asideForm.currentState!.validate();
+    if (paise == null || _tooMuch) return;
     await _then(
       () => widget.controller.takeOutAside(paise),
       widget.strings.asideTakenOut(formatPaise(paise)),

@@ -226,9 +226,147 @@ void main() {
       expect(again.aim, plan.aim);
     });
 
+    test('fits four times in a row', () {
+      var next = plan;
+      for (final days in [7, 14, 21]) {
+        next = next.again(today.addDays(days))!;
+        expect(WeekPlan.tryParse(next.toJson())!.toJson(), next.toJson());
+      }
+    });
+
     test('stops once those weeks are four weeks old', () {
       expect(plan.again(today.addDays(27)), isNotNull);
       expect(plan.again(today.addDays(28)), isNull);
+    });
+  });
+
+  group('one shop with several kinds of spending', () {
+    final shopping = weekly([3, 3, 3, 3], 300, at: 'Amazon', category: Category.shopping);
+    final both = [
+      ...shopping,
+      for (var w = 0; w < 4; w++) pay(w * 7 + 5, 500, at: 'Amazon', category: Category.groceries),
+    ];
+    List<Entry> orders(int count) => [
+      for (var d = 28; d < 28 + count; d++) pay(d, 300, at: 'Amazon', category: Category.shopping),
+    ];
+
+    test('groceries bought elsewhere don’t make the shopping less', () {
+      final result = check(planFor(both), [
+        ...both,
+        ...orders(3),
+        pay(33, 500, at: 'BigBasket', category: Category.groceries),
+      ]);
+      expect(result.outcome, isA<Within>());
+      expect([for (final w in result.before) (w.times, w.paise)], List.filled(4, (3, 90000)));
+    });
+
+    test('a bill paid there doesn’t make it more', () {
+      final result = check(planFor(shopping), [
+        ...shopping,
+        ...orders(2),
+        pay(33, 2000, at: 'Amazon', category: Category.utilities),
+      ]);
+      expect((result.outcome as Less).paise, 30000);
+      expect(result.week.times, 2);
+    });
+
+    test('a payment there without a category still counts', () {
+      final result = check(planFor(shopping), [
+        ...shopping,
+        ...orders(1),
+        pay(30, 900, at: 'Amazon', category: null),
+      ]);
+      expect((result.week.times, result.week.paise), (2, 120000));
+      expect(result.outcome, isA<More>());
+    });
+  });
+
+  group('names', () {
+    Entry named(Entry e, String name) => e.withDecision(merchant: name);
+
+    test('two shops recorded under one name stay two', () {
+      final base = [
+        for (final e in weekly([3, 3, 3, 3], 300, at: 'Paytm Merchant')) named(e, 'Zaika'),
+      ];
+      final result = check(
+        planFor([...base, named(pay(1, 100, at: 'Paytm Merchant', time: '09:00'), 'Chai Corner')]),
+        [
+          ...base,
+          named(pay(28, 300, at: 'Paytm Merchant'), 'Zaika'),
+          named(pay(29, 1500, at: 'Paytm Merchant', category: Category.health), 'City Pharmacy'),
+          named(pay(30, 100, at: 'Paytm Merchant'), 'Chai Corner'),
+        ],
+      );
+      expect((result.week.times, result.week.paise), (1, 30000));
+    });
+
+    test('several places leave out one with its own habit, by its recorded name too', () {
+      final base = [
+        for (final e in weekly([4, 4, 4, 4], 500, at: 'ZAIKA EXP')) named(e, 'Zaika'),
+        for (var w = 0; w < 4; w++) ...[
+          pay(w * 7 + 1, 200, at: 'P$w', time: '09:00'),
+          pay(w * 7 + 3, 200, at: 'Q$w', time: '09:00'),
+          pay(w * 7 + 5, 200, at: 'P$w', time: '09:00'),
+        ],
+      ];
+      final index = look(base).ideas.indexWhere((i) => i.habit.place == null);
+      final result = check(planFor(base, index: index), [
+        ...base,
+        for (var d = 28; d < 32; d++) pay(d, 500, at: 'ZAIKA EXP'),
+        pay(29, 200, at: 'P1', time: '09:00'),
+      ]);
+      expect((result.week.times, result.week.paise), (1, 20000));
+    });
+
+    test('several places count the same payments as their card', () {
+      final base = [
+        for (var w = 0; w < 4; w++) ...[
+          pay(w * 7 + 1, 200, at: 'P$w'),
+          pay(w * 7 + 3, 200, at: 'Q$w'),
+          pay(w * 7 + 2, 300, at: unknownPayee),
+          pay(w * 7 + 4, 300, at: unknownPayee),
+        ],
+      ];
+      final card = look(base).ideas.first.habit;
+      expect(
+        [for (final w in check(planFor(base), base).before) (w.times, w.paise)],
+        [for (final w in card.weeks) (w.times.length, w.paise)],
+      );
+    });
+  });
+
+  group('a refund in Review that fits no single order', () {
+    final base = weekly([3, 3, 3, 3], 400);
+    Entry back(int day, int rupees, String shop) =>
+        pay(day, rupees, at: shop, kind: EntryKind.refund, category: null, id: 'back');
+
+    for (final (name, rupees, shop) in [
+      ('one refund for two orders', 800, 'Zaika Express'),
+      ('the bank’s name for the shop', 400, 'ZAIKA FOODS PVT'),
+    ]) {
+      test('$name comes first on the card, and stops the comparison', () {
+        expect(look([...base, back(26, rupees, shop)]).ideas.first.checkFirst, 'back');
+        final result = check(planFor(base), [
+          ...base,
+          pay(28, 400),
+          pay(29, 400),
+          back(36, rupees, shop),
+        ], now: today.addDays(9).noon);
+        final outcome = result.outcome as NotCompared;
+        expect(outcome.why, WhyNot.waiting);
+        expect(outcome.ids, ['back']);
+      });
+    }
+
+    test('one too large for anything is at least said not to be counted', () {
+      final found = look([...base, back(26, 9000, 'Reed Mart')]);
+      expect(found.ideas.first.checkFirst, isNull);
+      expect(found.waiting, ['back']);
+    });
+
+    test('money in from a person isn’t taken for one', () {
+      final money = pay(26, 400, at: 'Asha', kind: EntryKind.income, category: null, id: 'in');
+      expect(look([...base, money]).ideas.first.checkFirst, isNull);
     });
   });
 

@@ -95,6 +95,7 @@ class Habit {
     required this.ids,
     required this.weekendTimes,
     required this.notAt,
+    required this.kinds,
   });
 
   /// Groups [purchases] by day and place. They have to be in [usual].
@@ -103,6 +104,7 @@ class Habit {
     UsualWeeks usual,
     Set<int> usable, {
     required String? place,
+    required Set<Category> kinds,
     Set<String> notAt = const {},
   }) {
     final times = <(String, IstDay), int>{};
@@ -128,6 +130,7 @@ class Habit {
       ids: [for (final p in purchases) p.item.entry.id],
       weekendTimes: times.keys.where((t) => t.$2.weekday >= DateTime.friday).length,
       notAt: notAt,
+      kinds: kinds,
     );
   }
 
@@ -142,6 +145,9 @@ class Habit {
 
   /// What most of it was spent on.
   final Category category;
+
+  /// The categories that were looked at. Anything else bought at the same place isn't part of it.
+  final Set<Category> kinds;
   final List<HabitWeek> weeks;
 
   /// The purchases, oldest first.
@@ -162,6 +168,7 @@ class Habit {
     ids: ids,
     weekendTimes: weekendTimes,
     notAt: notAt,
+    kinds: kinds,
   );
 
   Iterable<HabitWeek> get _usable => weeks.where((w) => w.usable);
@@ -273,7 +280,13 @@ class Opportunities {
           p.item.entry.userOneOff != false && p.paise > usual * _farAboveUsual;
       oneOffs.addAll(all.where(isFar));
       final here = all.where((p) => !isFar(p)).toList();
-      final habit = Habit._of(here, weeks, usable, place: here.last.item.entry.merchant);
+      final habit = Habit._of(
+        here,
+        weeks,
+        usable,
+        place: here.last.item.entry.merchant,
+        kinds: open,
+      );
       if (usable.length >= fewestWeeks && habit._isHabit) {
         habits.add(habit);
       } else {
@@ -283,9 +296,9 @@ class Opportunities {
       }
     }
     final own = {for (final h in habits) ...h.places, ...kept};
-    for (final left in others.values) {
+    for (final MapEntry(key: category, value: left) in others.entries) {
       left.sort((a, b) => a.item.entry.at.compareTo(b.item.entry.at));
-      final habit = Habit._of(left, weeks, usable, place: null, notAt: own);
+      final habit = Habit._of(left, weeks, usable, place: null, kinds: {category}, notAt: own);
       if (usable.length >= fewestWeeks && habit.places.length > 1 && habit._isHabit) {
         habits.add(habit);
       } else {
@@ -328,7 +341,7 @@ class Opportunities {
       ],
       sortFirst: unsorted.isNotEmpty && _sum(unsorted).paise * _unsortedShare >= spent,
       rare: _sum(rare),
-      waiting: questions.paidOut,
+      waiting: questions.uncounted,
     );
   }
 
@@ -367,16 +380,16 @@ class Opportunities {
   /// Bought too seldom to call a habit, or from a payee without a name.
   final Spending rare;
 
-  /// IDs of payments in Review that went out in these weeks and aren't counted.
+  /// IDs of payments in Review from these weeks that aren't counted, and don't belong to an idea.
   final List<String> waiting;
 }
 
 /// What is waiting in Review and could change what a habit cost.
 class _Questions {
-  _Questions._(this.paidOut, this._orders, this._places);
+  _Questions._(this.uncounted, this._orders, this._places);
 
   factory _Questions.of(Ledger ledger, UsualWeeks weeks) {
-    final paidOut = <String>[];
+    final uncounted = <String>[];
     final orders = <String, Set<String>>{};
     final places = <String, Set<String>>{};
     for (final r in ledger.all) {
@@ -386,15 +399,22 @@ class _Questions {
         orders[e.id] = {r.relatedId!};
         if (weeks.indexOf(e.at) != null) places[e.id] = {e.merchantKey};
       } else if (directionOf(e) == PaymentDirection.incoming) {
-        orders[e.id] = {for (final order in ledger.likelyOrdersFor(e.id)) order.entry.id};
+        final likely = {for (final order in ledger.likelyOrdersFor(e.id)) order.entry.id};
+        orders[e.id] = likely;
+        // There is nothing it could change here, but it isn't counted either.
+        if (likely.isEmpty &&
+            r.review == ReviewReason.unmatchedRefund &&
+            weeks.indexOf(e.at) != null) {
+          uncounted.add(e.id);
+        }
       } else if (weeks.indexOf(e.at) != null) {
-        paidOut.add(e.id);
+        uncounted.add(e.id);
       }
     }
-    return _Questions._(paidOut, orders, places);
+    return _Questions._(uncounted, orders, places);
   }
 
-  final List<String> paidOut;
+  final List<String> uncounted;
   final Map<String, Set<String>> _orders;
   final Map<String, Set<String>> _places;
 

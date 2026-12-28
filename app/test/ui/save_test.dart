@@ -439,6 +439,142 @@ void main() {
     expect(c.data.goal!.asidePaise, 150000);
   });
 
+  group('Undo takes back the change it names', () {
+    final several = [
+      for (var w = 0; w < 4; w++) ...[
+        pay(w * 7 + 1, 300, at: 'P$w'),
+        pay(w * 7 + 3, 300, at: 'Q$w'),
+        pay(w * 7 + 5, 300, at: 'P$w'),
+      ],
+    ];
+
+    testWidgets('after leaving a category alone', (tester) async {
+      await start(tester, LedgerData(entries: several));
+      await c.addExpense(merchant: 'Typed earlier', amountPaise: 5000, at: clock);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Leave Food alone');
+      expect(c.data.leaveAlone, {Category.food});
+      await tap(tester, 'Undo');
+      expect(c.data.leaveAlone, isEmpty);
+      expect(c.data.entries.last.merchant, 'Typed earlier');
+    });
+
+    testWidgets('after looking at groceries too', (tester) async {
+      await start(tester, LedgerData(entries: several, weekPlan: planFor(several)));
+      await tap(tester, 'Stop');
+      await tap(tester, 'Not suggested');
+      await tap(tester, 'Look at Groceries too');
+      expect(c.data.alsoIn, {Category.groceries});
+      await tap(tester, 'Undo');
+      expect(c.data.alsoIn, isEmpty);
+      expect(c.data.weekPlan, isNull);
+    });
+  });
+
+  testWidgets('a payment that stays pending can be settled from the review', (tester) async {
+    final base = weekly([3, 3, 3, 3], 400);
+    await start(
+      tester,
+      LedgerData(
+        entries: [
+          ...base,
+          pay(28, 400),
+          pay(30, 50, at: 'Bus', status: EntryStatus.pending, id: 'pending'),
+        ],
+        weekPlan: planFor(base).answered(WeekAnswer.normal),
+      ),
+      now: DateTime.parse('2026-12-20T10:00:00+05:30'),
+    );
+    await tap(tester, 'Check it');
+    await tap(tester, 'Bus');
+    await tap(tester, 'It failed');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await reads(tester, '₹800 less than usual');
+  });
+
+  group('a new day', () {
+    void resume(WidgetTester tester) {
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+    }
+
+    testWidgets('a week starts on the day it is started, once its dates were seen', (tester) async {
+      await start(
+        tester,
+        LedgerData(entries: weekly([3, 3, 3, 3], 400)),
+        now: DateTime.parse('2026-11-30T23:50:00+05:30'),
+      );
+      await tap(tester, 'Try this for a week');
+      clock = DateTime.parse('2026-12-01T08:00:00+05:30');
+      await tap(tester, 'Start this week');
+      expect(c.data.weekPlan, isNull);
+      expect(
+        find.text('It’s a new day, so the dates moved. Check them, then start.'),
+        findsOneWidget,
+      );
+      expect(find.text('1–7 Dec'), findsOneWidget);
+      await tap(tester, 'Start this week');
+      expect(c.data.weekPlan!.start, IstDay.tryDate(2026, 12, 1));
+    });
+
+    testWidgets('coming back a week later leads to the review', (tester) async {
+      final base = weekly([3, 3, 3, 3], 400);
+      await start(tester, LedgerData(entries: base, weekPlan: planFor(base)));
+      await reads(tester, 'day 1 of 7');
+      clock = DateTime.parse('2026-12-07T09:00:00+05:30');
+      resume(tester);
+      await tester.pumpAndSettle();
+      await reads(tester, 'Was this a normal week');
+    });
+  });
+
+  testWidgets('a large amount can be taken out of a goal', (tester) async {
+    await start(
+      tester,
+      LedgerData(
+        goal: SavingsGoal(
+          name: 'Flat',
+          targetPaise: 900000000,
+          aside: [SetAside(at: month.now, paise: 600000000)],
+        ),
+      ),
+    );
+    await tap(tester, 'Flat');
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Rupees you’ve put aside'),
+      '5000000',
+    );
+    await tap(tester, 'I took some out');
+    expect(c.data.goal!.asidePaise, 100000000);
+  });
+
+  testWidgets('the page before a week shows the weeks the card was made from', (tester) async {
+    await start(
+      tester,
+      LedgerData(
+        entries: [
+          for (var w = 0; w < 4; w++) ...[
+            pay(w * 7 + 1, 300, at: 'P$w'),
+            pay(w * 7 + 3, 300, at: 'Q$w'),
+            pay(w * 7 + 5, 300, at: 'P$w'),
+            pay(w * 7 + 2, 500, at: unknownPayee),
+          ],
+        ],
+      ),
+    );
+    await tap(tester, 'Try this for a week');
+    expect(find.text('₹900 · 3 times', skipOffstage: false), findsNWidgets(4));
+  });
+
   testWidgets('never calls an estimate or a result money saved', (tester) async {
     await start(tester, LedgerData(entries: matched()));
     final screens = [await all(tester)];

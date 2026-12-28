@@ -151,13 +151,22 @@ class Ledger {
       });
   }
 
-  /// [ordersFor], but only at the refund's own place if it names one.
+  /// The purchases that money in could change, as far as its name says: [ordersFor] at its own
+  /// place, or anything bought there before if it is too much for one order. A refund under a name
+  /// that nothing was bought from, such as a bank's for the shop, could be for any order.
   List<ResolvedEntry> likelyOrdersFor(String id) {
     final orders = ordersFor(id);
-    final refund = _byId[id]!.entry;
-    return refund.merchant == unknownPayee
-        ? orders
-        : orders.where((r) => _samePlace(r.entry, refund)).toList();
+    final ResolvedEntry(entry: refund, :state, :review) = _byId[id]!;
+    if (refund.merchant == unknownPayee) return orders;
+    final here = orders.where((r) => _samePlace(r.entry, refund)).toList();
+    if (here.isNotEmpty || state != EntryState.held) return here;
+    final before = all.where(
+      (r) =>
+          r.state == EntryState.counted &&
+          _samePlace(r.entry, refund) &&
+          _mayPrecede(r.entry, refund),
+    );
+    return before.isEmpty && review == ReviewReason.unmatchedRefund ? orders : before.toList();
   }
 
   static bool _samePlace(Entry a, Entry b) =>

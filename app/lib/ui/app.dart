@@ -116,9 +116,13 @@ class _HomeState extends State<_Home> {
   var _recapping = false;
   late final List<OneTap> _ways = [?widget.reminder, ?widget.tile];
 
+  /// The day may have changed since the app was last looked at.
+  late final AppLifecycleListener _resumed;
+
   @override
   void initState() {
     super.initState();
+    _resumed = AppLifecycleListener(onResume: () => setState(() {}));
     widget.intake?.addListener(_onArrival);
     // A share may be what opened the app.
     WidgetsBinding.instance.addPostFrameCallback((_) => _onArrival());
@@ -130,6 +134,7 @@ class _HomeState extends State<_Home> {
 
   @override
   void dispose() {
+    _resumed.dispose();
     widget.intake?.removeListener(_onArrival);
     for (final way in _ways) {
       way.removeListener(_onTap);
