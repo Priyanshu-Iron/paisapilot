@@ -1180,6 +1180,22 @@
         "evidence": [],
         "steps": []
       }
+    },
+    {
+      "name": "what Sarvam 105B really answered on 28 December",
+      "body": {
+        "focus": "food",
+        "finding": "largest",
+        "evidence": [
+          "food",
+          "fixed",
+          "goal"
+        ],
+        "steps": [
+          "fewer_times",
+          "set_cap"
+        ]
+      }
     }
   ],
   "invalid_results": [
