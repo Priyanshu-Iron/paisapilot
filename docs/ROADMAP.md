@@ -140,6 +140,7 @@ The [proposal](SAVE_REDESIGN_PROPOSAL.md) explains why the caps went.
 - [x] Record money taken back out of a goal
 - [x] Keep an older cap until the person clears it
 - [x] Add a month of made-up payments to the web demo
+- [x] Update v0.4.5 to it on an Android emulator, offline, with made-up payments, a goal and a cap. The total, the goal and the cap were all kept
 - [ ] Try it on a phone, over a ledger from v0.4.5
 - [ ] Ask 3 to 5 people to use it with made-up payments: can they say what to do next, and that nothing has been saved yet?
 - [ ] Later: monthly charges, a weekly reminder, Hindi, and asking Sarvam about a habit in the person's own words
