@@ -3,6 +3,7 @@
 # It never installs, stops or removes the real PaisaPilot. Uses made-up payments only.
 #
 # Needs ANDROID_HOME and JAVA_HOME, flutter on PATH, and one unlocked phone with USB debugging.
+# For an emulator on an Intel machine, set PLATFORM=android-x64.
 set -eu
 cd "$(dirname "$0")/../app"
 
@@ -13,7 +14,7 @@ aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
 
 real_app() { adb shell dumpsys package "$real" | grep -E 'versionCode|firstInstallTime|lastUpdateTime' || true; }
 
-flutter build apk --debug --target-platform android-arm64 \
+flutter build apk --debug --target-platform "${PLATFORM:-android-arm64}" \
   --target integration_test/device_test.dart --dart-define=PAISAPILOT_DEVICE_TEST=true
 
 built=$("$aapt" dump badging "$apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")

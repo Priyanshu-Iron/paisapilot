@@ -1,9 +1,10 @@
-name: iOS build
+name: Simulators
 
-# Checks that the iPhone app compiles for a real iPhone, and opens on a simulator. A simulator isn't
-# an iPhone: this says nothing about the Keychain, backups or files on one. Started by hand, because
-# it takes a while and the app isn't released for iOS. Signs nothing, needs no Apple account and uses
-# no secrets. It keeps one screenshot.
+# Checks that the iPhone app compiles for a real iPhone and opens on a simulator, then goes through
+# Ask your money there and on an Android emulator, with made-up payments and a stand-in for Sarvam.
+# The emulator also runs the encrypted-ledger test. None of these is a phone: this says nothing
+# about the Keychain, backups, files or payment alerts on one. Started by hand, because it takes a
+# while. Signs nothing, needs no Apple account and uses no secrets. It keeps the screenshots.
 on:
   workflow_dispatch:
 
@@ -11,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  ios:
     runs-on: macos-15
     timeout-minutes: 45
     defaults:
@@ -44,8 +45,77 @@ jobs:
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator.png"
           # Fails if the app has stopped by now.
           xcrun simctl spawn "$phone" launchctl list | grep "$APP"
+      - name: Ask your money on the simulator
+        run: |
+          phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
+          log="$RUNNER_TEMP/ask.log"
+          flutter test integration_test/ask_money_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+          while kill -0 "$test" 2>/dev/null && ! grep -q 'SHOW THE ANSWER' "$log"; do sleep 1; done
+          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-ask.png" || true
+          wait "$test" || { cat "$log"; exit 1; }
+          cat "$log"
+          grep -q 'CHECKED ask your money' "$log"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: simulator
-          path: ${{ runner.temp }}/simulator.png
+          path: ${{ runner.temp }}/simulator*.png
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    env:
+      IMAGE: system-images;android-35;default;x86_64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.50.4
+          FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Start an emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$tools/avdmanager" create avd --name test --package "$IMAGE" --device pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+      - name: The encrypted ledger, before and after the app is stopped
+        env:
+          PLATFORM: android-x64
+        run: sh ../tool/device_test.sh
+      - name: Ask your money on the emulator
+        run: |
+          log="$RUNNER_TEMP/ask.log"
+          flutter test integration_test/ask_money_test.dart -d emulator-5554 \
+            --dart-define=PAISAPILOT_DEVICE_TEST=true > "$log" 2>&1 & test=$!
+          while kill -0 "$test" 2>/dev/null && ! grep -q 'SHOW THE ANSWER' "$log"; do sleep 1; done
+          adb exec-out screencap -p > "$RUNNER_TEMP/emulator-ask.png" || true
+          wait "$test" || { cat "$log"; exit 1; }
+          cat "$log"
+          grep -q 'CHECKED ask your money' "$log"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: emulator
+          path: |
+            ${{ runner.temp }}/emulator*.png
+            ${{ runner.temp }}/emulator.log

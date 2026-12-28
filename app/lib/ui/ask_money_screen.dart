@@ -216,8 +216,8 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
   String _why(String finding, OpenCategory c, MoneyPicture picture) => switch (finding) {
     'repeats' =>
       '${formatPaise(c.repeatingPaise)} of ${formatPaise(c.paise)} went to '
-          '${c.repeatPlaces.length == 1 ? c.repeatPlaces.single : '${c.repeatPlaces.first} and '
-                    '${c.repeatPlaces.length - 1} more'}, on $minVisitDays or more days '
+          '${c.repeatPlaces.length == 1 ? '${c.repeatPlaces.single},' : '${c.repeatPlaces.first} and '
+                    '${c.repeatPlaces.length - 1} more, each'} on $minVisitDays or more days '
           '${_window(picture)}.',
     'rising' =>
       '${formatPaise(c.paise)}, which is ${formatPaise(c.morePaise)} more than in '
