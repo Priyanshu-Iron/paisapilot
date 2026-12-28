@@ -10,16 +10,16 @@ The official event lists 30 December as the submission closing date. Our interna
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.4.5 beta APK](../README.md#android-beta-v045) signed with the same key as the nine before it. v0.4.4 is running on a physical Moto Edge 70 | v0.4.5 on a phone. A ledger after a phone restart. The refund fixes of v0.4.4 on a phone |
+| Android | [v0.5.0 beta APK](../README.md#android-beta-v050) signed with the same key as the ten before it. v0.4.4 is running on a physical Moto Edge 70 | v0.4.5 or v0.5.0 on a phone. The test of v0.5.0 there was skipped. A ledger after a phone restart. The refund fixes of v0.4.4 on a phone |
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. How each bank and payment app words its alerts |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
 | Insights | Spending by payment app, by category and over time, worked out on the phone. [Ask your money](../README.md#ask-your-money) answers five questions there, and can ask Sarvam about four of them. In the APK since v0.4.5. The real Sarvam [answered one](../README.md#live-ask-your-money-evidence-28-december-2026) from a computer | Ask your money on a phone |
-| Savings | One change a week, from habits in the last four weeks, with a review against those weeks. It replaces the monthly caps. Tested on made-up ledgers | In no released APK yet, and not tried on a phone. v0.4.5 still has the caps |
+| Savings | One change a week, from habits in the last four weeks, with a review against those weeks. It replaces the monthly caps. In the APK since v0.5.0. Tested on made-up ledgers | Trying it on a phone |
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | The free trial with the real Sarvam on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026). On a phone, the real Sarvam has answered one category request with a person's own key, and a stand-in the rest |
-| iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page. The code of v0.4.5 [went through Ask your money](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52230058110) on one | A run on an iPhone |
+| iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page. The code of v0.4.5 [went through Ask your money](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52230058110) on one, and v0.5.0 [went through a week on Save](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52285897117) too | A run on an iPhone, and any iPhone release |
 | Languages | English, Hindi and nine more on the everyday screens. Warnings stay in English in the nine | A check by anyone who reads them. Save, reading files and Sarvam in any of them |
-| Tests | 1,465 Flutter, 779 gateway and 70 Kotlin tests pass in CI, 2,314 in all. A check started by hand runs the encrypted ledger and Ask your money [on an Android emulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52230058110) | Device tests on every push |
+| Tests | 1,544 Flutter, 779 gateway and 70 Kotlin tests pass in CI, 2,393 in all. A check started by hand runs the encrypted ledger, Ask your money and a week on Save [on an Android emulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52285897117) | Device tests on every push |
 
 ## Rules for every day
 
@@ -141,7 +141,9 @@ The [proposal](SAVE_REDESIGN_PROPOSAL.md) explains why the caps went.
 - [x] Keep an older cap until the person clears it
 - [x] Add a month of made-up payments to the web demo
 - [x] Update v0.4.5 to it on an Android emulator, offline, with made-up payments, a goal and a cap. The total, the goal and the cap were all kept
-- [ ] Try it on a phone, over a ledger from v0.4.5
+- [x] Go through it on an iPhone simulator and an Android emulator, [on GitHub](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52285897117)
+- [x] Publish an APK that has it, v0.5.0
+- [ ] Try it on a phone, over a ledger from v0.4.5. Skipped before the release
 - [ ] Ask 3 to 5 people to use it with made-up payments: can they say what to do next, and that nothing has been saved yet?
 - [ ] Later: monthly charges, a weekly reminder, Hindi, and asking Sarvam about a habit in the person's own words
 

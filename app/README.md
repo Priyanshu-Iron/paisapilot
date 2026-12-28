@@ -33,7 +33,7 @@ flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://lo
 
 `sh tool/device_test.sh` tests the encrypted ledger on a connected, unlocked Android phone. It uses a separate app, `io.github.priyanshuiron.paisapilot.devicetest`, with made-up payments, and removes it afterwards. Set `ANDROID_HOME` and `JAVA_HOME` first.
 
-Without a phone, the [Simulators workflow](../.github/workflows/ios.yml) goes through Ask your money on an iPhone simulator and an Android emulator, with made-up payments and a stand-in for Sarvam. It also runs the ledger test on the emulator. Start it by hand on GitHub.
+Without a phone, the [Simulators workflow](../.github/workflows/ios.yml) goes through Ask your money and a week on Save on an iPhone simulator and an Android emulator, with made-up payments and a stand-in for Sarvam. It also runs the ledger test on the emulator. Start it by hand on GitHub.
 
 **Don't use `flutter test -d` or `flutter run` on a phone that has the real PaisaPilot.** Flutter can uninstall it, and the ledger goes with it.
 
@@ -68,7 +68,7 @@ First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart
 
 ## Android beta signing
 
-The public [v0.4.5 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.4.5) is built with all three Sarvam settings, so it has internet permission and starts offline:
+The public [v0.5.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.0) is built with all three Sarvam settings, so it has internet permission and starts offline:
 
 ```bash
 flutter build apk --release \
