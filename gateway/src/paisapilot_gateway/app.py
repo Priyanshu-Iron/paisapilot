@@ -32,6 +32,7 @@ from .capture import (
     Extracted,
     ReadAloud,
 )
+from .coach import CoachRequest, CoachResult
 from .contract import ClassifyRequest, ClassifyResult
 from .errors import ClassifierError
 from .insights import InsightRequest, InsightResult
@@ -64,6 +65,7 @@ CALL_SECONDS = {
     "classify": 18,
     "strategy": 43,
     "insights": 43,
+    "coach": 43,
     "transcribe": 33,
     "speak": 33,
     "extract": 180,
@@ -103,6 +105,7 @@ class Classifier(Protocol):
     async def classify(self, hints: list[str]) -> ClassifyResult: ...
     async def suggest(self, request: StrategyRequest) -> StrategyResult: ...
     async def insight(self, request: InsightRequest) -> InsightResult: ...
+    async def coach(self, request: CoachRequest) -> CoachResult: ...
     async def transcribe(self, sample: str) -> Transcript: ...
     async def speak(self, passage: str) -> Speech: ...
     async def extract(self, kind: str, files: list[Upload]) -> Extracted: ...
@@ -406,6 +409,10 @@ def create_app(
     @app.post("/v1/insights")
     async def insights(approved: InsightRequest, request: Request) -> InsightResult:
         return await billed("insights", request, lambda ai: ai.insight(approved))
+
+    @app.post("/v1/coach")
+    async def coach(approved: CoachRequest, request: Request) -> CoachResult:
+        return await billed("coach", request, lambda ai: ai.coach(approved))
 
     @app.post("/v1/voice/transcribe")
     async def transcribe(approved: TranscribeRequest, request: Request) -> Transcript:

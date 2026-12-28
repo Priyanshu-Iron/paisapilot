@@ -7,6 +7,7 @@ from importlib import resources
 import httpx
 import pytest
 
+from paisapilot_gateway.coach import CoachRequest
 from paisapilot_gateway.contract import Category, Reason
 from paisapilot_gateway.insights import InsightRequest
 from paisapilot_gateway.sarvam import ClassifierError, SarvamClassifier
@@ -28,7 +29,7 @@ def test_the_answer_schema_lists_every_code():
     assert schema["reason"]["enum"] == [r.value for r in Reason]
 
 
-@pytest.mark.parametrize("case", GOLDEN["cases"], ids=lambda c: "-".join(c["approved"]))
+@pytest.mark.parametrize("case", GOLDEN["cases"], ids=lambda c: c["path"])
 def test_each_request_is_exactly_as_agreed(sarvam, case):
     sarvam.status = 500
 
@@ -37,6 +38,8 @@ def test_each_request_is_exactly_as_agreed(sarvam, case):
             ai, approved = SarvamClassifier(FAKE_KEY, http), case["approved"]
             if "hints" in approved:
                 await ai.classify(approved["hints"])
+            elif "question" in approved:
+                await ai.coach(CoachRequest(**approved))
             elif "spending" in approved:
                 await ai.insight(InsightRequest(**approved))
             else:

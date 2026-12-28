@@ -17,7 +17,7 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 from sarvamai.core.request_options import RequestOptions
 
-from . import insights
+from . import coach, insights
 from .capture import (
     RULES,
     Decided,
@@ -28,6 +28,7 @@ from .capture import (
     read_extracted,
     voice_for,
 )
+from .coach import CoachRequest, CoachResult
 from .contract import ClassifyResult
 from .errors import ClassifierError
 from .insights import InsightRequest, InsightResult
@@ -43,6 +44,7 @@ MAX_TOKENS = PROMPTS["classify"]["max_tokens"]
 STRATEGY_TIMEOUT_SECONDS = 40
 STRATEGY_MAX_TOKENS = PROMPTS["strategy"]["max_tokens"]
 INSIGHT_MAX_TOKENS = PROMPTS["insights"]["max_tokens"]
+COACH_MAX_TOKENS = PROMPTS["coach"]["max_tokens"]
 
 SPEECH_TO_TEXT_MODEL = "saaras:v4"
 TEXT_TO_SPEECH_MODEL = "bulbul:v4-flash"
@@ -161,6 +163,20 @@ class SarvamClassifier:
         )
         try:
             return insights.read_result(request, content)
+        except ValueError:
+            raise ClassifierError("invalid_model_output") from None
+
+    async def coach(self, request: CoachRequest) -> CoachResult:
+        """Answers one listed question about rounded facts, or says they aren't enough."""
+        content = await self._ask(
+            coach.instructions_for(request),
+            request.model_dump(),
+            effort=PROMPTS["coach"]["reasoning_effort"],
+            max_tokens=COACH_MAX_TOKENS,
+            timeout=STRATEGY_TIMEOUT_SECONDS,
+        )
+        try:
+            return coach.read_result(request, content)
         except ValueError:
             raise ClassifierError("invalid_model_output") from None
 

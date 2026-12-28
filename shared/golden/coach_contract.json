@@ -1,0 +1,1532 @@
+{
+  "about": "Shared by the Dart client tests and the Python gateway tests. All content is generic and fictional.",
+  "question": {
+    "question": "start",
+    "spending": [
+      {
+        "category": "food",
+        "share": 40,
+        "trend": "up",
+        "repeats": "most",
+        "one_off": "none"
+      },
+      {
+        "category": "shopping",
+        "share": 30,
+        "trend": "up",
+        "repeats": "none",
+        "one_off": "most"
+      },
+      {
+        "category": "travel",
+        "share": 10,
+        "trend": "same",
+        "repeats": "some",
+        "one_off": "none"
+      }
+    ],
+    "facts": [
+      {
+        "fact": "fixed",
+        "share": 20
+      },
+      {
+        "fact": "waiting",
+        "share": 10
+      },
+      {
+        "fact": "goal",
+        "share": 25
+      }
+    ]
+  },
+  "choices": {
+    "start": {
+      "food": [
+        "repeats",
+        "rising",
+        "largest"
+      ],
+      "shopping": [
+        "rising"
+      ]
+    },
+    "changed": {
+      "food": [
+        "rising"
+      ],
+      "shopping": [
+        "rising",
+        "one_off"
+      ]
+    },
+    "repeats": {
+      "food": [
+        "repeats"
+      ]
+    },
+    "goal": {
+      "food": [
+        "repeats",
+        "largest"
+      ]
+    }
+  },
+  "valid_requests": [
+    {
+      "name": "three categories",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "no other facts",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": []
+      }
+    },
+    {
+      "name": "what changed",
+      "body": {
+        "question": "changed",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "what repeats",
+      "body": {
+        "question": "repeats",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a goal nothing is put aside for yet",
+      "body": {
+        "question": "goal",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "goal",
+            "share": 0
+          }
+        ]
+      }
+    }
+  ],
+  "invalid_requests": [
+    {
+      "name": "empty",
+      "body": {}
+    },
+    {
+      "name": "no categories",
+      "body": {
+        "question": "start",
+        "spending": [],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a question of their own",
+      "body": {
+        "question": "Why did I spend ₹407 at Fern Basket?",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unlisted question",
+      "body": {
+        "question": "invest",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "no question",
+      "body": {
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": []
+      }
+    },
+    {
+      "name": "health by name",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "health",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "bills by name",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "utilities",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a shop as category",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "Neem Café",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same category twice",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same fact twice",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "fixed",
+            "share": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "a share that isn't rounded",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 42,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an amount as share",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40700,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a share of nothing",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 0,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a share as text",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": "40",
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "a share as true",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": true,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unlisted change",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up by 300",
+            "repeats": "most",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an exact part",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": 0.62,
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unlisted part",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "a phone"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an extra amount",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none",
+            "paise": 40700
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an extra shop",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none",
+            "merchant": "Neem Café"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "an extra note",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ],
+        "note": "Priya's wedding"
+      }
+    },
+    {
+      "name": "an unlisted fact",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "salary",
+            "share": 50
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fact with an amount",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "waiting",
+            "share": 10,
+            "paise": 40700
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fact that says nothing",
+      "body": {
+        "question": "start",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "waiting",
+            "share": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "a goal question without a goal",
+      "body": {
+        "question": "goal",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": []
+      }
+    },
+    {
+      "name": "a goal question when it is reached",
+      "body": {
+        "question": "goal",
+        "spending": [
+          {
+            "category": "food",
+            "share": 40,
+            "trend": "up",
+            "repeats": "most",
+            "one_off": "none"
+          },
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "goal",
+            "share": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "a question nothing can answer",
+      "body": {
+        "question": "repeats",
+        "spending": [
+          {
+            "category": "shopping",
+            "share": 30,
+            "trend": "up",
+            "repeats": "none",
+            "one_off": "most"
+          },
+          {
+            "category": "travel",
+            "share": 10,
+            "trend": "same",
+            "repeats": "some",
+            "one_off": "none"
+          }
+        ],
+        "facts": [
+          {
+            "fact": "fixed",
+            "share": 20
+          },
+          {
+            "fact": "waiting",
+            "share": 10
+          },
+          {
+            "fact": "goal",
+            "share": 25
+          }
+        ]
+      }
+    }
+  ],
+  "valid_results": [
+    {
+      "name": "evidence from two places",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "only the category as evidence",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "another true finding",
+      "body": {
+        "focus": "food",
+        "finding": "rising",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "a category that rose",
+      "body": {
+        "focus": "shopping",
+        "finding": "rising",
+        "evidence": [
+          "shopping",
+          "fixed"
+        ],
+        "steps": [
+          "wait_a_day",
+          "hide_offers"
+        ]
+      }
+    },
+    {
+      "name": "a refusal",
+      "body": {
+        "focus": null,
+        "finding": "not_enough",
+        "evidence": [
+          "waiting"
+        ],
+        "steps": []
+      }
+    },
+    {
+      "name": "a refusal without evidence",
+      "body": {
+        "focus": null,
+        "finding": "not_enough",
+        "evidence": [],
+        "steps": []
+      }
+    }
+  ],
+  "invalid_results": [
+    {
+      "name": "empty",
+      "body": {}
+    },
+    {
+      "name": "not an object",
+      "body": [
+        "food"
+      ]
+    },
+    {
+      "name": "text",
+      "body": "Spend less on food"
+    },
+    {
+      "name": "a finding that isn't true",
+      "body": {
+        "focus": "travel",
+        "finding": "repeats",
+        "evidence": [
+          "travel"
+        ],
+        "steps": [
+          "set_cap",
+          "share_cost"
+        ]
+      }
+    },
+    {
+      "name": "the largest when it isn't",
+      "body": {
+        "focus": "shopping",
+        "finding": "largest",
+        "evidence": [
+          "shopping"
+        ],
+        "steps": [
+          "set_cap",
+          "wait_a_day"
+        ]
+      }
+    },
+    {
+      "name": "a true finding for another question",
+      "body": {
+        "focus": "shopping",
+        "finding": "one_off",
+        "evidence": [
+          "shopping"
+        ],
+        "steps": [
+          "set_cap",
+          "wait_a_day"
+        ]
+      }
+    },
+    {
+      "name": "an unlisted finding",
+      "body": {
+        "focus": "food",
+        "finding": "you waste money",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "a category that wasn't sent",
+      "body": {
+        "focus": "groceries",
+        "finding": "repeats",
+        "evidence": [
+          "groceries"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "spending that isn't open to change",
+      "body": {
+        "focus": "fixed",
+        "finding": "repeats",
+        "evidence": [
+          "fixed"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "no category",
+      "body": {
+        "focus": null,
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "evidence that wasn't sent",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "refunded"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "evidence that doesn't exist",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "salary"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "the same evidence twice",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "food"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "no evidence",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "evidence without the choice",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "too much evidence",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "shopping",
+          "fixed",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "one step",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "three steps",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "set_cap",
+          "fixed_days",
+          "share_cost"
+        ]
+      }
+    },
+    {
+      "name": "the same step twice",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "set_cap",
+          "set_cap"
+        ]
+      }
+    },
+    {
+      "name": "a step that doesn't fit",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "set_cap",
+          "wait_a_day"
+        ]
+      }
+    },
+    {
+      "name": "investment advice",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "set_cap",
+          "buy_gold"
+        ]
+      }
+    },
+    {
+      "name": "an extra amount",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ],
+        "save_inr": 500
+      }
+    },
+    {
+      "name": "an extra note",
+      "body": {
+        "focus": "food",
+        "finding": "repeats",
+        "evidence": [
+          "food",
+          "waiting"
+        ],
+        "steps": [
+          "fixed_days",
+          "set_cap"
+        ],
+        "note": "You will save ₹500"
+      }
+    },
+    {
+      "name": "a refusal that still picks something",
+      "body": {
+        "focus": "food",
+        "finding": "not_enough",
+        "evidence": [
+          "waiting"
+        ],
+        "steps": []
+      }
+    },
+    {
+      "name": "a refusal with steps",
+      "body": {
+        "focus": null,
+        "finding": "not_enough",
+        "evidence": [
+          "waiting"
+        ],
+        "steps": [
+          "set_cap",
+          "fixed_days"
+        ]
+      }
+    },
+    {
+      "name": "a refusal with made-up evidence",
+      "body": {
+        "focus": null,
+        "finding": "not_enough",
+        "evidence": [
+          "salary"
+        ],
+        "steps": []
+      }
+    }
+  ]
+}

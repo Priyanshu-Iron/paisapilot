@@ -73,5 +73,37 @@
       {"code": "rising", "text": "It takes more than it did before."},
       {"code": "easiest", "text": "It is the easiest of these to change."}
     ]
+  },
+  "coach": {
+    "about": "Ask your money. The phone sends one listed question and rounded facts about the categories that can be changed. The answer is one of those categories, a finding that has to be true of what was sent, the facts it rests on, and two strategies that fit. 'needs' is what the category must say for a finding to hold, and 'largest' needs the largest share of those sent. Which strategies fit a category is in 'insights'. Amounts are filled in on the phone.",
+    "share_step": 5,
+    "steps": 2,
+    "max_evidence": 3,
+    "refusal": "not_enough",
+    "questions": [
+      {"code": "start", "text": "where a small change would help most", "findings": ["repeats", "rising", "largest"]},
+      {"code": "changed", "text": "what went up, and whether that looks lasting", "findings": ["rising", "one_off"]},
+      {"code": "repeats", "text": "which repeated spending is worth a look", "findings": ["repeats"]},
+      {"code": "goal", "text": "what could free up some money for a savings goal", "findings": ["repeats", "largest"]}
+    ],
+    "parts": [
+      {"code": "none", "text": "under a quarter of it"},
+      {"code": "some", "text": "a quarter to a half of it"},
+      {"code": "most", "text": "half of it or more"}
+    ],
+    "facts": [
+      {"code": "fixed", "text": "all other spending in one share. It isn't open to change"},
+      {"code": "unsorted", "text": "spending that has no category yet"},
+      {"code": "waiting", "text": "payments the person still has to check, compared with all spending. They are in none of the shares"},
+      {"code": "refunded", "text": "money that came back, compared with all that was paid. It is already taken off"},
+      {"code": "goal", "text": "how much of a savings goal the person says is put aside"}
+    ],
+    "findings": [
+      {"code": "repeats", "needs": {"repeats": "most"}, "text": "At least half of it is at places you keep going back to."},
+      {"code": "rising", "needs": {"trend": "up"}, "text": "It takes more than it did before."},
+      {"code": "one_off", "needs": {"trend": "up", "one_off": "most"}, "text": "It went up, but at least half of it was a one-off. It may settle by itself."},
+      {"code": "largest", "needs": {}, "text": "It has the largest share of what you’re open to changing."},
+      {"code": "not_enough", "needs": {}, "text": "The shares don’t point clearly at one thing."}
+    ]
   }
 }

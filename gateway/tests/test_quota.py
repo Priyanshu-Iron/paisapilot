@@ -11,8 +11,9 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from paisapilot_gateway import insights
+from paisapilot_gateway import coach, insights
 from paisapilot_gateway import sarvam as provider
+from paisapilot_gateway.app import MAX_BODY_BYTES
 from paisapilot_gateway.insights import RULES, InsightRequest
 from paisapilot_gateway.quota import (
     COST_PAISE,
@@ -265,6 +266,28 @@ def test_reserved_prices_cover_the_worst_case():
     )
     longest = len(insights.instructions_for(everything)) + len(everything.model_dump_json())
     assert chat(longest, provider.INSIGHT_MAX_TOKENS) * 3 < COST_PAISE["insights"]
+    longest = 0
+    for question in coach.RULES["questions"]:
+        everything = coach.CoachRequest.model_validate(
+            {
+                "question": question["code"],
+                "spending": [
+                    {
+                        "category": c,
+                        "share": 95,
+                        "trend": "up",
+                        "repeats": "most",
+                        "one_off": "most",
+                    }
+                    for c in coach.STRATEGIES
+                ],
+                "facts": [{"fact": f["code"], "share": 95} for f in coach.RULES["facts"]],
+            }
+        )
+        sent = everything.model_dump_json()
+        assert len(sent) * 1.25 < MAX_BODY_BYTES, "with room for spaces"
+        longest = max(longest, len(coach.instructions_for(everything)) + len(sent))
+    assert chat(longest, provider.COACH_MAX_TOKENS) * 3 < COST_PAISE["coach"]
     assert chat(len(PROMPTS["classify"]["instructions"]) + 1024, provider.MAX_TOKENS) * 1.5 < PRICE
     assert 49 * 20 / 60 * gst < COST_PAISE["transcribe"]
     assert max(len(p["text"]) for p in PASSAGES.values()) * 0.2 * gst < COST_PAISE["speak"]
