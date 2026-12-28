@@ -157,6 +157,9 @@ class Malayalam extends SafetyInEnglish {
   String get addAside => 'ലക്ഷ്യത്തിലേക്ക് ചേർക്കുക';
   String asideAdded(String amount) => 'ലക്ഷ്യത്തിലേക്ക് $amount ചേർത്തു.';
   String takeBackAside(String amount, String date) => '$date ലെ $amount നീക്കം ചെയ്യുക';
+  String get takeOutAside => 'കുറച്ച് പണം എടുത്തു';
+  String asideTakenOut(String amount) => 'ലക്ഷ്യത്തിൽ നിന്ന് $amount കുറച്ചു.';
+  String asideTooMuch(String amount) => 'ലക്ഷ്യത്തിൽ അത്ര പണമില്ല. ഇപ്പോൾ $amount ഉണ്ട്.';
   String asideTakenBack(String amount) => '$amount നീക്കം ചെയ്തു.';
   String get alertStalled =>
       'ഒരു അലേർട്ട് സേവ് ചെയ്യാനായില്ല. സ്റ്റോറേജ് നോക്കുക. വിട്ടുപോയ പേയ്‌മെന്റുകൾ സ്വയം '
@@ -325,6 +328,7 @@ class Malayalam extends SafetyInEnglish {
   String get refundDetail =>
       'മുമ്പത്തെ ഏത് പർച്ചേസിന്റെ റീഫണ്ടാണിതെന്ന് കണ്ടെത്താനായില്ല. പർച്ചേസും റഫറൻസ് നമ്പറും '
       'പരിശോധിക്കുക. നിങ്ങളുടെ ആകെ ചെലവ് മാറിയിട്ടില്ല.';
+  String get whichOrder => 'ഇത് ഏത് ഓർഡറിന്റെ റീഫണ്ടാണ്?';
   String get leaveOut => 'ചെലവിൽ നിന്ന് കുറയ്ക്കേണ്ട';
   String takenOff(String category) => '“$category” ചെലവിൽ നിന്ന് കുറച്ചു.';
   String get isDuplicate => 'കണക്കിൽ കൂട്ടിക്കഴിഞ്ഞ ഒരു പേയ്‌മെന്റിന്റെ രണ്ടാമത്തെ റെക്കോർഡാണിത്.';

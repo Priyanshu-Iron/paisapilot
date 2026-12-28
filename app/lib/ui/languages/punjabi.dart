@@ -139,6 +139,9 @@ class Punjabi extends SafetyInEnglish {
   String get addAside => 'ਟੀਚੇ ਵਿੱਚ ਜੋੜੋ';
   String asideAdded(String amount) => 'ਟੀਚੇ ਵਿੱਚ $amount ਜੋੜੇ ਗਏ।';
   String takeBackAside(String amount, String date) => '$date ਦੇ $amount ਹਟਾਓ';
+  String get takeOutAside => 'ਕੁਝ ਪੈਸੇ ਕੱਢੇ';
+  String asideTakenOut(String amount) => 'ਟੀਚੇ ਵਿੱਚੋਂ $amount ਘਟਾਏ ਗਏ।';
+  String asideTooMuch(String amount) => 'ਟੀਚੇ ਵਿੱਚ ਇੰਨੇ ਪੈਸੇ ਨਹੀਂ ਹਨ। ਹੁਣ $amount ਹਨ।';
   String asideTakenBack(String amount) => '$amount ਹਟਾ ਦਿੱਤੇ ਗਏ।';
   String get alertStalled =>
       'ਇੱਕ ਅਲਰਟ ਸੇਵ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਸਟੋਰੇਜ ਦੇਖੋ ਅਤੇ ਰਹਿ ਗਈਆਂ ਪੇਮੈਂਟਾਂ ਆਪ ਜੋੜੋ।';
@@ -297,6 +300,7 @@ class Punjabi extends SafetyInEnglish {
   String get refundDetail =>
       'ਸਾਨੂੰ ਪਹਿਲਾਂ ਦੀ ਅਜਿਹੀ ਕੋਈ ਇੱਕ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ ਜਿਸਦਾ ਇਹ ਰਿਫੰਡ ਹੋਵੇ। ਖਰੀਦਦਾਰੀ ਅਤੇ '
       'ਰੈਫ਼ਰੈਂਸ ਦੇਖ ਲਓ। ਤੁਹਾਡਾ ਕੁੱਲ ਖਰਚਾ ਨਹੀਂ ਬਦਲਿਆ।';
+  String get whichOrder => 'ਇਹ ਕਿਹੜੇ ਆਰਡਰ ਦਾ ਰਿਫੰਡ ਹੈ?';
   String get leaveOut => 'ਇਸਨੂੰ ਸ਼ਾਮਲ ਨਾ ਕਰੋ';
   String takenOff(String category) => '$category ਦੇ ਖਰਚੇ ਵਿੱਚੋਂ ਘਟਾ ਦਿੱਤਾ ਗਿਆ।';
   String get isDuplicate => 'ਇਹ ਪਹਿਲਾਂ ਤੋਂ ਸ਼ਾਮਲ ਪੇਮੈਂਟ ਦਾ ਦੂਜਾ ਰਿਕਾਰਡ ਹੈ।';

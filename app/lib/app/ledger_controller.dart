@@ -394,6 +394,14 @@ class LedgerController extends ChangeNotifier {
     );
   });
 
+  /// Says which purchase the refund [id] is for. Null takes that back.
+  Future<void> matchRefund(String id, String? purchase) => _decide(id, (e) {
+    if (purchase != null && !_ledger.ordersFor(id).any((r) => r.entry.id == purchase)) {
+      throw StateError('That purchase can’t cover this refund');
+    }
+    return e.withRefundOf(purchase);
+  });
+
   Future<void> clarifyStatus(String id, EntryStatus status) =>
       _decide(id, (e) => e.withDecision(status: status));
 

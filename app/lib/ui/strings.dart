@@ -222,6 +222,9 @@ abstract class Strings {
   String asideAdded(String amount);
   String takeBackAside(String amount, String date);
   String asideTakenBack(String amount);
+  String get takeOutAside;
+  String asideTakenOut(String amount);
+  String asideTooMuch(String amount);
 
   // UPI apps on this phone
   String get upiAppsTitle;
@@ -398,6 +401,7 @@ abstract class Strings {
   String get refundTitle;
   String get refundDetail;
   String get leaveOut;
+  String get whichOrder;
   String takenOff(String category);
   String get isDuplicate;
   String get isMerged;
@@ -869,6 +873,12 @@ class _English extends Strings {
   @override
   String takeBackAside(String amount, String date) => 'Take back $amount from $date';
   @override
+  String get takeOutAside => 'I took some out';
+  @override
+  String asideTakenOut(String amount) => '$amount taken out of your goal.';
+  @override
+  String asideTooMuch(String amount) => 'That’s more than you’ve put aside. You have $amount.';
+  @override
   String asideTakenBack(String amount) => '$amount taken back.';
 
   @override
@@ -1248,6 +1258,8 @@ class _English extends Strings {
   @override
   String get refundDetail =>
       'We couldn’t identify one earlier purchase that covers this refund. Check the purchase and reference. Your total hasn’t changed.';
+  @override
+  String get whichOrder => 'Which order was this for?';
   @override
   String get leaveOut => 'Leave it out';
   @override
@@ -1804,6 +1816,12 @@ class _Hindi extends Strings {
   @override
   String takeBackAside(String amount, String date) => '$date के $amount हटाएँ';
   @override
+  String get takeOutAside => 'मैंने कुछ पैसे निकाले';
+  @override
+  String asideTakenOut(String amount) => 'लक्ष्य से $amount घटा दिए गए।';
+  @override
+  String asideTooMuch(String amount) => 'लक्ष्य में इतने पैसे नहीं हैं। अभी $amount हैं।';
+  @override
   String asideTakenBack(String amount) => '$amount हटा दिए गए।';
 
   @override
@@ -2173,6 +2191,8 @@ class _Hindi extends Strings {
   @override
   String get refundDetail =>
       'हमें पहले की ऐसी कोई एक खरीदारी नहीं मिली जिसका यह रिफ़ंड हो। खरीदारी और रेफ़रेंस जाँच लें। आपका कुल खर्च नहीं बदला है।';
+  @override
+  String get whichOrder => 'यह किस ऑर्डर का रिफ़ंड है?';
   @override
   String get leaveOut => 'इसे शामिल न करें';
   @override

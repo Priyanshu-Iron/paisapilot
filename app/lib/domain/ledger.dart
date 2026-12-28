@@ -118,6 +118,41 @@ class Ledger {
         r.entry.recordedAmountPaise: r.entry.source,
   };
 
+  /// The purchases that the refund [id] could be for: the same place first, then the same amount,
+  /// then the newest. Each has enough left to cover it. Empty if [id] isn't a refund.
+  List<ResolvedEntry> ordersFor(String id) {
+    final refund = _byId[id];
+    if (refund == null ||
+        refund.state != EntryState.refunded && refund.review != ReviewReason.unmatchedRefund) {
+      return const [];
+    }
+    final back = <String, int>{};
+    for (final r in all) {
+      if (r.state == EntryState.refunded && r.entry.id != id) {
+        back[r.relatedId!] = (back[r.relatedId!] ?? 0) + r.entry.amountPaise;
+      }
+    }
+    final e = refund.entry;
+    int closest(ResolvedEntry r) =>
+        (e.recordedMerchant != unknownPayee &&
+                (r.entry.recordedKey == e.recordedKey || r.entry.merchantKey == e.merchantKey)
+            ? 0
+            : 2) +
+        (r.entry.amountPaise == e.amountPaise ? 0 : 1);
+    return all
+        .where(
+          (r) =>
+              r.state == EntryState.counted &&
+              r.contributionPaise - (back[r.entry.id] ?? 0) >= e.amountPaise &&
+              _mayPrecede(r.entry, e),
+        )
+        .toList()
+      ..sort((a, b) {
+        final byFit = closest(a).compareTo(closest(b));
+        return byFit != 0 ? byFit : b.entry.at.compareTo(a.entry.at);
+      });
+  }
+
   Summary summary(Period period) {
     var gross = 0;
     var refunds = 0;
@@ -135,6 +170,11 @@ class Ledger {
   }
 }
 
+/// A record with only a day is at noon, which says nothing about what else came first that day.
+bool _mayPrecede(Entry purchase, Entry refund) =>
+    !purchase.at.isAfter(refund.at) ||
+    !(purchase.timeKnown && refund.timeKnown) && IstDay.of(purchase.at) == IstDay.of(refund.at);
+
 /// One payment after its records have been combined.
 typedef _Payment = ({Entry entry, EntryKind kind, EntryStatus status, bool conflict, bool shaky});
 
@@ -148,6 +188,10 @@ class _Resolver {
 
   /// How much of each counted purchase has not been refunded yet.
   final _refundable = <String, int>{};
+
+  /// How much of each purchase the person has kept for a refund that comes later in the list, so
+  /// that an earlier one can't be matched to the same money.
+  final _promised = <String, int>{};
 
   /// Counted purchases by who was paid, oldest first.
   final _purchases = <String, List<Entry>>{};
@@ -181,6 +225,17 @@ class _Resolver {
         _ => others,
       };
       group.add(payment);
+    }
+    for (final (:entry, kind: _, :status, conflict: _, shaky: _) in refunds) {
+      if (_chosenFor(entry) case final chosen?
+          when status != EntryStatus.failed &&
+              entry.duplicateDecision != DuplicateDecision.duplicate) {
+        _promised.update(
+          chosen,
+          (paise) => paise + entry.amountPaise,
+          ifAbsent: () => entry.amountPaise,
+        );
+      }
     }
     for (final payment in [...others, ...refunds, ...income]) {
       final resolved = _done[payment.entry.id] = _resolve(payment);
@@ -238,6 +293,7 @@ class _Resolver {
         oneOff: _firstSet(records, (e) => e.userOneOff),
         merchant: _firstSet(records, (e) => e.userMerchant),
         paidVia: _firstSet(records, (e) => e.userPaidVia),
+        refundOf: _firstSet(records, (e) => e.refundOf),
       );
       final outcomes = {
         for (final e in records)
@@ -384,7 +440,26 @@ class _Resolver {
   static bool _bothAlerts(Entry a, Entry b) =>
       a.source == EntrySource.alert && b.source == EntrySource.alert;
 
+  int _left(Entry purchase) => _refundable[purchase.id]! - (_promised[purchase.id] ?? 0);
+
+  /// The purchase the person picked. Its record may have been combined with an earlier one since.
+  String? _chosenFor(Entry refund) {
+    final id = refund.refundOf;
+    final record = _done[id];
+    return record?.state == EntryState.merged ? record!.relatedId : id;
+  }
+
   ResolvedEntry? _purchaseFor(Entry refund) {
+    if (_chosenFor(refund) case final chosen?) {
+      _promised.update(chosen, (paise) => paise - refund.amountPaise, ifAbsent: () => 0);
+      final purchase = _done[chosen];
+      // If it no longer fits, ask again instead of matching something else.
+      return purchase?.state == EntryState.counted &&
+              _refundable[chosen]! >= refund.amountPaise &&
+              _mayPrecede(purchase!.entry, refund)
+          ? purchase
+          : null;
+    }
     // Some refunds quote the purchase, others carry a new transaction reference.
     // Never redirect a known reference, even if another purchase could cover more.
     if (refund.reference case final reference? when _quotable.contains(referenceKey(reference))) {
@@ -392,7 +467,7 @@ class _Resolver {
           .expand((all) => all)
           .where((e) => (sameReference(e.reference, reference) ?? false) && _mayPrecede(e, refund))
           .singleOrNull;
-      if (purchase == null || _refundable[purchase.id]! < refund.amountPaise) return null;
+      if (purchase == null || _left(purchase) < refund.amountPaise) return null;
       if (refund.recordedMerchant != unknownPayee &&
           purchase.recordedMerchant != unknownPayee &&
           purchase.recordedKey != refund.recordedKey) {
@@ -402,7 +477,7 @@ class _Resolver {
     }
     if (refund.recordedMerchant == unknownPayee) return null;
     final purchase = (_purchases[refund.recordedKey] ?? const <Entry>[])
-        .where((e) => _refundable[e.id]! >= refund.amountPaise && _mayPrecede(e, refund))
+        .where((e) => _left(e) >= refund.amountPaise && _mayPrecede(e, refund))
         .singleOrNull;
     return purchase == null ? null : _done[purchase.id];
   }
@@ -418,11 +493,6 @@ class _Resolver {
             _mayPrecede(e, credit) &&
             credit.at.difference(e.at) <= refundWindow,
       );
-
-  /// A record with only a day is at noon, which says nothing about what else came first that day.
-  static bool _mayPrecede(Entry purchase, Entry refund) =>
-      !purchase.at.isAfter(refund.at) ||
-      !(purchase.timeKnown && refund.timeKnown) && IstDay.of(purchase.at) == IstDay.of(refund.at);
 }
 
 T? _firstSet<T extends Object>(List<Entry> records, T? Function(Entry) read) =>

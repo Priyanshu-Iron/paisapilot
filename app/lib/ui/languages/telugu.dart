@@ -154,6 +154,9 @@ class Telugu extends SafetyInEnglish {
   String get addAside => 'లక్ష్యానికి జోడించండి';
   String asideAdded(String amount) => 'లక్ష్యానికి $amount జోడించాం.';
   String takeBackAside(String amount, String date) => '$date న జోడించిన $amount తీసేయండి';
+  String get takeOutAside => 'కొంత డబ్బు తీశాను';
+  String asideTakenOut(String amount) => 'లక్ష్యం నుండి $amount తగ్గించాం.';
+  String asideTooMuch(String amount) => 'లక్ష్యంలో అంత డబ్బు లేదు. ఇప్పుడు $amount ఉంది.';
   String asideTakenBack(String amount) => '$amount తీసేశాం.';
   String get alertStalled =>
       'ఒక అలర్ట్‌ను సేవ్ చేయలేకపోయాం. స్టోరేజ్ చూడండి. మిస్ అయిన పేమెంట్‌లను మీరే జోడించండి.';
@@ -317,6 +320,7 @@ class Telugu extends SafetyInEnglish {
   String get refundDetail =>
       'ఈ రీఫండ్ ఇంతకుముందు చేసిన ఏ కొనుగోలుదో గుర్తించలేకపోయాం. కొనుగోలు, రిఫరెన్స్ నంబర్ చెక్ '
       'చేయండి. మీ మొత్తం ఖర్చు మారలేదు.';
+  String get whichOrder => 'ఇది ఏ ఆర్డర్ రీఫండ్?';
   String get leaveOut => 'ఖర్చు నుంచి తగ్గించవద్దు';
   String takenOff(String category) => '“$category” ఖర్చు నుంచి తగ్గించాం.';
   String get isDuplicate => 'ఇప్పటికే లెక్కలో ఉన్న పేమెంట్‌కు ఇది రెండో రికార్డ్.';

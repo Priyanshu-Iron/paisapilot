@@ -152,6 +152,9 @@ class Bengali extends SafetyInEnglish {
   String get addAside => 'লক্ষ্যে যোগ করুন';
   String asideAdded(String amount) => 'লক্ষ্যে $amount যোগ হয়েছে।';
   String takeBackAside(String amount, String date) => '$date-এর $amount সরিয়ে দিন';
+  String get takeOutAside => 'কিছু টাকা তুলে নিয়েছি';
+  String asideTakenOut(String amount) => 'লক্ষ্য থেকে $amount কমানো হয়েছে।';
+  String asideTooMuch(String amount) => 'লক্ষ্যে এত টাকা রাখা নেই। এখন আছে $amount।';
   String asideTakenBack(String amount) => '$amount সরানো হয়েছে।';
   String get alertStalled =>
       'একটা অ্যালার্ট সেভ করা যায়নি। স্টোরেজ দেখুন আর বাদ পড়া পেমেন্ট নিজে যোগ করুন।';
@@ -317,6 +320,7 @@ class Bengali extends SafetyInEnglish {
   String get refundDetail =>
       'এটা আগের কোন কেনাকাটার রিফান্ড, আমরা তা নিশ্চিত করতে পারিনি। কেনাকাটা আর রেফারেন্স দেখে '
       'নিন। আপনার মোট খরচ বদলায়নি।';
+  String get whichOrder => 'এটা কোন অর্ডারের রিফান্ড?';
   String get leaveOut => 'মোট খরচে ধরবেন না';
   String takenOff(String category) => '$category ক্যাটাগরির খরচ থেকে বাদ দেওয়া হয়েছে।';
   String get isDuplicate => 'আগেই মোট খরচে ধরা হয়েছে এমন একটা পেমেন্টের দ্বিতীয় রেকর্ড।';

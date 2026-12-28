@@ -160,6 +160,9 @@ class Tamil extends SafetyInEnglish {
   String get addAside => 'இலக்கில் சேர்';
   String asideAdded(String amount) => 'இலக்கில் $amount சேர்க்கப்பட்டது.';
   String takeBackAside(String amount, String date) => '$date அன்று சேர்த்த $amount ஐ நீக்கு';
+  String get takeOutAside => 'கொஞ்சம் பணம் எடுத்தேன்';
+  String asideTakenOut(String amount) => 'இலக்கிலிருந்து $amount குறைக்கப்பட்டது.';
+  String asideTooMuch(String amount) => 'இலக்கில் அவ்வளவு பணம் இல்லை. இப்போது $amount உள்ளது.';
   String asideTakenBack(String amount) => '$amount நீக்கப்பட்டது.';
   String get alertStalled =>
       'ஒரு அலர்ட்டை சேவ் செய்ய முடியவில்லை. ஸ்டோரேஜைப் பார்க்கவும். விடுபட்ட பேமெண்ட்களை நீங்களே '
@@ -334,6 +337,7 @@ class Tamil extends SafetyInEnglish {
   String get refundDetail =>
       'இந்த ரீஃபண்ட் முந்தைய எந்த பர்ச்சேஸுக்கானது என்று எங்களால் கண்டுபிடிக்க முடியவில்லை. '
       'பர்ச்சேஸையும் ரெஃபரன்ஸ் எண்ணையும் சரிபார்க்கவும். உங்கள் மொத்தம் மாறவில்லை.';
+  String get whichOrder => 'இது எந்த ஆர்டருக்கான ரீஃபண்ட்?';
   String get leaveOut => 'செலவில் இருந்து கழிக்க வேண்டாம்';
   String takenOff(String category) => '“$category” செலவில் இருந்து கழிக்கப்பட்டது.';
   String get isDuplicate => 'ஏற்கனவே மொத்தத்தில் உள்ள ஒரு பேமெண்ட்டின் இரண்டாவது பதிவு இது.';

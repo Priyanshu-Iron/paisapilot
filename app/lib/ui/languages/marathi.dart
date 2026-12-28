@@ -150,6 +150,9 @@ class Marathi extends SafetyInEnglish {
   String get addAside => 'ध्येयात जोडा';
   String asideAdded(String amount) => 'ध्येयात $amount जोडले.';
   String takeBackAside(String amount, String date) => '$date चे $amount काढून टाका';
+  String get takeOutAside => 'काही पैसे काढले';
+  String asideTakenOut(String amount) => 'ध्येयातून $amount कमी केले.';
+  String asideTooMuch(String amount) => 'ध्येयात एवढे पैसे नाहीत. सध्या $amount आहेत.';
   String asideTakenBack(String amount) => '$amount काढून टाकले.';
   String get alertStalled =>
       'एक अलर्ट सेव्ह करता आला नाही. स्टोरेज तपासा आणि राहिलेली पेमेंट स्वतः जोडा.';
@@ -308,6 +311,7 @@ class Marathi extends SafetyInEnglish {
   String get refundDetail =>
       'हा रिफंड आधीच्या नेमक्या कोणत्या एका खरेदीचा आहे ते ओळखता आले नाही. खरेदी आणि रेफरन्स '
       'तपासा. तुमचा एकूण खर्च बदललेला नाही.';
+  String get whichOrder => 'हा कोणत्या ऑर्डरचा रिफंड आहे?';
   String get leaveOut => 'खर्चातून वजा करू नका';
   String takenOff(String category) => '$category मधल्या खर्चातून वजा केले.';
   String get isDuplicate => 'खर्चात आधीच धरलेल्या पेमेंटची ही दुसरी नोंद आहे.';

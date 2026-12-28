@@ -100,12 +100,11 @@ class EntryScreen extends StatelessWidget {
                   Speech(s, child: Text(s.notSpent)),
                 ],
                 ReviewReason.unmatchedRefund => [
-                  _Question(
-                    title: s.refundTitle,
-                    detail: s.refundDetail,
-                    choices: {s.leaveOut: () => controller.clarifyKind(id, EntryKind.income)},
-                    controller: controller,
-                  ),
+                  Text(s.refundTitle, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 6),
+                  Text(s.refundDetail),
+                  const SizedBox(height: 18),
+                  _OrderChoice(controller, item),
                 ],
                 ReviewReason.uncategorised || null when item.state == EntryState.counted => [
                   _CategoryChoice(
@@ -114,6 +113,23 @@ class EntryScreen extends StatelessWidget {
                     key: ValueKey((item.category, controller.assistantRevision(id))),
                   ),
                   if (flexibleCategories.contains(item.category)) _OneOff(controller, item),
+                ],
+                null when item.state == EntryState.refunded => [
+                  Text(_explain(item, s)),
+                  const SizedBox(height: 8),
+                  if (controller.ledger[item.relatedId!] case final order?)
+                    EntryRow(
+                      strings: s,
+                      item: order,
+                      showDate: true,
+                      onTap: () =>
+                          openEntry(context, controller, order.entry.id, discovery: discovery),
+                    ),
+                  if (item.entry.refundOf != null || controller.ledger.ordersFor(id).length > 1)
+                    ExpansionTile(
+                      title: Text(s.whichOrder),
+                      children: [_OrderChoice(controller, item)],
+                    ),
                 ],
                 _ => [Text(_explain(item, s))],
               },
@@ -170,7 +186,10 @@ class EntryScreen extends StatelessWidget {
           s.refundType: () => choose(EntryKind.refund),
         if (confirm) s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
       },
-      stayFor: s.bought,
+      // A purchase goes on to its category, and a refund to its order if that isn't clear.
+      staysFor: (label) =>
+          label == s.bought ||
+          label == s.refundType && controller.ledger[id]?.review == ReviewReason.unmatchedRefund,
       controller: controller,
     );
     if (amounts.length < 2) return question;
@@ -270,7 +289,7 @@ class _Question extends StatelessWidget {
     required this.detail,
     required this.choices,
     required this.controller,
-    this.stayFor,
+    this.staysFor,
   });
 
   final String title;
@@ -278,8 +297,8 @@ class _Question extends StatelessWidget {
   final Map<String, Future<void> Function()> choices;
   final LedgerController controller;
 
-  /// The choice that leads to another question about the same entry.
-  final String? stayFor;
+  /// Whether a choice, once made, leads to another question about the same entry.
+  final bool Function(String label)? staysFor;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -297,7 +316,7 @@ class _Question extends StatelessWidget {
               await choose();
               if (!context.mounted) return;
               showUndo(context, Strings.of(controller.data.language).typeSaved, controller);
-              if (label != stayFor) Navigator.of(context).pop();
+              if (!(staysFor?.call(label) ?? false)) Navigator.of(context).pop();
             },
             child: Text(label),
           ),
@@ -308,6 +327,82 @@ class _Question extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Lets the person say which purchase a refund is for. The app never picks between them.
+class _OrderChoice extends StatefulWidget {
+  const _OrderChoice(this.controller, this.item);
+  final LedgerController controller;
+  final ResolvedEntry item;
+
+  @override
+  State<_OrderChoice> createState() => _OrderChoiceState();
+}
+
+class _OrderChoiceState extends State<_OrderChoice> {
+  static const _few = 5;
+  var _all = false;
+
+  Future<void> _then(Future<void> Function() change) async {
+    final s = Strings.of(widget.controller.data.language);
+    try {
+      await change();
+    } on Object {
+      if (mounted) showMessage(context, s.saveFailed);
+      return;
+    }
+    if (!mounted) return;
+    showUndo(context, s.typeSaved, widget.controller);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final s = Strings.of(controller.data.language);
+    final id = widget.item.entry.id;
+    final orders = controller.ledger.ordersFor(id);
+    final shown = _all ? orders : orders.take(_few).toList();
+    String label(ResolvedEntry r) =>
+        '${s.shortDate(IstDay.of(r.entry.at))} · '
+        '${r.entry.merchant == unknownPayee ? s.partyUnknown : r.entry.merchant} · '
+        '${formatPaise(r.entry.amountPaise)}';
+    // The time only helps where the rest is the same.
+    final seen = <String, int>{};
+    for (final r in orders) {
+      seen.update(label(r), (n) => n + 1, ifAbsent: () => 1);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (orders.isNotEmpty && widget.item.state == EntryState.held) ...[
+          Text(s.whichOrder, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 10),
+        ],
+        for (final r in shown)
+          if (r.entry.id != widget.item.relatedId)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: OutlinedButton(
+                onPressed: () => _then(() => controller.matchRefund(id, r.entry.id)),
+                child: Text(
+                  '${label(r)}'
+                  '${seen[label(r)]! > 1 && r.entry.timeKnown ? ' · ${istTime(r.entry.at)}' : ''}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+        if (shown.length < orders.length)
+          TextButton(onPressed: () => setState(() => _all = true), child: Text(s.viewAll)),
+        TextButton(
+          onPressed: () => _then(() => controller.clarifyKind(id, EntryKind.income)),
+          child: Text(s.leaveOut),
+        ),
+        if (widget.item.state == EntryState.held)
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s.later)),
+      ],
+    );
+  }
 }
 
 /// Lets the person say whether a purchase belongs to a habit.

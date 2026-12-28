@@ -154,6 +154,9 @@ class Kannada extends SafetyInEnglish {
   String get addAside => 'ಗುರಿಗೆ ಸೇರಿಸಿ';
   String asideAdded(String amount) => 'ಗುರಿಗೆ $amount ಸೇರಿಸಲಾಗಿದೆ.';
   String takeBackAside(String amount, String date) => '$date ರ $amount ತೆಗೆದುಹಾಕಿ';
+  String get takeOutAside => 'ಸ್ವಲ್ಪ ಹಣ ತೆಗೆದಿದ್ದೇನೆ';
+  String asideTakenOut(String amount) => 'ಗುರಿಯಿಂದ $amount ಕಡಿಮೆ ಮಾಡಲಾಗಿದೆ.';
+  String asideTooMuch(String amount) => 'ಗುರಿಯಲ್ಲಿ ಅಷ್ಟು ಹಣ ಇಲ್ಲ. ಈಗ $amount ಇದೆ.';
   String asideTakenBack(String amount) => '$amount ತೆಗೆದುಹಾಕಲಾಗಿದೆ.';
   String get alertStalled =>
       'ಒಂದು ಅಲರ್ಟ್ ಸೇವ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ಸ್ಟೋರೇಜ್ ನೋಡಿ, ಬಿಟ್ಟುಹೋದ ಪೇಮೆಂಟ್‌ಗಳನ್ನು ನೀವೇ ಸೇರಿಸಿ.';
@@ -316,6 +319,7 @@ class Kannada extends SafetyInEnglish {
   String get refundDetail =>
       'ಈ ರಿಫಂಡ್ ಹಿಂದಿನ ಯಾವ ಖರೀದಿಯದ್ದು ಎಂದು ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ. ಖರೀದಿ ಮತ್ತು ರೆಫರೆನ್ಸ್ '
       'ಪರಿಶೀಲಿಸಿ. ನಿಮ್ಮ ಒಟ್ಟು ಖರ್ಚು ಬದಲಾಗಿಲ್ಲ.';
+  String get whichOrder => 'ಇದು ಯಾವ ಆರ್ಡರ್‌ನ ರೀಫಂಡ್?';
   String get leaveOut => 'ಖರ್ಚಿನಿಂದ ಕಳೆಯಬೇಡಿ';
   String takenOff(String category) => '$category ಖರ್ಚಿನಿಂದ ಕಳೆಯಲಾಗಿದೆ.';
   String get isDuplicate => 'ಈಗಾಗಲೇ ಖರ್ಚಿಗೆ ಸೇರಿದ ಪೇಮೆಂಟ್‌ನ ಎರಡನೇ ದಾಖಲೆ ಇದು.';

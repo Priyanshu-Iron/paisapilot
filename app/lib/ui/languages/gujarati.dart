@@ -150,6 +150,9 @@ class Gujarati extends SafetyInEnglish {
   String get addAside => 'લક્ષ્યમાં ઉમેરો';
   String asideAdded(String amount) => 'લક્ષ્યમાં $amount ઉમેર્યા.';
   String takeBackAside(String amount, String date) => '$date ના $amount કાઢી નાખો';
+  String get takeOutAside => 'થોડા પૈસા કાઢ્યા';
+  String asideTakenOut(String amount) => 'ધ્યેયમાંથી $amount ઓછા કર્યા.';
+  String asideTooMuch(String amount) => 'ધ્યેયમાં એટલા પૈસા નથી. હાલ $amount છે.';
   String asideTakenBack(String amount) => '$amount કાઢી નાખ્યા.';
   String get alertStalled =>
       'એક અલર્ટ સેવ થઈ શક્યું નહીં. સ્ટોરેજ ચકાસો અને રહી ગયેલાં પેમેન્ટ જાતે ઉમેરો.';
@@ -306,6 +309,7 @@ class Gujarati extends SafetyInEnglish {
   String get refundDetail =>
       'આ રિફંડ પહેલાંની કઈ ખરીદીનું છે તે ઓળખી શકાયું નથી. ખરીદી અને રેફરન્સ ચકાસો. તમારો કુલ '
       'ખર્ચ બદલાયો નથી.';
+  String get whichOrder => 'આ કયા ઓર્ડરનું રિફંડ છે?';
   String get leaveOut => 'ગણશો નહીં';
   String takenOff(String category) => '$category ના ખર્ચમાંથી બાદ કર્યું.';
   String get isDuplicate => 'પહેલેથી ગણેલા પેમેન્ટનો આ બીજો રેકોર્ડ છે.';

@@ -154,6 +154,9 @@ class Odia extends SafetyInEnglish {
   String get addAside => 'ଲକ୍ଷ୍ୟରେ ଯୋଡ଼ନ୍ତୁ';
   String asideAdded(String amount) => 'ଲକ୍ଷ୍ୟରେ $amount ଯୋଡ଼ାଗଲା।';
   String takeBackAside(String amount, String date) => '$date ର $amount ହଟାନ୍ତୁ';
+  String get takeOutAside => 'କିଛି ଟଙ୍କା କାଢ଼ିଲି';
+  String asideTakenOut(String amount) => 'ଲକ୍ଷ୍ୟରୁ $amount କମାଗଲା।';
+  String asideTooMuch(String amount) => 'ଲକ୍ଷ୍ୟରେ ଏତେ ଟଙ୍କା ନାହିଁ। ଏବେ $amount ଅଛି।';
   String asideTakenBack(String amount) => '$amount ହଟାଇ ଦିଆଗଲା।';
   String get alertStalled =>
       'ଗୋଟିଏ ଆଲର୍ଟ ସେଭ୍ ହୋଇପାରିଲା ନାହିଁ। ଷ୍ଟୋରେଜ୍ ଦେଖନ୍ତୁ ଓ ଛାଡ଼ି ଯାଇଥିବା ପେମେଣ୍ଟ ନିଜେ ଯୋଡ଼ନ୍ତୁ।';
@@ -319,6 +322,7 @@ class Odia extends SafetyInEnglish {
   String get refundDetail =>
       'ଏହା ଆଗର କେଉଁ କିଣାକିଣିର ରିଫଣ୍ଡ, ତାହା ଆମେ ନିଶ୍ଚିତ କରିପାରିଲୁ ନାହିଁ। କିଣାକିଣି ଓ ରେଫରେନ୍ସ '
       'ଦେଖିନିଅନ୍ତୁ। ଆପଣଙ୍କ ମୋଟ ଖର୍ଚ୍ଚ ବଦଳିନାହିଁ।';
+  String get whichOrder => 'ଏହା କେଉଁ ଅର୍ଡରର ରିଫଣ୍ଡ?';
   String get leaveOut => 'ମୋଟ ଖର୍ଚ୍ଚରେ ଧରନ୍ତୁ ନାହିଁ';
   String takenOff(String category) => '$category ଖର୍ଚ୍ଚରୁ କମାଇ ଦିଆଗଲା।';
   String get isDuplicate => 'ଏହା ଆଗରୁ ମୋଟ ଖର୍ଚ୍ଚରେ ଧରାଯାଇଥିବା ପେମେଣ୍ଟର ଦ୍ୱିତୀୟ ରେକର୍ଡ।';

@@ -119,6 +119,7 @@ class Entry {
     this.userOneOff,
     this.userMerchant,
     this.userPaidVia,
+    this.refundOf,
   }) : recordedAmountPaise = amountPaise,
        recordedMerchant = merchant,
        recordedPlatform = paymentPlatform,
@@ -169,6 +170,7 @@ class Entry {
     userOneOff: json['one_off'] as bool?,
     userMerchant: cleanAppName(json['user_merchant']),
     userPaidVia: _paidVia(json['user_platform'], json['user_app']),
+    refundOf: json['refund_of'] as String?,
   );
 
   /// Versions up to 0.4.0 kept a bank's whole line as the name.
@@ -241,6 +243,9 @@ class Entry {
   final String? userMerchant;
   final PaidVia? userPaidVia;
 
+  /// The ID of the purchase that the person says this refund is for.
+  final String? refundOf;
+
   /// The name to show.
   String get merchant => userMerchant ?? recordedMerchant;
   String get merchantKey => merchantKeyOf(merchant);
@@ -277,6 +282,7 @@ class Entry {
     bool? oneOff,
     String? merchant,
     PaidVia? paidVia,
+    String? refundOf,
   }) => _decided(
     paymentPlatform ?? recordedPlatform,
     paymentPlatform == null ? recordedApp : paymentApp,
@@ -288,6 +294,22 @@ class Entry {
     oneOff ?? userOneOff,
     merchant ?? userMerchant,
     paidVia ?? userPaidVia,
+    refundOf ?? this.refundOf,
+  );
+
+  /// This refund with [purchase] as the order it is for, or with none chosen.
+  Entry withRefundOf(String? purchase) => _decided(
+    recordedPlatform,
+    recordedApp,
+    userCategory,
+    userAmountPaise,
+    userKind,
+    userStatus,
+    duplicateDecision,
+    userOneOff,
+    userMerchant,
+    userPaidVia,
+    purchase,
   );
 
   /// After the person has looked at an unclear reading and put right whatever was wrong. Saying
@@ -319,6 +341,7 @@ class Entry {
     userOneOff: userOneOff,
     userMerchant: merchant == null ? userMerchant : null,
     userPaidVia: userPaidVia,
+    refundOf: refundOf,
   );
 
   /// This entry after another record of the same payment. Only gaps are filled in: what was
@@ -356,6 +379,7 @@ class Entry {
       userOneOff: userOneOff,
       userMerchant: userMerchant,
       userPaidVia: userPaidVia,
+      refundOf: refundOf,
     );
   }
 
@@ -371,6 +395,7 @@ class Entry {
     other.userOneOff,
     other.userMerchant,
     other.userPaidVia,
+    other.refundOf,
   );
 
   Entry _decided(
@@ -384,6 +409,7 @@ class Entry {
     bool? oneOff,
     String? name,
     PaidVia? paidVia,
+    String? refundOf,
   ) => Entry(
     id: id,
     source: source,
@@ -412,6 +438,7 @@ class Entry {
     userOneOff: oneOff,
     userMerchant: name,
     userPaidVia: paidVia,
+    refundOf: refundOf,
   );
 
   Map<String, dynamic> toJson() => {
@@ -447,6 +474,7 @@ class Entry {
     if (userOneOff != null) 'one_off': userOneOff,
     'user_merchant': ?userMerchant,
     if (userPaidVia case final via?) ...{'user_platform': via.platform.name, 'user_app': ?via.app},
+    'refund_of': ?refundOf,
   };
 
   static PaidVia? _paidVia(Object? platform, Object? app) {
