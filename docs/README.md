@@ -140,7 +140,8 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 
 ### 27 Dec · Eighth release, v0.4.3
 
-- [x] Goal progress, a cap beside its own month, how a total was worked out, and small payments that repeat
+- [x] Goal progress, how a total was worked out, and small payments that repeat
+- [x] [One change a week](../README.md#one-change-a-week) on Save, in place of the caps. In no released APK yet
 - [x] Statement and alert fixes, and help for blocked notification access
 - [x] The encrypted ledger tested on a Moto Edge 70, in a separate test app
 - [x] CI passed with 1,394 Flutter, 687 gateway and 70 Kotlin tests
@@ -191,5 +192,5 @@ The [roadmap](ROADMAP.md) has the checklist for each day.
 | 0:00–0:40 | The sample week. Play the print shop alert and watch it count as Uncategorised |
 | 0:40–1:20 | The possible duplicate, both totals, a decision and Undo |
 | 1:20–2:00 | Ask Sarvam: the exact words, decline once, then approve and confirm the suggestion |
-| 2:00–2:40 | Save: four café visits at ₹50 less is ₹200. An estimate, not money saved. Then **Skip to 13 December**: two visits, averaging ₹195 against the ₹200 cap |
+| 2:00–2:40 | Save, with **Try Save with a month of payments**: match the refund, start a week, skip to its end and answer **Yes**. ₹360 less than usual, and not called money saved |
 | 2:40–3:00 | What stays on the phone, what was tested and what wasn't |

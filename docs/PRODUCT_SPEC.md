@@ -34,8 +34,10 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 - **Recorded name and edited name** — a bank's line is kept as recorded, and a readable name is worked out from it, such as “Mira Fern” from `UPI/MIRA FERN/ABCD/UPI`. A name or **Paid via** the person typed is kept beside what was recorded and wins on every screen. Matching still uses what was recorded, so editing an entry never makes the same payment count again.
 - **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
-- **Plan** — shop, current cost, cap, planned visits, month, and whether the numbers came from recorded visits or were typed. A plan saved before that was recorded is marked unconfirmed.
-- **Goal** — an optional name and a target in integer paise, with the dated amounts the person says they put aside. Those amounts are the only progress. They never change an entry or a total, and are never worked out from spending or an estimate. If one can't be read, keep the whole goal as it was stored and ask for a new one.
+- **Weekly plan** — the place's names, or a category and the places it leaves out, the first day, the chosen number of times, the usual number, which earlier weeks it is compared with, and the person's answer about the week. No amount is stored. Everything shown is worked out from the ledger each time. A plan that can't be read is dropped.
+- **Left alone** — places and categories the person doesn't want ideas about, and whether Travel or Groceries are looked at.
+- **Older cap** — a monthly cap saved by v0.4.5 or earlier, kept as it was until the person clears it.
+- **Goal** — an optional name and a target in integer paise, with the dated amounts the person says they put aside or took back out. The sum can never be below zero. Those amounts are the only progress. They never change an entry or a total, and are never worked out from spending or an estimate. If one can't be read, keep the whole goal as it was stored and ask for a new one.
 - **Language and setup** — English or one of ten Indian languages, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
 
 Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification.
@@ -103,32 +105,57 @@ The [sample week](../shared/golden/canonical_week.json) is the main test fixture
 
 ## Savings
 
-Suggestions come from Food, Shopping and Entertainment only. Travel, groceries, bills, health and study are left out because they are harder to change.
+Save offers one change for one week, then compares that week with the ones before it. All of it is worked out on the device, and nothing about it is sent.
+
+### What counts
+
+Counted purchases, less matched refunds taken off the purchase they belong to. One **time** is one IST day at one place.
 
 | Rule | Detail |
 |---|---|
-| Evidence | A cap needs one named shop on at least **3 separate IST days** in the last 30, counting today. Payments on the same day are one visit. |
-| What counts | Settled, counted purchases only. Held, duplicate, pending and failed records add nothing. Refunds come off first, and a fully refunded visit doesn't count. |
-| One-offs | Left out if the shop's name is on the `durable` list, if the purchase cost more than three times the shop's middle price, or if the person marked it. Show the automatic reason on the entry and let the person override it. The person's choice always wins. One-offs still count as spending. |
-| Cost | The average per visit day, rounded down. This keeps a projection at or below what the same cap would have saved on the recorded visits. |
-| Cap | A fifth lower, in ₹10 steps. |
-| Visits | The number of recorded visit days, never more. The screen says the estimate assumes the same number again. |
-| Not enough | Show no cap and no amount. Name the shops and how many days each has so far. |
-| What-if | The person can type a name, cost, cap and visits. The form starts empty and the result is labelled as their own numbers. Changing the cost or visits of a suggestion does the same. |
-| Older plans | A plan saved by v0.1.0 may hold a guessed visit count. Show no estimate until the person sets the visits. |
-| Ended plans | Once the plan's month is over in India, say it has ended and make no projection from it. |
-| In the plan's month | Show the recorded visits, their average, and how that compares with the cost the plan started from and with the cap. Less than before still reads as less when it is over the cap. Use the same rules for refunds and one-offs. Only for a plan based on recorded visits. Say that it can't show why they changed, and never call it a saving. |
-| Goal | Show how many months the estimate would take to cover what is left of the target, only if the money is put aside. Never show it as progress. |
+| Can be suggested | Food, Shopping and Entertainment. Travel and Groceries only if the person turns them on. Never bills, health, study or other |
+| Usual weeks | The 28 days before today, in four blocks of seven, so each has every weekday once. A block with nothing recorded at all is missing, not ₹0. At least 3 usable blocks are needed |
+| A habit | 4 or more times over at least 3 of those weeks, and usually at least 2 a week. “Usual” is the middle week, the lower one if there are two |
+| Several places | What is left in a category, at 2 or more places, with the same test |
+| One-offs | Left out if the shop's name is on the `durable` list, if it cost more than three times the usual at that place, or if the person marked it. The person's choice always wins. One-offs still count as spending |
+| The range | Take each earlier week and drop the **cheapest** times above the chosen number. Show the lowest and the middle result, rounded down to ₹10. If the lowest is ₹0, say “up to about” |
+| Small habits | Under ₹200 in all over the four weeks. Named, not suggested |
+| Order | By what one fewer a week would have come to over the four weeks. Three at most |
 
-Rank by visit days, then how recent the habit is, then the projection.
+### When something isn't certain
 
-Use **max(0, current cost − spending cap) × planned visits** for one named activity and month. Require nonnegative money and a positive whole visit count to set a plan. Allow zero visits to preview ₹0. If the cap meets or exceeds cost, show no projected reduction. Never imply a deposit or guarantee.
+| Situation | What Save does |
+|---|---|
+| A refund or possible duplicate at that place is waiting, or a refund with no name | **Check first**, with no amount, and a button to that payment |
+| Something else is waiting in Review | The ideas stay, with a note that it isn't counted yet |
+| A quarter or more of spending has no category | One prompt, with the three largest places |
+| Fewer than 3 usable weeks | No idea and no amount. Say how many weeks there are, and offer to add a statement |
 
-The fictional December draft rests on four recorded café days: ₹240, ₹260 and ₹250 in October, and M1. They average ₹250, so the suggested cap is ₹200 and the estimate uses four visits. Without the October visits, the sample week alone gives no suggestion. A changed draft never touches a confirmed plan.
+A refund that could belong to several orders is never matched by the app. Review lists the orders that can cover it, the same place first, then the same amount. Undo puts it back.
 
-- Four visits give ₹50 × 4 = **₹200 potential savings**. Two give ₹100. A ₹225 cap over four visits also gives ₹100. Changing a draft leaves the ledger untouched.
-- [Ask your money](#ask-your-money) uses the same evidence and the same estimate. It took the place of the planned Local coach.
-- The first release says actual savings are unmeasured. Later, two confirmed visits costing ₹390 against a ₹400 cap could show “₹10 under your chosen cap.” Keep that comparison separate from the projection.
+### The week and its result
+
+A plan runs for seven days from the day it is started, and what was already bought that day counts. During the week, show the times and the amount so far, and the number chosen. Never say what is left.
+
+Afterwards ask whether it was a normal week with everything recorded. Compare only if the answer is yes.
+
+| Result | When |
+|---|---|
+| Nothing compared | Something in Review or pending could belong to one of the weeks, nothing at all was recorded that week, or fewer than 3 earlier weeks are left |
+| Less than usual | Below **every** compared week. The amount is the smaller of the drop at that place and in its whole category |
+| Less there, but not overall | The place is below every week and its category isn't |
+| Nothing compared, sort first | Spending without a category that week is as large as the drop |
+| Within the usual range | Neither below nor above every compared week |
+| More | Above every compared week, with the amount and no judgement |
+
+- Only a one-off the person marked is left out of a result. One the app merely guessed would make a costly week look like a cheap one.
+- Say that a result can't show why it changed. The lowest of five ordinary weeks is this one, one time in five.
+- **Same again** keeps the original weeks for up to four plans in a row, so a good week never becomes part of the usual.
+- Never call an estimate or a drop money saved, and never multiply either into a month or a year. Neither touches the goal.
+
+**Example.** In the [month of made-up payments](../shared/golden/save_month.json), Zaika Express came to 13 times and ₹5,460 after a ₹420 refund, in weeks of ₹1,230, ₹1,280, ₹1,670 and ₹1,280. At most 2 a week would have been ₹380, ₹410, ₹760 and ₹390 less, so the card says about ₹380–₹390. The next week had 2 orders for ₹850. That is ₹380 below the lowest week. All Food was ₹360 below its lowest, so the result is ₹360.
+
+A cap saved by an older version is shown with its month's recorded visits and their total, until the person clears it. [Ask your money](#ask-your-money) uses the same ideas as Save and links to it.
 
 ## Assistant contract
 
@@ -274,7 +301,7 @@ Only the browser demo has these. The [shared list](../shared/voice/voice.json) h
 
 ## Public demonstration
 
-The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. After the week, it can skip once to 13 December, with [later sample payments](../shared/golden/followup_fortnight.json). It has no login, microphone, uploads or storage. **Find missed payments** in its menu shows saved examples only.
+The browser demo runs the phone app from its first launch, on a fixed date and in memory. The sample week is optional, and sample alerts run through the real capture code and parser. After the week, it can move on to 30 November with [a month of made-up payments](../shared/golden/save_month.json) for Save, and once a weekly plan is running, to the end of that week. It has no login, microphone, uploads or storage. **Find missed payments** in its menu shows saved examples only.
 
 A second page, `/live/`, is for judges. It uses the real gateway. Anyone can have its made-up samples read live, within a small shared budget. An image of someone's own, the microphone and Prism need an access code. It keeps everything in memory. It offers no free trial, because the few there are belong to the app and every reload would lose one.
 

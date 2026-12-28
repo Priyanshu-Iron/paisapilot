@@ -56,6 +56,18 @@ jobs:
           wait "$test" || { cat "$log"; exit 1; }
           cat "$log"
           grep -q 'CHECKED ask your money' "$log"
+      - name: A week on Save on the simulator
+        run: |
+          phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
+          log="$RUNNER_TEMP/save.log"
+          flutter test -r expanded integration_test/save_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+          for part in IDEA REVIEW; do
+            while kill -0 "$test" 2>/dev/null && ! grep -q "SHOW THE $part" "$log"; do sleep 1; done
+            xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-save-$part.png" || true
+          done
+          wait "$test" || { cat "$log"; exit 1; }
+          cat "$log"
+          grep -q 'CHECKED save' "$log"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -116,6 +128,18 @@ jobs:
           wait "$test" || { cat "$log"; exit 1; }
           cat "$log"
           grep -q 'CHECKED ask your money' "$log"
+      - name: A week on Save on the emulator
+        run: |
+          log="$RUNNER_TEMP/save.log"
+          flutter test -r expanded integration_test/save_test.dart -d emulator-5554 \
+            --dart-define=PAISAPILOT_DEVICE_TEST=true > "$log" 2>&1 & test=$!
+          for part in IDEA REVIEW; do
+            while kill -0 "$test" 2>/dev/null && ! grep -q "SHOW THE $part" "$log"; do sleep 1; done
+            adb exec-out screencap -p > "$RUNNER_TEMP/emulator-save-$part.png" || true
+          done
+          wait "$test" || { cat "$log"; exit 1; }
+          cat "$log"
+          grep -q 'CHECKED save' "$log"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -20,7 +20,7 @@
 >
 > **More:** [the whole app in a browser](https://priyanshu-iron.github.io/paisapilot/demo/) with pretend answers · [the six Sarvam products it uses](#ask-sarvam-on-your-terms) · [what was and wasn't tested](#not-yet-verified)
 
-PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
+PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and helps you try one small change a week. Your ledger stays on your phone.
 
 It's being built with Flutter for Android and iOS, for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
 
@@ -30,10 +30,10 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
 
 <p>
   <img src="docs/design/app/welcome.png" width="240" alt="Welcome page with the PaisaPilot mark, the line Your spending stays yours, a choice of language and a Get started button">
-  <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, two entries to check and a savings idea">
+  <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, and two entries to check">
   <img src="docs/design/app/insights.png" width="240" alt="Insights screen with the month's total, a bar for each of the last six months, and spending by payment app and category">
   <img src="docs/design/app/review.png" width="240" alt="Review screen asking what a ₹120 payment to a print shop was for">
-  <img src="docs/design/app/save.png" width="240" alt="Save screen showing ₹200 potential savings from a lower cap on café visits">
+  <img src="docs/design/app/save.png" width="240" alt="Save screen with a food delivery habit, what one fewer a week would come to, and a button to try it">
 </p>
 
 These screens were drawn by a test, from the app, the browser demo and its made-up sample week.
@@ -73,7 +73,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo. You can also edit any entry later: its name, category and **Paid via**, and its amount and day unless a payment alert or a second record gave them. A bank's line such as `UPI/MIRA FERN/ABCD/UPI` is shown as “Mira Fern”, and the line itself stays in the details.
 
-**Save.** PaisaPilot suggests a cap only for a habit it can see: the same place, paid on at least three separate days in the last 30. Four recorded café visits averaging ₹250 with a ₹200 cap could save ₹200, if you go four times again. One purchase is never turned into a habit. Phones, furniture and purchases far above the usual price are treated as one-offs, and you can mark others yourself. With too little history the app says so. You can still try your own numbers, clearly labelled as a what-if. It's simple arithmetic on your phone, and it's always shown as an estimate.
+**Save.** One change, for one week. PaisaPilot looks at your last four weeks for something that repeats at least twice a week in most of them, such as ordering in. It shows how often, what that cost after refunds, and what one fewer a week would have come to in those same weeks. You choose how many times, try it for seven days, and see how the week compares. [How it works](#one-change-a-week).
 
 **Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone. 
 
@@ -82,6 +82,22 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 **Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
 **The first time you open it,** a few short pages cover language, privacy, how you'll add expenses and an optional savings goal. Manual entry is always one tap away, and nothing asks for permission until you choose to set up payment alerts. A ledger that's already in use skips all of this. The [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) starts the same way, on a pretend phone.
+
+## One change a week
+
+This replaces the monthly caps of v0.4.5 and earlier, and isn't in a released APK yet. The [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) has it once this is on `main`.
+
+| Step | What you see |
+| --- | --- |
+| **Find** | Up to three habits, with every payment behind them one tap away. Bills, one-offs and anything you leave alone are listed separately, with their amounts. Travel and groceries are looked at only if you turn them on |
+| **Try** | You pick how many times this week, and can leave out an earlier week that wasn't normal. During the week it shows what you did, never what is "left" |
+| **Check** | You say if it was a normal week with everything recorded. Then the phone compares it with the weeks before |
+
+- **No invented figures.** An estimate is your own four weeks replayed with the cheapest times taken out. There is no preset percentage, and nothing is multiplied into a month or a year.
+- **Moved isn't less.** If you order less at one place and more next door, it says so. The figure is the smaller of the drop at that place and in its whole category.
+- **It would rather say nothing.** If a refund, a possible duplicate or a pending payment could change the result, you're asked to check that first. With fewer than three weeks of payments there is no idea at all.
+- **Three amounts stay apart:** what a change might come to, what this week came to, and what you say you put aside. Only the last one counts towards a goal.
+- **It's all worked out on your phone.** Nothing is sent to anyone, and it works offline.
 
 ## Find the payments no alert caught
 
@@ -123,7 +139,7 @@ PaisaPilot uses six Sarvam products. All of them have answered live, with made-u
 | **Sarvam 105B** | Suggests a category, steps to spend less, or [where to look in your spending](#ask-your-money) | [28 December](#live-ask-your-money-evidence-28-december-2026), [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
 | **Document AI Extract**, which uses Sarvam Vision | Reads payments from screenshots and PDFs | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Dictate** | Turns what you say into a list of expenses | [26 December](#live-missed-payment-evidence-26-december-2026) |
-| **Bulbul v4 Flash** | Reads that list back to you. In the browser demo, explains the savings estimate | [Voice](#live-voice-evidence-26-december-2026), [read-back](#live-missed-payment-evidence-26-december-2026) |
+| **Bulbul v4 Flash** | Reads that list back to you. In the browser demo, explains a made-up café example | [Voice](#live-voice-evidence-26-december-2026), [read-back](#live-missed-payment-evidence-26-december-2026) |
 | **Prism** | Says how likely two unclear records are the same payment | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Saaras v4** | Browser demo only: turns a sample recording into an expense draft | [26 December](#live-voice-evidence-26-december-2026) |
 
@@ -216,7 +232,7 @@ These are live answers in the browser demo on 26 December, through a gateway on 
 
 **Saaras turns speech into a draft.** Pick a made-up recording in English or Hindi and **Saaras v4** writes it down in English. The app then looks for one amount at one of six made-up places. If it finds them, it fills in the expense form for you to check, edit and save. One sample isn't an expense, so nothing is filled in.
 
-**Bulbul explains the estimate.** **Bulbul v4 Flash** reads a prepared example of a savings estimate in English or Hindi. Nothing plays until you press Play.
+**Bulbul reads an example.** **Bulbul v4 Flash** reads a prepared, made-up café example in English or Hindi. Nothing plays until you press Play.
 
 **You can't send your own voice or words here.** The demo has no microphone, upload or text box. The app sends only a code such as `{"sample":"metro_hindi"}`, and there are five of them in all. The gateway sends Sarvam its own copy of that recording or text, which the approval sheet shows first.
 
@@ -310,6 +326,15 @@ Not yet:
 - [ ] A phone restart with a saved ledger. It has survived the app being stopped
 - [ ] An iPhone release, and a run on an iPhone. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page
 - [ ] Every screen in every language, checked by people who read them
+
+New on Save, and not in a released APK yet. Tested on a computer with made-up payments only:
+
+- [x] Up to three things that repeat, from the last four weeks, with what one fewer a week would have come to in those same weeks
+- [x] A plan for one week, then a comparison with the weeks before it. Nothing is compared while a payment that could change it is waiting
+- [x] A choice of which order a refund belongs to, when the app can't tell
+- [x] Money taken back out of a goal
+- [x] A cap from an older version is kept and shown until you clear it
+- [x] A month of made-up payments in the web demo, and a skip to the end of the week
 
 New in v0.4.3. Tested on a computer. On a phone, only goal progress and the encrypted ledger were tried, in a separate test app:
 
@@ -522,7 +547,7 @@ flutter pub get
 flutter run -d chrome
 ```
 
-It opens like the app does on a new Android phone. Go through setup, or tap **Skip to sample week**. Then tap **Play a sample alert**, turn on alerts if it asks, open **Sri Print Point** in Transactions and choose what it was for. To see how a cap went, open the menu and tap **Skip to 13 December**, then open **Save**.
+It opens like the app does on a new Android phone. Go through setup, or tap **Skip to sample week**. Then tap **Play a sample alert**, turn on alerts if it asks, open **Sri Print Point** in Transactions and choose what it was for. To see Save at work, open the menu and tap **Try Save with a month of payments**. Start a week there, and the bar offers to skip to its end.
 
 The screens, money rules and alert reading are the app's own. The phone is pretend, with made-up UPI apps, notification access and alerts, and so is Sarvam. You can try the free trial and own-key choices, but prepared examples answer, nothing leaves the page and there's nowhere to type a key. **Start again** is in the menu at the top.
 

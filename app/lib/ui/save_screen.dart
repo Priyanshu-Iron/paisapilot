@@ -143,7 +143,11 @@ class _Ideas extends StatelessWidget {
         if (found.usableWeeks < fewestWeeks)
           _TooFewWeeks(found.usableWeeks, onAddFile)
         else ...[
-          Semantics(header: true, child: Text('Worth a look', style: text.titleMedium)),
+          Semantics(
+            container: true,
+            header: true,
+            child: Text('Worth a look', style: text.titleMedium),
+          ),
           Text(
             'From ${datesText(found.from, found.to)}. Worked out on this device.',
             style: const TextStyle(color: Quiet.muted),
@@ -259,6 +263,7 @@ class _IdeaCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             header: true,
             child: Text(habitName(habit), style: Theme.of(context).textTheme.titleMedium),
           ),
@@ -431,6 +436,7 @@ class _Week extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             header: true,
             child: Text(
               running
@@ -538,6 +544,7 @@ class _Week extends StatelessWidget {
   List<Widget> _result(BuildContext context, WeekCheck check) {
     final amounts = [for (final w in check.before) w.paise]..sort();
     Widget lead(String text) => Semantics(
+      container: true,
       header: true,
       liveRegion: true,
       child: Text(text, style: Theme.of(context).textTheme.headlineMedium),

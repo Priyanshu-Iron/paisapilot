@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -516,6 +517,26 @@ void main() {
     await meets();
     await tap(tester, 'Yes');
     await meets();
+    handle.dispose();
+  });
+
+  testWidgets('a heading is only the name, not the whole card', (tester) async {
+    final handle = tester.ensureSemantics();
+    await start(tester, LedgerData(entries: matched()), size: const Size(392, 2600));
+    final headings = <String>[];
+    void visit(SemanticsNode node) {
+      if (node.flagsCollection.isHeader) headings.add(node.label);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(
+      tester.binding.rootPipelineOwner.semanticsOwner?.rootSemanticsNode ??
+          tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+    );
+    expect(headings, containsAll(['Worth a look', 'Zaika Express', 'Pixel Arcade']));
     handle.dispose();
   });
 

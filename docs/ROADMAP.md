@@ -15,7 +15,7 @@ The official event lists 30 December as the submission closing date. Our interna
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
 | Insights | Spending by payment app, by category and over time, worked out on the phone. [Ask your money](../README.md#ask-your-money) answers five questions there, and can ask Sarvam about four of them. In the APK since v0.4.5. The real Sarvam [answered one](../README.md#live-ask-your-money-evidence-28-december-2026) from a computer | Ask your money on a phone |
-| Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
+| Savings | One change a week, from habits in the last four weeks, with a review against those weeks. It replaces the monthly caps. Tested on made-up ledgers | In no released APK yet, and not tried on a phone. v0.4.5 still has the caps |
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | The free trial with the real Sarvam on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026). On a phone, the real Sarvam has answered one category request with a person's own key, and a stand-in the rest |
 | iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page. The code of v0.4.5 [went through Ask your money](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52230058110) on one | A run on an iPhone |
 | Languages | English, Hindi and nine more on the everyday screens. Warnings stay in English in the nine | A check by anyone who reads them. Save, reading files and Sarvam in any of them |
@@ -129,6 +129,20 @@ Done on 26 December, a day early.
 - [x] Deploy the gateway with `/v1/coach`, then publish an APK that uses it, v0.4.5
 - [x] [Ask the real Sarvam once](../README.md#live-ask-your-money-evidence-28-december-2026), with made-up shares
 - [ ] Try it on a phone
+
+## 28 Dec · One change a week
+
+The [proposal](SAVE_REDESIGN_PROPOSAL.md) explains why the caps went.
+
+- [x] Let the person pick which order a refund is for
+- [x] Find habits from the last four weeks, and replay those weeks for an estimate
+- [x] Try a change for seven days, then compare the week, or say why it can't be compared
+- [x] Record money taken back out of a goal
+- [x] Keep an older cap until the person clears it
+- [x] Add a month of made-up payments to the web demo
+- [ ] Try it on a phone, over a ledger from v0.4.5
+- [ ] Ask 3 to 5 people to use it with made-up payments: can they say what to do next, and that nothing has been saved yet?
+- [ ] Later: monthly charges, a weekly reminder, Hindi, and asking Sarvam about a habit in the person's own words
 
 ## 28 Dec · Saaras and Bulbul, with sample content only
 

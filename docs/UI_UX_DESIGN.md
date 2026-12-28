@@ -17,7 +17,7 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 | Transactions, Insights or Save | Back | Today, then out of the app. |
 | Today, browser demo | Try a spoken expense | Pick a sample, then send it or use the written version. A clear expense opens the manual editor, filled in. |
 | Today or Transactions | Add expense | Manual editor. Save or discard returns to the caller. |
-| Today | Check 1 possible duplicate / View all / potential savings | Review / Transactions / Save plan, carrying the selected period or scenario. |
+| Today | Check 1 possible duplicate / View all / goal | Review / Transactions / the goal, carrying the selected period. |
 | Today | Add from PDF, CSV or Excel | The phone's file chooser, a password if the file needs one, then the payments found. Adding them returns to Today. |
 | Transaction | Edit | A sheet with the name and Paid via, and the amount and day if they can be changed. Save changes or Back returns to the entry. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
@@ -81,7 +81,7 @@ The apps whose alerts are on, and pause, stay in Android's private app storage, 
 
 Show **3 of 3** and “Set a savings goal”. Ask for a name and a target in rupees, with **Save goal** and **Skip for now**. Say that it's optional, that PaisaPilot doesn't move money and that progress counts only what the person says they put aside.
 
-Afterwards, show the goal on Today and at the top of Save, with “₹500 of ₹12,000 put aside”, or “Nothing put aside yet.” Tapping it shows a bar with the same words above it, a field for an amount the person put aside, and a way to take back the last one. Below that they can change or remove the goal. Adding, taking back and removing offer Undo. Never suggest an amount from their spending. A goal never affects a total.
+Afterwards, show the goal on Today and at the top of Save, with “₹500 of ₹12,000 put aside”, or “Nothing put aside yet.” Tapping it shows a bar with the same words above it, a field for an amount with **Add to goal** and **I took some out**, and a way to take back the last amount added. Below that they can change or remove the goal. Adding, taking out, taking back and removing offer Undo. Taking out more than is there is refused, with the amount there is. Never suggest an amount from their spending. A goal never affects a total.
 
 ## 03 Today
 
@@ -89,7 +89,7 @@ Afterwards, show the goal on Today and at the top of Save, with “₹500 of ₹
 2. Dark **Recorded spend** card with Week / Month, ₹1,788, 16–22 Nov 2026 and “After ₹20 refund.” Show one segmented bar labeled Food ₹900, Travel ₹600, Groceries ₹288. Period changes update the card, reviews, recent list and explanation together.
 3. Amber **Check 1 entry** naming the newest entry and whether it is counted. Give unresolved items priority over planning. Hide the banner when resolved.
 4. **Recent transactions** with View all. Show the recorded ₹250 and ₹600 rows. Keep the unresolved alert in its own banner.
-5. Mint **₹200 potential savings** with “₹50 less per visit to Neem Café, if you go 4 times again next month.” Show it only for a habit with [enough evidence](PRODUCT_SPEC.md#savings-and-local-coach). Open the editable scenario. End with **How was my spend calculated?**
+5. The savings goal, if there is one. No estimate appears here, because one line can't say what it rests on. End with **How was my spend calculated?**
 
 On an empty ledger show one card with “No expenses recorded yet” and **Add expense**, then the savings goal or an offer to set one. When capture pauses, show the last active time and incomplete coverage. The paused state never blocks manual entry.
 
@@ -109,7 +109,7 @@ Each entry asks one question.
 | Possible duplicate | One expense or two? | No |
 | Money sent, purpose unclear | Was this spending? | No |
 | Status unclear, or records disagree | Did this go through? | No |
-| Refund without a purchase | We couldn't match this refund | No |
+| Refund without a purchase | Which order was this for? The possible orders, with their dates and amounts, or none of them | No |
 
 For an unknown shop, show the categories, a box to remember the shop on this phone, and Save category. Ask Sarvam sits below as a secondary button and appears only for an uncategorised purchase when the assistant is connected and switched on.
 
@@ -127,17 +127,25 @@ For a possible duplicate, ask **One expense or two?** Explain “Same café and 
 
 Keep both records. Return to the originating list after a decision and announce the result. A category-only edit updates affected groups without changing the total.
 
-## 06 Save plan
+## 06 Save
 
-Lead with **Potential savings in December** and ₹200. Show ₹250 now, ₹200 cap and ₹50 less on one labeled bar. Use editable numeric controls for **Current cost**, **Spending cap** and **Planned visits**. Support direct entry and labeled plus/minus buttons. Recalculate in place without shifting focus.
+Replaces the plan on the board. English only for now. From the top:
 
-Say where the numbers come from: recorded days, or numbers the person entered. With too little history, show **Not enough history yet**, what is missing and **Try your own numbers**, with no amount.
+1. The goal, or an offer to set one.
+2. **Worth a look**, with the dates it covers and “Worked out on this device.”
+3. Up to three cards. Each has the name, how many times and how much after refunds, the usual number, a line about weekends if at least two thirds were Friday to Sunday, the range, **Try this for a week**, the payments behind it and **Leave this alone**. Only the first has a filled button. Never fill a space with a weak idea.
+4. **Not suggested**, closed: where the rest of the money went, what was left alone, and the switches for Travel and Groceries.
+5. **Ways to spend less**.
 
-During the plan's month, show the recorded visits above the plan: the average, how it compares with the cost the plan started from, then with the cap. Show the same once the month has ended.
+**Check first** takes the place of every amount on a card when a refund or second record could change it.
+
+**Choosing** opens a page with the seven dates, a number with labelled minus and plus buttons, the range for that number, and the four earlier weeks with their amounts. A week can be unticked, down to three. **Start this week** stays in view, with “This is an estimate. Nothing has been saved yet.”
+
+**The week** takes the place of the cards: “Zaika Express · day 4 of 7”, then “1 time so far, ₹410. You chose 2 this week.” Offer See payments, Change and Stop. Never count down.
+
+**The review** asks “Was this a normal week, with everything recorded?” before it compares anything. Then lead with one result, the range of the compared weeks, and that it can't show why. After a lower week, say that the money is still wherever they keep it, and let them type what they moved to the goal, with nothing filled in. End with **Same again**, **Done with this** and **Change my answer**.
 
 **Ways to spend less** opens three groups of choices with nothing selected. Once all three are picked, show the built-in guide straight away. Ask Sarvam 105B sits below it, uses the same send sheet and says “Sarvam is thinking” while it waits. Always say whether a plan is from Sarvam or the built-in guide.
-
-Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation.
 
 ## 07 Ask your money
 
@@ -189,14 +197,14 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 - **Add from files** — For CSV and Excel, say **Read on this device. The file isn’t sent anywhere.** For a file with a password, ask for it once, say that it isn't saved or sent, and offer to skip the file. Keep the password hidden unless the person chooses to see it.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, how to use Sarvam, privacy explanation and confirmed erase. In a build for testers, the assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
-- **Browser demo** — The phone app under a Web demo bar. The bar offers Skip to sample week during setup, then Load sample week or Play a sample alert, which shows the alert before reading it. With the week loaded, its menu has Skip to 13 December, which adds later sample payments and says so if it saves the suggested cap. The menu also has Start again and About this demo. Amber notes mark whatever is pretend. Opening notification access shows a stand-in page. Never request microphone or notification access in the browser.
+- **Browser demo** — The phone app under a Web demo bar. The bar offers Skip to sample week during setup, then Load sample week or Play a sample alert, which shows the alert before reading it. With the week loaded, its menu has Try Save with a month of payments, which replaces the sample week and says so. Once a weekly plan is running, the bar offers Skip to the end of the week. The menu also has Start again and About this demo. Amber notes mark whatever is pretend. Opening notification access shows a stand-in page. Never request microphone or notification access in the browser.
 
 ## Acceptance walkthrough
 
 1. At 392dp compare the screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in every language. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
 2. Complete setup with permissions declined. Add a manual item offline. In the separate fictional scenario, ask a first-time user to identify the recorded amount and next action within ten seconds. Record observed results.
 3. Find N1 through search and Review. Try both decisions, Undo and Decide later. Confirm navigation restores context and all weekly views agree.
-4. Change four visits to two. Verify the projection changes before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.
+4. In the month of payments, pick the refunded order and check that the amount appears. Change the number of times and check the range. Start the week, skip to its end, answer, and compare the result with the payments. Leave the page without starting and check that nothing was saved.
 5. Turn the assistant on, choose purpose words, preview and decline. Verify zero requests. Approve once and compare the request with the sheet. Settle the entry while waiting and check that the late answer is ignored. Go offline and check that the categories still work.
 6. Repeat with TalkBack and VoiceOver.
 
