@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.4](../README.md#android-beta-v044) runs on the same phone |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 runs on the same phone, and [v0.4.5](../README.md#android-beta-v045) hasn't been installed there yet |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on `main` |
@@ -48,7 +48,7 @@ Nothing leaves without a preview and a tap on **Send once**. There are three kin
 
 **Fixed choices.** For a category, the person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json). For a plan, they make three choices from another. The pickers always start empty. The HTTP client refuses invalid selections before making a request.
 
-**Rounded shares.** For [Ask your money](PRODUCT_SPEC.md#ask-your-money), added after v0.4.4, the phone works out shares of spending to the nearest 5%, and whether a category went up, repeats or was a one-off. Health, study, bills and anything the person leaves alone go as one share without a name. No amount, shop, payment app or date is in it. v0.4.1 to v0.4.4 ask an earlier question, which names every category that was spent on.
+**Rounded shares.** For [Ask your money](PRODUCT_SPEC.md#ask-your-money), added in v0.4.5, the phone works out shares of spending to the nearest 5%, and whether a category went up, repeats or was a one-off. Health, study, bills and anything the person leaves alone go as one share without a name. No amount, shop, payment app or date is in it. v0.4.1 to v0.4.4 ask an earlier question, which names every category that was spent on.
 
 **Something of the person's own.** This was added after v0.3.1, for payments that no alert caught. The owner approved it on 26 December for real screenshots and recordings, one approval at a time.
 
@@ -150,7 +150,14 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 
 - [x] Money back from a shop is asked about, can be marked as a refund and finds its purchase. A big ledger stays quick
 - [x] CI passed with 1,405 Flutter, 687 gateway and 70 Kotlin tests
-- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v044)
+- [x] Android beta APK with the same settings and signing key. Replaced by v0.4.5
+
+### 28 Dec · Tenth release, v0.4.5
+
+- [x] Ask your money: five questions answered on the phone, and four that Sarvam can weigh up from rounded facts
+- [x] The public gateway updated with its route, and one real answer from Sarvam 105B
+- [x] CI passed with 1,465 Flutter, 779 gateway and 70 Kotlin tests
+- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v045)
 
 ### 26–29 Dec · What's next
 

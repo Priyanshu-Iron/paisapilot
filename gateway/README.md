@@ -100,7 +100,7 @@ The reply names one finding that is true of those facts, what it relied on and t
 {"focus": "food", "finding": "repeats", "evidence": ["food", "waiting"], "steps": ["fewer_times", "fixed_days"]}
 ```
 
-This has only been tested with a stand-in for Sarvam, and **the public gateway doesn't have it yet**. Like a strategy, it takes seconds and costs up to ₹1.
+The public gateway has it since 28 December, and the real Sarvam [answered one made-up question](../README.md#live-ask-your-money-evidence-28-december-2026) there. Like a strategy, it takes seconds and costs up to ₹1.
 
 `POST /v1/insights` is the earlier question, which v0.4.1 to v0.4.4 still ask. It takes the rounded share of each category and how it changed. Shares are in steps of 5, and `trend` is `up`, `down`, `same` or `new`:
 
@@ -238,7 +238,7 @@ To turn everything off, remove `SARVAM_API_KEY`. To end one code, remove its ent
 | Open samples | On. ₹30 a day and ₹100 in total for all visitors, out of the budget above |
 | Without a pass | `/health` and `/healthz` answer, and so do the open samples. Everything else, except asking for a trial, gets 401 |
 
-The budget and trial counters were prepared before the Sarvam key was added. One made-up strategy request then returned a two-step plan from the real Sarvam 105B, and `x-trial-left` went from 10 to 9. It was still 9 after a restart. That check used one of the 10 trials and ₹1 of the budget.
+The budget and trial counters were prepared before the Sarvam key was added. One made-up strategy request then returned a two-step plan from the real Sarvam 105B, and `x-trial-left` went from 10 to 9. It was still 9 after a restart. That check used one of the 10 trials and ₹1 of the budget. The one for `/v1/coach` on 28 December used the same again.
 
 The database expires 30 days after it was made, and the gateway then refuses every billed call.
 
