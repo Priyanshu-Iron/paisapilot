@@ -16,6 +16,7 @@ import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/entry_screen.dart';
 import 'package:paisapilot/ui/strings.dart';
+import 'package:paisapilot/ui/widgets.dart';
 
 import '../ai_doubles.dart';
 import '../connected.dart';
@@ -646,6 +647,33 @@ void main() {
       expect(find.text('Already added, from a statement'), findsNWidgets(2));
       await tap(tester, 'Done');
       expect(controller.data.entries, hasLength(2));
+    });
+
+    testWidgets('money back in it can be taken off what was spent', (tester) async {
+      await start(tester, on: false);
+      await share(tester, [
+        raw(
+          utf8.encode(
+            'Date,Details,Ref No,Debit,Credit\n'
+            '25/12/2026,NEEM CAFE,612345678901,80.00,\n'
+            '25/12/2026,NEEM CAFE,612345678999,,80.00\n',
+          ),
+        ),
+      ]);
+      await tap(tester, 'Add 2');
+      int net() => controller.ledger.summary(Period.month(now)).netPaise;
+      expect(net(), 8000);
+
+      final back = controller.data.entries.singleWhere((e) => e.kind == EntryKind.income);
+      await tap(tester, 'Transactions');
+      await tester.tap(find.byWidgetPredicate((w) => w is EntryRow && w.item.entry.id == back.id));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Change transaction type');
+      await tap(tester, 'Refund');
+      expect(controller.ledger[back.id]!.state, EntryState.refunded);
+      expect(net(), 0);
+      await tap(tester, 'Undo');
+      expect(net(), 8000);
     });
 
     testWidgets('that is all in the ledger already is left without a question', (tester) async {

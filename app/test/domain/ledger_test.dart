@@ -263,10 +263,109 @@ void main() {
       expect(week(ledger).netPaise, 10000);
     });
 
+    group('on the day of the purchase', () {
+      Entry record(
+        String id,
+        EntryKind kind, {
+        String at = '2026-11-22T12:00:00+05:30',
+        bool timeKnown = false,
+        String? reference,
+      }) => Entry(
+        id: id,
+        source: EntrySource.statement,
+        at: DateTime.parse(at),
+        merchant: 'Neem Café',
+        amountPaise: 10000,
+        kind: kind,
+        direction: kind == EntryKind.expense
+            ? PaymentDirection.outgoing
+            : PaymentDirection.incoming,
+        status: EntryStatus.settled,
+        timeKnown: timeKnown,
+        reference: reference,
+      );
+
+      // A statement with days only puts both at noon, and IDs are random.
+      for (final (buy, back) in [('a', 'b'), ('b', 'a')]) {
+        test('are matched when neither has a time, with IDs $buy and $back', () {
+          final ledger = resolve([
+            record(buy, EntryKind.expense),
+            record(back, EntryKind.income).withDecision(kind: EntryKind.refund),
+          ]);
+          expect(ledger[back]!.relatedId, buy);
+          expect(week(ledger).netPaise, 0);
+        });
+      }
+
+      test('are matched when only one of them has a time', () {
+        for (final (buyAt, refundAt) in [
+          (null, '2026-11-22T10:30:00+05:30'),
+          ('2026-11-22T15:00:00+05:30', null),
+        ]) {
+          final ledger = resolve([
+            record(
+              'buy',
+              EntryKind.expense,
+              at: buyAt ?? '2026-11-22T12:00:00+05:30',
+              timeKnown: buyAt != null,
+            ),
+            record(
+              'back',
+              EntryKind.refund,
+              at: refundAt ?? '2026-11-22T12:00:00+05:30',
+              timeKnown: refundAt != null,
+            ),
+          ]);
+          expect(ledger['back']!.relatedId, 'buy');
+        }
+      });
+
+      test('are not matched to a purchase on a later day', () {
+        final ledger = resolve([
+          record('back', EntryKind.refund),
+          record('buy', EntryKind.expense, at: '2026-11-23T12:00:00+05:30'),
+        ]);
+        expect(ledger['back']!.review, ReviewReason.unmatchedRefund);
+      });
+
+      test('are matched by name when the credit has a reference of its own', () {
+        final ledger = resolve([
+          record('buy', EntryKind.expense, reference: '612345678901'),
+          record(
+            'back',
+            EntryKind.income,
+            reference: '612345678999',
+          ).withDecision(kind: EntryKind.refund),
+        ]);
+        expect(ledger['back']!.relatedId, 'buy');
+        expect(week(ledger).netPaise, 0);
+      });
+    });
+
     test('can leave a period with a net credit', () {
       final ledger = resolve([entry('buy', at: '2026-11-10T10:00:00+05:30'), refund('r1', 10000)]);
       expect(week(ledger).netPaise, -10000);
     });
+  });
+
+  test('years of payments are worked out without a pause', () {
+    // The ledger is worked out after every change, so this has to stay quick. Comparing every
+    // payment with every other took 16 seconds here.
+    final many = [
+      for (var i = 0; i < 5000; i++)
+        Entry(
+          id: 'e$i',
+          source: EntrySource.alert,
+          at: DateTime.utc(2025).add(Duration(hours: 3 * i)),
+          merchant: 'Shop ${i % 60}',
+          amountPaise: 1000 + i % 90,
+          kind: i % 20 == 19 ? EntryKind.refund : EntryKind.expense,
+          status: EntryStatus.settled,
+        ),
+    ];
+    final watch = Stopwatch()..start();
+    expect(resolve(many).all, hasLength(5000));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
   });
 
   group('categories', () {

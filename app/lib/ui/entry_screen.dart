@@ -164,7 +164,10 @@ class EntryScreen extends StatelessWidget {
         s.gotMoney: () => choose(EntryKind.income),
         s.sentMoney: () => choose(EntryKind.transfer),
         s.bought: () => choose(EntryKind.expense),
-        if (item.entry.kind == EntryKind.refund) s.refundType: () => choose(EntryKind.refund),
+        // A statement shows a refund as money in, like any other.
+        if (item.entry.kind == EntryKind.refund ||
+            item.entry.direction == PaymentDirection.incoming)
+          s.refundType: () => choose(EntryKind.refund),
         if (confirm) s.didFail: () => controller.clarifyStatus(id, EntryStatus.failed),
       },
       stayFor: s.bought,

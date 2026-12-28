@@ -146,17 +146,40 @@ class _Resolver {
   /// How much of each counted purchase has not been refunded yet.
   final _refundable = <String, int>{};
 
+  /// Counted purchases by who was paid, oldest first.
+  final _purchases = <String, List<Entry>>{};
+
+  /// What has been counted so far, oldest first, by whether it is a refund and by amount.
+  final _counted = <(bool refund, int paise), List<Entry>>{};
+
+  /// Records other than refunds and money in, by reference.
+  final _quotable = <String>{};
+
   Ledger run(List<Entry> entries) {
     for (final entry in entries) {
       _entries[entry.id] = entry;
+      if (entry.reference case final reference?
+          when entry.kind != EntryKind.refund && entry.direction != PaymentDirection.incoming) {
+        _quotable.add(referenceKey(reference));
+      }
     }
     final ordered = [...entries]
       ..sort((a, b) {
         final byTime = a.at.compareTo(b.at);
         return byTime != 0 ? byTime : a.id.compareTo(b.id);
       });
+    // Purchases first, because one with only a day can sort after its own refund.
+    final (refunds, others) = (<_Payment>[], <_Payment>[]);
     for (final payment in _combineRecords(ordered)) {
-      _done[payment.entry.id] = _resolve(payment);
+      (payment.kind == EntryKind.refund ? refunds : others).add(payment);
+    }
+    for (final payment in others.followedBy(refunds)) {
+      final resolved = _done[payment.entry.id] = _resolve(payment);
+      if (resolved.contributionPaise == 0) continue;
+      final entry = resolved.entry;
+      final refund = resolved.state == EntryState.refunded;
+      (_counted[(refund, entry.amountPaise)] ??= []).add(entry);
+      if (!refund) (_purchases[entry.recordedKey] ??= []).add(entry);
     }
     return Ledger._({for (final e in ordered) e.id: _done[e.id]!});
   }
@@ -319,8 +342,6 @@ class _Resolver {
     return (null, null);
   }
 
-  Iterable<Entry> get _countedPurchases => _refundable.keys.map((id) => _done[id]!.entry);
-
   Entry? _earlierRecordOf(Entry entry, EntryKind kind) {
     // A reused slot can also point to a still-pending or out-of-order payment.
     final named = _entries[entry.maybeSameAs];
@@ -332,23 +353,21 @@ class _Resolver {
         sameReference(named.reference, entry.reference) != false) {
       return named;
     }
-    final state = kind == EntryKind.refund ? EntryState.refunded : EntryState.counted;
-    return _done.values
-        .where((r) => r.state == state)
-        .map((r) => r.entry)
-        .where(
-          (other) =>
-              // The bank and the UPI app often name the same shop differently.
-              (other.recordedKey == entry.recordedKey ||
-                  other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
-                  entry.duplicateDecision == DuplicateDecision.duplicate) &&
-              other.amountPaise == entry.amountPaise &&
-              // One list or recap shows each payment once, so two there are two.
-              (entry.batch == null || other.batch != entry.batch) &&
-              sameReference(other.reference, entry.reference) != false &&
-              entry.at.difference(other.at) <= duplicateWindow,
-        )
-        .firstOrNull;
+    Entry? earliest;
+    final alike = _counted[(kind == EntryKind.refund, entry.amountPaise)] ?? const <Entry>[];
+    for (final other in alike.reversed) {
+      if (entry.at.difference(other.at) > duplicateWindow) break;
+      // The bank and the UPI app often name the same shop differently.
+      if ((other.recordedKey == entry.recordedKey ||
+              other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
+              entry.duplicateDecision == DuplicateDecision.duplicate) &&
+          // One list or recap shows each payment once, so two there are two.
+          (entry.batch == null || other.batch != entry.batch) &&
+          sameReference(other.reference, entry.reference) != false) {
+        earliest = other;
+      }
+    }
+    return earliest;
   }
 
   static bool _bothAlerts(Entry a, Entry b) =>
@@ -357,10 +376,11 @@ class _Resolver {
   ResolvedEntry? _purchaseFor(Entry refund) {
     // Some refunds quote the purchase, others carry a new transaction reference.
     // Never redirect a known reference, even if another purchase could cover more.
-    bool quoted(Entry e) => sameReference(e.reference, refund.reference) ?? false;
-    if (refund.reference != null &&
-        _entries.values.any((e) => e.kind != EntryKind.refund && quoted(e))) {
-      final purchase = _countedPurchases.where(quoted).singleOrNull;
+    if (refund.reference case final reference? when _quotable.contains(referenceKey(reference))) {
+      final purchase = _purchases.values
+          .expand((all) => all)
+          .where((e) => (sameReference(e.reference, reference) ?? false) && _mayPrecede(e, refund))
+          .singleOrNull;
       if (purchase == null || _refundable[purchase.id]! < refund.amountPaise) return null;
       if (refund.recordedMerchant != unknownPayee &&
           purchase.recordedMerchant != unknownPayee &&
@@ -370,13 +390,16 @@ class _Resolver {
       return _done[purchase.id];
     }
     if (refund.recordedMerchant == unknownPayee) return null;
-    return _countedPurchases
-        .where(
-          (e) => e.recordedKey == refund.recordedKey && _refundable[e.id]! >= refund.amountPaise,
-        )
-        .map((e) => _done[e.id]!)
+    final purchase = (_purchases[refund.recordedKey] ?? const <Entry>[])
+        .where((e) => _refundable[e.id]! >= refund.amountPaise && _mayPrecede(e, refund))
         .singleOrNull;
+    return purchase == null ? null : _done[purchase.id];
   }
+
+  /// A record with only a day is at noon, which says nothing about what else came first that day.
+  static bool _mayPrecede(Entry purchase, Entry refund) =>
+      !purchase.at.isAfter(refund.at) ||
+      !(purchase.timeKnown && refund.timeKnown) && IstDay.of(purchase.at) == IstDay.of(refund.at);
 }
 
 T? _firstSet<T extends Object>(List<Entry> records, T? Function(Entry) read) =>
