@@ -88,7 +88,21 @@ The reply has two or three steps, best first:
 
 This request sets no `response_format`, because Sarvam 105B then answers without reasoning. The gateway checks the answer itself and drops the reasoning text.
 
-`POST /v1/insights` with the rounded share of each category and how it changed. Shares are in steps of 5, and `trend` is `up`, `down`, `same` or `new`:
+`POST /v1/coach` with a listed question and rounded facts. Only five categories have a name here, and `fixed` is everything else:
+
+```json
+{"question": "start", "spending": [{"category": "food", "share": 40, "trend": "up", "repeats": "most", "one_off": "none"}], "facts": [{"fact": "fixed", "share": 50}, {"fact": "waiting", "share": 10}]}
+```
+
+The reply names one finding that is true of those facts, what it relied on and two steps that fit. It can also be `not_enough`, with a `focus` of `null` and no steps. The gateway refuses anything else:
+
+```json
+{"focus": "food", "finding": "repeats", "evidence": ["food", "waiting"], "steps": ["fewer_times", "fixed_days"]}
+```
+
+This has only been tested with a stand-in for Sarvam, and **the public gateway doesn't have it yet**. Like a strategy, it takes seconds and costs up to ₹1.
+
+`POST /v1/insights` is the earlier question, which v0.4.1 to v0.4.4 still ask. It takes the rounded share of each category and how it changed. Shares are in steps of 5, and `trend` is `up`, `down`, `same` or `new`:
 
 ```json
 {"spending": [{"category": "food", "share": 40, "trend": "up"}, {"category": "shopping", "share": 20, "trend": "down"}]}

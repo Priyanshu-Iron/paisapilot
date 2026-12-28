@@ -48,7 +48,7 @@ Nothing leaves without a preview and a tap on **Send once**. There are three kin
 
 **Fixed choices.** For a category, the person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json). For a plan, they make three choices from another. The pickers always start empty. The HTTP client refuses invalid selections before making a request.
 
-**Rounded shares.** For [where to start](PRODUCT_SPEC.md#insights), added in v0.4.1, the phone works out each category's share of spending to the nearest 5% and whether it went up or down. No amount, shop, payment app or date is in it.
+**Rounded shares.** For [Ask your money](PRODUCT_SPEC.md#ask-your-money), added after v0.4.4, the phone works out shares of spending to the nearest 5%, and whether a category went up, repeats or was a one-off. Health, study, bills and anything the person leaves alone go as one share without a name. No amount, shop, payment app or date is in it. v0.4.1 to v0.4.4 ask an earlier question, which names every category that was spent on.
 
 **Something of the person's own.** This was added after v0.3.1, for payments that no alert caught. The owner approved it on 26 December for real screenshots and recordings, one approval at a time.
 

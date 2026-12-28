@@ -85,6 +85,10 @@ void main() => testExecutable(() {
     await shoot(tester, 'today');
     await tap(tester, s.insights);
     await shoot(tester, 'insights');
+    await tap(tester, s.askMoney);
+    await shoot(tester, 'ask-money');
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
     await tap(tester, s.save);
     await shoot(tester, 'save');
     await tap(tester, s.transactions);

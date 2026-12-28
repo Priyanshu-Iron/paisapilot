@@ -7,7 +7,7 @@
 
 Open the image at full size for layout and copy. Use the wireframe to check reading order without color. The [original concept](design/PaisaPilot-Quiet-Ledger-UI-Concept.png) and [six-state HTML preview](design/preview/index.html) are earlier explorations. The revised board sets the visual direction. Where it differs from the text here, follow the text.
 
-**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Insights, Save, Add expense, entry editing, Add from files and Settings. **Hindi so far:** everything except Save, Add from files, voice and Sarvam's screens. **Nine more languages:** the everyday screens only, with consent, keys, erasing and Settings [kept in English on purpose](../README.md#languages). **Not built yet:** Local coach. The setup screens haven't been checked on a phone or with a screen reader.
+**Built so far:** Welcome, Capture choice, Savings goal, Today, Transactions, Review, Insights, Save, Add expense, entry editing, Add from files and Settings. **Hindi so far:** everything except Save, Add from files, voice and Sarvam's screens. **Nine more languages:** the everyday screens only, with consent, keys, erasing and Settings [kept in English on purpose](../README.md#languages). Ask your money took the place of the planned Local coach. The setup screens haven't been checked on a phone or with a screen reader.
 
 ## Navigation
 
@@ -21,11 +21,11 @@ Open the image at full size for layout and copy. Use the wireframe to check read
 | Today | Add from PDF, CSV or Excel | The phone's file chooser, a password if the file needs one, then the payments found. Adding them returns to Today. |
 | Transaction | Edit | A sheet with the name and Paid via, and the amount and day if they can be changed. Save changes or Back returns to the entry. |
 | Transactions | Open a flagged row | Review. Back restores query, filters and scroll position. |
-| Today or Save | How was my spend calculated? / Local coach | Local coach opens the relevant question. Back restores the caller. |
+| Insights | Ask your money | Opens the page with **Where should I start?** picked. Back returns to Insights. |
 | Review, unknown shop | Ask Sarvam, if the assistant is on | Choose purpose words, then preview the exact message. Send once or decline. Either way, return to the same entry. |
 | Today | Settings icon | Language, capture, privacy, cloud controls and reset. |
 
-**Proposed additions to the artwork.** The board does not show Settings, Insights or the send sheet. Keep **Today / Transactions / Insights / Save** as the only bottom destinations. Insights was added on 27 December at the owner's request. Keep Save selected in Local coach as drawn. Hide navigation during setup, Review and focused editing. Never open a cloud service from a local question automatically.
+**Proposed additions to the artwork.** The board does not show Settings, Insights or the send sheet. Keep **Today / Transactions / Insights / Save** as the only bottom destinations. Insights was added on 27 December at the owner's request. Hide navigation during setup, Review and focused editing. Never open a cloud service from Ask your money automatically.
 
 ## Visual system
 
@@ -137,19 +137,20 @@ During the plan's month, show the recorded visits above the plan: the average, h
 
 **Ways to spend less** opens three groups of choices with nothing selected. Once all three are picked, show the built-in guide straight away. Ask Sarvam 105B sits below it, uses the same send sheet and says “Sarvam is thinking” while it waits. Always say whether a plan is from Sarvam or the built-in guide.
 
-Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation. Leave the Local coach shortcut in the header once it is built.
+Four visits at ₹50 less give ₹200. Two give ₹100. If the cap exceeds current cost, show ₹0 potential reduction. Explain invalid input inline. Keep **Actual savings aren’t measured yet** separate from the projection. **Set this plan** persists the reviewed values. Offer Edit plan and End plan after confirmation.
 
-## 07 Local coach
+## 07 Ask your money
 
-Show **Calculated on this phone** and “Uses only your ledger. No online chat.” Use expandable bilingual questions and bundled answers. Match the board's expanded spending and savings examples and collapsed review question. Let the selected language lead.
+Replaces the Local coach on the board. Opened from Insights, for the week or month shown there.
 
-| Question | Local evidence |
-|---|---|
-| How was my spend calculated? · मेरे खर्च का हिसाब कैसे हुआ? | 16–22 Nov 2026. ₹1,808 − ₹20 = ₹1,788. Explain exclusions and link to Transactions. |
-| How could I save ₹200? · मैं ₹200 कैसे बचा सकता हूँ? | ₹50 less × 4 café visits. Name the future month and link to Save plan. |
-| Why is an entry in review? · इस खर्च की जाँच क्यों करनी है? | Show the matching evidence and open Review if unresolved. |
+- **Questions** are five chips, one picked. No text field, because nothing typed is answered.
+- **Worked out on this device** is always the first card. Lead with the answer, then the exact amounts, an estimate marked **not a promise**, the payments behind it and two steps with their catch.
+- **Sarvam 105B, if you ask it** is a second card in another colour. Its answer never replaces the first card. Label it **Picked by Sarvam 105B**, or **Prepared example of a Sarvam answer** in the web demo.
+- **What could change this** lists what waits in Review, has no category or isn't counted. Each opens its payments.
+- **Leave Food alone** sits under the answer. What was left alone is listed with a way to take it back.
+- With nothing to point at, say why. Never fill the space with a general tip.
 
-Replace sample values with the selected period and draft. When evidence is missing, explain what to add. Keep the optional AI assistant link visually separate from the offline answers.
+The page is in English only, as Save is. The link to it is translated and says so.
 
 ## 08 Ask Sarvam
 
@@ -184,7 +185,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 
 - **How this total was worked out** — Opens from the total on Today, for the week or month shown. Expenses less refunds, then every record left out, each with its reason. An entry opens from here, and a decision made on it changes the sum.
 - **Expense editor** — Enter the amount in ₹ and shop or note. **Paid via** and category are optional. On Android, Paid via also offers the apps the person turned on and any other UPI app on the phone. Default to Unknown and show a known payment method in transaction details alongside the entry origin. Offer Undo after save.
-- **Insights** — Week or Month, with arrows to earlier ones. Lead with the total and one line that compares it with the period before, over the same number of days if this one isn't over. Then six bars for the last six periods, with the chosen one in teal and the rest in a paler teal. Then spending by payment app, by category and the places where most of it went, each as a labelled bar with its amount. Tapping a category or app opens its transactions. Say how many entries wait in Review and aren't counted. **Where to start** comes last. It shows the exact message before anything is sent.
+- **Insights** — Week or Month, with arrows to earlier ones. Lead with the total and one line that compares it with the period before, over the same number of days if this one isn't over. Then six bars for the last six periods, with the chosen one in teal and the rest in a paler teal. Then spending by payment app, by category and the places where most of it went, each as a labelled bar with its amount. Tapping a category or app opens its transactions. Say how many entries wait in Review and aren't counted. **Ask your money** comes right after the bars.
 - **Add from files** — For CSV and Excel, say **Read on this device. The file isn’t sent anywhere.** For a file with a password, ask for it once, say that it isn't saved or sent, and offer to skip the file. Keep the password hidden unless the person chooses to see it.
 - **Settings and safety** — Language, source selection, pause, access status, system revocation, how to use Sarvam, privacy explanation and confirmed erase. In a build for testers, the assistant shows one status line: offline, not set up, switched off, on but not checked, connected, or the problem. Connect opens a sheet that hides the typed code and names the gateway it goes to. Disconnect asks first, and needs no network. Turning off cloud actions clears outstanding approvals. Explain that erase removes the local copy and cannot recall earlier requests.
 - **Locked or invalid key** — Stop capture, hide sensitive values, explain the recovery limit and require explicit confirmation before reset.
@@ -195,7 +196,7 @@ The [earlier assistant concept](design/PaisaPilot-AI-Assistant-Opt-in.png) let p
 1. At 392dp compare the screens against the supplied images. Check order in grayscale. Test 320, 360 and 412dp widths up to 200% font scale in every language. Verify matra clearance, currency grouping, focus order, 48dp targets and labeled controls.
 2. Complete setup with permissions declined. Add a manual item offline. In the separate fictional scenario, ask a first-time user to identify the recorded amount and next action within ten seconds. Record observed results.
 3. Find N1 through search and Review. Try both decisions, Undo and Decide later. Confirm navigation restores context and all weekly views agree.
-4. Change four visits to two. Verify the projection and Local coach change together before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.
+4. Change four visits to two. Verify the projection changes before saving. Leave an unconfirmed edit and verify the saved plan is unchanged.
 5. Turn the assistant on, choose purpose words, preview and decline. Verify zero requests. Approve once and compare the request with the sheet. Settle the entry while waiting and check that the late answer is ignored. Go offline and check that the categories still work.
 6. Repeat with TalkBack and VoiceOver.
 

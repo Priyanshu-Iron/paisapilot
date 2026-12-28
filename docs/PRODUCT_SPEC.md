@@ -101,7 +101,7 @@ The [sample week](../shared/golden/canonical_week.json) is the main test fixture
 | Add an unclear ₹400 payment | In Review, not counted. Counts only after "It was a purchase". |
 | Edit N1 to a distinct ₹200 expense and confirm both (not built yet) | Preview and commit ₹1,988. Never add the old ₹250 as well. |
 
-## Savings and Local coach
+## Savings
 
 Suggestions come from Food, Shopping and Entertainment only. Travel, groceries, bills, health and study are left out because they are harder to change.
 
@@ -127,12 +127,12 @@ Use **max(0, current cost − spending cap) × planned visits** for one named ac
 The fictional December draft rests on four recorded café days: ₹240, ₹260 and ₹250 in October, and M1. They average ₹250, so the suggested cap is ₹200 and the estimate uses four visits. Without the October visits, the sample week alone gives no suggestion. A changed draft never touches a confirmed plan.
 
 - Four visits give ₹50 × 4 = **₹200 potential savings**. Two give ₹100. A ₹225 cap over four visits also gives ₹100. Changing a draft leaves the ledger untouched.
-- Local coach answers how spend was calculated, how the plan works and why review is needed using the same local values and bundled English/Hindi templates. Unsupported questions point to available choices.
+- [Ask your money](#ask-your-money) uses the same evidence and the same estimate. It took the place of the planned Local coach.
 - The first release says actual savings are unmeasured. Later, two confirmed visits costing ₹390 against a ₹400 cap could show “₹10 under your chosen cap.” Keep that comparison separate from the projection.
 
 ## Assistant contract
 
-Each task has its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions), and the third [where to start](#insights). Two are [voice samples](#voice-samples) in the browser demo. The rest [find missed payments](#missed-payments) in screenshots and recordings.
+Each task has its own approval. The first suggests a category for a counted purchase that the phone's own rules can't place. The second suggests a [strategy](#strategy-questions), and the third answers [Ask your money](#ask-your-money). Two are [voice samples](#voice-samples) in the browser demo. The rest [find missed payments](#missed-payments) in screenshots and recordings.
 
 | Step | Rule |
 |---|---|
@@ -198,19 +198,38 @@ The person picks one general situation, one obstacle and one priority from the [
 
 ### Insights
 
-A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. For a month, one line adds up small payments that repeat: three or more of ₹100 or less at one place, after refunds. The question to Sarvam 105B is optional and has its own approval.
+A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. For a month, one line adds up small payments that repeat: three or more of ₹100 or less at one place, after refunds.
+
+### Ask your money
+
+Five listed questions, opened from Insights. There is nowhere to type one.
+
+| Question | What the phone answers | Can go to Sarvam |
+|---|---|---|
+| Where should I start? | The category that mostly repeats, or went up, or is largest | Yes |
+| What went up? | A category at least a tenth above the same days before. Says so if there is nothing to compare with | Yes |
+| What keeps coming back? | Places paid on 3 or more days in the last 30, without one-offs | Yes |
+| What could help my goal? | The same estimate as Save, and how many months it would take if put aside | Yes, if a goal is set and not reached |
+| How is my total worked out? | Purchases, less what came back, and what was left out | No |
+
+The phone always answers first, offline and with exact amounts. The page also lists what could make the answer wrong: payments in Review, without a category, or not counted. Sarvam is optional and has its own approval.
 
 ```json
-{"spending": [{"category": "food", "share": 40, "trend": "up"}, {"category": "utilities", "share": 30, "trend": "same"}]}
+{"question": "start", "spending": [
+  {"category": "food", "share": 40, "trend": "up", "repeats": "most", "one_off": "none"},
+  {"category": "shopping", "share": 30, "trend": "up", "repeats": "none", "one_off": "most"}
+], "facts": [{"fact": "fixed", "share": 20}, {"fact": "waiting", "share": 10}]}
 ```
 
 ```json
-{"focus": "food", "reason": "rising", "steps": ["set_cap", "prepare_ahead"]}
+{"focus": "food", "finding": "repeats", "evidence": ["food", "waiting"], "steps": ["fewer_times", "fixed_days"]}
 ```
 
-- **This is the one request worked out from the ledger.** It holds each category's share, rounded to the nearest 5%, and whether it went up, down, stayed the same or is new. It has no field for an amount, shop, payment app, place or date. Uncategorised spending is left out. Health and Education are included if there was spending on them, and the person sees that before approving.
-- **Same approval as above.** Preview, **Send once**, one request, no retry. An answer is dropped if the person looks at another period or changes the assistant meanwhile.
-- **Codes only.** One category that was sent, one listed reason and two different strategies that fit the category. Sarvam can't pick Bills, Health, Education or Other. The gateway and the app both check this with the same [contract cases](../shared/golden/insight_contract.json). If the reason isn't true of what was sent, such as "rising" for a category that went down, the app leaves it out.
+- **This is the one request worked out from the ledger.** Shares are rounded to the nearest 5%. Only Food, Travel, Groceries, Shopping and Entertainment are named. Bills, health, study, Other and anything the person leaves alone are one share, `fixed`. The other facts are `unsorted`, `waiting`, `refunded` and `goal`. It has no field for an amount, shop, payment app, place, date or goal name.
+- **Same approval as above.** Preview, **Send once**, one request, no retry. An answer is dropped if the person picks another question or changes a payment, a choice or the assistant meanwhile.
+- **Codes only.** The finding has to be true of what was sent and fit the question. The evidence is one to three of the things that were sent, with the category it picked among them. Two different steps must fit the category. Or the answer is `not_enough`, with no category and no steps. Anything else is refused by the gateway and again by the app. Both use the same [contract cases](../shared/golden/coach_contract.json).
+- **Amounts are the phone's.** Sarvam's answer has no place for one, so the app looks each up in the ledger.
+- **Older versions.** v0.4.1 to v0.4.4 ask **Where should you start?** through `/v1/insights`, with [its own contract cases](../shared/golden/insight_contract.json). That request names every category that was spent on, health included. The gateway keeps answering it.
 
 ### Statements
 

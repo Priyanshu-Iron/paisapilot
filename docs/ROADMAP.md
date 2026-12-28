@@ -14,12 +14,12 @@ The official event lists 30 December as the submission closing date. Our interna
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. How each bank and payment app words its alerts |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
-| Insights | Spending by payment app, by category and over time, worked out on the phone | Where to start, with the real Sarvam |
+| Insights | Spending by payment app, by category and over time, worked out on the phone. [Ask your money](../README.md#ask-your-money) answers five questions there, and can ask Sarvam about four of them. It's newer than v0.4.4 | Ask your money in a release, on the public gateway or with the real Sarvam |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | The free trial with the real Sarvam on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026). On a phone, the real Sarvam has answered one category request with a person's own key, and a stand-in the rest |
-| iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page | A run on an iPhone |
+| iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page. The code after v0.4.4 [went through Ask your money](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255) on one | A run on an iPhone |
 | Languages | English, Hindi and nine more on the everyday screens. Warnings stay in English in the nine | A check by anyone who reads them. Save, reading files and Sarvam in any of them |
-| Tests | 1,405 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 2,162 in all | Device tests in CI |
+| Tests | 1,464 Flutter, 778 gateway and 70 Kotlin tests pass in CI, 2,312 in all. A check started by hand runs the encrypted ledger and Ask your money [on an Android emulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255) | Device tests on every push |
 
 ## Rules for every day
 
@@ -98,7 +98,7 @@ Asked for by the owner after using v0.4.0 on their own phone.
 - [x] Say once how all payments from a screenshot or statement were paid
 - [x] An Insights tab with spending by payment app, by category and over time
 - [x] Ask Sarvam 105B where to start, from rounded shares only. Tested with a stand-in
-- [ ] Ask the real Sarvam that question once, with made-up shares
+- [ ] Ask the real Sarvam that question once, with made-up shares. Replaced by Ask your money on 28 December
 - [x] A welcome page that shows the brand, and the name on Today
 - [ ] Ask a Hindi reader to review the new Hindi text
 - [x] Nine more Indian languages for the everyday screens, and Hindi for the rest of them
@@ -119,6 +119,16 @@ Done on 26 December, a day early.
 - [x] Test it on made-up ledgers, including refunds, duplicates, one-offs and month boundaries
 - [x] Ask Sarvam 105B for a strategy from three generic choices, with an offline guide and no ledger data
 - [ ] Try both on a phone
+
+## 28 Dec · Ask your money
+
+- [x] Answer five listed questions on the phone, with exact amounts and the payments behind them
+- [x] Let Sarvam 105B weigh up four of them from rounded facts, and refuse an answer that isn't true of what was sent. Tested with a stand-in
+- [x] Let the person correct a payment or leave a category alone, and drop an older answer when they do
+- [x] Go through it on an iPhone simulator and an Android emulator, [on GitHub](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255)
+- [ ] Deploy the gateway with `/v1/coach`, then publish an APK that uses it
+- [ ] Ask the real Sarvam once, with made-up shares
+- [ ] Try it on a phone
 
 ## 28 Dec · Saaras and Bulbul, with sample content only
 

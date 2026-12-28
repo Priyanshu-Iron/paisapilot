@@ -46,10 +46,11 @@ jobs:
           # Fails if the app has stopped by now.
           xcrun simctl spawn "$phone" launchctl list | grep "$APP"
       - name: Ask your money on the simulator
+        # The usual output on GitHub comes only at the end, too late for the picture.
         run: |
           phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
           log="$RUNNER_TEMP/ask.log"
-          flutter test integration_test/ask_money_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+          flutter test -r expanded integration_test/ask_money_test.dart -d "$phone" > "$log" 2>&1 & test=$!
           while kill -0 "$test" 2>/dev/null && ! grep -q 'SHOW THE ANSWER' "$log"; do sleep 1; done
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-ask.png" || true
           wait "$test" || { cat "$log"; exit 1; }
@@ -108,7 +109,7 @@ jobs:
       - name: Ask your money on the emulator
         run: |
           log="$RUNNER_TEMP/ask.log"
-          flutter test integration_test/ask_money_test.dart -d emulator-5554 \
+          flutter test -r expanded integration_test/ask_money_test.dart -d emulator-5554 \
             --dart-define=PAISAPILOT_DEVICE_TEST=true > "$log" 2>&1 & test=$!
           while kill -0 "$test" 2>/dev/null && ! grep -q 'SHOW THE ANSWER' "$log"; do sleep 1; done
           adb exec-out screencap -p > "$RUNNER_TEMP/emulator-ask.png" || true

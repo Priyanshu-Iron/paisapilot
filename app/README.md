@@ -33,13 +33,15 @@ flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://lo
 
 `sh tool/device_test.sh` tests the encrypted ledger on a connected, unlocked Android phone. It uses a separate app, `io.github.priyanshuiron.paisapilot.devicetest`, with made-up payments, and removes it afterwards. Set `ANDROID_HOME` and `JAVA_HOME` first.
 
+Without a phone, the [Simulators workflow](../.github/workflows/ios.yml) goes through Ask your money on an iPhone simulator and an Android emulator, with made-up payments and a stand-in for Sarvam. It also runs the ledger test on the emulator. Start it by hand on GitHub.
+
 **Don't use `flutter test -d` or `flutter run` on a phone that has the real PaisaPilot.** Flutter can uninstall it, and the ledger goes with it.
 
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
 | Folder | What it does |
 | --- | --- |
-| `lib/domain` | Money, dates, matching, categories, insights and savings. Plain Dart with no network or storage. |
+| `lib/domain` | Money, dates, matching, categories, insights, savings and the answers in Ask your money. Plain Dart with no network or storage. |
 | `lib/capture` | Reads a payment alert into an entry, then drops the text. Also reads CSV and Excel statements, takes in shared screenshots, PDFs and recordings, and turns Sarvam's reading of them into payments to check. |
 | `lib/discovery` | Lists the UPI apps on an Android phone. It can't read their alerts. |
 | `lib/assistant` | Holds the connections, sends what was approved to the gateway or straight to Sarvam, and checks the answer. |

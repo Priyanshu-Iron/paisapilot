@@ -42,13 +42,14 @@ These screens were drawn by a test, from the app, the browser demo and its made-
 
 | Claim | Evidence | What it doesn't show |
 | --- | --- | --- |
-| Totals are right after refunds, failures and duplicates | [2,162 tests](#current-progress), including a [worked sample week](shared/golden/canonical_week.json) checked to the paisa | Real payments. The test data is made up |
+| Totals are right after refunds, failures and duplicates | [2,312 tests](#current-progress), including a [worked sample week](shared/golden/canonical_week.json) checked to the paisa | Real payments. The test data is made up |
 | The ledger is encrypted and survives the app being stopped | [`tool/device_test.sh`](tool/device_test.sh) on a Moto Edge 70, in a separate test app | A phone restart |
 | It catches payments that alerts miss | [One live check of each Sarvam service](#live-missed-payment-evidence-26-december-2026), and [the flows on a phone](#on-a-real-phone-26-december-2026) with a stand-in for Sarvam | Real receipts, voices or bank wording |
 | Statements are read on the phone | [Made-up CSV and Excel files on a phone](#v041-on-a-real-phone-27-december-2026) | Any real bank's file |
 | Six Sarvam products are used | [Live results for each](#ask-sarvam-on-your-terms) | How accurate they are on real data |
 | Nothing is sent without approval | Tests count the requests: none before **Send once**, and exactly one after | A network capture on a phone |
-| The code builds for iPhone | [A free GitHub check](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547) builds it unsigned and opens it on a simulator, as far as the welcome page | A run on an iPhone |
+| Ask your money works from start to finish | [A GitHub check](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255) goes through it on an iPhone simulator and an Android emulator: ask, preview, send once, correct. Made-up payments, and a stand-in for Sarvam | The real Sarvam, or a phone |
+| The code builds for iPhone | [The same check](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255) builds it unsigned and opens it on a simulator | A run on an iPhone |
 
 The full list is under [Not yet verified](#not-yet-verified).
 
@@ -74,7 +75,9 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Save.** PaisaPilot suggests a cap only for a habit it can see: the same place, paid on at least three separate days in the last 30. Four recorded café visits averaging ₹250 with a ₹200 cap could save ₹200, if you go four times again. One purchase is never turned into a habit. Phones, furniture and purchases far above the usual price are treated as one-offs, and you can mark others yourself. With too little history the app says so. You can still try your own numbers, clearly labelled as a what-if. It's simple arithmetic on your phone, and it's always shown as an estimate.
 
-**Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone. With Sarvam turned on, you can ask [where to start](#where-to-start).
+**Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone. 
+
+**Ask your money,** a page on Insights, answers five questions from your own payments: where to start, what went up, what keeps coming back, what could help your goal and how your total was worked out. [How it works](#ask-your-money). **It's newer than v0.4.4,** so it's in the [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) but not in the APK yet.
 
 **Ways to spend less.** Pick a general situation, what gets in the way and what matters most, and get two or three steps to try. A built-in guide answers offline. With the assistant connected, you can ask Sarvam 105B to think it through instead.
 
@@ -117,7 +120,7 @@ PaisaPilot uses six Sarvam products. All of them have answered live, with made-u
 
 | Product | What it does here | Evidence |
 | --- | --- | --- |
-| **Sarvam 105B** | Suggests a category, steps to spend less, or [where to start](#where-to-start) | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
+| **Sarvam 105B** | Suggests a category, steps to spend less, or [where to look in your spending](#ask-your-money) | [25 December](#live-sarvam-evidence-25-december-2026), [26 December](#live-strategy-evidence-26-december-2026), [public gateway](#live-public-gateway-evidence-26-december-2026) |
 | **Document AI Extract**, which uses Sarvam Vision | Reads payments from screenshots and PDFs | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Dictate** | Turns what you say into a list of expenses | [26 December](#live-missed-payment-evidence-26-december-2026) |
 | **Bulbul v4 Flash** | Reads that list back to you. In the browser demo, explains the savings estimate | [Voice](#live-voice-evidence-26-december-2026), [read-back](#live-missed-payment-evidence-26-december-2026) |
@@ -132,11 +135,29 @@ If a purchase is still Uncategorised, you can choose a category yourself. With S
 
 **You see it first.** Every request is shown before it goes: the whole message, each image and its size, or how long a recording is. Tap **Send once** to approve exactly that. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. From Insights, only rounded shares are sent. The text of payment alerts is never sent at all.
+**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. From Ask your money, only rounded shares are sent. The text of payment alerts is never sent at all.
 
 **Screenshots and recordings are different.** They go to Sarvam as they are, with every name, UPI ID and balance you can see or hear in them. So take out any image you don't want read. Our gateway passes them on from memory and never stores or logs them. **Sarvam's docs say Document AI keeps files for 45 days by default,** and give other answers elsewhere, so assume 45 days or more. Comparing two records sends their amounts, dates, names and sources. Reading a list back sends its names and amounts.
 
-<a id="where-to-start"></a>**Where to start,** on Insights, sends Sarvam 105B each category's share of your spending, rounded to 5%, and whether it went up or down. That includes Health if you spent on it. No amount, shop, app or date is sent. The answer names one category and two steps to try. We haven't asked the real Sarvam this question yet.
+<a id="ask-your-money"></a><a id="where-to-start"></a>
+
+#### Ask your money
+
+<img src="docs/design/app/ask-money.png" alt="Ask your money, with five questions to pick from. Worked out on this device: Start with Food, the exact amount, an estimate marked as not a promise, and two steps to try" width="240" align="right">
+
+**Your phone answers first.** It uses exact amounts from your ledger and works offline. Every amount opens the payments behind it. Refunds come off, transfers stay out, one-offs aren't called habits, and what still waits in Review is shown beside the answer. An estimate appears only for a place you paid on three or more days in the last 30. If there's nothing to point at, it says so.
+
+**Then you can ask Sarvam 105B to weigh it up.** You pick a listed question and can't type one. After **Send once**, Sarvam gets:
+
+- the rounded share of Food, Travel, Groceries, Shopping and Entertainment, and whether each went up, repeats or was a one-off
+- one share for everything that isn't up for change, without saying that it's health, study or bills
+- how much still has no category, waits in Review or came back, and how far along a goal is, all rounded to 5%
+
+No amount, shop, app, date or goal name is sent. The answer picks from fixed lists: one category, one finding, what it relied on and two steps, or that this isn't enough to say. The app shows it only if the finding is true of what was sent, with the amounts filled in on your phone.
+
+**You can correct it.** Change a payment and the answer follows. **Leave Food alone** stops ideas about Food, and its name is no longer sent.
+
+It has been tested with a stand-in for Sarvam only, in tests and [on an iPhone simulator and an Android emulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52221807255). **v0.4.4 has an earlier version, Where should you start?** That one sends the rounded share of every category, including Health if you spent on it.
 
 **You have the last word.** The answer is only a suggestion until you save it. If Sarvam is unsure or you're offline, you simply pick a category yourself.
 
@@ -257,7 +278,7 @@ Working now:
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI and the combined website and demo check pass on `main`
 
-Implemented and verified by 2,162 tests (1,405 Flutter, 687 gateway and 70 Kotlin). The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
+Implemented and verified by 2,312 tests (1,464 Flutter, 778 gateway and 70 Kotlin). The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -454,7 +475,7 @@ On the same Moto Edge 70, with Sarvam off and made-up files put there from a com
 - The phone app with the real Sarvam, apart from one category request with a person's own key on 27 December. The other phone tests used a stand-in.
 - A screenshot or recording read through our public server, from the app or the judges' page. The live checks of those services ran on a computer.
 - Real statements, receipts and histories, real voices, accents and noise. We don't know how each bank lays out its files.
-- **Where to start** on Insights with the real Sarvam.
+- **Ask your money** with the real Sarvam, on a phone, or through our public server, which doesn't offer it yet. The older **Where should you start?** hasn't been tried with the real Sarvam either.
 - The Hindi text and the nine other languages, by people who read them. They were written with an AI model, and tests can only check that nothing is missing, in the wrong script or cut off.
 - The nine new languages on a phone. The pictures and layout tests use the web demo's fonts.
 - A share from another app's own share button, tapping the reminder, and restarting the phone.
