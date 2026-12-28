@@ -24,6 +24,7 @@ Map<String, dynamic> readShared(String path) =>
 
 final canonicalWeek = readShared('golden/canonical_week.json');
 final followupFortnight = readShared('golden/followup_fortnight.json');
+final saveMonth = readShared('golden/save_month.json');
 final classificationContract = readShared('golden/classification_contract.json');
 final strategyContract = readShared('golden/strategy_contract.json');
 final voiceContract = readShared('golden/voice_contract.json');

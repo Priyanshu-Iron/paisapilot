@@ -119,11 +119,13 @@ class Ledger {
   };
 
   /// The purchases that the refund [id] could be for: the same place first, then the same amount,
-  /// then the newest. Each has enough left to cover it. Empty if [id] isn't a refund.
+  /// then the newest. Each has enough left to cover it. Empty if [id] can't be a refund.
   List<ResolvedEntry> ordersFor(String id) {
     final refund = _byId[id];
     if (refund == null ||
-        refund.state != EntryState.refunded && refund.review != ReviewReason.unmatchedRefund) {
+        refund.state != EntryState.refunded &&
+            (refund.state != EntryState.held ||
+                directionOf(refund.entry) != PaymentDirection.incoming)) {
       return const [];
     }
     final back = <String, int>{};
@@ -134,11 +136,7 @@ class Ledger {
     }
     final e = refund.entry;
     int closest(ResolvedEntry r) =>
-        (e.recordedMerchant != unknownPayee &&
-                (r.entry.recordedKey == e.recordedKey || r.entry.merchantKey == e.merchantKey)
-            ? 0
-            : 2) +
-        (r.entry.amountPaise == e.amountPaise ? 0 : 1);
+        (_samePlace(r.entry, e) ? 0 : 2) + (r.entry.amountPaise == e.amountPaise ? 0 : 1);
     return all
         .where(
           (r) =>
@@ -152,6 +150,19 @@ class Ledger {
         return byFit != 0 ? byFit : b.entry.at.compareTo(a.entry.at);
       });
   }
+
+  /// [ordersFor], but only at the refund's own place if it names one.
+  List<ResolvedEntry> likelyOrdersFor(String id) {
+    final orders = ordersFor(id);
+    final refund = _byId[id]!.entry;
+    return refund.merchant == unknownPayee
+        ? orders
+        : orders.where((r) => _samePlace(r.entry, refund)).toList();
+  }
+
+  static bool _samePlace(Entry a, Entry b) =>
+      a.recordedMerchant != unknownPayee && a.recordedKey == b.recordedKey ||
+      a.merchant != unknownPayee && a.merchantKey == b.merchantKey;
 
   Summary summary(Period period) {
     var gross = 0;
