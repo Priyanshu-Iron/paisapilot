@@ -83,7 +83,7 @@ void main() {
     store = MemoryLedgerStore(
       LedgerData(
         entries: entries ?? month(),
-        rules: rules,
+        rules: {...rules, 'fern kitchen': Category.food},
         goal: goal,
         aiEnabled: connected,
         language: language,
@@ -117,7 +117,7 @@ void main() {
     expect(
       find.text(
         'An estimate, not a promise: ₹40 less on each of 3 visits to Neem Cafe would be ₹120 in '
-        'January 2027.',
+        'January 2027. You made 3 in the last 30 days.',
       ),
       findsOneWidget,
     );
@@ -288,6 +288,14 @@ void main() {
     await tap(tester, 'What could help my goal?');
     expect(find.text('You haven’t set a goal'), findsOneWidget);
     expect(find.text('Ask Sarvam 105B'), findsNothing, reason: 'nothing could be answered');
+  });
+
+  testWidgets('a small repeat is shown as small, not hidden', (tester) async {
+    await start(tester, entries: [...month(), paid('12-13', 'Fern Kitchen', 3000)]);
+    await tap(tester, 'What keeps coming back?');
+    expect(find.text('Only a small part of Food'), findsOneWidget);
+    expect(find.textContaining('₹600 of ₹3,600 went to Neem Cafe'), findsOneWidget);
+    expect(find.text('Ask Sarvam 105B'), findsNothing, reason: 'no listed finding would be true');
   });
 
   testWidgets('says there is nothing to compare with yet', (tester) async {

@@ -250,13 +250,7 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
       ),
       ..._steps(answer.steps),
       const SizedBox(height: 6),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton(
-          onPressed: () => _leaveAlone(c.category, on: true),
-          child: Text('Leave ${c.category.label} alone'),
-        ),
-      ),
+      _Link('Leave ${c.category.label} alone', () => _leaveAlone(c.category, on: true)),
     ];
   }
 
@@ -285,7 +279,7 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
       Text(
         'An estimate, not a promise: ${formatPaise(idea.lessPerVisitPaise)} less on each of '
         '${idea.visits} visits to ${idea.merchant} would be ${formatPaise(idea.projectedPaise)} '
-        'in ${idea.month.label}.',
+        'in ${idea.month.label}. You made ${idea.observedVisits} in the last $evidenceDays days.',
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       if (months != null)
@@ -294,11 +288,7 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
           '${formatPaise(goal!.leftPaise)} left for ${goal.name} in about '
           '${months == 1 ? '1 month' : '$months months'}.',
         ),
-      if (widget.onOpenSave != null)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(onPressed: _openSave, child: const Text('Set a cap on Save')),
-        ),
+      if (widget.onOpenSave != null) _Link('Set a cap on Save', _openSave),
     ];
   }
 
@@ -317,6 +307,24 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
   /// Why there is nothing to point at, without making something up.
   List<Widget> _nothing(MoneyPicture picture) {
     final goal = picture.goal;
+    if (_question == MoneyQuestion.repeats) {
+      // Too small a part to call the category a repeat, but it does come back.
+      final part = picture.open.where((c) => c.repeatingPaise > 0).toList()
+        ..sort((a, b) => b.repeatingPaise.compareTo(a.repeatingPaise));
+      if (part.firstOrNull case final c?) {
+        return [
+          _Lead('Only a small part of ${c.category.label}'),
+          Text(_why('repeats', c, picture)),
+          ..._estimate(c, picture),
+          const SizedBox(height: 8),
+          _Evidence(
+            label: '${c.category.label}, ${formatPaise(c.paise)}',
+            payments: c.items.length,
+            onTap: () => _openPart(c.category.label, c.items),
+          ),
+        ];
+      }
+    }
     final (title, detail) = switch (_question) {
       MoneyQuestion.goal when goal == null => (
         'You haven’t set a goal',
@@ -342,12 +350,17 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
       ),
       MoneyQuestion.repeats => (
         'Nothing stands out',
-        'In no category did half go to places you paid on $minVisitDays or more days '
-            '${_window(picture)}. One-offs aren’t counted as repeats.',
+        'You paid no place on $minVisitDays or more days ${_window(picture)}. One-offs aren’t '
+            'counted as repeats.',
       ),
       _ => ('Nothing stands out', 'No category is large enough to point at.'),
     };
-    return [_Lead(title), Text(detail)];
+    return [
+      _Lead(title),
+      Text(detail),
+      if (_question == MoneyQuestion.goal && goal == null && widget.onOpenSave != null)
+        _Link('Open Save', _openSave),
+    ];
   }
 
   List<Widget> _total(MoneyPicture picture) => [
@@ -356,19 +369,16 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
       '${formatPaise(picture.grossPaise)} in purchases, less ${formatPaise(picture.refunded.paise)} '
       'that came back.',
     ),
-    Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => TotalScreen(
-              controller: widget.controller,
-              period: picture.seen.period,
-              discovery: widget.discovery,
-            ),
+    _Link(
+      'See every payment left out',
+      () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TotalScreen(
+            controller: widget.controller,
+            period: picture.seen.period,
+            discovery: widget.discovery,
           ),
         ),
-        child: const Text('See every payment left out'),
       ),
     ),
   ];
@@ -529,6 +539,27 @@ class _Answer extends StatelessWidget {
         const SizedBox(height: 6),
         ...children,
       ],
+    ),
+  );
+}
+
+/// A text button whose words line up with the text above it.
+class _Link extends StatelessWidget {
+  const _Link(this.text, this.onPressed);
+
+  final String text;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton(
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        alignment: AlignmentDirectional.centerStart,
+      ),
+      onPressed: onPressed,
+      child: Text(text),
     ),
   );
 }
