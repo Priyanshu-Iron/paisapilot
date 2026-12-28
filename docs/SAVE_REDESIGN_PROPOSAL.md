@@ -254,6 +254,7 @@ Sort by the replay total over the four weeks: ₹1,940 for Zaika Express, ₹900
 | Situation | What Save does |
 |---|---|
 | A refund or possible duplicate at that place is waiting, or a refund with no name | Card says **Check first** and shows no ₹. The button opens that payment |
+| A refund is waiting that is too much for any one order there, or is under a name nothing was bought from | The same, for every place it could belong to |
 | Anything else that went out is waiting in Review | The card stays, with “2 payments aren’t counted yet” |
 | **Anything that went out, or a refund, is waiting in the plan week or a compared week** | **No comparison** until it is sorted. An uncounted order must never look like a saved one |
 | A quarter or more of spending has no category | One prompt: “₹2,400 at 5 places has no category. Sort the top 3” |
@@ -268,6 +269,7 @@ Sort by the replay total over the four weeks: ₹1,940 for Zaika Express, ₹900
 - **The place fell but the category didn't:** “Less at Zaika Express, but Food overall was within your usual range.”
 - **Inside the range:** “Within your usual range.” **Above it:** state the amount, without judging.
 - **Spending without a category that week is as large as the drop:** no comparison. It may have moved there.
+- **A shop with several kinds of spending:** only the kind the plan is about. Fewer groceries there aren't a cheaper week of orders.
 - **No answer to the question at the top:** show the figures and no comparison.
 
 An ordinary week would be the lowest of five about one time in five anyway, and one in four with three weeks to compare. So this is a description, not proof, and the screen says it can't show why.

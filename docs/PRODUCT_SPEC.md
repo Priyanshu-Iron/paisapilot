@@ -116,7 +116,8 @@ Counted purchases, less matched refunds taken off the purchase they belong to. O
 | Can be suggested | Food, Shopping and Entertainment. Travel and Groceries only if the person turns them on. Never bills, health, study or other |
 | Usual weeks | The 28 days before today, in four blocks of seven, so each has every weekday once. A block with nothing recorded at all is missing, not ₹0. At least 3 usable blocks are needed |
 | A habit | 4 or more times over at least 3 of those weeks, and usually at least 2 a week. “Usual” is the middle week, the lower one if there are two |
-| Several places | What is left in a category, at 2 or more places, with the same test |
+| One place | Only its purchases in the categories being looked at. The groceries of a shop don't belong to its orders, and nor does a bill paid there |
+| Several places | What is left in a category, at 2 or more places, with the same test. Payees without a name are never part of it |
 | One-offs | Left out if the shop's name is on the `durable` list, if it cost more than three times the usual at that place, or if the person marked it. The person's choice always wins. One-offs still count as spending |
 | The range | Take each earlier week and drop the **cheapest** times above the chosen number. Show the lowest and the middle result, rounded down to ₹10. If the lowest is ₹0, say “up to about” |
 | Small habits | Under ₹200 in all over the four weeks. Named, not suggested |
@@ -127,15 +128,18 @@ Counted purchases, less matched refunds taken off the purchase they belong to. O
 | Situation | What Save does |
 |---|---|
 | A refund or possible duplicate at that place is waiting, or a refund with no name | **Check first**, with no amount, and a button to that payment |
+| A refund is waiting that is too much for any one order there, or is under a name nothing was bought from, such as a bank's name for the shop | The same, for every place it could belong to |
 | Something else is waiting in Review | The ideas stay, with a note that it isn't counted yet |
 | A quarter or more of spending has no category | One prompt, with the three largest places |
 | Fewer than 3 usable weeks | No idea and no amount. Say how many weeks there are, and offer to add a statement |
 
 A refund that could belong to several orders is never matched by the app. Review lists the orders that can cover it, the same place first, then the same amount. Undo puts it back.
 
+A payment that stays pending can be settled from its own page: it went through, or it failed.
+
 ### The week and its result
 
-A plan runs for seven days from the day it is started, and what was already bought that day counts. During the week, show the times and the amount so far, and the number chosen. Never say what is left.
+A plan runs for seven days from the day it is started, and what was already bought that day counts. If midnight passes before the tap on **Start**, show the new dates and ask again. During the week, show the times and the amount so far, and the number chosen. Never say what is left.
 
 Afterwards ask whether it was a normal week with everything recorded. Compare only if the answer is yes.
 
@@ -148,7 +152,9 @@ Afterwards ask whether it was a normal week with everything recorded. Compare on
 | Within the usual range | Neither below nor above every compared week |
 | More | Above every compared week, with the amount and no judgement |
 
-- Only a one-off the person marked is left out of a result. One the app merely guessed would make a costly week look like a cheap one.
+- At one place, a payment without a category counts, because leaving it out could make the week look cheaper.
+- Two places recorded under one name stay two if the person renamed them.
+- Only a one-off the person marked is left out of a result. One the app merely guessed would make a costly week look like a cheap one. At several places, shops on the `durable` list are left out as they are on the card, but the whole category still counts them, so they can't turn into a drop.
 - Say that a result can't show why it changed. The lowest of five ordinary weeks is this one, one time in five.
 - **Same again** keeps the original weeks for up to four plans in a row, so a good week never becomes part of the usual.
 - Never call an estimate or a drop money saved, and never multiply either into a month or a year. Neither touches the goal.

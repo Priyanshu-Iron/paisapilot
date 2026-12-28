@@ -137,65 +137,67 @@ class _Ideas extends StatelessWidget {
   Widget build(BuildContext context) {
     final found = controller.opportunities;
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (found.usableWeeks < fewestWeeks)
-          _TooFewWeeks(found.usableWeeks, onAddFile)
-        else ...[
-          Semantics(
-            container: true,
-            header: true,
-            child: Text('Worth a look', style: text.titleMedium),
-          ),
-          Text(
-            'From ${datesText(found.from, found.to)}. Worked out on this device.',
-            style: const TextStyle(color: Quiet.muted),
-          ),
-          const SizedBox(height: 10),
-          if (found.waiting.isNotEmpty)
-            LinkPanel(
-              icon: Icons.error_outline,
-              title: found.waiting.length == 1
-                  ? '1 payment isn’t counted yet'
-                  : '${found.waiting.length} payments aren’t counted yet',
-              detail: 'Waiting for you in Review.',
-              color: Quiet.amber,
-              ink: Quiet.amberInk,
-              onTap: () => openPayments(context, controller, discovery, 'Review', found.waiting),
+    return ReadInOrder(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (found.usableWeeks < fewestWeeks)
+            _TooFewWeeks(found.usableWeeks, onAddFile)
+          else ...[
+            Semantics(
+              container: true,
+              header: true,
+              child: Text('Worth a look', style: text.titleMedium),
             ),
-          if (found.sortFirst)
-            LinkPanel(
-              icon: Icons.label_outline,
-              title:
-                  '${formatPaise(found.unsorted.paise)} at '
-                  '${found.unsortedPlaces == 1 ? '1 place' : '${found.unsortedPlaces} places'} has '
-                  'no category',
-              detail: found.unsortedPlaces > 3
-                  ? 'Sort the top 3 to see more here.'
-                  : 'Sort it to see more here.',
-              color: Quiet.amber,
-              ink: Quiet.amberInk,
-              onTap: () =>
-                  openPayments(context, controller, discovery, 'No category', found.sortNext),
+            Text(
+              'From ${datesText(found.from, found.to)}. Worked out on this device.',
+              style: const TextStyle(color: Quiet.muted),
             ),
-          for (final (i, idea) in found.ideas.indexed)
-            _IdeaCard(controller, discovery, idea, found, isFirst: i == 0),
-          if (found.ideas.isEmpty)
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Nothing to suggest', style: text.titleMedium),
-                  const Text(
-                    'Nothing repeats enough in these weeks for one fewer to make a difference.',
-                  ),
-                ],
+            const SizedBox(height: 10),
+            if (found.waiting.isNotEmpty)
+              LinkPanel(
+                icon: Icons.error_outline,
+                title: found.waiting.length == 1
+                    ? '1 payment isn’t counted yet'
+                    : '${found.waiting.length} payments aren’t counted yet',
+                detail: 'Waiting for you in Review.',
+                color: Quiet.amber,
+                ink: Quiet.amberInk,
+                onTap: () => openPayments(context, controller, discovery, 'Review', found.waiting),
               ),
-            ),
+            if (found.sortFirst)
+              LinkPanel(
+                icon: Icons.label_outline,
+                title:
+                    '${formatPaise(found.unsorted.paise)} at '
+                    '${found.unsortedPlaces == 1 ? '1 place' : '${found.unsortedPlaces} places'} has '
+                    'no category',
+                detail: found.unsortedPlaces > 3
+                    ? 'Sort the top 3 to see more here.'
+                    : 'Sort it to see more here.',
+                color: Quiet.amber,
+                ink: Quiet.amberInk,
+                onTap: () =>
+                    openPayments(context, controller, discovery, 'No category', found.sortNext),
+              ),
+            for (final (i, idea) in found.ideas.indexed)
+              _IdeaCard(controller, discovery, idea, found, isFirst: i == 0),
+            if (found.ideas.isEmpty)
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nothing to suggest', style: text.titleMedium),
+                    const Text(
+                      'Nothing repeats enough in these weeks for one fewer to make a difference.',
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          _NotSuggested(controller, discovery, found),
         ],
-        _NotSuggested(controller, discovery, found),
-      ],
+      ),
     );
   }
 }
@@ -207,24 +209,26 @@ class _TooFewWeeks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Not enough weeks yet', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(
-          'This compares whole weeks, and needs $fewestWeeks with payments in them. You have '
-          '${usable == 0 ? 'none' : usable} of the last $weeksCompared.',
-        ),
-        if (onAddFile != null) ...[
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            onPressed: onAddFile,
-            icon: const Icon(Icons.upload_file_outlined),
-            label: const Text('Add last month’s statement'),
+    child: ReadInOrder(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Not enough weeks yet', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'This compares whole weeks, and needs $fewestWeeks with payments in them. You have '
+            '${usable == 0 ? 'none' : usable} of the last $weeksCompared.',
           ),
+          if (onAddFile != null) ...[
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: onAddFile,
+              icon: const Icon(Icons.upload_file_outlined),
+              label: const Text('Add last month’s statement'),
+            ),
+          ],
         ],
-      ],
+      ),
     ),
   );
 }
@@ -259,70 +263,72 @@ class _IdeaCard extends StatelessWidget {
     const again = Text('Try this for a week');
 
     return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            container: true,
-            header: true,
-            child: Text(habitName(habit), style: Theme.of(context).textTheme.titleMedium),
-          ),
-          if (idea.checkFirst case final id?) ...[
-            const SizedBox(height: 4),
-            const Text('Check first', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Text(
-              'A refund or a second record is waiting in Review. It could change what this cost, so '
-              'there’s no amount yet.',
+      child: ReadInOrder(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(habitName(habit), style: Theme.of(context).textTheme.titleMedium),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => openEntry(context, controller, id, discovery: discovery),
-              child: const Text('Check it'),
-            ),
-          ] else ...[
-            Text(
-              '${times(habit.times)} in ${found.usableWeeks} weeks · ${formatPaise(habit.paise)}'
-              '${controller.hasRefund(habit) ? ' after refunds' : ''}',
-            ),
-            Text(
-              'Usually ${habit.usual} times a week.'
-              '${weekend ? ' ${habit.weekendTimes} of ${habit.times} were Friday to Sunday.' : ''}',
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'One fewer a week: ${lessText(habit.range(aim))}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              'If you’d done this in ${found.usableWeeks == weeksCompared ? 'the last' : 'those'} '
-              '${found.usableWeeks} weeks',
-              style: const TextStyle(color: Quiet.muted),
-            ),
-            const SizedBox(height: 12),
-            if (isFirst)
-              FilledButton(onPressed: tryIt, child: again)
-            else
-              OutlinedButton(onPressed: tryIt, child: again),
-            const SizedBox(height: 4),
-            Ends(
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      openPayments(context, controller, discovery, habitName(habit), habit.ids),
-                  child: Text('See the ${habit.ids.length} payments'),
-                ),
-                TextButton(
-                  onPressed: () => _leave(context),
-                  child: Text(
-                    habit.place == null
-                        ? 'Leave ${habit.category.label} alone'
-                        : 'Leave this alone',
+            if (idea.checkFirst case final id?) ...[
+              const SizedBox(height: 4),
+              const Text('Check first', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text(
+                'A refund or a second record is waiting in Review. It could change what this cost, so '
+                'there’s no amount yet.',
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => openEntry(context, controller, id, discovery: discovery),
+                child: const Text('Check it'),
+              ),
+            ] else ...[
+              Text(
+                '${times(habit.times)} in ${found.usableWeeks} weeks · ${formatPaise(habit.paise)}'
+                '${controller.hasRefund(habit) ? ' after refunds' : ''}',
+              ),
+              Text(
+                'Usually ${habit.usual} times a week.'
+                '${weekend ? ' ${habit.weekendTimes} of ${habit.times} were Friday to Sunday.' : ''}',
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'One fewer a week: ${lessText(habit.range(aim))}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                'If you’d done this in ${found.usableWeeks == weeksCompared ? 'the last' : 'those'} '
+                '${found.usableWeeks} weeks',
+                style: const TextStyle(color: Quiet.muted),
+              ),
+              const SizedBox(height: 12),
+              if (isFirst)
+                FilledButton(onPressed: tryIt, child: again)
+              else
+                OutlinedButton(onPressed: tryIt, child: again),
+              const SizedBox(height: 4),
+              Ends(
+                children: [
+                  TextButton(
+                    onPressed: () =>
+                        openPayments(context, controller, discovery, habitName(habit), habit.ids),
+                    child: Text('See the ${habit.ids.length} payments'),
                   ),
-                ),
-              ],
-            ),
+                  TextButton(
+                    onPressed: () => _leave(context),
+                    child: Text(
+                      habit.place == null
+                          ? 'Leave ${habit.category.label} alone'
+                          : 'Leave this alone',
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -432,47 +438,49 @@ class _Week extends StatelessWidget {
     final name = _planName(plan);
     return Panel(
       color: Quiet.mint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            container: true,
-            header: true,
-            child: Text(
-              running
-                  ? '$name · day ${check.day} of 7'
-                  : '$name, ${datesText(plan.start, plan.last)}',
-              style: Theme.of(context).textTheme.titleMedium,
+      child: ReadInOrder(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              container: true,
+              header: true,
+              child: Text(
+                running
+                    ? '$name · day ${check.day} of 7'
+                    : '$name, ${datesText(plan.start, plan.last)}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          if (running)
-            Text(
-              '${times(check.week.times)} so far, ${formatPaise(check.week.paise)}. You chose '
-              '${plan.aim} this week.',
-            )
-          else
-            Text(
-              '${times(check.week.times)}, ${formatPaise(check.week.paise)}. You chose '
-              '${plan.aim}.',
-            ),
-          if (running)
-            Wrap(
-              children: [
-                if (check.week.ids.isNotEmpty) _payments(context, check),
-                TextButton(
-                  onPressed: () => changeAim(context, controller, plan),
-                  child: const Text('Change'),
-                ),
-                TextButton(
-                  onPressed: () => _set(context, null, 'Stopped.'),
-                  child: const Text('Stop'),
-                ),
-              ],
-            )
-          else
-            ..._review(context, check),
-        ],
+            const SizedBox(height: 4),
+            if (running)
+              Text(
+                '${times(check.week.times)} so far, ${formatPaise(check.week.paise)}. You chose '
+                '${plan.aim} this week.',
+              )
+            else
+              Text(
+                '${times(check.week.times)}, ${formatPaise(check.week.paise)}. You chose '
+                '${plan.aim}.',
+              ),
+            if (running)
+              Wrap(
+                children: [
+                  if (check.week.ids.isNotEmpty) _payments(context, check),
+                  TextButton(
+                    onPressed: () => changeAim(context, controller, plan),
+                    child: const Text('Change'),
+                  ),
+                  TextButton(
+                    onPressed: () => _set(context, null, 'Stopped.'),
+                    child: const Text('Stop'),
+                  ),
+                ],
+              )
+            else
+              ..._review(context, check),
+          ],
+        ),
       ),
     );
   }
@@ -644,29 +652,31 @@ class _OldCap extends StatelessWidget {
     final check = checkPlan(cap, controller.ledger, now: controller.clock());
     return Panel(
       color: Quiet.sage,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Your ${cap.month.label} cap for ${cap.merchant}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 4),
-          if (check != null)
+      child: ReadInOrder(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              '${check.visits == 1 ? '1 visit' : '${check.visits} visits'} recorded, '
-              '${formatPaise(check.totalPaise)} in total.',
+              'Your ${cap.month.label} cap for ${cap.merchant}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          const Text(
-            'Save now tries one change for a week instead. A cap on each visit could be kept while '
-            'the total went up.',
-          ),
-          TextButton(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => _save(context, controller, controller.endPlan, 'Cleared.'),
-            child: const Text('Clear it'),
-          ),
-        ],
+            const SizedBox(height: 4),
+            if (check != null)
+              Text(
+                '${check.visits == 1 ? '1 visit' : '${check.visits} visits'} recorded, '
+                '${formatPaise(check.totalPaise)} in total.',
+              ),
+            const Text(
+              'Save now tries one change for a week instead. A cap on each visit could be kept while '
+              'the total went up.',
+            ),
+            TextButton(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero),
+              onPressed: () => _save(context, controller, controller.endPlan, 'Cleared.'),
+              child: const Text('Clear it'),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -183,6 +183,17 @@ class Panel extends StatelessWidget {
   );
 }
 
+/// Has a screen reader read [child] line by line. Otherwise it reads all plain text in a list item
+/// at once, before the headings and buttons in between.
+class ReadInOrder extends StatelessWidget {
+  const ReadInOrder({required this.child, super.key});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, explicitChildNodes: true, child: child);
+}
+
 /// Puts two things at opposite ends of a line, or on two lines when they don't fit.
 class Ends extends StatelessWidget {
   const Ends({required this.children, super.key});

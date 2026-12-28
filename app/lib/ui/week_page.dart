@@ -117,32 +117,34 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
         if (already > 0) Text('Today already has ${times(already)}, and it counts.'),
         const SizedBox(height: 14),
         Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('How many times this week?', style: text.titleMedium),
-              TimesStepper(
-                value: aim < 1 ? 1 : aim,
-                most: most,
-                onChanged: (next) => setState(() => _aim = next),
-              ),
-              Text(
-                plan == null
-                    ? 'Without those weeks your usual is ${times(habit.usual)}, so there’s nothing '
-                          'to leave out.'
-                    : 'Your usual is ${habit.usual}.',
-              ),
-              if (plan != null) ...[
-                const SizedBox(height: 8),
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    '${times(aim)} a week: ${lessText(habit.range(aim))}',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
+          child: ReadInOrder(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How many times this week?', style: text.titleMedium),
+                TimesStepper(
+                  value: aim < 1 ? 1 : aim,
+                  most: most,
+                  onChanged: (next) => setState(() => _aim = next),
                 ),
+                Text(
+                  plan == null
+                      ? 'Without those weeks your usual is ${times(habit.usual)}, so there’s nothing '
+                            'to leave out.'
+                      : 'Your usual is ${habit.usual}.',
+                ),
+                if (plan != null) ...[
+                  const SizedBox(height: 8),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      '${times(aim)} a week: ${lessText(habit.range(aim))}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
         Text('Compared with', style: text.titleMedium),

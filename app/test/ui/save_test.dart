@@ -660,18 +660,26 @@ void main() {
     final handle = tester.ensureSemantics();
     await start(tester, LedgerData(entries: matched()), size: const Size(392, 2600));
     final headings = <String>[];
+    final read = <String>[];
     void visit(SemanticsNode node) {
       if (node.flagsCollection.isHeader) headings.add(node.label);
-      node.visitChildren((child) {
-        visit(child);
-        return true;
-      });
+      if (node.label.isNotEmpty) read.add(node.label);
+      node.debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder).forEach(visit);
     }
 
     visit(
       tester.binding.rootPipelineOwner.semanticsOwner?.rootSemanticsNode ??
           tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
     );
+    // Each card's name comes before its own amounts, and those before the next card.
+    int place(String text) => read.indexWhere((label) => label.contains(text));
+    final order = [
+      for (final text in ['Zaika Express', '₹5,460', '₹380–₹390', 'Pixel Arcade', '₹1,500'])
+        place(text),
+    ];
+    expect(order, everyElement(isNonNegative));
+    expect(order, orderedEquals([...order]..sort()));
+    expect(order.toSet(), hasLength(order.length));
     expect(headings, containsAll(['Worth a look', 'Zaika Express', 'Pixel Arcade']));
     handle.dispose();
   });
