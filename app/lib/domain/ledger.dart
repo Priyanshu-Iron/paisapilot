@@ -5,6 +5,9 @@ import 'purpose_hints.dart';
 /// Two records of the same amount at the same place within this time may be one payment.
 const duplicateWindow = Duration(minutes: 10);
 
+/// How long after a purchase the same amount from the same place may be its refund.
+const refundWindow = Duration(days: 30);
+
 enum EntryState {
   counted,
 
@@ -169,11 +172,17 @@ class _Resolver {
         return byTime != 0 ? byTime : a.id.compareTo(b.id);
       });
     // Purchases first, because one with only a day can sort after its own refund.
-    final (refunds, others) = (<_Payment>[], <_Payment>[]);
+    // Money in comes last, when it is known what has been refunded already.
+    final (others, refunds, income) = (<_Payment>[], <_Payment>[], <_Payment>[]);
     for (final payment in _combineRecords(ordered)) {
-      (payment.kind == EntryKind.refund ? refunds : others).add(payment);
+      final group = switch (payment.kind) {
+        EntryKind.refund => refunds,
+        EntryKind.income => income,
+        _ => others,
+      };
+      group.add(payment);
     }
-    for (final payment in others.followedBy(refunds)) {
+    for (final payment in [...others, ...refunds, ...income]) {
       final resolved = _done[payment.entry.id] = _resolve(payment);
       if (resolved.contributionPaise == 0) continue;
       final entry = resolved.entry;
@@ -299,6 +308,8 @@ class _Resolver {
     switch (kind) {
       case EntryKind.unknown:
         return hold(ReviewReason.unclearType);
+      case EntryKind.income when entry.userKind == null && _looksRefunded(entry):
+        return hold(ReviewReason.unclearType);
       case EntryKind.transfer || EntryKind.topUp || EntryKind.income:
         return ResolvedEntry(entry, EntryState.notSpending, nonSpendingKind: kind);
       case EntryKind.refund:
@@ -395,6 +406,18 @@ class _Resolver {
         .singleOrNull;
     return purchase == null ? null : _done[purchase.id];
   }
+
+  /// Banks word a refund like any other money in. If the same place was paid exactly this much not
+  /// long before, only the person can tell.
+  bool _looksRefunded(Entry credit) =>
+      credit.recordedMerchant != unknownPayee &&
+      (_purchases[credit.recordedKey] ?? const <Entry>[]).any(
+        (e) =>
+            e.amountPaise == credit.amountPaise &&
+            _refundable[e.id]! >= credit.amountPaise &&
+            _mayPrecede(e, credit) &&
+            credit.at.difference(e.at) <= refundWindow,
+      );
 
   /// A record with only a day is at noon, which says nothing about what else came first that day.
   static bool _mayPrecede(Entry purchase, Entry refund) =>

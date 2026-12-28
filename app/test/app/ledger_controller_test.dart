@@ -115,7 +115,8 @@ void main() {
         await h.controller.load();
         expect(h.controller.ledger.all.where((r) => r.entry.batch == 'test').map((r) => r.state), [
           EntryState.counted,
-          EntryState.notSpending,
+          // Asks whether it's a refund, and changes no total until then.
+          EntryState.held,
         ]);
         expect(h.week.netPaise, before + 12000);
       }

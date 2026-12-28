@@ -668,7 +668,6 @@ void main() {
       await tap(tester, 'Transactions');
       await tester.tap(find.byWidgetPredicate((w) => w is EntryRow && w.item.entry.id == back.id));
       await tester.pumpAndSettle();
-      await tap(tester, 'Change transaction type');
       await tap(tester, 'Refund');
       expect(controller.ledger[back.id]!.state, EntryState.refunded);
       expect(net(), 0);
