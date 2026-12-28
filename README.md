@@ -16,6 +16,8 @@
 >
 > All visitors share ₹30 of live requests a day. If that's used up, **Saved example** shows a prepared answer and says so. With an access code you can also try your own made-up image or your voice, and have Prism compare two unclear payments.
 >
+> **Short on time?** [What's proven, and how](#whats-proven-and-how) is one table.
+>
 > **More:** [the whole app in a browser](https://priyanshu-iron.github.io/paisapilot/demo/) with pretend answers · [the six Sarvam products it uses](#ask-sarvam-on-your-terms) · [what was and wasn't tested](#not-yet-verified)
 
 PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and turns one everyday habit into a savings plan. Your ledger stays on your phone.
@@ -36,6 +38,20 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
 
 These screens were drawn by a test, from the app, the browser demo and its made-up sample week.
 
+## What's proven, and how
+
+| Claim | Evidence | What it doesn't show |
+| --- | --- | --- |
+| Totals are right after refunds, failures and duplicates | [2,158 tests](#current-progress), including a [worked sample week](shared/golden/canonical_week.json) checked to the paisa | Real payments. The test data is made up |
+| The ledger is encrypted and survives the app being stopped | [`tool/device_test.sh`](tool/device_test.sh) on a Moto Edge 70, in a separate test app | A phone restart |
+| It catches payments that alerts miss | [One live check of each Sarvam service](#live-missed-payment-evidence-26-december-2026), and [the flows on a phone](#on-a-real-phone-26-december-2026) with a stand-in for Sarvam | Real receipts, voices or bank wording |
+| Statements are read on the phone | [Made-up CSV and Excel files on a phone](#v041-on-a-real-phone-27-december-2026) | Any real bank's file |
+| Six Sarvam products are used | [Live results for each](#ask-sarvam-on-your-terms) | How accurate they are on real data |
+| Nothing is sent without approval | Tests count the requests: none before **Send once**, and exactly one after | A network capture on a phone |
+| The code builds for iPhone | [A free GitHub check](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547) builds it unsigned and opens it on a simulator, as far as the welcome page | A run on an iPhone |
+
+The full list is under [Not yet verified](#not-yet-verified).
+
 ## Why we're building this
 
 A ₹40 chai, a ₹120 auto, a ₹250 café bill. None of them feels like much, and by Sunday it's hard to say where the money went.
@@ -52,7 +68,7 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 ## How it helps
 
-**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. It can also read six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch. When no alert comes, you can [share a screenshot or just say it](#find-the-payments-no-alert-caught), or [add a whole statement](#add-a-statement). There's no iPhone release, and the iPhone app has never been compiled.
+**Capture.** Type an expense and optionally choose **Paid via**. Transaction details show the payment app or method separately from how the entry was added. On Android, **Paid via** also lists the UPI apps on your phone, including bank apps that open UPI links. PaisaPilot can read payment alerts from PhonePe, Google Pay, Paytm and BHIM. It can also read six bank apps: Kotak811, Kotak Bank (Old), YONO SBI, HDFC Bank App, ICICI iMobile and Axis Mobile. Each app has its own switch, off until you turn it on, and each bank app explains what is read first. You also have to allow notification access in Android's settings. Every other app is manual only and never needs that access. Capture is opt-in, with a pause switch. When no alert comes, you can [share a screenshot or just say it](#find-the-payments-no-alert-caught), or [add a whole statement](#add-a-statement). There's no iPhone release. The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
 
 **Clarify.** Refunds are matched, failed payments are left out and possible duplicates wait for you. A shop the app doesn't know is counted once as Uncategorised until you say what it was. Change your mind and every total updates, with undo. You can also edit any entry later: its name, category and **Paid via**, and its amount and day unless a payment alert or a second record gave them. A bank's line such as `UPI/MIRA FERN/ABCD/UPI` is shown as “Mira Fern”, and the line itself stays in the details.
 
@@ -237,9 +253,9 @@ Working now:
 - [x] Seventh, v0.4.2, with nine more languages. Built and checked the same way on 27 December
 - [x] Eighth, v0.4.3, with goal progress, explained totals, and statement and alert fixes. Built and checked the same way on 27 December. Running on the Moto
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
-- [x] CI passes on both feature branches, and the combined website and demo check passes
+- [x] CI and the combined website and demo check pass on `main`
 
-Implemented and verified by 2,151 tests (1,394 Flutter, 687 gateway and 70 Kotlin). The iPhone app compiles, but it has never run on a device.
+Implemented and verified by 2,158 tests (1,401 Flutter, 687 gateway and 70 Kotlin). The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -267,7 +283,7 @@ Not yet:
 - [ ] Try all three Sarvam choices on a phone with the real Sarvam
 - [ ] A real alert from a bank or payment app. v0.3.1 missed a Kotak811 debit because it couldn't read any bank app. v0.4.0 catches a made-up copy of it. We haven't seen how the other five banks word their alerts
 - [ ] A phone restart with a saved ledger. It has survived the app being stopped
-- [ ] An iPhone release, and a run on an iPhone. The app compiled for iOS on 27 December
+- [ ] An iPhone release, and a run on an iPhone. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page
 - [ ] Every screen in every language, checked by people who read them
 
 New in v0.4.3. Tested on a computer. On a phone, only goal progress and the encrypted ledger were tried, in a separate test app:
@@ -278,6 +294,12 @@ New in v0.4.3. Tested on a computer. On a phone, only goal progress and the encr
 - [x] **How this total was worked out**, from the total on Today: expenses less refunds, and every record left out with its reason
 - [x] Small payments that repeat: three or more of ₹100 or less at one place in a month, added up on Insights
 - [x] **Skip to 13 December** in the web demo, so a cap can be compared with two later visits
+
+Fixed on 28 December. In the code and the web demo, but **not in the v0.4.3 APK**, and not tried on a phone:
+
+- [x] Money back on a statement or screenshot can be marked as a **Refund**, under **Change transaction type**. Before, it could only be left out, so spending stayed too high
+- [x] A refund is matched to a purchase from the same day even when one of them has no time, as on most statements. Before, that depended on chance
+- [x] A ledger with thousands of payments no longer slows down every tap. Working out 5,000 payments took 16 seconds in a test on a computer, and now takes well under one
 
 ### Languages
 
@@ -435,6 +457,7 @@ On the same Moto Edge 70, with Sarvam off and made-up files put there from a com
 - A share from another app's own share button, tapping the reminder, and restarting the phone.
 - How long Sarvam really keeps files, and whether it trains on them.
 - Anything on an iPhone. The missed payments page in Safari or Firefox.
+- Pausing alerts, and taking notification access away, on a phone. Both are covered by Kotlin and Flutter tests with made-up alerts.
 
 ## Milestones
 
@@ -442,9 +465,9 @@ On the same Moto Edge 70, with Sarvam off and made-up files put there from a com
 | --- | --- |
 | **25 Dec, done** | Ledger rules, four main screens, browser demo, Sarvam gateway and first live 105B checks. Also Android payment alerts, setup, savings goals, UPI app discovery and the first signed APK |
 | **26 Dec** | Done early: savings from repeated habits, Sarvam strategy reasoning, Saaras and Bulbul with sample content, a public gateway, and a beta with the three Sarvam choices. Still to do: privacy and quality checks on a real phone, using made-up payments |
-| **27 Dec** | Statements from files, editing, Insights and a new welcome page. Anything left from the phone checks |
-| **28 Dec** | Saaras and Bulbul were done on 26 December. Time for fixes and the demo video |
-| **29 Dec** | iOS build if feasible, then final packaging, demo video and submission |
+| **27 Dec, done** | Statements from files, editing, Insights, nine more languages, goal progress and a new welcome page |
+| **28 Dec** | Fixes for refunds and large ledgers, an iOS check, and claims compared with the code. The phone checks that are left need the phone |
+| **29 Dec** | Final APK, release checks and submission |
 
 The event closes at 12 AM IST on 30 December. The [roadmap](docs/ROADMAP.md) has the details.
 

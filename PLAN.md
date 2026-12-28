@@ -1,5 +1,7 @@
 # Missed payments: implementation plan
 
+> **Status, 28 December 2026: built, and kept as a record.** W1 to W6, W9 and the Quick Settings tile from W7 shipped in v0.4.0. From W8, the microphone text, the picker and the iOS check exist, but nothing has run on an iPhone. The boxes below were never ticked as the work went on. The [roadmap](docs/ROADMAP.md) says what is done and what isn't.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:executing-plans to work through this plan task by task. Steps use checkboxes (`- [ ]`).
 
 **Goal:** Catch small UPI payments that send no alert, from shared screenshots and a short voice recap, without counting anything twice.

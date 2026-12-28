@@ -30,7 +30,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. [v0.4.3](../README.md#android-beta-v043) runs on the same phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
-| `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on both feature branches |
+| `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on `main` |
 
 ## What runs where
 
@@ -98,7 +98,7 @@ The event closes at 12 AM IST on 30 December, so 29 December is the last full da
 - [x] Built without a gateway address, so Sarvam is disconnected in the APK and in the web demo
 - [x] Combined website and demo check passed
 
-The beta is for made-up entries only. Alerts from real payment and bank apps haven't been tested, and there is no iOS build.
+The beta is for made-up entries only. Alerts from real payment and bank apps haven't been tested, and there was no iOS build at the time.
 
 ### 26 Dec · Second release, v0.2.0
 
@@ -152,8 +152,8 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 |---|---|
 | **26 Dec** | Privacy and quality checks on a real phone, using made-up payments |
 | **27 Dec** | Personalised savings analysis that stays on the phone. Done on 26 December, with Sarvam strategy reasoning |
-| **28 Dec** | Saaras and Bulbul, with sample content only. Done on 26 December |
-| **29 Dec** | iOS build if feasible, then final packaging, demo video and submission |
+| **28 Dec** | Saaras and Bulbul, done on 26 December. Refund and large-ledger fixes, an iOS check, and claims compared with the code |
+| **29 Dec** | Final APK, release checks and submission |
 
 The [roadmap](ROADMAP.md) has the checklist for each day.
 
@@ -169,7 +169,7 @@ The [roadmap](ROADMAP.md) has the checklist for each day.
 | Accessibility | TalkBack and VoiceOver, 200% text, 320 dp width, contrast and tap targets |
 | Sarvam | Real responses, failures, response time and credits used, with sample content |
 
-**If time runs short,** drop the iOS build and import, then voice. Keep manual entry, review, savings, consent and honest labels.
+**If time runs short,** drop iPhone file import, then voice. Keep manual entry, review, savings, consent and honest labels.
 
 ## Three-minute walkthrough
 

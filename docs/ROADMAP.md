@@ -6,20 +6,20 @@
 
 The official event lists 30 December as the submission closing date. Our internal target is to submit by the evening of 29 December; confirm the final instructions on Discord. Items are ticked only when they have been run.
 
-## Where things stand on 27 December
+## Where things stand on 28 December
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.4.3 beta APK](../README.md#android-beta-v043) signed with the same key as the seven before it. Running on a physical Moto Edge 70 | A ledger after a phone restart |
-| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Any alert from a real payment or bank app |
+| Android | [v0.4.3 beta APK](../README.md#android-beta-v043) signed with the same key as the seven before it. Running on a physical Moto Edge 70 | A ledger after a phone restart. The fixes of 28 December, which aren't in an APK yet |
+| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. Any alert from a real payment or bank app |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
 | Insights | Spending by payment app, by category and over time, worked out on the phone | Where to start, with the real Sarvam |
 | Savings | Caps only from habits on three or more separate days, after refunds and duplicates. One-offs left out. Tested on made-up ledgers | Any check on a phone. In the APK since v0.2.0 |
-| Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | Any Sarvam choice on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026) only. On a phone, only a stand-in has answered |
-| iOS | Shared Flutter code | Any build or device run |
+| Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | The free trial with the real Sarvam on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026). On a phone, the real Sarvam has answered one category request with a person's own key, and a stand-in the rest |
+| iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page | A run on an iPhone |
 | Languages | English, Hindi and nine more on the everyday screens. Warnings stay in English in the nine | A check by anyone who reads them. Save, reading files and Sarvam in any of them |
-| Tests | 1,394 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 2,151 in all | Device tests in CI |
+| Tests | 1,401 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 2,158 in all | Device tests in CI |
 
 ## Rules for every day
 
@@ -113,8 +113,8 @@ Done on 26 December, a day early.
 - [x] Find repeated habits in the person's own ledger and suggest one realistic cap
 - [x] Show how each figure was worked out, with plain arithmetic and no language model
 - [x] Show how long an estimate would take to reach a savings goal
-- [x] Track progress toward a goal, from amounts the person says they put aside (27 December, not in an APK yet)
-- [x] Compare a saved cap with the visits recorded in its month (27 December, not in an APK yet)
+- [x] Track progress toward a goal, from amounts the person says they put aside (27 December, in v0.4.3)
+- [x] Compare a saved cap with the visits recorded in its month (27 December, in v0.4.3)
 - [x] Say when there isn't enough data, and keep every figure labelled as an estimate
 - [x] Test it on made-up ledgers, including refunds, duplicates, one-offs and month boundaries
 - [x] Ask Sarvam 105B for a strategy from three generic choices, with an offline guide and no ledger data
@@ -131,9 +131,19 @@ Done on 26 December, two days early.
 - [ ] Ask a Hindi speaker to check the Hindi sample and passage
 - [ ] Try both pages with a real screen reader. Labels, contrast, tap targets and 200% text are covered by tests
 
+## Added on 28 Dec · Checks before judging
+
+- [x] Mark money back on a statement or screenshot as a refund, from **Change transaction type**. Tested through the share, add and correct screens
+- [x] Match a refund to a purchase from the same day when either has no time. It used to depend on random IDs
+- [x] Keep a ledger of 5,000 payments quick after every change
+- [x] Compare the old and new ledger rules on 20,000 random ledgers. They differed only in the refunds that were fixed
+- [x] Load the public demo, the missed payments page, the APK link, its checksum and the server's health check. No live Sarvam request was made
+- [x] [Build for iPhone and open the app on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), without an Apple account. Nothing past the welcome page was tried
+- [ ] Publish an APK with these fixes, and run them on a phone
+
 ## 29 Dec · Finish and submit
 
-- [ ] iOS build with file import, only if feasible without a paid developer account. No App Store release is planned
+- [ ] iPhone file import. It needs a run on an iPhone, and no App Store release is planned
 - [ ] Run the [release checks](README.md#release-checks)
 - [ ] Final APK, checksum and release notes
 - [ ] Follow the setup steps from a clean clone
