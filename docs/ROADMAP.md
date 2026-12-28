@@ -10,8 +10,8 @@ The official event lists 30 December as the submission closing date. Our interna
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.4.3 beta APK](../README.md#android-beta-v043) signed with the same key as the seven before it. Running on a physical Moto Edge 70 | A ledger after a phone restart. The fixes of 28 December, which aren't in an APK yet |
-| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. Any alert from a real payment or bank app |
+| Android | [v0.4.4 beta APK](../README.md#android-beta-v044) signed with the same key as the eight before it. v0.4.3 is running on a physical Moto Edge 70 | A ledger after a phone restart. v0.4.4 on a phone |
+| Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. How each bank and payment app words its alerts |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
 | Insights | Spending by payment app, by category and over time, worked out on the phone | Where to start, with the real Sarvam |
@@ -19,7 +19,7 @@ The official event lists 30 December as the submission closing date. Our interna
 | Sarvam | Six products, all of which have answered live. Sarvam 105B suggests a category for generic words and a [strategy for a generic situation](../README.md#live-strategy-evidence-26-december-2026). Document AI, Dictate, Bulbul and Prism [find missed payments](../README.md#live-missed-payment-evidence-26-december-2026). [Saaras and Bulbul](../README.md#live-voice-evidence-26-december-2026) work with bundled samples in the browser demo, through a gateway on our own machine. The beta offers a free trial or a person's own key, and starts offline. The [public gateway](../README.md#live-public-gateway-evidence-26-december-2026) kept its trial count across a restart | The free trial with the real Sarvam on a phone. Both ways were [checked on a computer](../README.md#live-trial-and-own-key-evidence-26-december-2026). On a phone, the real Sarvam has answered one category request with a person's own key, and a stand-in the rest |
 | iOS | Shared Flutter code. On 28 December the code of v0.4.3 [built for iPhone and opened on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), as far as the welcome page | A run on an iPhone |
 | Languages | English, Hindi and nine more on the everyday screens. Warnings stay in English in the nine | A check by anyone who reads them. Save, reading files and Sarvam in any of them |
-| Tests | 1,401 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 2,158 in all | Device tests in CI |
+| Tests | 1,405 Flutter, 687 gateway and 70 Kotlin tests pass in CI, 2,162 in all | Device tests in CI |
 
 ## Rules for every day
 
@@ -43,7 +43,7 @@ The official event lists 30 December as the submission closing date. Our interna
 - [x] Check consent and capture for payment alerts on the phone, using made-up alerts and no real payment (26 December)
 - [ ] Check pause and revoke there too
 - [x] Remove the internet permission from release builds that can't use Sarvam. Checked in the v0.2.0 APK. Betas since v0.3.0 have the permission, because they offer Sarvam
-- [ ] Confirm on a phone that v0.4.3 makes no network requests from launch to savings plan while it stays offline
+- [ ] Confirm on a phone that v0.4.4 makes no network requests from launch to savings plan while it stays offline
 - [ ] Run the [UPI discovery checks](upi-app-discovery.md#checks-to-run)
 - [ ] Go through setup, goals and Add expense with TalkBack and 200% text. Ask a Hindi reader to review the Hindi
 - [ ] Install the APK from a file on a phone that never had PaisaPilot, and see whether Android blocks notification access. The app explains what to do, but nobody has followed those steps yet
@@ -136,10 +136,13 @@ Done on 26 December, two days early.
 - [x] Mark money back on a statement or screenshot as a refund, from **Change transaction type**. Tested through the share, add and correct screens
 - [x] Match a refund to a purchase from the same day when either has no time. It used to depend on random IDs
 - [x] Keep a ledger of 5,000 payments quick after every change
-- [x] Compare the old and new ledger rules on 20,000 random ledgers. They differed only in the refunds that were fixed
+- [x] Compare the old and new ledger rules on 20,000 random ledgers. They differed only in refunds and money in
 - [x] Load the public demo, the missed payments page, the APK link, its checksum and the server's health check. No live Sarvam request was made
 - [x] [Build for iPhone and open the app on a simulator](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/52206542547), without an Apple account. Nothing past the welcome page was tried
-- [ ] Publish an APK with these fixes, and run them on a phone
+- [x] Ask about money back for exactly what was paid to the same shop. Banks word it like any other money in
+- [x] Publish the v0.4.4 signed APK with these fixes
+- [x] Run the encrypted ledger and goal checks on a Moto Edge 70 with this code, in the separate test app
+- [ ] Run v0.4.4 on a phone
 
 ## 29 Dec · Finish and submit
 
