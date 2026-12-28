@@ -132,7 +132,13 @@ void main() {
     await tap('Fern Fund');
     await tester.enterText(find.widgetWithText(TextFormField, s.asideAmount), '500');
     await tap(s.addAside);
-    expect(find.text('₹500 of ₹12,000 put aside'), findsOneWidget);
+    // Settling waits for animations, not for the encrypted save.
+    final standing = find.text('₹500 of ₹12,000 put aside');
+    final waited = Stopwatch()..start();
+    while (standing.evaluate().isEmpty && waited.elapsed < const Duration(seconds: 10)) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(standing, findsOneWidget);
 
     final store = open();
     expect((await store.load()).goal!.asidePaise, 50000);
