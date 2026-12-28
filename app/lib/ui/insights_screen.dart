@@ -3,32 +3,36 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
-import '../assistant/capture_client.dart';
-import '../demo/pretending.dart';
-import '../demo/words.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/insights.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
-import '../domain/strategy.dart';
-import 'ask_sarvam.dart';
-import 'entry_screen.dart';
-import 'send_sheet.dart';
+import 'ask_money_screen.dart';
+import 'payments_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// Where the money went: over time, by payment app, by category and by place. All of it is worked
-/// out on this device. Sarvam only hears rounded shares, and only when the person approves them.
+/// out on this device.
 class InsightsScreen extends StatefulWidget {
-  const InsightsScreen({required this.controller, this.discovery, this.onAddFile, super.key});
+  const InsightsScreen({
+    required this.controller,
+    this.discovery,
+    this.onAddFile,
+    this.onOpenSave,
+    super.key,
+  });
   final LedgerController controller;
   final UpiDiscovery? discovery;
 
   /// Offered while there is nothing to show. Null where no file can be chosen.
   final VoidCallback? onAddFile;
+
+  /// Goes to the Save tab, where a cap can be set.
+  final VoidCallback? onOpenSave;
 
   @override
   State<InsightsScreen> createState() => _InsightsScreenState();
@@ -40,57 +44,26 @@ class _InsightsScreenState extends State<InsightsScreen> {
   /// How many weeks or months ago.
   var _back = 0;
 
-  /// Changes with every request and every other period, so a late answer can't land on it.
-  var _asked = Object();
-  var _waiting = false;
-  CaptureOutcome<InsightPlan>? _outcome;
-
   void _show(int back, [Span? span]) => setState(() {
     _back = back;
     _span = span ?? _span;
-    _asked = Object();
-    _waiting = false;
-    _outcome = null;
   });
 
-  Future<void> _ask(InsightQuestion question) async {
-    final controller = widget.controller;
-    final preview = controller.previewInsight(question);
-    if (preview == null) return;
-    final journey = Journey.now(controller, '/v1/insights', preview.body);
-    final approved = await confirmSend(
-      context,
-      title: 'Send these shares?',
-      body: preview.body,
-      journey: journey,
-      purpose:
-          'It goes ${journey.via} to Sarvam 105B, which suggests where to start. These are shares '
-          'of your spending in percent, rounded to the nearest 5, and whether each went up or '
-          'down. Your amounts, shops, payment apps and dates stay on this device.',
-    );
-    if (!approved || !mounted) return;
-    final asked = Object();
-    setState(() {
-      _asked = asked;
-      _waiting = true;
-      _outcome = null;
-    });
-    CaptureOutcome<InsightPlan> outcome;
-    try {
-      outcome = await controller.sendInsight(preview);
-    } on StateError {
-      outcome = const CaptureStale();
-    }
-    if (!mounted || !identical(asked, _asked)) return;
-    setState(() {
-      _waiting = false;
-      _outcome = outcome;
-    });
-  }
+  Future<void> _askMoney() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AskMoneyScreen(
+        controller: widget.controller,
+        span: _span,
+        back: _back,
+        discovery: widget.discovery,
+        onOpenSave: widget.onOpenSave,
+      ),
+    ),
+  );
 
   void _openSlice(String title, List<ResolvedEntry> items) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _PaymentsScreen(
+      builder: (_) => PaymentsScreen(
         controller: widget.controller,
         discovery: widget.discovery,
         title: title,
@@ -152,7 +125,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
             final platform? => s.platform(platform),
             null => name,
           };
-    final question = controller.strategies.insight(seen.shares);
 
     return ScreenBody(
       children: [
@@ -217,6 +189,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (seen.byCategory.isEmpty)
           Text(s.nothingInPeriod)
         else ...[
+          LinkPanel(
+            icon: Icons.question_answer_outlined,
+            title: s.askMoney,
+            detail: s.askMoneyDetail,
+            color: Quiet.mint,
+            ink: Quiet.forest,
+            onTap: _askMoney,
+          ),
+          const SizedBox(height: 10),
           _Heading(s.byApp),
           for (final slice in seen.byApp)
             bar(
@@ -238,7 +219,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
               slice.items,
               seen.byCategory.map((slice) => slice.paise),
             ),
-          if (question != null) ...[const SizedBox(height: 14), _sarvam(context, question)],
           if (seen.places.isNotEmpty) ...[
             const SizedBox(height: 20),
             _Heading(s.topPlaces),
@@ -264,70 +244,6 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (held > 0) Text(s.waitingNotCounted(held)),
         Text(s.workedOutHere, style: const TextStyle(color: Quiet.muted)),
       ],
-    );
-  }
-
-  Widget _sarvam(BuildContext context, InsightQuestion question) {
-    final text = Theme.of(context).textTheme;
-    final outcome = _outcome;
-    final example = Pretending.ofSarvam(context) ? DemoWords.of(Strings.english) : null;
-    return Panel(
-      color: outcome is CaptureAnswer<InsightPlan> ? Quiet.mint : Quiet.sage,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: switch (outcome) {
-                CaptureAnswer(value: (:final focus, :final reason, :final steps)) => [
-                  Text('Start with ${focus.label}', style: text.titleMedium),
-                  if (reason != null) Text(reason),
-                  for (final step in steps) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      step.title,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
-                    Text(step.detail),
-                    Text('The catch: ${step.tradeoff}'),
-                  ],
-                  const SizedBox(height: 12),
-                  Text(
-                    example?.answer ??
-                        'Suggested by Sarvam 105B from the rounded shares. It knows nothing else, '
-                            'and this isn’t financial advice.',
-                    style: const TextStyle(color: Quiet.muted),
-                  ),
-                ],
-                _ => [
-                  Text('Where should you start?', style: text.titleMedium),
-                  const Text(
-                    'Sarvam can pick one category and two small steps. It gets only the shares '
-                    'above, rounded, and never an amount or a shop.',
-                  ),
-                  if (outcome != null) ...[
-                    const SizedBox(height: 10),
-                    Text(switch (outcome) {
-                      CaptureFailed(:final problem) => problem.text,
-                      _ => 'The assistant’s settings changed, so nothing was used.',
-                    }, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ],
-                ],
-              },
-            ),
-          ),
-          const SizedBox(height: 14),
-          AskSarvam(
-            controller: widget.controller,
-            waiting: _waiting,
-            again: outcome is CaptureAnswer<InsightPlan>,
-            onAsk: () => _ask(question),
-            toGet: 'a place to start',
-          ),
-        ],
-      ),
     );
   }
 }
@@ -571,42 +487,6 @@ class _Place extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(formatPaise(paise), style: amountStyle.copyWith(fontSize: 16)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// The payments behind one bar.
-class _PaymentsScreen extends StatelessWidget {
-  const _PaymentsScreen({
-    required this.controller,
-    required this.discovery,
-    required this.title,
-    required this.ids,
-  });
-  final LedgerController controller;
-  final UpiDiscovery? discovery;
-  final String title;
-  final List<String> ids;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: SafeArea(
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) => ScreenBody(
-          children: [
-            for (final id in ids)
-              if (controller.ledger[id] case final item?)
-                EntryRow(
-                  strings: Strings.of(controller.data.language),
-                  item: item,
-                  showDate: true,
-                  onTap: () => openEntry(context, controller, id, discovery: discovery),
-                ),
           ],
         ),
       ),

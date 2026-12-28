@@ -225,6 +225,9 @@ class Malayalam extends SafetyInEnglish {
       'ഒരു ചെലവോ ബാങ്ക് സ്റ്റേറ്റ്‌മെന്റോ ചേർക്കുക. അപ്പോൾ പേയ്‌മെന്റ് ആപ്പ്, കാറ്റഗറി, കാലം '
       'എന്നിവ അനുസരിച്ച് നിങ്ങളുടെ ചെലവ് ഈ പേജിൽ കാണാം.';
   String get nothingInPeriod => 'ഈ കാലത്ത് ചെലവൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.';
+  String get askMoney => 'നിങ്ങളുടെ ചെലവിനോട് ചോദിക്കൂ';
+  String get askMoneyDetail =>
+      'എവിടെ തുടങ്ങണം, എന്ത് കൂടി, എന്ത് വീണ്ടും വീണ്ടും വരുന്നു. ഈ പേജ് ഇംഗ്ലീഷിലാണ്.';
   String get earlierPeriod => 'മുമ്പത്തേത്';
   String get laterPeriod => 'അടുത്തത്';
   String get byApp => 'പേയ്‌മെന്റ് ആപ്പ് അനുസരിച്ച്';

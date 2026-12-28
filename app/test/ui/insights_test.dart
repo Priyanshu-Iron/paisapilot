@@ -182,42 +182,6 @@ void main() {
     expect(find.text(s.byApp), findsNothing);
   });
 
-  group('Sarvam', () {
-    const sent =
-        '{"spending":[{"category":"food","share":50,"trend":"up"},'
-        '{"category":"education","share":30,"trend":"new"},'
-        '{"category":"shopping","share":20,"trend":"down"}]}';
-
-    testWidgets('gets rounded shares only after they are shown and approved', (tester) async {
-      await start(tester);
-      await tap(tester, find.text('Ask Sarvam 105B'));
-      expect(find.text(sent), findsOneWidget);
-      expect(requests, isEmpty);
-      await tap(tester, find.text('Send once'));
-      expect((requests.single.url.path, requests.single.body), ('/v1/insights', sent));
-      expect(find.text('Start with Food'), findsOneWidget);
-      expect(find.text('It takes more than it did before.'), findsOneWidget);
-      expect(find.textContaining('Have something ready'), findsOneWidget);
-      // It was about this month only.
-      await tap(tester, find.byTooltip(s.earlierPeriod));
-      expect(find.text('Start with Food'), findsNothing);
-    });
-
-    testWidgets('an answer that doesn’t fit is ignored, and said so', (tester) async {
-      await start(tester);
-      answer = http.Response('{"focus":"travel","reason":"easiest","steps":["set_cap"]}', 200);
-      await tap(tester, find.text('Ask Sarvam 105B'));
-      await tap(tester, find.text('Send once'));
-      expect(find.textContaining('didn’t pass our checks'), findsOneWidget);
-    });
-
-    testWidgets('isn’t offered while it is off', (tester) async {
-      await start(tester, connected: false);
-      expect(find.text('Ask Sarvam 105B'), findsNothing);
-      expect(find.textContaining('Turn on the Sarvam assistant'), findsOneWidget);
-    });
-  });
-
   for (final (size, text) in [(const Size(320, 640), 1.0), (const Size(360, 780), 2.0)]) {
     testWidgets('fits $size with text at $text, in both languages', (tester) async {
       for (final language in [AppLanguage.english, AppLanguage.hindi]) {

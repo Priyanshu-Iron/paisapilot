@@ -222,6 +222,9 @@ class Odia extends SafetyInEnglish {
       'ଗୋଟିଏ ଖର୍ଚ୍ଚ ବା ବ୍ୟାଙ୍କ ଷ୍ଟେଟମେଣ୍ଟ ଯୋଡ଼ନ୍ତୁ। ତା’ପରେ ଏଠାରେ ପେମେଣ୍ଟ ଆପ୍, କ୍ୟାଟେଗୋରୀ ଓ ସମୟ '
       'ଅନୁସାରେ ଆପଣଙ୍କ ଖର୍ଚ୍ଚ ଦେଖାଯିବ।';
   String get nothingInPeriod => 'ଏହି ସମୟରେ କୌଣସି ଖର୍ଚ୍ଚ ରେକର୍ଡ ହୋଇନାହିଁ।';
+  String get askMoney => 'ଆପଣଙ୍କ ଖର୍ଚ୍ଚକୁ ପଚାରନ୍ତୁ';
+  String get askMoneyDetail =>
+      'କେଉଁଠାରୁ ଆରମ୍ଭ କରିବେ, କ’ଣ ବଢ଼ିଲା ଓ କ’ଣ ବାରମ୍ବାର ହେଉଛି। ଏହି ପେଜ୍ ଇଂରାଜୀରେ ଅଛି।';
   String get earlierPeriod => 'ଆଗର ସମୟ';
   String get laterPeriod => 'ପରର ସମୟ';
   String get byApp => 'ପେମେଣ୍ଟ ଆପ୍ ଅନୁସାରେ';

@@ -139,7 +139,7 @@ typedef _Purchase = ({Entry entry, int paise, bool? marked});
 /// would have saved on the visits it is based on.
 SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
   final from = IstDay.of(now).addDays(1 - evidenceDays).start;
-  final refunded = _refunded(ledger, now);
+  final refunded = refundedBy(ledger, now);
 
   var oneOffs = 0;
   final outliers = <String>{};
@@ -222,7 +222,7 @@ SavingsOutlook savingsOutlook(Ledger ledger, {required DateTime now}) {
 }
 
 /// What has come back by [now] for each purchase, by its ID.
-Map<String, int> _refunded(Ledger ledger, DateTime now) {
+Map<String, int> refundedBy(Ledger ledger, DateTime now) {
   final refunded = <String, int>{};
   for (final r in ledger.all) {
     if (r.state == EntryState.refunded && !r.entry.at.isAfter(now)) {
@@ -259,7 +259,7 @@ PlanCheck? checkPlan(SavingsPlan plan, Ledger ledger, {required DateTime now}) {
       now.isBefore(plan.month.start)) {
     return null;
   }
-  final refunded = _refunded(ledger, now);
+  final refunded = refundedBy(ledger, now);
   final shop = merchantKeyOf(plan.merchant);
   final days = <IstDay>{};
   var spent = 0;

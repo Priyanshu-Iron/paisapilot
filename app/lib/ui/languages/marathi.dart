@@ -213,6 +213,9 @@ class Marathi extends SafetyInEnglish {
       'एखादा खर्च किंवा बँक स्टेटमेंट जोडा. मग या पेजवर पेमेंट ॲप, कॅटेगरी आणि वेळेनुसार तुमचा '
       'खर्च दिसेल.';
   String get nothingInPeriod => 'या काळात कोणताही खर्च नोंदवलेला नाही.';
+  String get askMoney => 'तुमच्या खर्चाला विचारा';
+  String get askMoneyDetail =>
+      'कुठून सुरुवात करायची, काय वाढलं आणि काय पुन्हा पुन्हा होतंय. हे पेज इंग्रजीत आहे.';
   String get earlierPeriod => 'आधीचा काळ';
   String get laterPeriod => 'नंतरचा काळ';
   String get byApp => 'पेमेंट ॲपनुसार';

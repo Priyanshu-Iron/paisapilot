@@ -19,10 +19,15 @@ enum Trend {
 
 /// A part of the spending and the payments in it, newest first.
 typedef Slice = ({String name, int paise, List<ResolvedEntry> items});
-typedef CategorySlice = ({Category category, int paise, Trend trend, List<ResolvedEntry> items});
+typedef CategorySlice = ({
+  Category category,
+  int paise,
+  Trend trend,
 
-/// How much of the spending went to a category, in percent.
-typedef CategoryShare = ({Category category, int share, Trend trend});
+  /// In the period before, or as many days of it. Null if it can't be compared.
+  int? beforePaise,
+  List<ResolvedEntry> items,
+});
 
 /// Where the money went in one week or month, worked out from the ledger on this device.
 class Insights {
@@ -97,7 +102,13 @@ class Insights {
 
     final byCategory = [
       for (final (category, paise, items) in categories.largestFirst)
-        (category: category, paise: paise, trend: trendOf(category, paise), items: items),
+        (
+          category: category,
+          paise: paise,
+          trend: trendOf(category, paise),
+          beforePaise: comparable ? earlier[category] ?? 0 : null,
+          items: items,
+        ),
     ];
     ({Category category, int morePaise})? riser;
     for (final slice in byCategory) {
@@ -193,15 +204,6 @@ class Insights {
 
   /// Three or more payments of [smallPaise] or less at one place in a month, after refunds.
   final Slice? smallRepeat;
-
-  /// Rounded to whole percent, of everything above zero.
-  List<CategoryShare> get shares {
-    final all = byCategory.fold(0, (sum, slice) => sum + slice.paise);
-    return [
-      for (final slice in byCategory)
-        (category: slice.category, share: (slice.paise * 100 / all).round(), trend: slice.trend),
-    ];
-  }
 }
 
 class _Groups<K> {

@@ -22,6 +22,7 @@ class LedgerData {
     this.language = AppLanguage.english,
     this.setup = SetupStage.fresh,
     this.balances = const [],
+    this.leaveAlone = const {},
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) {
@@ -60,6 +61,10 @@ class LedgerData {
       balances: switch (json['balances']) {
         final List<dynamic> all => all.map(BalanceCheck.tryParse).nonNulls.toList(),
         _ => const [],
+      },
+      leaveAlone: switch (json['leave_alone']) {
+        final List<dynamic> names => {for (final name in names) ?Category.values.asNameMap()[name]},
+        _ => const {},
       },
     );
   }
@@ -105,6 +110,9 @@ class LedgerData {
   /// The last two bank balances the person gave, oldest first.
   final List<BalanceCheck> balances;
 
+  /// Categories the person doesn't want ideas about. Has no effect on any total.
+  final Set<Category> leaveAlone;
+
   int get unreadAlerts => unreadDeliveries.length;
 
   /// Only a ledger nobody has used gets first-time setup. [paymentApps] doesn't count, because
@@ -132,6 +140,7 @@ class LedgerData {
     AppLanguage? language,
     SetupStage? setup,
     List<BalanceCheck>? balances,
+    Set<Category>? leaveAlone,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
@@ -145,6 +154,7 @@ class LedgerData {
     language: language ?? this.language,
     setup: setup ?? this.setup,
     balances: balances ?? this.balances,
+    leaveAlone: leaveAlone ?? this.leaveAlone,
   );
 
   Map<String, dynamic> toJson() => {
@@ -159,6 +169,7 @@ class LedgerData {
     'language': language.name,
     'setup': setup.name,
     'balances': [for (final b in balances) b.toJson()],
+    'leave_alone': [for (final c in leaveAlone) c.name],
   };
 }
 

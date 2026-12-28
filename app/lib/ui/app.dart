@@ -215,6 +215,7 @@ class _HomeState extends State<_Home> {
                 controller: widget.controller,
                 discovery: widget.discovery,
                 onAddFile: (widget.intake?.canChoose ?? false) ? widget.intake!.choose : null,
+                onOpenSave: () => _open(Tabs.save),
               ),
               _ => SaveScreen(controller: widget.controller, voice: widget.voice),
             },

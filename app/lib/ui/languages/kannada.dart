@@ -221,6 +221,9 @@ class Kannada extends SafetyInEnglish {
       'ಒಂದು ಖರ್ಚು ಅಥವಾ ಬ್ಯಾಂಕ್ ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಸೇರಿಸಿ. ಆಮೇಲೆ ಈ ಪುಟದಲ್ಲಿ ಪೇಮೆಂಟ್ ಆ್ಯಪ್, ಕೆಟಗರಿ ಮತ್ತು '
       'ಸಮಯದ ಪ್ರಕಾರ ನಿಮ್ಮ ಖರ್ಚು ಕಾಣುತ್ತದೆ.';
   String get nothingInPeriod => 'ಈ ಅವಧಿಯಲ್ಲಿ ಯಾವುದೇ ಖರ್ಚು ದಾಖಲಾಗಿಲ್ಲ.';
+  String get askMoney => 'ನಿಮ್ಮ ಖರ್ಚನ್ನು ಕೇಳಿ';
+  String get askMoneyDetail =>
+      'ಎಲ್ಲಿಂದ ಶುರು ಮಾಡಬೇಕು, ಏನು ಹೆಚ್ಚಾಯಿತು, ಯಾವುದು ಮತ್ತೆ ಮತ್ತೆ ಬರುತ್ತಿದೆ. ಈ ಪುಟ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿದೆ.';
   String get earlierPeriod => 'ಹಿಂದಿನ ಅವಧಿ';
   String get laterPeriod => 'ಮುಂದಿನ ಅವಧಿ';
   String get byApp => 'ಪೇಮೆಂಟ್ ಆ್ಯಪ್ ಪ್ರಕಾರ';

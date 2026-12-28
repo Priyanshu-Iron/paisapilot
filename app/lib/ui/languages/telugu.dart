@@ -221,6 +221,9 @@ class Telugu extends SafetyInEnglish {
       'ఒక ఖర్చు లేదా బ్యాంక్ స్టేట్‌మెంట్ జోడించండి. అప్పుడు ఈ పేజీలో మీ ఖర్చు పేమెంట్ యాప్, '
       'కేటగిరీ, కాలం వారీగా కనిపిస్తుంది.';
   String get nothingInPeriod => 'ఈ సమయంలో ఖర్చులేవీ నమోదు కాలేదు.';
+  String get askMoney => 'మీ ఖర్చును అడగండి';
+  String get askMoneyDetail =>
+      'ఎక్కడ మొదలుపెట్టాలి, ఏది పెరిగింది, ఏది మళ్లీ మళ్లీ వస్తోంది. ఈ పేజీ ఇంగ్లీష్‌లో ఉంది.';
   String get earlierPeriod => 'మునుపటిది';
   String get laterPeriod => 'తర్వాతది';
   String get byApp => 'పేమెంట్ యాప్ వారీగా';

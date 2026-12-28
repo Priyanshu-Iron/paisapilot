@@ -220,6 +220,9 @@ class Bengali extends SafetyInEnglish {
       'একটা খরচ বা ব্যাঙ্ক স্টেটমেন্ট যোগ করুন। তারপর এখানে পেমেন্ট অ্যাপ, ক্যাটাগরি আর সময় '
       'অনুযায়ী আপনার খরচ দেখা যাবে।';
   String get nothingInPeriod => 'এই সময়ে কোনও খরচ রেকর্ড হয়নি।';
+  String get askMoney => 'আপনার খরচকে জিজ্ঞাসা করুন';
+  String get askMoneyDetail =>
+      'কোথা থেকে শুরু করবেন, কী বেড়েছে আর কী বারবার হচ্ছে। এই পেজটা ইংরেজিতে।';
   String get earlierPeriod => 'আগের সময়';
   String get laterPeriod => 'পরের সময়';
   String get byApp => 'পেমেন্ট অ্যাপ অনুযায়ী';

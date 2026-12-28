@@ -230,11 +230,6 @@ Future<void> _walk(WidgetTester tester, AppLanguage language, Size size) async {
 
   await tap(find.byIcon(Icons.insights_outlined));
   await scroll();
-  // What goes to Sarvam is explained in English, as the language choice says.
-  english.removeWhere(
-    (text) => text.contains('Where should you start?') || text.contains('Sarvam '),
-  );
-
   expect(english, isEmpty, reason: '${language.name} still has English');
 
   // At an ordinary text size nothing is cut short, and a tab's name isn't broken in two.

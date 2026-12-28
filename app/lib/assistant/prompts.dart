@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../domain/strategy.dart';
+
 /// The fixed part of each request to Sarvam, for a phone that sends its own.
 ///
 /// The gateway holds the same files, and tests on both sides compare whole requests with the same
@@ -68,9 +70,7 @@ final class SarvamPrompts {
   String instructions(String path, String approved) => switch (path) {
     '/v1/classify' => _part('classify')['instructions'] as String,
     '/v1/strategy' => _strategy((jsonDecode(approved) as Map<String, dynamic>)['situation']),
-    '/v1/insights' => _insights(
-      (jsonDecode(approved) as Map<String, dynamic>)['spending'] as List<dynamic>,
-    ),
+    '/v1/coach' => _coach(jsonDecode(approved) as Map<String, dynamic>),
     '/v1/extract' =>
       '${extractForm(approved)['instructions']}\n\n${extractForm(approved)['schema']}',
     '/v1/decide' => jsonEncode(_decide(approved)['questions']),
@@ -111,31 +111,37 @@ final class SarvamPrompts {
     (text, part) => text.replaceAll('{${part.key}}', part.value),
   );
 
-  String _insights(List<dynamic> spending) {
-    final rules = _strategies['insights'] as Map<String, dynamic>;
-    List<Map<String, dynamic>> items(String group) =>
-        (rules[group] as List<dynamic>).cast<Map<String, dynamic>>();
-    final all = {
-      for (final c in items('categories'))
+  /// Offers only what fits the question and is true of [asked].
+  String _coach(Map<String, dynamic> asked) {
+    final rules = _strategies['coach'] as Map<String, dynamic>;
+    final insights = _strategies['insights'] as Map<String, dynamic>;
+    List<Map<String, dynamic>> items(Map<String, dynamic> from, String group) =>
+        (from[group] as List<dynamic>).cast<Map<String, dynamic>>();
+    final fitting = {
+      for (final c in items(insights, 'categories'))
         c['code']: (c['strategies'] as List<dynamic>).cast<String>(),
     };
-    final fitting = {
-      for (final share in spending)
-        if (all[(share as Map<String, dynamic>)['category']] case final codes?
-            when codes.isNotEmpty)
-          share['category']: codes,
-    };
-    final offered = {for (final codes in fitting.values) ...codes};
-    return _filled('insights', {
+    final choices = StrategyCatalog.choicesIn(rules, asked);
+    final offered = {for (final category in choices.keys) ...fitting[category]!};
+    return _filled('coach', {
+      'question':
+          items(rules, 'questions').firstWhere((q) => q['code'] == asked['question'])['text']
+              as String,
+      'trends': _describe(items(insights, 'trends'), 'text'),
+      'parts': _describe(items(rules, 'parts'), 'text'),
+      'facts': _describe(items(rules, 'facts'), 'text'),
+      'refusal': rules['refusal'] as String,
       'steps': '${rules['steps']}',
-      'trends': _describe(items('trends'), 'text'),
-      'reasons': _describe(items('reasons'), 'text'),
+      'max_evidence': '${rules['max_evidence']}',
+      'findings': _describe(items(rules, 'findings'), 'text'),
       'strategies': _describe(
         _items('strategies').where((s) => offered.contains(s['code'])),
         'title',
       ),
-      'categories': [
-        for (final MapEntry(:key, :value) in fitting.entries) '- $key: ${value.join(', ')}',
+      'choices': [
+        for (final MapEntry(key: category, value: findings) in choices.entries)
+          '- $category: findings ${findings.join(', ')}; '
+              'strategies ${fitting[category]!.join(', ')}',
       ].join('\n'),
     });
   }

@@ -313,6 +313,10 @@ abstract class Strings {
   String get insightsEmptyTitle;
   String get insightsEmptyBody;
   String get nothingInPeriod;
+
+  /// Opens a page that is in English only, which the detail says.
+  String get askMoney;
+  String get askMoneyDetail;
   String get earlierPeriod;
   String get laterPeriod;
   String get byApp;
@@ -1083,6 +1087,11 @@ class _English extends Strings {
       'category and over time.';
   @override
   String get nothingInPeriod => 'No spending was recorded here.';
+  @override
+  String get askMoney => 'Ask your money';
+  @override
+  String get askMoneyDetail =>
+      'Where to start, what went up and what keeps coming back, from your own payments.';
   @override
   String get earlierPeriod => 'Earlier';
   @override
@@ -2007,6 +2016,11 @@ class _Hindi extends Strings {
       'कोई खर्च या बैंक स्टेटमेंट जोड़ें। फिर यहाँ पेमेंट ऐप, कैटेगरी और समय के हिसाब से आपका खर्च दिखेगा।';
   @override
   String get nothingInPeriod => 'इस दौरान कोई खर्च दर्ज नहीं हुआ।';
+  @override
+  String get askMoney => 'अपने खर्च से पूछें';
+  @override
+  String get askMoneyDetail =>
+      'कहाँ से शुरू करें, क्या बढ़ा और क्या बार-बार हो रहा है। यह पेज अंग्रेज़ी में है।';
   @override
   String get earlierPeriod => 'पहले का';
   @override

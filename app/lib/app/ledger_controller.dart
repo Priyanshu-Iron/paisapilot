@@ -52,11 +52,11 @@ final class StrategyPreview {
   bool _used = false;
 }
 
-/// Exactly what would be sent to ask where to start. Creating one sends nothing.
-final class InsightPreview extends _Approval {
-  InsightPreview._(super._consent, this.question) : body = question.body;
+/// Exactly what would be sent for a question in Ask your money. Creating one sends nothing.
+final class CoachPreview extends _Approval {
+  CoachPreview._(super._consent, this.request) : body = request.body;
 
-  final InsightQuestion question;
+  final CoachRequest request;
 
   /// The complete request body, character for character.
   final String body;
@@ -498,6 +498,13 @@ class LedgerController extends ChangeNotifier {
     );
   });
 
+  /// Stops or starts ideas about [category]. Its spending still counts.
+  Future<void> leaveAlone(Category category, {required bool on}) => _change(
+    (d) => d.copyWith(
+      leaveAlone: on ? {...d.leaveAlone, category} : ({...d.leaveAlone}..remove(category)),
+    ),
+  );
+
   Future<void> chooseLanguage(AppLanguage language) =>
       _change((d) => d.copyWith(language: language));
 
@@ -624,16 +631,16 @@ class LedgerController extends ChangeNotifier {
     return current() ? outcome : const StrategyStale();
   }
 
-  InsightPreview? previewInsight(InsightQuestion question) => switch (assistantConsent) {
-    final consent? => InsightPreview._(consent, question),
+  CoachPreview? previewCoach(CoachRequest request) => switch (assistantConsent) {
+    final consent? when !trialOver => CoachPreview._(consent, request),
     _ => null,
   };
 
-  /// Sends the approved shares once. The answer changes nothing in the ledger.
-  Future<CaptureOutcome<InsightPlan>> sendInsight(InsightPreview approved) => _sendOnce(
+  /// Sends the approved facts once. The answer changes nothing in the ledger.
+  Future<CaptureOutcome<CoachAnswer>> sendCoach(CoachPreview approved) => _sendOnce(
     approved,
-    (route) => StrategyClient(route, catalog: strategies).askInsight(approved.question),
-    (plan) => plan,
+    (route) => StrategyClient(route, catalog: strategies).askCoach(approved.request),
+    (answer) => answer,
   );
 
   /// Null unless the assistant is on and [files] can be sent. See [CaptureClient.problemWith].

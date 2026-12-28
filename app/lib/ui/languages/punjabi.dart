@@ -203,6 +203,9 @@ class Punjabi extends SafetyInEnglish {
       'ਕੋਈ ਖਰਚਾ ਜਾਂ ਬੈਂਕ ਸਟੇਟਮੈਂਟ ਜੋੜੋ। ਫਿਰ ਇੱਥੇ ਪੇਮੈਂਟ ਐਪ, ਕੈਟੇਗਰੀ ਅਤੇ ਸਮੇਂ ਦੇ ਹਿਸਾਬ ਨਾਲ ਤੁਹਾਡਾ '
       'ਖਰਚਾ ਦਿਸੇਗਾ।';
   String get nothingInPeriod => 'ਇਸ ਸਮੇਂ ਦੌਰਾਨ ਕੋਈ ਖਰਚਾ ਦਰਜ ਨਹੀਂ ਹੋਇਆ।';
+  String get askMoney => 'ਆਪਣੇ ਖਰਚੇ ਨੂੰ ਪੁੱਛੋ';
+  String get askMoneyDetail =>
+      'ਕਿੱਥੋਂ ਸ਼ੁਰੂ ਕਰੀਏ, ਕੀ ਵਧਿਆ ਅਤੇ ਕੀ ਵਾਰ-ਵਾਰ ਹੋ ਰਿਹਾ ਹੈ। ਇਹ ਪੇਜ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਹੈ।';
   String get earlierPeriod => 'ਪਿਛਲਾ';
   String get laterPeriod => 'ਅਗਲਾ';
   String get byApp => 'ਪੇਮੈਂਟ ਐਪ ਦੇ ਹਿਸਾਬ ਨਾਲ';

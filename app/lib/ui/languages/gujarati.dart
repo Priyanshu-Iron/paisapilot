@@ -213,6 +213,9 @@ class Gujarati extends SafetyInEnglish {
       'કોઈ ખર્ચ કે બૅંક સ્ટેટમેન્ટ ઉમેરો. પછી આ પેજ પર પેમેન્ટ ઍપ, કેટેગરી અને સમય પ્રમાણે તમારો '
       'ખર્ચ દેખાશે.';
   String get nothingInPeriod => 'આ સમયમાં કોઈ ખર્ચ નોંધાયો નથી.';
+  String get askMoney => 'તમારા ખર્ચને પૂછો';
+  String get askMoneyDetail =>
+      'ક્યાંથી શરૂ કરવું, શું વધ્યું અને શું વારંવાર થાય છે. આ પેજ અંગ્રેજીમાં છે.';
   String get earlierPeriod => 'પહેલાંનો સમય';
   String get laterPeriod => 'પછીનો સમય';
   String get byApp => 'પેમેન્ટ ઍપ પ્રમાણે';

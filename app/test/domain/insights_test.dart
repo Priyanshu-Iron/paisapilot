@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
@@ -156,94 +154,6 @@ void main() {
       final seen = look([paid('11-01', 'Neem Cafe', 1000), paid('12-01', 'Neem Cafe', 1090)]);
       expect(seen.byCategory.single.trend, Trend.same);
       expect(seen.riser, isNull);
-    });
-  });
-
-  group('the question for Sarvam', () {
-    test('has only rounded shares and directions', () {
-      final seen = look([
-        paid('12-02', 'Neem Cafe', 412),
-        paid('12-03', 'Gulmohar Books', 333),
-        paid('12-04', 'Fern Metro', 247),
-        // Rounds to nothing.
-        paid('12-05', 'Reed Mart', 8),
-        paid('12-06', 'Someone New', 0 + 1),
-      ]);
-      final question = strategies.insight(seen.shares)!;
-      expect(jsonDecode(question.body), {
-        'spending': [
-          {'category': 'food', 'share': 40, 'trend': 'new'},
-          {'category': 'education', 'share': 35, 'trend': 'new'},
-          {'category': 'travel', 'share': 25, 'trend': 'new'},
-        ],
-      });
-      for (final private in ['412', 'Neem', 'PhonePe', '2026']) {
-        expect(question.body, isNot(contains(private)));
-      }
-    });
-
-    test('isn’t asked if there is nothing to suggest', () {
-      expect(strategies.insight(look([]).shares), isNull);
-      expect(strategies.insight(look([paid('12-03', 'Gulmohar Books', 300)]).shares), isNull);
-    });
-
-    final contract = readShared('golden/insight_contract.json');
-    List<({Category category, int share, Trend trend})> sharesIn(Object? body) => [
-      for (final share in maps((body! as Map<String, dynamic>)['spending']))
-        (
-          category: Category.values.byName(share['category'] as String),
-          share: share['share'] as int,
-          trend: Trend.values.firstWhere((t) => t.code == share['trend']),
-        ),
-    ];
-
-    test('is exactly what the gateway accepts', () {
-      for (final example in maps(contract['valid_requests'])) {
-        expect(
-          jsonDecode(strategies.insight(sharesIn(example['body']))!.body),
-          example['body'],
-          reason: example['name'] as String,
-        );
-      }
-    });
-
-    final question = strategies.insight(sharesIn(contract['question']))!;
-    test('gets one category, a reason and two steps', () {
-      final answer = strategies.readInsight(
-        question,
-        maps(contract['valid_results']).first['body'],
-      )!;
-      expect(answer.focus, Category.food);
-      expect(answer.reason, 'It takes more than it did before.');
-      expect(answer.steps.map((s) => s.title), [
-        'Have something ready',
-        'Set a cap before you start',
-      ]);
-      expect(answer.steps.first.tradeoff, 'It takes a little time beforehand.');
-    });
-
-    test('an answer outside the contract is refused', () {
-      for (final example in maps(contract['invalid_results'])) {
-        if (example['body'] is! Map) continue;
-        expect(
-          strategies.readInsight(question, example['body']),
-          isNull,
-          reason: example['name'] as String,
-        );
-      }
-      expect(strategies.readInsight(question, 'food'), isNull);
-    });
-
-    test('a reason that the numbers don’t bear out isn’t repeated', () {
-      String? reason(String focus, String reason) => strategies.readInsight(question, {
-        'focus': focus,
-        'reason': reason,
-        'steps': ['set_cap', 'fixed_days'],
-      })!.reason;
-      expect(reason('shopping', 'rising'), isNull);
-      expect(reason('shopping', 'biggest'), isNull);
-      expect(reason('shopping', 'easiest'), isNotNull);
-      expect(reason('food', 'biggest'), isNotNull);
     });
   });
 

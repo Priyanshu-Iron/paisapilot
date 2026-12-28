@@ -138,6 +138,7 @@ void main() {
       language: AppLanguage.hindi,
       setup: SetupStage.done,
       balances: [BalanceCheck(at: DateTime.utc(2026, 12, 26, 9), paise: 81000)],
+      leaveAlone: {Category.food},
     );
     // Every setting is away from its default, so one that is dropped can't go unnoticed.
     final defaults = const LedgerData().toJson();

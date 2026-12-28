@@ -44,6 +44,8 @@ void main() {
 
   final golden = readShared('golden/sarvam_requests.json');
   for (final example in maps(golden['cases'])) {
+    // Only versions up to 0.4.4 ask this. The gateway still answers them.
+    if (example['path'] == '/v1/insights') continue;
     final approved = example['approved'] as Map<String, dynamic>;
     test('asks exactly what the gateway would: $approved', () async {
       final path = example['path'] as String;

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../assistant/gateway.dart';
 import '../domain/entry.dart';
 import '../domain/purpose_hints.dart';
+import '../domain/strategy.dart';
 
 /// Stands in for Sarvam and the PaisaPilot gateway inside the page. It opens no connection.
 ///
@@ -69,31 +70,45 @@ class PretendSarvam {
   static http.Response _json(Object body, [int status = 200, Map<String, String>? headers]) =>
       http.Response(jsonEncode(body), status, headers: headers ?? const {});
 
-  Map<String, Object> _reply(String approved) => switch (jsonDecode(approved)) {
+  Map<String, Object?> _reply(String approved) => switch (jsonDecode(approved)) {
     {'hints': final List<dynamic> words} => _category(words.cast<String>()),
     {'situation': final String s, 'obstacle': final String o, 'priority': final String p} => _plan(
       s,
       o,
       p,
     ),
-    {'spending': final List<dynamic> shares} => _start(shares.cast<Map<String, dynamic>>()),
+    final Map<String, dynamic> asked when asked.containsKey('question') => _coach(asked),
     _ => const {},
   };
 
-  /// The largest share that has something to suggest, and the first two steps for it.
-  Map<String, Object> _start(List<Map<String, dynamic>> shares) {
-    final rules = _strategies['insights'] as Map<String, dynamic>;
-    final fitting = {
-      for (final c in (rules['categories'] as List<dynamic>).cast<Map<String, dynamic>>())
-        c['code']: (c['strategies'] as List<dynamic>).cast<String>(),
-    };
-    final focus = shares
-        .where((s) => fitting[s['category']]!.isNotEmpty)
-        .reduce((a, b) => (b['share'] as int) > (a['share'] as int) ? b : a);
+  /// The first true finding for the largest category that has one, and two steps for it. If more
+  /// than a quarter still has to be checked, it says that isn't enough.
+  Map<String, Object?> _coach(Map<String, dynamic> asked) {
+    final facts = (asked['facts'] as List<dynamic>).cast<Map<String, dynamic>>();
+    final unsure = [
+      for (final fact in facts)
+        if (const {'waiting', 'unsorted'}.contains(fact['fact']) && (fact['share'] as int) > 25)
+          fact['fact'] as String,
+    ];
+    final rules = _strategies['coach'] as Map<String, dynamic>;
+    if (unsure.isNotEmpty) {
+      return {'focus': null, 'finding': rules['refusal'], 'evidence': unsure, 'steps': <String>[]};
+    }
+    final MapEntry(key: focus, value: findings) = StrategyCatalog.choicesIn(
+      rules,
+      asked,
+    ).entries.first;
+    final insights = _strategies['insights'] as Map<String, dynamic>;
+    final fitting =
+        (insights['categories'] as List<dynamic>).cast<Map<String, dynamic>>().firstWhere(
+              (c) => c['code'] == focus,
+            )['strategies']
+            as List<dynamic>;
     return {
-      'focus': focus['category'] as String,
-      'reason': focus['trend'] == 'up' ? 'rising' : 'biggest',
-      'steps': fitting[focus['category']]!.take(rules['steps'] as int).toList(),
+      'focus': focus,
+      'finding': findings.first,
+      'evidence': [focus, for (final fact in facts.take(1)) fact['fact']],
+      'steps': fitting.skip(1).take(rules['steps'] as int).toList(),
     };
   }
 

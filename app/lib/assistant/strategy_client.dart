@@ -46,14 +46,14 @@ class StrategyClient {
     failed: StrategyFailed.new,
   );
 
-  /// Asks where to start, from rounded shares of spending.
-  Future<CaptureOutcome<InsightPlan>> askInsight(InsightQuestion question) =>
-      _route.post<CaptureOutcome<InsightPlan>>(
-        '/v1/insights',
-        question.body,
+  /// Asks one question from Ask your money, with rounded facts.
+  Future<CaptureOutcome<CoachAnswer>> askCoach(CoachRequest request) =>
+      _route.post<CaptureOutcome<CoachAnswer>>(
+        '/v1/coach',
+        request.body,
         timeout: timeout,
-        read: (answer) => switch (_catalog.readInsight(question, answer)) {
-          final plan? => CaptureAnswer(plan),
+        read: (answer) => switch (_catalog.readCoach(request, answer)) {
+          final checked? => CaptureAnswer(checked),
           null => null,
         },
         failed: CaptureFailed.new,
