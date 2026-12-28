@@ -57,16 +57,32 @@ jobs:
           cat "$log"
           grep -q 'CHECKED ask your money' "$log"
       - name: A week on Save on the simulator
+        timeout-minutes: 12
+        env:
+          APP: io.github.priyanshuiron.paisapilot
+        # A second test on one simulator can hang before it starts, so this one begins without the
+        # app from the first, and says where it was if it takes too long.
         run: |
           phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
           log="$RUNNER_TEMP/save.log"
-          flutter test -r expanded integration_test/save_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+          xcrun simctl terminate "$phone" "$APP" || true
+          xcrun simctl uninstall "$phone" "$APP"
+          flutter test -v -r expanded integration_test/save_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+          end=$((SECONDS + 480))
           for part in IDEA REVIEW; do
-            while kill -0 "$test" 2>/dev/null && ! grep -q "SHOW THE $part" "$log"; do sleep 1; done
+            while kill -0 "$test" 2>/dev/null && ! grep -q "SHOW THE $part" "$log"; do
+              if [ "$SECONDS" -ge "$end" ]; then
+                echo "Stuck before $part."
+                tail -120 "$log"
+                xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-save-stuck.png" & sleep 20
+                exit 1
+              fi
+              sleep 1
+            done
             xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-save-$part.png" || true
           done
-          wait "$test" || { cat "$log"; exit 1; }
-          cat "$log"
+          wait "$test" || { tail -300 "$log"; exit 1; }
+          grep -E 'SHOW THE|CHECKED|tests? passed' "$log"
           grep -q 'CHECKED save' "$log"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
