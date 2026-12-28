@@ -10,7 +10,7 @@ The official event lists 30 December as the submission closing date. Our interna
 
 | Area | Done | Not done |
 |---|---|---|
-| Android | [v0.4.4 beta APK](../README.md#android-beta-v044) signed with the same key as the eight before it. v0.4.3 is running on a physical Moto Edge 70 | A ledger after a phone restart. v0.4.4 on a phone |
+| Android | [v0.4.4 beta APK](../README.md#android-beta-v044) signed with the same key as the eight before it. Running on a physical Moto Edge 70 | A ledger after a phone restart. The refund fixes of v0.4.4 on a phone |
 | Payment alerts | PhonePe, Google Pay, Paytm and BHIM, only with consent. Six bank apps come with v0.4.0, each with its own consent. Since v0.3.1, opposite payments stay separate, unclear ones wait for review and the type can be changed. Tested with made-up alerts, and [on a phone](../README.md#on-a-real-phone-26-december-2026) with a copy of the Kotak811 alert that v0.3.1 missed | Pause and revoke on a phone. How each bank and payment app words its alerts |
 | UPI app discovery | Add expense lists UPI apps found on the phone, beside the general payment methods. Apps without an alert reader are manual only | Checks against real bank apps |
 | Statements | CSV and Excel read on the phone, PDFs through Document AI after approval, both also with a password. [Tried on a phone](../README.md#v041-on-a-real-phone-27-december-2026) with made-up files | Any real statement |
@@ -142,7 +142,8 @@ Done on 26 December, two days early.
 - [x] Ask about money back for exactly what was paid to the same shop. Banks word it like any other money in
 - [x] Publish the v0.4.4 signed APK with these fixes
 - [x] Run the encrypted ledger and goal checks on a Moto Edge 70 with this code, in the separate test app
-- [ ] Run v0.4.4 on a phone
+- [x] Install the released v0.4.4 over v0.4.3 on a Moto Edge 70. It opened with its ledger
+- [ ] Try the refund fixes on a phone
 
 ## 29 Dec · Finish and submit
 
