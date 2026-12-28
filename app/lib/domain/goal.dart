@@ -2,14 +2,15 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 
 import 'money.dart';
 
-/// Money the person says they put aside. PaisaPilot can't see or move it.
+/// Money the person says they put aside, or took back out if [paise] is below zero. PaisaPilot
+/// can't see or move it.
 class SetAside {
   const SetAside({required this.at, required this.paise});
 
   static SetAside? tryParse(Object? json) {
     if (json case {'at': final String at, 'paise': final int paise}) {
       final time = DateTime.tryParse(at);
-      if (time != null && paise > 0 && paise <= maxAmountPaise) {
+      if (time != null && paise != 0 && paise.abs() <= maxAmountPaise) {
         return SetAside(at: time, paise: paise);
       }
     }
@@ -49,7 +50,7 @@ class SavingsGoal {
           targetPaise: target,
           aside: List.unmodifiable(aside.nonNulls),
         );
-        if (goal.asidePaise <= maxAmountPaise) return goal;
+        if (goal._addsUp) return goal;
       }
     }
     return null;
@@ -61,12 +62,24 @@ class SavingsGoal {
   /// Oldest first.
   final List<SetAside> aside;
 
+  /// Nobody can take out more than they had put aside by then.
+  bool get _addsUp {
+    var sum = 0;
+    for (final a in aside) {
+      sum += a.paise;
+      if (sum < 0 || sum > maxAmountPaise) return false;
+    }
+    return true;
+  }
+
   int get asidePaise => aside.fold(0, (sum, a) => sum + a.paise);
   int get leftPaise => asidePaise >= targetPaise ? 0 : targetPaise - asidePaise;
   bool get isReached => leftPaise == 0;
 
   /// Whether [paise] more still fits in what the app can add up.
   bool canAdd(int paise) => paise > 0 && asidePaise + paise <= maxAmountPaise;
+
+  bool canTakeOut(int paise) => paise > 0 && paise <= asidePaise;
 
   SavingsGoal withAside(List<SetAside> aside) =>
       SavingsGoal(name: name, targetPaise: targetPaise, aside: List.unmodifiable(aside));

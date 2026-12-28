@@ -243,12 +243,6 @@ void main() {
       final answer = local(MoneyQuestion.start, [paid('12-13', 'Reed Mart', 3000)]);
       expect((answer.focus, answer.finding), (Category.shopping, 'largest'));
     });
-
-    test('an estimate needs visits, and is only for a month that isn’t over', () {
-      expect(food(picture(month())).idea!.projectedPaise, 12000);
-      expect(food(picture([paid('12-02', 'Neem Cafe', 200)])).idea, isNull);
-      expect(food(picture(month(), back: 1)).idea, isNull);
-    });
   });
 
   group('an answer from Sarvam', () {

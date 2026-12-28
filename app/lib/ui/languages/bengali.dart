@@ -373,8 +373,5 @@ class Bengali extends SafetyInEnglish {
   String checkEntries(int count) =>
       '$count'
       'টি এন্ট্রি যাচাই করুন';
-  String couldSave(String amount) => '$amount সঞ্চয় হতে পারে';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'আগামী মাসে আবার $visits বার $merchant গিয়ে প্রতিবার $amount কম খরচ করলে';
   String afterRefund(String amount) => '$amount রিফান্ড বাদ দিয়ে';
 }

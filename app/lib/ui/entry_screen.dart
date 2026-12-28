@@ -418,10 +418,7 @@ class _OneOff extends StatelessWidget {
     final outlier =
         automatic &&
         !item.oneOff &&
-        savingsOutlook(
-          controller.ledger,
-          now: controller.clock(),
-        ).outlierIds.contains(item.entry.id);
+        costlyOneOffs(controller.ledger, now: controller.clock()).contains(item.entry.id);
     final explanation = outlier
         ? s.oneOffCostly
         : automatic && item.oneOff

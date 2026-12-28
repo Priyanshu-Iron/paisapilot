@@ -217,7 +217,12 @@ class _HomeState extends State<_Home> {
                 onAddFile: (widget.intake?.canChoose ?? false) ? widget.intake!.choose : null,
                 onOpenSave: () => _open(Tabs.save),
               ),
-              _ => SaveScreen(controller: widget.controller, voice: widget.voice),
+              _ => SaveScreen(
+                controller: widget.controller,
+                voice: widget.voice,
+                discovery: widget.discovery,
+                onAddFile: (widget.intake?.canChoose ?? false) ? widget.intake!.choose : null,
+              ),
             },
           ),
           bottomNavigationBar: NavigationBar(

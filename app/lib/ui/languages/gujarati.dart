@@ -358,8 +358,5 @@ class Gujarati extends SafetyInEnglish {
   String get filesWaitingNote =>
       'તમે મંજૂરી ન આપો ત્યાં સુધી કંઈ મોકલાતું નથી. તેમને વંચાવો, અથવા વિગતો જાતે લખો.';
   String checkEntries(int count) => '$count એન્ટ્રી ચકાસો';
-  String couldSave(String amount) => '$amount ની બચત થઈ શકે';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'આવતા મહિને $merchant પર ફરી $visits વાર જાઓ અને દર વખતે $amount ઓછા ખર્ચો તો';
   String afterRefund(String amount) => '$amount નું રિફંડ બાદ કરીને';
 }

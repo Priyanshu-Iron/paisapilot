@@ -109,7 +109,7 @@ void main() {
 
   Future<void> openAloud(WidgetTester tester, String language) async {
     await tapText(tester, 'Save');
-    await tapText(tester, 'Hear how an estimate works');
+    await tapText(tester, 'Hear a café example');
     await tapText(tester, language);
   }
 

@@ -375,8 +375,5 @@ class Odia extends SafetyInEnglish {
   String checkEntries(int count) =>
       '$count'
       'ଟି ଏଣ୍ଟ୍ରି ଯାଞ୍ଚ କରନ୍ତୁ';
-  String couldSave(String amount) => '$amount ସଞ୍ଚୟ ହୋଇପାରେ';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'ଆସନ୍ତା ମାସରେ ପୁଣି $visits ଥର $merchant ଯାଇ ପ୍ରତିଥର $amount କମ୍ ଖର୍ଚ୍ଚ କଲେ';
   String afterRefund(String amount) => '$amount ରିଫଣ୍ଡ ବାଦ୍ ଦେଇ';
 }

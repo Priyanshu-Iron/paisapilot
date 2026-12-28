@@ -369,8 +369,5 @@ class Kannada extends SafetyInEnglish {
       'ನೀವು ಒಪ್ಪಿಗೆ ಕೊಡುವವರೆಗೆ ಏನನ್ನೂ ಕಳುಹಿಸುವುದಿಲ್ಲ. ಅವನ್ನು ಓದಿಸಿ, ಅಥವಾ ವಿವರಗಳನ್ನು ನೀವೇ ನಮೂದಿಸಿ.';
   String checkEntries(int count) =>
       count == 1 ? '1 ಎಂಟ್ರಿ ಪರಿಶೀಲಿಸಿ' : '$count ಎಂಟ್ರಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
-  String couldSave(String amount) => '$amount ಉಳಿಸಬಹುದು';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'ಮುಂದಿನ ತಿಂಗಳು $merchant ಗೆ ಮತ್ತೆ $visits ಬಾರಿ ಹೋಗಿ, ಪ್ರತಿ ಬಾರಿ $amount ಕಡಿಮೆ ಖರ್ಚು ಮಾಡಿದರೆ';
   String afterRefund(String amount) => '$amount ರಿಫಂಡ್ ಕಳೆದ ನಂತರ';
 }

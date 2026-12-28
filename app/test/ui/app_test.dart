@@ -101,7 +101,7 @@ void main() {
     expect(find.text('16–22 Nov 2026 · After ₹20 refund'), findsOneWidget);
     expect(find.text('₹900'), findsOneWidget);
     expect(find.text('Check 1 entry'), findsOneWidget);
-    expect(find.text('₹200 potential savings'), findsOneWidget);
+    expect(find.textContaining('potential savings'), findsNothing);
   });
 
   testWidgets('amounts, totals and the period switch line up on the right', (tester) async {
@@ -505,23 +505,6 @@ void main() {
       await tapText(tester, 'Transactions');
       expect(find.textContaining('12:00'), findsOneWidget);
     });
-  });
-
-  testWidgets('Save recalculates as assumptions change and keeps the plan', (tester) async {
-    await start(tester);
-    await tapText(tester, 'Save');
-    expect(find.text('₹200'), findsWidgets);
-    expect(find.text('Potential savings in December 2026'), findsOneWidget);
-    expect(find.textContaining('4 separate days'), findsOneWidget);
-    await tap(tester, find.byTooltip('Fewer planned visits'));
-    await tap(tester, find.byTooltip('Fewer planned visits'));
-    expect(find.text('₹100'), findsOneWidget);
-    expect(find.text('What if, in December 2026'), findsOneWidget);
-    expect(find.textContaining('Nothing has been saved yet'), findsOneWidget);
-    expect(controller.data.plan, isNull);
-    await tapText(tester, 'Set this plan');
-    expect(controller.data.plan!.projectedPaise, 10000);
-    expect(controller.data.plan!.visits, 2);
   });
 
   testWidgets('search and filters narrow the list', (tester) async {

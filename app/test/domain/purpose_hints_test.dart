@@ -12,6 +12,7 @@ void main() {
       ('strategies.json', 'strategies.json'),
       ('canonical_week.json', 'golden/canonical_week.json'),
       ('followup_fortnight.json', 'golden/followup_fortnight.json'),
+      ('save_month.json', 'golden/save_month.json'),
     ]) {
       expect(
         File('assets/shared/$copy').readAsBytesSync(),

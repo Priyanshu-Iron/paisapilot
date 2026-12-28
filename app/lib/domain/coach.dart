@@ -35,7 +35,6 @@ class OpenCategory {
     required this.repeatPlaces,
     required this.oneOffPaise,
     required this.items,
-    required this.idea,
   });
 
   final Category category;
@@ -56,9 +55,6 @@ class OpenCategory {
   final List<String> repeatPlaces;
   final int oneOffPaise;
   final List<ResolvedEntry> items;
-
-  /// What a lower cap at one of its places could come to next month, if there is enough history.
-  final SavingsPlan? idea;
 }
 
 /// What the ledger says about one week or month, for Ask your money. All of it is worked out on
@@ -89,14 +85,14 @@ class MoneyPicture {
   }) {
     // An older month is judged by what was known when it ended.
     final until = seen.soFar ? now : seen.period.end.subtract(const Duration(microseconds: 1));
-    final outlook = savingsOutlook(ledger, now: until);
+    final costly = costlyOneOffs(ledger, now: until);
     final from = IstDay.of(until).addDays(1 - evidenceDays).start;
     final refunds = refundedBy(ledger, until);
 
     int left(ResolvedEntry r) => r.contributionPaise - (refunds[r.entry.id] ?? 0);
     bool bought(ResolvedEntry r) =>
         r.state == EntryState.counted && !r.entry.at.isAfter(until) && left(r) > 0;
-    bool oneOff(ResolvedEntry r) => r.oneOff || outlook.outlierIds.contains(r.entry.id);
+    bool oneOff(ResolvedEntry r) => r.oneOff || costly.contains(r.entry.id);
 
     final days = <String, Set<IstDay>>{};
     for (final r in ledger.all) {
@@ -132,7 +128,6 @@ class MoneyPicture {
           }
         }
         final most = places.values.toList()..sort((a, b) => b.paise.compareTo(a.paise));
-        final here = {for (final r in slice.items) r.entry.merchantKey};
         open.add(
           OpenCategory(
             category: slice.category,
@@ -143,10 +138,6 @@ class MoneyPicture {
             repeatPlaces: [for (final p in most) p.name],
             oneOffPaise: _atMost(slice.paise, once),
             items: slice.items,
-            // A cap is for next month, so it only follows from now.
-            idea: seen.soFar
-                ? outlook.ideas.where((i) => here.contains(merchantKeyOf(i.merchant))).firstOrNull
-                : null,
           ),
         );
       }

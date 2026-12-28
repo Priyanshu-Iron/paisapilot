@@ -2,538 +2,665 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../demo/voice_demo.dart';
+import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/money.dart';
+import '../domain/opportunities.dart';
 import '../domain/savings.dart';
+import '../domain/week_plan.dart';
+import 'entry_screen.dart';
 import 'goal.dart';
+import 'payments_screen.dart';
 import 'strategy_screen.dart';
+import 'strings.dart';
 import 'theme.dart';
 import 'voice_screens.dart';
+import 'week_page.dart';
 import 'widgets.dart';
 
-const _step = 1000;
-const _mostVisits = 60;
-
-class SaveScreen extends StatefulWidget {
-  const SaveScreen({required this.controller, this.voice, super.key});
+/// One change for one week: find something worth a look, try it, and see how the week compares.
+///
+/// Three amounts are kept apart. What a change might come to is a replay of earlier weeks, what
+/// did happen is this week beside them, and what was put aside is only what the person typed.
+class SaveScreen extends StatelessWidget {
+  const SaveScreen({
+    required this.controller,
+    this.discovery,
+    this.onAddFile,
+    this.voice,
+    super.key,
+  });
   final LedgerController controller;
-
-  /// Set only in the browser demo.
+  final UpiDiscovery? discovery;
   final VoiceDemo? voice;
 
-  @override
-  State<SaveScreen> createState() => _SaveScreenState();
-}
-
-class _SaveScreenState extends State<SaveScreen> {
-  /// Unsaved changes. Until there are some, the screen follows the plan or best suggestion.
-  SavingsPlan? _draft;
-
-  void _edit(SavingsPlan next) => setState(() => _draft = next);
-
-  Future<void> _end(String message) async {
-    await widget.controller.endPlan();
-    if (!mounted) return;
-    setState(() => _draft = null);
-    showMessage(context, message);
-  }
-
-  Future<void> _tryOwnNumbers() async {
-    final month = Period.month(widget.controller.clock()).next;
-    final plan = await showModalBottomSheet<SavingsPlan>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Quiet.canvas,
-      builder: (_) => _WhatIfSheet(month: month),
-    );
-    if (plan != null && mounted) _edit(plan);
-  }
+  /// Null where no statement can be added.
+  final VoidCallback? onAddFile;
 
   @override
   Widget build(BuildContext context) {
-    final controller = widget.controller;
-    final now = controller.clock();
-    final text = Theme.of(context).textTheme;
-    final stored = controller.data.plan;
-    final ended = stored != null && stored.hasEnded(now) ? stored : null;
-    final saved = ended == null ? stored : null;
-    final outlook = savingsOutlook(controller.ledger, now: now);
-    final plan = _draft ?? saved ?? outlook.ideas.firstOrNull;
-    final others = outlook.ideas.where((i) => i.merchant != plan?.merchant).take(3);
-
-    return ScreenBody(
-      children: [
-        Text('Save', style: text.headlineMedium),
-        const SizedBox(height: 14),
-        GoalPanel(controller: controller),
-        if (ended != null)
-          Panel(
-            color: Quiet.sage,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Your ${ended.month.label} plan for ${ended.merchant} has ended. We don’t '
-                  'measure what it saved.',
-                ),
-                if (checkPlan(ended, controller.ledger, now: now) case final check?) ...[
-                  const SizedBox(height: 8),
-                  _Check(ended, check, isOver: true),
-                ],
-                TextButton(onPressed: () => _end('Cleared.'), child: const Text('Clear it')),
-              ],
-            ),
-          ),
-        if (saved != null)
-          if (checkPlan(saved, controller.ledger, now: now) case final check?)
-            Panel(color: Quiet.mint, child: _Check(saved, check, isOver: false)),
-        if (plan == null)
-          _NotEnough(outlook)
-        else
-          ..._planned(plan, isSaved: saved != null && _draft == null, replaces: saved != null),
-        const SizedBox(height: 10),
-        OutlinedButton(onPressed: _tryOwnNumbers, child: const Text('Try your own numbers')),
-        const SizedBox(height: 14),
-        LinkPanel(
-          icon: Icons.lightbulb_outline,
-          title: 'Ways to spend less',
-          detail: 'Pick a general situation and get two or three steps to try.',
-          color: Quiet.sage,
-          ink: Quiet.ink,
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute<void>(builder: (_) => StrategyScreen(controller: controller))),
-        ),
-        if (widget.voice case final voice?)
+    final data = controller.data;
+    return Speech(
+      Strings.english,
+      child: ScreenBody(
+        children: [
+          Text('Save', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 14),
+          GoalPanel(controller: controller),
+          if (data.plan case final cap?) _OldCap(controller, cap),
+          if (data.weekPlan case final plan?)
+            _Week(controller, plan, discovery)
+          else
+            _Ideas(controller, discovery, onAddFile),
+          const SizedBox(height: 10),
           LinkPanel(
-            icon: Icons.volume_up_outlined,
-            title: 'Hear how an estimate works',
-            detail: 'A made-up example, read aloud in English or Hindi.',
+            icon: Icons.lightbulb_outline,
+            title: 'Ways to spend less',
+            detail: 'Pick a general situation and get two or three steps to try.',
             color: Quiet.sage,
             ink: Quiet.ink,
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute<void>(builder: (_) => EstimateAloudScreen(voice: voice))),
+            onTap: () => openClear(context, StrategyScreen(controller: controller)),
           ),
-        if (others.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Other changes to try', style: text.titleMedium),
-          const SizedBox(height: 8),
-          for (final idea in others)
+          if (voice case final voice?)
             LinkPanel(
-              icon: Icons.savings_outlined,
-              title: idea.merchant,
-              detail:
-                  '${formatPaise(idea.projectedPaise)} if you spend '
-                  '${formatPaise(idea.lessPerVisitPaise)} less on ${idea.visits} visits, as many '
-                  'as in the last $evidenceDays days',
-              color: Quiet.mint,
-              ink: Quiet.forest,
-              onTap: () => _edit(idea),
+              icon: Icons.volume_up_outlined,
+              title: 'Hear a café example',
+              detail: 'Made up, and read aloud in English or Hindi.',
+              color: Quiet.sage,
+              ink: Quiet.ink,
+              onTap: () => openClear(context, EstimateAloudScreen(voice: voice)),
             ),
         ],
-        if (plan != null && outlook.building.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text('Not enough history for a cap', style: text.titleMedium),
-          const SizedBox(height: 4),
-          _Building(outlook),
+      ),
+    );
+  }
+}
+
+String times(int count) => count == 1 ? '1 time' : '$count times';
+
+/// Such as 2–8 Nov.
+String datesText(IstDay first, IstDay last) => first.month == last.month
+    ? '${first.day}–${last.shortDate}'
+    : '${first.shortDate} – ${last.shortDate}';
+
+/// What a change might come to in a week.
+String lessText(({int low, int middle}) range) => range.middle == 0
+    ? 'less than ₹10'
+    : range.low == 0
+    ? 'up to about ${formatPaise(range.middle)} less'
+    : range.low == range.middle
+    ? 'about ${formatPaise(range.low)} less'
+    : 'about ${formatPaise(range.low)}–${formatPaise(range.middle)} less';
+
+/// What a habit or a plan is about.
+String habitName(Habit habit) =>
+    habit.place ?? '${habit.category.label} at ${habit.places.length} places';
+
+String _planName(WeekPlan plan) => plan.place ?? '${plan.category.label} at several places';
+
+void openPayments(
+  BuildContext context,
+  LedgerController controller,
+  UpiDiscovery? discovery,
+  String title,
+  List<String> ids,
+) => openClear(
+  context,
+  PaymentsScreen(controller: controller, discovery: discovery, title: title, ids: ids),
+);
+
+/// Saves a change and offers to take it back, or says that it couldn't be saved.
+Future<void> _save(
+  BuildContext context,
+  LedgerController controller,
+  Future<void> Function() change,
+  String message,
+) async {
+  // What was tapped may be gone once the change is in.
+  final page = Navigator.of(context).context;
+  try {
+    await change();
+  } on Object {
+    if (page.mounted) showMessage(page, Strings.of(controller.data.language).saveFailed);
+    return;
+  }
+  if (page.mounted) showUndo(page, message, controller);
+}
+
+class _Ideas extends StatelessWidget {
+  const _Ideas(this.controller, this.discovery, this.onAddFile);
+  final LedgerController controller;
+  final UpiDiscovery? discovery;
+  final VoidCallback? onAddFile;
+
+  @override
+  Widget build(BuildContext context) {
+    final found = controller.opportunities;
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (found.usableWeeks < fewestWeeks)
+          _TooFewWeeks(found.usableWeeks, onAddFile)
+        else ...[
+          Semantics(header: true, child: Text('Worth a look', style: text.titleMedium)),
+          Text(
+            'From ${datesText(found.from, found.to)}. Worked out on this device.',
+            style: const TextStyle(color: Quiet.muted),
+          ),
+          const SizedBox(height: 10),
+          if (found.waiting.isNotEmpty)
+            LinkPanel(
+              icon: Icons.error_outline,
+              title: found.waiting.length == 1
+                  ? '1 payment isn’t counted yet'
+                  : '${found.waiting.length} payments aren’t counted yet',
+              detail: 'Waiting for you in Review.',
+              color: Quiet.amber,
+              ink: Quiet.amberInk,
+              onTap: () => openPayments(context, controller, discovery, 'Review', found.waiting),
+            ),
+          if (found.sortFirst)
+            LinkPanel(
+              icon: Icons.label_outline,
+              title:
+                  '${formatPaise(found.unsorted.paise)} at '
+                  '${found.unsortedPlaces == 1 ? '1 place' : '${found.unsortedPlaces} places'} has '
+                  'no category',
+              detail: found.unsortedPlaces > 3
+                  ? 'Sort the top 3 to see more here.'
+                  : 'Sort it to see more here.',
+              color: Quiet.amber,
+              ink: Quiet.amberInk,
+              onTap: () =>
+                  openPayments(context, controller, discovery, 'No category', found.sortNext),
+            ),
+          for (final (i, idea) in found.ideas.indexed)
+            _IdeaCard(controller, discovery, idea, found, isFirst: i == 0),
+          if (found.ideas.isEmpty)
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Nothing to suggest', style: text.titleMedium),
+                  const Text(
+                    'Nothing repeats enough in these weeks for one fewer to make a difference.',
+                  ),
+                ],
+              ),
+            ),
         ],
+        _NotSuggested(controller, discovery, found),
       ],
     );
   }
-
-  List<Widget> _planned(SavingsPlan plan, {required bool isSaved, required bool replaces}) {
-    final text = Theme.of(context).textTheme;
-    final goal = widget.controller.data.goal;
-    final guessed = plan.basis == PlanBasis.unconfirmed;
-    final months = goal == null || guessed
-        ? null
-        : goal.isReached
-        ? null
-        : monthsToGoal(targetPaise: goal.leftPaise, monthlyPaise: plan.projectedPaise);
-
-    return [
-      if (guessed)
-        Panel(
-          color: Quiet.amber,
-          child: DefaultTextStyle.merge(
-            style: const TextStyle(color: Quiet.amberInk),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Check this plan', style: text.titleMedium!.copyWith(color: Quiet.amberInk)),
-                const Text(
-                  'An older version guessed how often you’d go, so we don’t show an estimate. Set '
-                  'the visits yourself to see one.',
-                ),
-              ],
-            ),
-          ),
-        )
-      else
-        _Estimate(plan),
-      Text(
-        plan.basis == PlanBasis.recorded || plan.observedVisits > 0
-            ? 'Your visits to ${plan.merchant}'
-            : plan.merchant,
-        style: text.titleMedium,
-      ),
-      const SizedBox(height: 8),
-      Panel(
-        child: Column(
-          children: [
-            _Stepper(
-              label: 'Current cost',
-              value: formatPaise(plan.costPaise),
-              onLess: plan.costPaise > _step
-                  ? () => _edit(plan.copyWith(costPaise: plan.costPaise - _step))
-                  : null,
-              onMore: () => _edit(plan.copyWith(costPaise: plan.costPaise + _step)),
-            ),
-            const Divider(color: Quiet.border),
-            _Stepper(
-              label: 'Spending cap',
-              value: formatPaise(plan.capPaise),
-              onLess: plan.capPaise >= _step
-                  ? () => _edit(plan.copyWith(capPaise: plan.capPaise - _step))
-                  : null,
-              onMore: () => _edit(plan.copyWith(capPaise: plan.capPaise + _step)),
-            ),
-            const Divider(color: Quiet.border),
-            _Stepper(
-              label: 'Planned visits',
-              value: guessed ? '?' : '${plan.visits}',
-              onLess: !guessed && plan.visits > 0
-                  ? () => _edit(plan.copyWith(visits: plan.visits - 1))
-                  : null,
-              onMore: guessed
-                  ? () => _edit(plan.copyWith(visits: 1))
-                  : plan.visits < _mostVisits
-                  ? () => _edit(plan.copyWith(visits: plan.visits + 1))
-                  : null,
-            ),
-          ],
-        ),
-      ),
-      if (!guessed) ...[
-        Text(switch (plan.basis) {
-          PlanBasis.recorded =>
-            '${formatPaise(plan.costPaise)} is the average for ${plan.merchant} on '
-                '${plan.observedVisits} separate days in the $evidenceDays days '
-                '${isSaved ? 'before you set this' : 'up to today'}, after refunds. The estimate '
-                'assumes you go ${plan.visits} times again.',
-          _ => 'This uses numbers you entered, not your history.',
-        }),
-        if (months != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            '${formatPaise(plan.projectedPaise)} a month would '
-            '${goal!.asidePaise == 0 ? 'reach' : 'cover the remaining'} '
-            '${formatPaise(goal.leftPaise)} in '
-            '${months > 120
-                ? 'more than 10 years'
-                : months == 1
-                ? '1 month'
-                : '$months months'}, but only if you put it aside.',
-          ),
-        ],
-        const SizedBox(height: 6),
-        const Text('This is an estimate. Nothing has been saved yet.'),
-      ],
-      const SizedBox(height: 16),
-      if (isSaved || guessed)
-        OutlinedButton(onPressed: () => _end('Plan ended.'), child: const Text('End this plan'))
-      else
-        FilledButton(
-          onPressed: plan.projectedPaise == 0
-              ? null
-              : () async {
-                  await widget.controller.setPlan(plan);
-                  if (!mounted) return;
-                  setState(() => _draft = null);
-                  showMessage(context, 'Plan set for ${plan.month.label}.');
-                },
-          child: Text(replaces ? 'Update plan' : 'Set this plan'),
-        ),
-    ];
-  }
 }
 
-class _Estimate extends StatelessWidget {
-  const _Estimate(this.plan);
-  final SavingsPlan plan;
-
-  @override
-  Widget build(BuildContext context) => Panel(
-    color: Quiet.forest,
-    child: DefaultTextStyle.merge(
-      style: const TextStyle(color: Quiet.onForest),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            plan.basis == PlanBasis.recorded
-                ? 'Potential savings in ${plan.month.label}'
-                : 'What if, in ${plan.month.label}',
-            style: const TextStyle(fontSize: 16),
-          ),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              formatPaise(plan.projectedPaise),
-              style: amountStyle.copyWith(fontSize: 46, height: 1.25, color: Quiet.lime),
-            ),
-          ),
-          Text(
-            plan.lessPerVisitPaise == 0
-                ? 'Your cap isn’t below the current cost, so there’s nothing to save yet.'
-                : '${formatPaise(plan.lessPerVisitPaise)} less per visit × '
-                      '${plan.visits} planned ${plan.visits == 1 ? 'visit' : 'visits'}',
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Sets a plan's own month beside what it started from, so that less than before still shows as
-/// less when it is over the cap.
-class _Check extends StatelessWidget {
-  const _Check(this.plan, this.check, {required this.isOver});
-  final SavingsPlan plan;
-  final PlanCheck check;
-  final bool isOver;
-
-  String get _comparison {
-    final (average, cost, cap) = (check.averagePaise, plan.costPaise, plan.capPaise);
-    final before = 'the ${formatPaise(cost)} you started from';
-    final change = average < cost
-        ? '${formatPaise(cost - average)} less than $before'
-        : average > cost
-        ? '${formatPaise(average - cost)} more than $before'
-        : 'the same as $before';
-    final limit = average > cap
-        ? '${average < cost ? 'though' : 'and'} ${formatPaise(average - cap)} over your '
-              '${formatPaise(cap)} cap'
-        : 'and within your ${formatPaise(cap)} cap';
-    return 'The average was ${formatPaise(average)} a visit. That’s $change, $limit.';
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        '${plan.merchant} in ${plan.month.label}${isOver ? '' : ' so far'}',
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 4),
-      Text(
-        check.visits == 0
-            ? 'No visits recorded.'
-            : '${check.visits} ${check.visits == 1 ? 'visit' : 'visits'} recorded, '
-                  '${plan.visits} planned.',
-      ),
-      if (check.visits > 0) Text(_comparison),
-      if (check.oneOffs > 0)
-        Text(
-          check.oneOffs == 1
-              ? '1 one-off purchase was left out.'
-              : '${check.oneOffs} one-off purchases were left out.',
-        ),
-      const SizedBox(height: 4),
-      const Text('This only compares recorded visits. It can’t show why they changed.'),
-    ],
-  );
-}
-
-/// Says what is missing instead of guessing a cap.
-class _NotEnough extends StatelessWidget {
-  const _NotEnough(this.outlook);
-  final SavingsOutlook outlook;
+class _TooFewWeeks extends StatelessWidget {
+  const _TooFewWeeks(this.usable, this.onAddFile);
+  final int usable;
+  final VoidCallback? onAddFile;
 
   @override
   Widget build(BuildContext context) => Panel(
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Not enough history yet', style: Theme.of(context).textTheme.titleMedium),
+        Text('Not enough weeks yet', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        const Text(
-          'We suggest a cap only for food, shopping or entertainment you’ve paid for at the same '
-          'place on $minVisitDays separate days in the last $evidenceDays days.',
+        Text(
+          'This compares whole weeks, and needs $fewestWeeks with payments in them. You have '
+          '${usable == 0 ? 'none' : usable} of the last $weeksCompared.',
         ),
-        const SizedBox(height: 8),
-        _Building(outlook),
+        if (onAddFile != null) ...[
+          const SizedBox(height: 14),
+          FilledButton.icon(
+            onPressed: onAddFile,
+            icon: const Icon(Icons.upload_file_outlined),
+            label: const Text('Add last month’s statement'),
+          ),
+        ],
       ],
     ),
   );
 }
 
-class _Building extends StatelessWidget {
-  const _Building(this.outlook);
-  final SavingsOutlook outlook;
+class _IdeaCard extends StatelessWidget {
+  const _IdeaCard(this.controller, this.discovery, this.idea, this.found, {required this.isFirst});
+  final LedgerController controller;
+  final UpiDiscovery? discovery;
+  final Idea idea;
+  final Opportunities found;
+  final bool isFirst;
+
+  Future<void> _leave(BuildContext context) {
+    final habit = idea.habit;
+    return _save(
+      context,
+      controller,
+      () => switch (habit.place) {
+        final place? => controller.keepPlace(place, on: true),
+        null => controller.leaveAlone(habit.category, on: true),
+      },
+      '${habit.place ?? habit.category.label} won’t be suggested. It still counts as spending.',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final oneOffs = outlook.oneOffs;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final h in outlook.building.take(3))
-          Text('${h.merchant}: ${h.days} ${h.days == 1 ? 'day' : 'days'} so far'),
-        if (oneOffs > 0)
-          Text(
-            oneOffs == 1
-                ? '1 one-off purchase was left out.'
-                : '$oneOffs one-off purchases were left out.',
+    final habit = idea.habit;
+    final weekend = habit.weekendTimes * 3 >= habit.times * 2;
+    final aim = habit.usual - 1;
+    void tryIt() => openClear(context, WeekPage(controller: controller, habit: habit));
+    const again = Text('Try this for a week');
+
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(habitName(habit), style: Theme.of(context).textTheme.titleMedium),
           ),
-      ],
-    );
-  }
-}
-
-/// Every number here is typed by the person, so nothing is filled in for them.
-class _WhatIfSheet extends StatefulWidget {
-  const _WhatIfSheet({required this.month});
-  final Period month;
-
-  @override
-  State<_WhatIfSheet> createState() => _WhatIfSheetState();
-}
-
-class _WhatIfSheetState extends State<_WhatIfSheet> {
-  final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _cost = TextEditingController();
-  final _cap = TextEditingController();
-  final _visits = TextEditingController();
-
-  @override
-  void dispose() {
-    for (final field in [_name, _cost, _cap, _visits]) {
-      field.dispose();
-    }
-    super.dispose();
-  }
-
-  static int? _count(String? text) {
-    final count = int.tryParse((text ?? '').trim());
-    return count != null && count >= 1 && count <= _mostVisits ? count : null;
-  }
-
-  void _show() {
-    if (!_form.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      SavingsPlan(
-        merchant: _name.text.trim().replaceAll(RegExp(r'\s+'), ' '),
-        costPaise: parseRupees(_cost.text)!,
-        capPaise: parseRupees(_cap.text)!,
-        visits: _count(_visits.text)!,
-        month: widget.month,
+          if (idea.checkFirst case final id?) ...[
+            const SizedBox(height: 4),
+            const Text('Check first', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text(
+              'A refund or a second record is waiting in Review. It could change what this cost, so '
+              'there’s no amount yet.',
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => openEntry(context, controller, id, discovery: discovery),
+              child: const Text('Check it'),
+            ),
+          ] else ...[
+            Text(
+              '${times(habit.times)} in ${found.usableWeeks} weeks · ${formatPaise(habit.paise)}'
+              '${controller.hasRefund(habit) ? ' after refunds' : ''}',
+            ),
+            Text(
+              'Usually ${habit.usual} times a week.'
+              '${weekend ? ' ${habit.weekendTimes} of ${habit.times} were Friday to Sunday.' : ''}',
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'One fewer a week: ${lessText(habit.range(aim))}',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              'If you’d done this in ${found.usableWeeks == weeksCompared ? 'the last' : 'those'} '
+              '${found.usableWeeks} weeks',
+              style: const TextStyle(color: Quiet.muted),
+            ),
+            const SizedBox(height: 12),
+            if (isFirst)
+              FilledButton(onPressed: tryIt, child: again)
+            else
+              OutlinedButton(onPressed: tryIt, child: again),
+            const SizedBox(height: 4),
+            Ends(
+              children: [
+                TextButton(
+                  onPressed: () =>
+                      openPayments(context, controller, discovery, habitName(habit), habit.ids),
+                  child: Text('See the ${habit.ids.length} payments'),
+                ),
+                TextButton(
+                  onPressed: () => _leave(context),
+                  child: Text(
+                    habit.place == null
+                        ? 'Leave ${habit.category.label} alone'
+                        : 'Leave this alone',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
+}
+
+/// Where the rest of the money went, and why it isn't above.
+class _NotSuggested extends StatelessWidget {
+  const _NotSuggested(this.controller, this.discovery, this.found);
+  final LedgerController controller;
+  final UpiDiscovery? discovery;
+  final Opportunities found;
 
   @override
   Widget build(BuildContext context) {
-    String? amount(String? text) =>
-        parseRupees(text ?? '') == null ? 'Enter an amount like 250 or 99.50' : null;
-    TextFormField field(
-      TextEditingController controller,
-      String label,
-      String? Function(String?) check, {
-      bool rupees = false,
-      TextInputType? keys,
-    }) => TextFormField(
-      controller: controller,
-      keyboardType: rupees ? const TextInputType.numberWithOptions(decimal: true) : keys,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixText: rupees ? '₹ ' : null,
-        errorMaxLines: 3,
-      ),
-      validator: check,
-    );
-
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final data = controller.data;
+    Spending sum(Iterable<Habit> habits) =>
+        (paise: habits.fold(0, (sum, h) => sum + h.paise), ids: [for (final h in habits) ...h.ids]);
+    final parts = <String, (Spending, String?)>{
+      'Bills and essentials': (found.essentials, null),
+      'Small habits': (sum(found.small), [for (final h in found.small) habitName(h)].join(', ')),
+      'Other habits': (sum(found.more), [for (final h in found.more) habitName(h)].join(', ')),
+      'One-offs': (found.oneOffs, null),
+      'Bought too seldom to say': (found.rare, null),
+      'Left alone': (found.leftAlone, null),
+      'No category': (found.unsorted, null),
+    };
+    return ExpansionTile(
+      title: const Text('Not suggested'),
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final MapEntry(key: name, value: (part, about)) in parts.entries)
+          if (part.ids.isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('$name · ${formatPaise(part.paise)}'),
+              subtitle: about == null ? null : Text(about),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openPayments(context, controller, discovery, name, part.ids),
+            ),
+        const Text('Transfers aren’t spending, and money back is already taken off.'),
+        if (data.leaveAlone.isNotEmpty || data.keepPlaces.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('You left these alone:', style: TextStyle(fontWeight: FontWeight.w600)),
+          Wrap(
+            spacing: 8,
             children: [
-              Text('Try your own numbers', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 6),
-              Text('A what-if for ${widget.month.label}. It doesn’t use or change your ledger.'),
-              const SizedBox(height: 16),
-              field(
-                _name,
-                'What is it for?',
-                (text) => (text ?? '').trim().isEmpty ? 'Enter a short name' : null,
-              ),
-              const SizedBox(height: 12),
-              field(_cost, 'Cost each time', amount, rupees: true),
-              const SizedBox(height: 12),
-              field(_cap, 'Your cap each time', amount, rupees: true),
-              const SizedBox(height: 12),
-              field(
-                _visits,
-                'How many times that month?',
-                (text) =>
-                    _count(text) == null ? 'Enter a whole number from 1 to $_mostVisits' : null,
-                keys: TextInputType.number,
-              ),
-              const SizedBox(height: 18),
-              FilledButton(onPressed: _show, child: const Text('See the estimate')),
-              const SizedBox(height: 8),
-              TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+              for (final category in data.leaveAlone)
+                InputChip(
+                  label: Text(category.label),
+                  deleteButtonTooltipMessage: 'Include ${category.label} again',
+                  onDeleted: () => _save(
+                    context,
+                    controller,
+                    () => controller.leaveAlone(category, on: false),
+                    '${category.label} can be suggested again.',
+                  ),
+                ),
+              for (final place in data.keepPlaces)
+                InputChip(
+                  label: Text(place),
+                  deleteButtonTooltipMessage: 'Include $place again',
+                  onDeleted: () => _save(
+                    context,
+                    controller,
+                    () => controller.keepPlace(place, on: false),
+                    '$place can be suggested again.',
+                  ),
+                ),
             ],
           ),
-        ),
-      ),
+        ],
+        const SizedBox(height: 8),
+        for (final category in optional)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Look at ${category.label} too'),
+            value: data.alsoIn.contains(category),
+            onChanged: (on) => _save(
+              context,
+              controller,
+              () => controller.lookIn(category, on: on),
+              on ? '${category.label} is looked at too.' : '${category.label} is left out again.',
+            ),
+          ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }
 
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.label,
-    required this.value,
-    required this.onLess,
-    required this.onMore,
-  });
+/// The week being tried, or its review once it is over.
+class _Week extends StatelessWidget {
+  const _Week(this.controller, this.plan, this.discovery);
+  final LedgerController controller;
+  final WeekPlan plan;
+  final UpiDiscovery? discovery;
 
-  final String label;
-  final String value;
-  final VoidCallback? onLess;
-  final VoidCallback? onMore;
+  Future<void> _set(BuildContext context, WeekPlan? next, String message) =>
+      _save(context, controller, () => controller.setWeekPlan(next), message);
 
   @override
   Widget build(BuildContext context) {
-    final name = label.toLowerCase();
-    final (less, more) = name.endsWith('visits') ? ('Fewer', 'More') : ('Lower', 'Raise');
-    return Ends(
-      children: [
-        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(tooltip: '$less $name', onPressed: onLess, icon: const Icon(Icons.remove)),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 64),
-              child: Text(
-                value,
-                textAlign: TextAlign.center,
-                style: amountStyle.copyWith(fontSize: 17),
-              ),
+    final check = WeekCheck.of(plan, controller.ledger, now: controller.clock());
+    final running = check.outcome is Running;
+    final name = _planName(plan);
+    return Panel(
+      color: Quiet.mint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(
+              running
+                  ? '$name · day ${check.day} of 7'
+                  : '$name, ${datesText(plan.start, plan.last)}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-            IconButton(tooltip: '$more $name', onPressed: onMore, icon: const Icon(Icons.add)),
-          ],
+          ),
+          const SizedBox(height: 4),
+          if (running)
+            Text(
+              '${times(check.week.times)} so far, ${formatPaise(check.week.paise)}. You chose '
+              '${plan.aim} this week.',
+            )
+          else
+            Text(
+              '${times(check.week.times)}, ${formatPaise(check.week.paise)}. You chose '
+              '${plan.aim}.',
+            ),
+          if (running)
+            Wrap(
+              children: [
+                if (check.week.ids.isNotEmpty) _payments(context, check),
+                TextButton(
+                  onPressed: () => changeAim(context, controller, plan),
+                  child: const Text('Change'),
+                ),
+                TextButton(
+                  onPressed: () => _set(context, null, 'Stopped.'),
+                  child: const Text('Stop'),
+                ),
+              ],
+            )
+          else
+            ..._review(context, check),
+        ],
+      ),
+    );
+  }
+
+  Widget _payments(BuildContext context, WeekCheck check) => TextButton(
+    onPressed: () => openPayments(context, controller, discovery, _planName(plan), check.week.ids),
+    child: const Text('See payments'),
+  );
+
+  List<Widget> _review(BuildContext context, WeekCheck check) {
+    if (check.outcome is Unanswered) {
+      Widget answer(String label, WeekAnswer answer) => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: OutlinedButton(
+          onPressed: () => _set(context, plan.answered(answer), 'Answer saved.'),
+          child: Text(label),
+        ),
+      );
+      return [
+        const SizedBox(height: 10),
+        const Text(
+          'Was this a normal week, with everything recorded?',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        answer('Yes', WeekAnswer.normal),
+        answer('Something’s missing', WeekAnswer.missing),
+        answer('Not a normal week', WeekAnswer.unusual),
+      ];
+    }
+    final goal = controller.data.goal;
+    final again = plan.again(IstDay.of(controller.clock()));
+    return [
+      if (check.week.ids.isNotEmpty)
+        Align(alignment: AlignmentDirectional.centerStart, child: _payments(context, check)),
+      const SizedBox(height: 6),
+      ..._result(context, check),
+      const SizedBox(height: 12),
+      if (check.outcome is Less) ...[
+        const Text('This money is still wherever you keep it.'),
+        const SizedBox(height: 8),
+        if (goal != null) ...[
+          OutlinedButton(
+            onPressed: () => editGoal(context, controller),
+            child: Text('I moved some to ${goal.name}'),
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+      if (again != null)
+        FilledButton(
+          onPressed: () => _set(context, again, 'Started again from today.'),
+          child: const Text('Same again'),
+        ),
+      Wrap(
+        children: [
+          TextButton(
+            onPressed: () => _set(context, null, 'Done.'),
+            child: const Text('Done with this'),
+          ),
+          TextButton(
+            onPressed: () => _set(context, plan.answered(null), 'Answer cleared.'),
+            child: const Text('Change my answer'),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _result(BuildContext context, WeekCheck check) {
+    final amounts = [for (final w in check.before) w.paise]..sort();
+    Widget lead(String text) => Semantics(
+      header: true,
+      liveRegion: true,
+      child: Text(text, style: Theme.of(context).textTheme.headlineMedium),
+    );
+    Widget fix(String text, List<String> ids) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(text),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => openPayments(context, controller, discovery, 'Check these', ids),
+          child: const Text('Check it'),
         ),
       ],
+    );
+    final compared = [
+      Text(
+        'The ${amounts.length} weeks compared came to '
+        '${amounts.isEmpty
+            ? ''
+            : amounts.first == amounts.last
+            ? '${formatPaise(amounts.first)} each'
+            : '${formatPaise(amounts.first)} to ${formatPaise(amounts.last)}'}.',
+      ),
+      const Text('This can’t show why it changed.'),
+    ];
+    final (name, kind) = (_planName(plan), plan.category.label);
+    return switch (check.outcome) {
+      Less(:final paise, :final placePaise, :final categoryPaise) => [
+        lead('${formatPaise(paise)} less than usual'),
+        const SizedBox(height: 4),
+        if (categoryPaise < placePaise)
+          Text(
+            '$name was ${formatPaise(placePaise)} below its lowest week. All $kind was '
+            '${formatPaise(categoryPaise)} below its lowest, so this uses the smaller amount.',
+          ),
+        ...compared,
+      ],
+      OnlyMoved() => [
+        lead('Less at ${plan.place ?? 'those places'}, but $kind overall wasn’t below your usual'),
+        const SizedBox(height: 4),
+        ...compared,
+      ],
+      Within() => [lead('Within your usual range'), const SizedBox(height: 4), ...compared],
+      More(:final paise) => [
+        lead('${formatPaise(paise)} more than your highest of those weeks'),
+        const SizedBox(height: 4),
+        ...compared,
+      ],
+      NotCompared(:final why, :final ids) => switch (why) {
+        WhyNot.answer => [
+          Text(
+            plan.answer == WeekAnswer.missing
+                ? 'You said something’s missing, so nothing is compared. Add it, then change your '
+                      'answer.'
+                : 'You said it wasn’t a normal week, so nothing is compared.',
+          ),
+        ],
+        WhyNot.nothing => [
+          const Text('Nothing at all was recorded that week, so nothing is compared.'),
+        ],
+        WhyNot.weeks => [
+          const Text(
+            'Fewer than $fewestWeeks of the earlier weeks have payments in them, so nothing is '
+            'compared.',
+          ),
+        ],
+        WhyNot.waiting => [
+          fix(
+            '${ids.length == 1 ? '1 payment still needs' : '${ids.length} payments still need'} an '
+            'answer or hasn’t gone through. It could belong to one of these weeks, so nothing is '
+            'compared yet.',
+            ids,
+          ),
+        ],
+        WhyNot.unsorted => [
+          fix(
+            'Some spending that week has no category. It’s as much as the drop, so the money may '
+            'have gone there. Nothing is compared until it’s sorted.',
+            ids,
+          ),
+        ],
+      },
+      Running() || Unanswered() => const [],
+    };
+  }
+}
+
+/// A monthly cap from before weekly plans. Shown until the person clears it.
+class _OldCap extends StatelessWidget {
+  const _OldCap(this.controller, this.cap);
+  final LedgerController controller;
+  final SavingsPlan cap;
+
+  @override
+  Widget build(BuildContext context) {
+    final check = checkPlan(cap, controller.ledger, now: controller.clock());
+    return Panel(
+      color: Quiet.sage,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your ${cap.month.label} cap for ${cap.merchant}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 4),
+          if (check != null)
+            Text(
+              '${check.visits == 1 ? '1 visit' : '${check.visits} visits'} recorded, '
+              '${formatPaise(check.totalPaise)} in total.',
+            ),
+          const Text(
+            'Save now tries one change for a week instead. A cap on each visit could be kept while '
+            'the total went up.',
+          ),
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => _save(context, controller, controller.endPlan, 'Cleared.'),
+            child: const Text('Clear it'),
+          ),
+        ],
+      ),
     );
   }
 }

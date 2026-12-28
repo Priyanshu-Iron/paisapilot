@@ -5,7 +5,9 @@ import '../domain/goal.dart';
 import '../domain/narration.dart';
 import '../domain/payment_app.dart';
 import '../domain/savings.dart';
+import '../domain/opportunities.dart' show optional;
 import '../domain/setup.dart';
+import '../domain/week_plan.dart';
 
 /// Everything the app remembers. Totals are not here because they are always worked out.
 class LedgerData {
@@ -23,6 +25,9 @@ class LedgerData {
     this.setup = SetupStage.fresh,
     this.balances = const [],
     this.leaveAlone = const {},
+    this.weekPlan,
+    this.keepPlaces = const {},
+    this.alsoIn = const {},
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) {
@@ -66,6 +71,18 @@ class LedgerData {
         final List<dynamic> names => {for (final name in names) ?Category.values.asNameMap()[name]},
         _ => const {},
       },
+      weekPlan: WeekPlan.tryParse(json['week_plan']),
+      keepPlaces: switch (json['keep_places']) {
+        final List<dynamic> names => {...names.whereType<String>()},
+        _ => const {},
+      },
+      alsoIn: switch (json['look_in']) {
+        final List<dynamic> names => {
+          for (final category in optional)
+            if (names.contains(category.name)) category,
+        },
+        _ => const {},
+      },
     );
   }
 
@@ -87,6 +104,8 @@ class LedgerData {
 
   /// Remembered categories, by [Entry.merchantKey].
   final Map<String, Category> rules;
+
+  /// A monthly cap from before weekly plans. Kept until the person clears it.
   final SavingsPlan? plan;
   final SavingsGoal? goal;
 
@@ -113,6 +132,15 @@ class LedgerData {
   /// Categories the person doesn't want ideas about. Has no effect on any total.
   final Set<Category> leaveAlone;
 
+  /// The change being tried this week, or waiting for its review.
+  final WeekPlan? weekPlan;
+
+  /// Names of places the person doesn't want ideas about.
+  final Set<String> keepPlaces;
+
+  /// Categories in [optional] that the person does want ideas about.
+  final Set<Category> alsoIn;
+
   int get unreadAlerts => unreadDeliveries.length;
 
   /// Only a ledger nobody has used gets first-time setup. [paymentApps] doesn't count, because
@@ -122,6 +150,7 @@ class LedgerData {
       entries.isEmpty &&
       rules.isEmpty &&
       plan == null &&
+      weekPlan == null &&
       goal == null &&
       invalidGoal == null &&
       !aiEnabled &&
@@ -141,6 +170,9 @@ class LedgerData {
     SetupStage? setup,
     List<BalanceCheck>? balances,
     Set<Category>? leaveAlone,
+    WeekPlan? Function()? weekPlan,
+    Set<String>? keepPlaces,
+    Set<Category>? alsoIn,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
@@ -155,6 +187,9 @@ class LedgerData {
     setup: setup ?? this.setup,
     balances: balances ?? this.balances,
     leaveAlone: leaveAlone ?? this.leaveAlone,
+    weekPlan: weekPlan == null ? this.weekPlan : weekPlan(),
+    keepPlaces: keepPlaces ?? this.keepPlaces,
+    alsoIn: alsoIn ?? this.alsoIn,
   );
 
   Map<String, dynamic> toJson() => {
@@ -170,6 +205,9 @@ class LedgerData {
     'setup': setup.name,
     'balances': [for (final b in balances) b.toJson()],
     'leave_alone': [for (final c in leaveAlone) c.name],
+    'week_plan': ?weekPlan?.toJson(),
+    'keep_places': keepPlaces.toList(),
+    'look_in': [for (final c in alsoIn) c.name],
   };
 }
 

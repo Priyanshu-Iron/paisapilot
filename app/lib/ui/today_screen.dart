@@ -11,7 +11,6 @@ import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
-import '../domain/savings.dart';
 import 'add_expense_sheet.dart';
 import 'app.dart' show Tabs;
 import 'brand.dart';
@@ -79,7 +78,6 @@ class _TodayScreenState extends State<TodayScreen> {
         .toList()
         .reversed
         .take(3);
-    final idea = savingsOutlook(ledger, now: now).ideas.firstOrNull;
     final s = Strings.of(controller.data.language);
     void addExpense() => showAddExpense(context, controller, discovery: widget.discovery);
 
@@ -209,15 +207,6 @@ class _TodayScreenState extends State<TodayScreen> {
                 builder: (_) => ReviewScreen(controller: controller, discovery: widget.discovery),
               ),
             ),
-          ),
-        if (idea != null)
-          LinkPanel(
-            icon: Icons.savings_outlined,
-            title: s.couldSave(formatPaise(idea.projectedPaise)),
-            detail: s.lessPerVisit(formatPaise(idea.lessPerVisitPaise), idea.merchant, idea.visits),
-            color: Quiet.mint,
-            ink: Quiet.forest,
-            onTap: () => widget.openTab(Tabs.save),
           ),
         if (ledger.all.isEmpty) ...[
           _FirstExpense(strings: s, onAdd: addExpense),

@@ -441,8 +441,6 @@ abstract class Strings {
   String filesWaiting(int count);
   String get filesWaitingNote;
   String checkEntries(int count);
-  String couldSave(String amount);
-  String lessPerVisit(String amount, String merchant, int visits);
   String afterRefund(String amount);
 
   String categoryName(Category category) => categories[category.index];
@@ -1342,11 +1340,6 @@ class _English extends Strings {
       'Nothing is sent until you approve it. Have them read, or type them in.';
   @override
   String checkEntries(int count) => 'Check $count ${count == 1 ? 'entry' : 'entries'}';
-  @override
-  String couldSave(String amount) => '$amount potential savings';
-  @override
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      '$amount less per visit to $merchant, if you go $visits times again next month';
   @override
   String afterRefund(String amount) => 'After $amount refund';
 }
@@ -2276,11 +2269,6 @@ class _Hindi extends Strings {
       'आपकी मंज़ूरी के बिना कुछ नहीं भेजा जाता। इन्हें पढ़वाएँ, या खुद लिखें।';
   @override
   String checkEntries(int count) => '$count एंट्री जाँचें';
-  @override
-  String couldSave(String amount) => '$amount तक की बचत हो सकती है';
-  @override
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'अगले महीने $merchant पर फिर $visits बार जाएँ और हर बार $amount कम खर्च करें, तो';
   @override
   String afterRefund(String amount) => '$amount का रिफ़ंड घटाकर';
 }

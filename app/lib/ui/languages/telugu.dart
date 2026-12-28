@@ -369,9 +369,5 @@ class Telugu extends SafetyInEnglish {
   String get filesWaitingNote =>
       'మీరు అనుమతి ఇచ్చే వరకు ఏదీ పంపం. వీటిని చదివించండి, లేదా మీరే టైప్ చేయండి.';
   String checkEntries(int count) => '$count ${count == 1 ? 'ఎంట్రీ' : 'ఎంట్రీలు'} చెక్ చేయండి';
-  String couldSave(String amount) => '$amount పొదుపు చేసే అవకాశం';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'వచ్చే నెల కూడా $merchant దగ్గరకు $visits ${visits == 1 ? 'సారి' : 'సార్లు'} వెళ్లి, '
-      'ప్రతిసారీ $amount తక్కువ ఖర్చు చేస్తే';
   String afterRefund(String amount) => '$amount రీఫండ్ తగ్గించాక';
 }

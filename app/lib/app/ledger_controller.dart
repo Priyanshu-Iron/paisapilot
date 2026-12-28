@@ -21,11 +21,13 @@ import '../domain/goal.dart';
 import '../domain/ledger.dart';
 import '../domain/matching.dart';
 import '../domain/media.dart';
+import '../domain/opportunities.dart';
 import '../domain/payment_app.dart';
 import '../domain/purpose_hints.dart';
-import '../domain/savings.dart';
+import '../domain/savings.dart' show refundedBy;
 import '../domain/setup.dart';
 import '../domain/strategy.dart';
+import '../domain/week_plan.dart';
 
 /// Exactly what would be sent for one entry. Creating one sends nothing.
 final class HintPreview {
@@ -428,8 +430,64 @@ class LedgerController extends ChangeNotifier {
     );
   });
 
-  Future<void> setPlan(SavingsPlan plan) => _change((d) => d.copyWith(plan: () => plan));
-  Future<void> endPlan() => _change((d) => d.copyWith(plan: () => null));
+  /// What the last four weeks say about spending less, leaving out what the person left alone.
+  Opportunities get opportunities => Opportunities.of(
+    _ledger,
+    now: clock(),
+    leaveAlone: _data.leaveAlone,
+    alsoIn: _data.alsoIn,
+    keepPlaces: _data.keepPlaces,
+  );
+
+  /// Whether any money came back for what was bought at a habit's places in the same weeks.
+  bool hasRefund(Habit habit) {
+    final weeks = UsualWeeks.from(habit.weeks.first.start);
+    return refundedBy(_ledger, clock()).keys.any((id) {
+      final order = _ledger[id]!.entry;
+      return weeks.indexOf(order.at) != null && habit.places.contains(order.merchantKey);
+    });
+  }
+
+  /// Clears a monthly cap from an older version.
+  Future<void> endPlan() => _write(() {
+    final before = _data.plan;
+    return _commit(
+      _data.copyWith(plan: () => null),
+      undo: (d) => d.copyWith(plan: () => before),
+    );
+  });
+
+  /// Starts, changes or answers the weekly plan. Null stops it.
+  Future<void> setWeekPlan(WeekPlan? plan) => _write(() {
+    final before = _data.weekPlan;
+    return _commit(
+      _data.copyWith(weekPlan: () => plan),
+      undo: (d) => d.copyWith(weekPlan: () => before),
+    );
+  });
+
+  /// Stops or starts ideas about one place. Its spending still counts.
+  Future<void> keepPlace(String name, {required bool on}) => _write(() {
+    final before = _data.keepPlaces;
+    final key = merchantKeyOf(name);
+    final others = {
+      for (final kept in before)
+        if (merchantKeyOf(kept) != key) kept,
+    };
+    return _commit(
+      _data.copyWith(keepPlaces: {...others, if (on) name}),
+      undo: (d) => d.copyWith(keepPlaces: before),
+    );
+  });
+
+  /// Starts or stops ideas about a category that is left out unless the person wants it.
+  Future<void> lookIn(Category category, {required bool on}) async {
+    if (!optional.contains(category)) throw ArgumentError.value(category, 'category');
+    await _change(
+      (d) => d.copyWith(alsoIn: on ? {...d.alsoIn, category} : ({...d.alsoIn}..remove(category))),
+    );
+  }
+
   Future<void> setAiEnabled(bool on) => _change((d) => d.copyWith(aiEnabled: on));
 
   /// Checks [code] with the gateway and keeps it if it works. The assistant stays off until
@@ -491,6 +549,12 @@ class LedgerController extends ChangeNotifier {
   Future<void> putAside(int paise) => _setAside((goal) {
     if (!goal.canAdd(paise)) throw ArgumentError.value(paise, 'paise');
     return [...goal.aside, SetAside(at: clock(), paise: paise)];
+  });
+
+  /// Records that [paise] of what was put aside is gone again. Changes no entry or total.
+  Future<void> takeOutAside(int paise) => _setAside((goal) {
+    if (!goal.canTakeOut(paise)) throw ArgumentError.value(paise, 'paise');
+    return [...goal.aside, SetAside(at: clock(), paise: -paise)];
   });
 
   /// Takes back the amount added last.

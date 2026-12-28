@@ -394,9 +394,5 @@ class Tamil extends SafetyInEnglish {
       'நீங்களே டைப் செய்யலாம்.';
   String checkEntries(int count) =>
       '$count ${count == 1 ? 'பதிவைச்' : 'பதிவுகளைச்'} சரிபார்க்கவும்';
-  String couldSave(String amount) => '$amount சேமிக்க வாய்ப்பு';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'அடுத்த மாதமும் $visits முறை $merchant சென்று, ஒவ்வொரு முறையும் $amount குறைவாகச் செலவு '
-      'செய்தால்';
   String afterRefund(String amount) => '$amount ரீஃபண்ட் கழித்த பிறகு';
 }

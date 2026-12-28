@@ -9,9 +9,9 @@ import '../capture/alert_parser.dart';
 import '../capture/device_capture.dart';
 import '../data/ledger_store.dart';
 import '../discovery/upi_discovery.dart';
+import '../domain/entry.dart';
 import '../domain/money.dart';
 import '../domain/purpose_hints.dart';
-import '../domain/savings.dart';
 import '../domain/setup.dart';
 import '../domain/strategy.dart';
 import '../ui/device_app.dart';
@@ -35,7 +35,8 @@ typedef DemoConnections = ({AssistantConnection? assistant, OwnKeyConnection? ow
 class DemoApp extends StatefulWidget {
   const DemoApp({
     required this.week,
-    required this.fortnight,
+    required this.month,
+    required this.monthLater,
     required this.phone,
     required this.hints,
     required this.strategies,
@@ -48,8 +49,11 @@ class DemoApp extends StatefulWidget {
 
   final Demo week;
 
-  /// What was paid in the three weeks after [week], for a look at how a cap went.
-  final Demo fortnight;
+  /// Four weeks of payments with habits in them, for Save.
+  final Demo month;
+
+  /// The seven days after [month], for a look at how a weekly plan went.
+  final Demo monthLater;
   final PretendPhone phone;
   final PurposeHints hints;
   final StrategyCatalog strategies;
@@ -78,8 +82,7 @@ class _DemoAppState extends State<DemoApp> {
   var _played = 0;
   var _erased = 0;
 
-  /// Whether the clock has moved on to [DemoApp.fortnight].
-  var _ahead = false;
+  late var _at = widget.week;
 
   @override
   void initState() {
@@ -94,7 +97,7 @@ class _DemoAppState extends State<DemoApp> {
     super.dispose();
   }
 
-  DateTime get _now => _ahead ? widget.fortnight.now : widget.week.now;
+  DateTime get _now => _at.now;
 
   String _newId() => 'demo-${++_ids}';
 
@@ -132,22 +135,35 @@ class _DemoAppState extends State<DemoApp> {
     );
   }
 
-  /// Moves to December with the cap the person saved, or else the suggested one, which it says.
-  void _skipAhead() {
+  /// Moves on to 30 November, with four weeks of payments in place of the sample week and alerts.
+  /// What the person typed stays.
+  void _loadMonth() {
     final data = _controller.data;
-    if (_controller.erasing || _ahead) return;
-    final plan = data.plan == null
-        ? savingsOutlook(_controller.ledger, now: _now).ideas.firstOrNull
-        : null;
+    if (_controller.erasing || _at != widget.week) return;
+    final sample = {for (final e in widget.week.entries) e.id};
     // Said first, because the next session doesn't know the language until it has loaded.
-    _say(_words.skippedAhead(plan?.merchant));
-    _ahead = true;
+    _say(_words.monthLoaded);
+    _at = widget.month;
     _open(
       data.copyWith(
-        entries: [...data.entries, ...widget.fortnight.entries],
-        plan: () => data.plan ?? plan,
+        entries: [
+          ...widget.month.entries,
+          for (final e in data.entries)
+            if (e.source == EntrySource.manual && !sample.contains(e.id)) e,
+        ],
+        weekPlan: () => null,
+        setup: SetupStage.done,
       ),
     );
+  }
+
+  /// Moves on seven days, to the review of a plan started on the 30th.
+  void _skipWeek() {
+    final data = _controller.data;
+    if (_controller.erasing || _at != widget.month) return;
+    _say(_words.weekSkipped);
+    _at = widget.monthLater;
+    _open(data.copyWith(entries: [...data.entries, ...widget.monthLater.entries]));
   }
 
   void _say(String words) => _messenger.currentState
@@ -190,7 +206,7 @@ class _DemoAppState extends State<DemoApp> {
     _pass = MemoryCodeStore();
     _key = MemoryCodeStore();
     _played = 0;
-    _ahead = false;
+    _at = widget.week;
     _messenger.currentState?.clearSnackBars();
     _open(const LedgerData());
   }
@@ -277,35 +293,34 @@ class _DemoAppState extends State<DemoApp> {
     if (_controller.timesErased != _erased) {
       _erased = _controller.timesErased;
       _played = 0;
-      _ahead = false;
+      _at = widget.week;
     }
     final settingUp = _settingUp;
-    final loaded = widget.week.isIn(data.entries);
+    final loaded = _at != widget.week || widget.week.isIn(data.entries);
     final canPlay = !settingUp && _played < Demo.alerts.length;
-    final canSkipAhead = !settingUp && loaded && !_ahead;
-    // Once every alert has been played, moving on is what is left to do.
-    final skipFirst = canSkipAhead && !canPlay;
+    final canSkipWeek = _at == widget.month && data.weekPlan != null;
+    final canLoadMonth = !settingUp && loaded && _at == widget.week;
     final playFirst = loaded || widget.phone.reads(widget.phone.alertSource);
+    final (label, action) = settingUp
+        ? (_words.skip, _loadWeek)
+        : canSkipWeek
+        ? (_words.skipWeek, _skipWeek)
+        : !playFirst
+        ? (_words.loadWeek, _loadWeek)
+        // Once every alert has been played, moving on is what is left to do.
+        : canPlay
+        ? (_words.playAlert, _playAlert)
+        : canLoadMonth
+        ? (_words.loadMonth, _loadMonth)
+        : (_words.playAlert, null);
     return _DemoBar(
       words: _words,
-      label: settingUp
-          ? _words.skip
-          : skipFirst
-          ? _words.skipAhead
-          : playFirst
-          ? _words.playAlert
-          : _words.loadWeek,
-      onPressed: settingUp || !playFirst
-          ? _loadWeek
-          : skipFirst
-          ? _skipAhead
-          : canPlay
-          ? _playAlert
-          : null,
+      label: label,
+      onPressed: action,
       menu: {
-        if (canPlay && !playFirst) _words.playAlert: _playAlert,
+        if (canPlay && label != _words.playAlert) _words.playAlert: _playAlert,
         if (!settingUp && !loaded && playFirst) _words.loadWeek: _loadWeek,
-        if (canSkipAhead && !skipFirst) _words.skipAhead: _skipAhead,
+        if (canLoadMonth && label != _words.loadMonth) _words.loadMonth: _loadMonth,
         _words.missed: _findMissed,
         _words.startAgain: _startAgain,
         _words.about: _about,

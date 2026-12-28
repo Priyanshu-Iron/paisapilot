@@ -10,11 +10,13 @@ import '../domain/entry.dart';
 import '../domain/insights.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
+import '../domain/opportunities.dart';
 import '../domain/savings.dart';
 import '../domain/strategy.dart';
 import 'ask_sarvam.dart';
 import 'goal.dart';
 import 'payments_screen.dart';
+import 'save_screen.dart' show habitName, lessText;
 import 'send_sheet.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -254,41 +256,43 @@ class _AskMoneyScreenState extends State<AskMoneyScreen> {
     ];
   }
 
-  /// What a cap could come to. Only from recorded visits, and never as money saved.
+  /// What Save would suggest here, worked out by the same rules. Never as money saved.
   List<Widget> _estimate(OpenCategory c, MoneyPicture picture) {
-    final idea = c.idea;
-    if (idea == null || idea.projectedPaise == 0) {
+    // An idea is for the week ahead, so it only follows from now.
+    if (!picture.seen.soFar) return const [];
+    final found = widget.controller.opportunities;
+    final habit = [
+      for (final (:habit, :checkFirst) in found.ideas)
+        if (checkFirst == null && habit.category == c.category) habit,
+    ].firstOrNull;
+    if (habit == null) {
       return [
-        if (picture.seen.soFar && flexibleCategories.contains(c.category))
+        if (found.usableWeeks < fewestWeeks && flexibleCategories.contains(c.category))
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
-              'No estimate yet. That needs one place you paid on $minVisitDays separate days in '
-              'the last $evidenceDays.',
+              'No estimate yet. That needs payments in $fewestWeeks of the last $weeksCompared '
+              'weeks.',
               style: TextStyle(color: Quiet.muted),
             ),
           ),
       ];
     }
     final goal = picture.goal;
-    final months = _question != MoneyQuestion.goal || goal == null
-        ? null
-        : monthsToGoal(targetPaise: goal.leftPaise, monthlyPaise: idea.projectedPaise);
     return [
       const SizedBox(height: 10),
       Text(
-        'An estimate, not a promise: ${formatPaise(idea.lessPerVisitPaise)} less on each of '
-        '${idea.visits} visits to ${idea.merchant} would be ${formatPaise(idea.projectedPaise)} '
-        'in ${idea.month.label}. You made ${idea.observedVisits} in the last $evidenceDays days.',
+        'An estimate, not a promise: ${habitName(habit)} is usually ${habit.usual} times a week. '
+        'One fewer would be ${lessText(habit.range(habit.usual - 1))} a week.',
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      if (months != null)
-        Text(
-          'You’d still have to put it aside yourself. That much every month would cover the '
-          '${formatPaise(goal!.leftPaise)} left for ${goal.name} in about '
-          '${months == 1 ? '1 month' : '$months months'}.',
+      if (_question == MoneyQuestion.goal && goal != null)
+        Text('It only helps ${goal.name} once you put it aside yourself.'),
+      if (widget.onOpenSave != null)
+        _Link(
+          widget.controller.data.weekPlan == null ? 'Try it for a week on Save' : 'Open Save',
+          _openSave,
         ),
-      if (widget.onOpenSave != null) _Link('Set a cap on Save', _openSave),
     ];
   }
 

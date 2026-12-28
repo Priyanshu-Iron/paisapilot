@@ -382,8 +382,5 @@ class Malayalam extends SafetyInEnglish {
       'നിങ്ങൾ അനുമതി തരുന്നതുവരെ ഒന്നും അയയ്ക്കില്ല. ഇവ വായിപ്പിക്കാം, അല്ലെങ്കിൽ സ്വയം ടൈപ്പ് '
       'ചെയ്യാം.';
   String checkEntries(int count) => '$count ${count == 1 ? 'എൻട്രി' : 'എൻട്രികൾ'} പരിശോധിക്കുക';
-  String couldSave(String amount) => '$amount ലാഭിക്കാൻ സാധ്യത';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'അടുത്ത മാസവും $visits തവണ $merchant സന്ദർശിച്ച്, ഓരോ തവണയും $amount കുറച്ചു ചെലവാക്കിയാൽ';
   String afterRefund(String amount) => '$amount റീഫണ്ട് കുറച്ച ശേഷം';
 }

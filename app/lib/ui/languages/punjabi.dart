@@ -348,8 +348,5 @@ class Punjabi extends SafetyInEnglish {
   String get filesWaitingNote =>
       'ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਦਿੰਦੇ, ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ। ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਵਾਓ, ਜਾਂ ਆਪ ਲਿਖੋ।';
   String checkEntries(int count) => '$count ${count == 1 ? 'ਐਂਟਰੀ' : 'ਐਂਟਰੀਆਂ'} ਜਾਂਚੋ';
-  String couldSave(String amount) => '$amount ਦੀ ਬੱਚਤ ਹੋ ਸਕਦੀ ਹੈ';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'ਜੇ ਅਗਲੇ ਮਹੀਨੇ $merchant ’ਤੇ ਫਿਰ $visits ਵਾਰ ਜਾਓ ਅਤੇ ਹਰ ਵਾਰ $amount ਘੱਟ ਖਰਚ ਕਰੋ';
   String afterRefund(String amount) => '$amount ਦਾ ਰਿਫੰਡ ਘਟਾ ਕੇ';
 }

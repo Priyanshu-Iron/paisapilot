@@ -16,7 +16,6 @@ import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/matching.dart';
-import 'package:paisapilot/domain/savings.dart';
 
 import '../connected.dart';
 import '../shared.dart';
@@ -1134,15 +1133,7 @@ void main() {
       final c = h.controller;
       await c.setAiEnabled(true);
       await c.addExpense(merchant: 'Private Café 9876', amountPaise: 98765, at: now);
-      await c.setPlan(
-        SavingsPlan(
-          merchant: 'Private Café 9876',
-          costPaise: 98765,
-          capPaise: 50000,
-          visits: 9,
-          month: Period.month(now).next,
-        ),
-      );
+      await c.keepPlace('Private Café 9876', on: true);
       expect(h.requests, isEmpty, reason: 'nothing is sent on its own');
       final before = jsonEncode(c.data.toJson());
       final preview = c.previewStrategy(question)!;
@@ -1203,25 +1194,17 @@ void main() {
       expect(entry.userCategory, isNull);
     });
 
-    test('decisions, rules, plan and settings survive a restart', () async {
+    test('decisions, rules and settings survive a restart', () async {
       final id = await h.addPrintShop();
       await h.controller.chooseCategory(id, Category.education, remember: true);
       await h.controller.markOneOff('F1', true);
-      await h.controller.setPlan(
-        SavingsPlan(
-          merchant: 'Neem Café',
-          costPaise: 25000,
-          capPaise: 20000,
-          visits: 4,
-          month: Period.month(now).next,
-        ),
-      );
+      await h.controller.keepPlace('Neem Café', on: true);
       await h.controller.setAiEnabled(true);
 
       final again = Harness(store: h.store);
       await again.controller.load();
       expect(jsonEncode(again.controller.data.toJson()), jsonEncode(h.controller.data.toJson()));
-      expect(again.controller.data.plan!.projectedPaise, 20000);
+      expect(again.controller.data.keepPlaces, {'Neem Café'});
       expect(again.controller.ledger['F1']!.oneOff, isTrue);
     });
 

@@ -176,12 +176,15 @@ class _EstimateAloudScreenState extends State<EstimateAloudScreen>
   @override
   Widget build(BuildContext context) => _VoicePage(
     voice: voice,
-    title: 'How an estimate works',
+    title: 'A café example',
     children: () {
       final passage = clip;
       final outcome = this.outcome;
       return [
-        const Text('This is a made-up example. It never uses the numbers in your ledger.'),
+        const Text(
+          'What paying a little less each time could come to. It’s made up, and never uses the '
+          'numbers in your ledger.',
+        ),
         const SizedBox(height: 16),
         _Choices(
           title: 'Which language?',

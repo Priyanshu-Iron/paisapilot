@@ -359,8 +359,5 @@ class Marathi extends SafetyInEnglish {
   String get filesWaitingNote =>
       'तुम्ही मंजुरी देईपर्यंत काहीही पाठवले जात नाही. त्या वाचायला द्या, किंवा माहिती स्वतः लिहा.';
   String checkEntries(int count) => count == 1 ? '1 नोंद तपासा' : '$count नोंदी तपासा';
-  String couldSave(String amount) => '$amount ची बचत होऊ शकते';
-  String lessPerVisit(String amount, String merchant, int visits) =>
-      'पुढच्या महिन्यात $merchant येथे पुन्हा $visits वेळा जाऊन दर वेळी $amount कमी खर्च केल्यास';
   String afterRefund(String amount) => '$amount रिफंड वजा करून';
 }

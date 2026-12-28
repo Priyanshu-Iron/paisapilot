@@ -40,6 +40,7 @@ Future<void> launch() async {
 /// Without a gateway in the build, which is how it is published, Sarvam is pretend too and there
 /// is nothing that could make a request.
 Future<DemoApp> demoApp() async {
+  final month = await bundledJson('save_month.json');
   final hints = await bundledHints();
   final strategies = await bundledStrategies();
   final prompts = SarvamPrompts(
@@ -57,7 +58,8 @@ Future<DemoApp> demoApp() async {
   final player = browserPlayer();
   return DemoApp(
     week: Demo.fromJson(await bundledJson('canonical_week.json')),
-    fortnight: Demo.fromJson(await bundledJson('followup_fortnight.json')),
+    month: Demo.fromJson(month),
+    monthLater: Demo.fromJson(month['later'] as Map<String, dynamic>),
     phone: phone,
     hints: hints,
     strategies: strategies,

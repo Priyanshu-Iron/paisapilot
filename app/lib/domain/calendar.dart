@@ -45,6 +45,14 @@ class IstDay implements Comparable<IstDay> {
     return date.month == month && date.day == day ? IstDay._(date) : null;
   }
 
+  /// Reads what [toString] writes.
+  static IstDay? tryParse(String text) {
+    final parts = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text);
+    if (parts == null) return null;
+    final [year, month, day] = [for (var i = 1; i <= 3; i++) int.parse(parts[i]!)];
+    return tryDate(year, month, day);
+  }
+
   /// Midnight of the calendar date, held in UTC only so date arithmetic has no DST.
   final DateTime _date;
 

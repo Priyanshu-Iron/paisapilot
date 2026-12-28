@@ -287,8 +287,6 @@ final everydayTexts = <(String, String Function(Strings), List<String>)>[
   ('filesWaiting', (s) => s.filesWaiting(3), ['3']),
   ('checkEntries', (s) => s.checkEntries(1), []),
   ('checkEntries', (s) => s.checkEntries(3), ['3']),
-  ('couldSave', (s) => s.couldSave('₹1,308'), ['₹1,308']),
-  ('lessPerVisit', (s) => s.lessPerVisit('₹1,308', 'Cafe Neem', 4), ['₹1,308', 'Cafe Neem', '4']),
   ('afterRefund', (s) => s.afterRefund('₹1,308'), ['₹1,308']),
   for (var i = 0; i < Category.values.length; i++) ('categories', (s) => s.categories[i], const []),
 ];

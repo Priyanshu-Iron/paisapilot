@@ -94,6 +94,7 @@ class Habit {
     required this.weeks,
     required this.ids,
     required this.weekendTimes,
+    required this.notAt,
   });
 
   /// Groups [purchases] by day and place. They have to be in [usual].
@@ -102,6 +103,7 @@ class Habit {
     UsualWeeks usual,
     Set<int> usable, {
     required String? place,
+    Set<String> notAt = const {},
   }) {
     final times = <(String, IstDay), int>{};
     final categories = <Category, int>{};
@@ -125,6 +127,7 @@ class Habit {
       ],
       ids: [for (final p in purchases) p.item.entry.id],
       weekendTimes: times.keys.where((t) => t.$2.weekday >= DateTime.friday).length,
+      notAt: notAt,
     );
   }
 
@@ -133,6 +136,9 @@ class Habit {
 
   /// See [Entry.merchantKey].
   final Set<String> places;
+
+  /// If there are several, the places that were left out of them.
+  final Set<String> notAt;
 
   /// What most of it was spent on.
   final Category category;
@@ -143,6 +149,20 @@ class Habit {
 
   /// How many times were on a Friday, Saturday or Sunday.
   final int weekendTimes;
+
+  /// The same habit without the weeks that weren't normal ones.
+  Habit without(Set<int> skipped) => Habit._(
+    place: place,
+    places: places,
+    category: category,
+    weeks: [
+      for (final (i, w) in weeks.indexed)
+        HabitWeek(start: w.start, usable: w.usable && !skipped.contains(i), times: w.times),
+    ],
+    ids: ids,
+    weekendTimes: weekendTimes,
+    notAt: notAt,
+  );
 
   Iterable<HabitWeek> get _usable => weeks.where((w) => w.usable);
   int get times => weeks.fold(0, (sum, w) => sum + w.times.length);
@@ -262,9 +282,10 @@ class Opportunities {
         }
       }
     }
+    final own = {for (final h in habits) ...h.places, ...kept};
     for (final left in others.values) {
       left.sort((a, b) => a.item.entry.at.compareTo(b.item.entry.at));
-      final habit = Habit._of(left, weeks, usable, place: null);
+      final habit = Habit._of(left, weeks, usable, place: null, notAt: own);
       if (usable.length >= fewestWeeks && habit.places.length > 1 && habit._isHabit) {
         habits.add(habit);
       } else {

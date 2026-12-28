@@ -114,7 +114,7 @@ class GoalPanel extends StatelessWidget {
           : goalStanding(goal, s),
       color: Quiet.sage,
       ink: Quiet.ink,
-      onTap: () => _editGoal(context, controller),
+      onTap: () => editGoal(context, controller),
     );
   }
 }
@@ -130,7 +130,8 @@ String goalStanding(SavingsGoal goal, Strings s) {
       : s.goalProgress(aside, target);
 }
 
-Future<void> _editGoal(BuildContext context, LedgerController controller) async {
+/// Opens the goal, to change it or to say what was put aside or taken out.
+Future<void> editGoal(BuildContext context, LedgerController controller) async {
   final s = Strings.of(controller.data.language);
   final session = controller.generation;
   // Removing the goal can remove the panel that opened this, so the message can't rely on it.
@@ -196,7 +197,21 @@ class _GoalSheetState extends State<_GoalSheet> with SavesChanges<_GoalSheet> {
     await _then(() => widget.controller.setGoal(next), widget.strings.goalSaved, undo: false);
   }
 
+  /// What was typed is more than there is to take out.
+  var _tooMuch = false;
+
+  Future<void> _takeOut(SavingsGoal goal) async {
+    final paise = parseRupees(_aside.text);
+    setState(() => _tooMuch = paise != null && !goal.canTakeOut(paise));
+    if (_tooMuch || !_asideForm.currentState!.validate() || paise == null) return;
+    await _then(
+      () => widget.controller.takeOutAside(paise),
+      widget.strings.asideTakenOut(formatPaise(paise)),
+    );
+  }
+
   Future<void> _add() async {
+    setState(() => _tooMuch = false);
     if (!_asideForm.currentState!.validate()) return;
     final paise = parseRupees(_aside.text)!;
     await _then(
@@ -233,8 +248,13 @@ class _GoalSheetState extends State<_GoalSheet> with SavesChanges<_GoalSheet> {
       ),
     ),
     const SizedBox(height: 12),
+    if (_tooMuch) SaveFailed(s.asideTooMuch(formatPaise(goal.asidePaise))),
     FilledButton(onPressed: _add, child: Text(s.addAside)),
-    if (goal.aside.lastOrNull case final last?)
+    if (goal.asidePaise > 0) ...[
+      const SizedBox(height: 8),
+      OutlinedButton(onPressed: () => _takeOut(goal), child: Text(s.takeOutAside)),
+    ],
+    if (goal.aside.lastOrNull case final last? when last.paise > 0)
       TextButton(
         onPressed: () =>
             _then(widget.controller.takeBackAside, s.asideTakenBack(formatPaise(last.paise))),

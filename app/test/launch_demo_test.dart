@@ -215,7 +215,7 @@ void main() {
     expect(find.text(words.alertIgnored), findsOneWidget);
     expect(find.text('₹1,908'), findsOneWidget);
     expect(find.text(words.playAlert), findsNothing);
-    await tapText(tester, words.skipAhead);
+    await tapText(tester, words.loadMonth);
     expect(
       tester.widget<TextButton>(find.widgetWithText(TextButton, words.playAlert)).onPressed,
       isNull,
@@ -223,73 +223,67 @@ void main() {
     );
   });
 
-  testWidgets('skipping to December compares the suggested cap, and says it was saved', (
-    tester,
-  ) async {
+  testWidgets('a month of payments leads from a refund to a week’s review', (tester) async {
     await open(tester);
     await tap(tester, find.byTooltip(words.options));
-    expect(find.text(words.skipAhead), findsNothing, reason: 'there is no week to go on from');
+    expect(find.text(words.loadMonth), findsNothing, reason: 'setup comes first');
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
     await skip(tester);
-    await menu(tester, words.skipAhead);
-    expect(find.text(words.skippedAhead('Neem Café')), findsOneWidget);
-    expect(find.text('₹670'), findsOneWidget);
+    await menu(tester, words.loadMonth);
+    expect(find.text(words.monthLoaded), findsOneWidget);
     await tapText(tester, s.save);
-    expect(find.text('Neem Café in December 2026 so far'), findsOneWidget);
-    expect(find.text('2 visits recorded, 4 planned.'), findsOneWidget);
-    expect(
-      find.text(
-        'The average was ₹195 a visit. That’s ₹55 less than the ₹250 you started from, '
-        'and within your ₹200 cap.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Check first'), findsOneWidget);
+    await tapText(tester, 'Check it');
+    await tapText(tester, '11 Nov · Zaika Express · ₹420');
+    expect(find.text('13 times in 4 weeks · ₹5,460 after refunds'), findsOneWidget);
+    expect(find.text(words.skipWeek), findsNothing, reason: 'nothing has been started');
+    await tap(tester, find.text('Try this for a week').first);
+    await tapText(tester, 'Start this week');
+    await tapText(tester, words.skipWeek);
+    expect(find.text(words.weekSkipped), findsOneWidget);
+    await tapText(tester, s.save);
+    await tapText(tester, 'Yes');
+    expect(find.text('₹360 less than usual'), findsOneWidget);
 
-    // An alert played now belongs to December.
-    await tapText(tester, words.playAlert);
-    await tapText(tester, words.allowAndRead);
-    await tapText(tester, s.today);
-    expect(find.text('₹790'), findsOneWidget);
-
-    await tap(tester, find.byTooltip(words.options));
-    expect(find.text(words.skipAhead), findsNothing, reason: 'already there');
-    await tapText(tester, words.startAgain);
+    await menu(tester, words.startAgain);
     await tapText(tester, words.startAgain);
     await skip(tester);
-    expect(find.text('₹1,788'), findsOneWidget, reason: 'back in November');
+    expect(find.text('₹1,788'), findsOneWidget, reason: 'back in the sample week');
   });
 
-  testWidgets('skipping to December speaks Hindi, also right after an English visit', (
-    tester,
-  ) async {
+  testWidgets('the month speaks Hindi, also right after an English visit', (tester) async {
     const h = Strings.hindi;
     final hindi = DemoWords.of(h);
     await open(tester);
     await skip(tester);
-    await menu(tester, words.skipAhead);
+    await menu(tester, words.loadMonth);
     await menu(tester, words.startAgain);
     await tapText(tester, words.startAgain);
-    expect(find.text(words.skippedAhead('Neem Café')), findsNothing);
+    expect(find.text(words.monthLoaded), findsNothing);
     await tapText(tester, 'हिन्दी');
     await tapText(tester, hindi.skip);
     await tap(tester, find.byTooltip(hindi.options));
-    await tapText(tester, hindi.skipAhead);
-    expect(find.text(hindi.skippedAhead('Neem Café')), findsOneWidget);
-    expect(find.text(words.skippedAhead('Neem Café')), findsNothing);
+    await tapText(tester, hindi.loadMonth);
+    expect(find.text(hindi.monthLoaded), findsOneWidget);
+    expect(find.text(words.monthLoaded), findsNothing);
   });
 
-  testWidgets('skipping to December keeps a cap the person saved, and erasing goes back', (
-    tester,
-  ) async {
+  testWidgets('the month keeps what the person typed, and erasing goes back', (tester) async {
     await open(tester);
     await skip(tester);
-    await tapText(tester, s.save);
-    await tapText(tester, 'Set this plan');
-    await menu(tester, words.skipAhead);
-    expect(find.text(words.skippedAhead(null)), findsOneWidget);
-    await tapText(tester, s.save);
-    expect(find.text('Neem Café in December 2026 so far'), findsOneWidget);
+    await tapText(tester, s.addExpense);
+    await tester.enterText(find.byType(TextFormField).at(0), '77');
+    await tester.enterText(find.byType(TextFormField).at(1), 'My Own Shop');
+    await tapText(tester, s.saveExpense);
+    await menu(tester, words.loadMonth);
+    await tapText(tester, s.transactions);
+    await tester.enterText(find.byType(TextField), 'My Own');
+    await tester.pumpAndSettle();
+    expect(find.text('My Own Shop'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Neem');
+    await tester.pumpAndSettle();
+    expect(find.text('Neem Café'), findsNothing, reason: 'the sample week made way');
 
     await tapText(tester, s.today);
     await tap(tester, find.byTooltip(s.settings));
@@ -297,7 +291,6 @@ void main() {
     await tapText(tester, s.erase);
     await skip(tester);
     expect(find.text('₹1,788'), findsOneWidget);
-    expect(find.text('₹670'), findsNothing);
   });
 
   testWidgets('money sent to a person stays out of spending until its type is chosen', (
@@ -367,7 +360,6 @@ void main() {
   testWidgets('the built-in guide and voice samples work without Sarvam', (tester) async {
     await open(tester);
     await skip(tester);
-    expect(find.text('₹200 potential savings'), findsOneWidget);
     await tapText(tester, 'Try a spoken expense');
     await tap(tester, find.byType(ChoiceChip).first);
     await tapText(tester, 'Use the written version');
@@ -404,7 +396,7 @@ void main() {
       await skip(tester);
       await tapText(tester, words.playAlert);
       await tapText(tester, words.allowAndRead);
-      await menu(tester, words.skipAhead);
+      await menu(tester, words.loadMonth);
       expect(tester.takeException(), isNull);
     });
   }

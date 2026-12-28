@@ -17,6 +17,8 @@ import 'package:paisapilot/domain/payment_app.dart';
 import 'package:paisapilot/domain/savings.dart';
 import 'package:paisapilot/domain/setup.dart';
 
+import '../domain/opportunities_test.dart' show matched;
+import '../domain/week_plan_test.dart' show planFor;
 import '../shared.dart';
 
 class FailingVault extends FakeKeyVault {
@@ -139,6 +141,9 @@ void main() {
       setup: SetupStage.done,
       balances: [BalanceCheck(at: DateTime.utc(2026, 12, 26, 9), paise: 81000)],
       leaveAlone: {Category.food},
+      weekPlan: () => planFor(matched()),
+      keepPlaces: {'Neem Café'},
+      alsoIn: {Category.travel},
     );
     // Every setting is away from its default, so one that is dropped can't go unnoticed.
     final defaults = const LedgerData().toJson();

@@ -159,7 +159,7 @@ def web_app(root, page_url, reach, addresses, assets):
 
 def demo(root):
     web_app(root, DEMO, (), {"https://sample-gateway.invalid", "https://api.sarvam.ai"},
-            ("assets/assets/shared/canonical_week.json", "assets/assets/shared/followup_fortnight.json",
+            ("assets/assets/shared/canonical_week.json", "assets/assets/shared/save_month.json",
              "assets/assets/voice/voice.json"))
     voice = json.loads((root / "assets/assets/voice/voice.json").read_text(encoding="utf-8"))
     for clip in voice["samples"] + voice["passages"]:

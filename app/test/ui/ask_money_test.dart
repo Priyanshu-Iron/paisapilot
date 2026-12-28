@@ -114,13 +114,7 @@ void main() {
       find.text('₹600 of ₹600 went to Neem Cafe, on 3 or more days in the last 30.'),
       findsOneWidget,
     );
-    expect(
-      find.text(
-        'An estimate, not a promise: ₹40 less on each of 3 visits to Neem Cafe would be ₹120 in '
-        'January 2027. You made 3 in the last 30 days.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('An estimate'), findsNothing, reason: 'nothing repeats weekly');
     expect(find.text('Ask Sarvam 105B'), findsNothing);
     expect(find.textContaining('Turn on the Sarvam assistant'), findsOneWidget);
 
@@ -261,23 +255,29 @@ void main() {
     expect(find.text('Picked by Sarvam 105B'), findsNothing);
   });
 
-  testWidgets('a goal shows how far an estimate goes, as something to put aside', (tester) async {
-    await start(tester, goal: goalWith(3000));
+  testWidgets('an estimate is the one on Save, and leads there', (tester) async {
+    final habit = [
+      for (final day in ['18', '20', '24', '25', '27']) paid('11-$day', 'Neem Cafe', 200),
+      for (final day in ['01', '02', '04', '08', '09', '11', '15'])
+        paid('12-$day', 'Neem Cafe', 200),
+    ];
+    await start(tester, entries: habit, goal: goalWith(3000));
     await tap(tester, 'What could help my goal?');
     expect(
       find.text(
-        'You’d still have to put it aside yourself. That much every month would cover the ₹9,000 '
-        'left for Fern Fund in about 75 months.',
+        'An estimate, not a promise: Neem Cafe is usually 3 times a week. One fewer would be '
+        'about ₹200 less a week.',
       ),
       findsOneWidget,
     );
+    expect(find.text('It only helps Fern Fund once you put it aside yourself.'), findsOneWidget);
     await tap(tester, 'Ask Sarvam 105B');
     expect(find.textContaining('Fern Fund'), findsWidgets);
     expect(find.textContaining(RegExp(r'\{"question".*Fern')), findsNothing);
     await tester.tap(find.text('Don’t send'));
     await tester.pumpAndSettle();
-    await tap(tester, 'Set a cap on Save');
-    expect(find.text('Your visits to Neem Cafe'), findsOneWidget);
+    await tap(tester, 'Try it for a week on Save');
+    expect(find.text('One fewer a week: about ₹200 less'), findsOneWidget);
   });
 
   testWidgets('says so when there is nothing to answer with', (tester) async {
