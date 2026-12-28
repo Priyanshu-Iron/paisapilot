@@ -45,44 +45,42 @@ jobs:
           xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator.png"
           # Fails if the app has stopped by now.
           xcrun simctl spawn "$phone" launchctl list | grep "$APP"
-      - name: Ask your money on the simulator
-        # The usual output on GitHub comes only at the end, too late for the picture.
-        run: |
-          phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
-          log="$RUNNER_TEMP/ask.log"
-          flutter test -r expanded integration_test/ask_money_test.dart -d "$phone" > "$log" 2>&1 & test=$!
-          while kill -0 "$test" 2>/dev/null && ! grep -q 'SHOW THE ANSWER' "$log"; do sleep 1; done
-          xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-ask.png" || true
-          wait "$test" || { cat "$log"; exit 1; }
-          cat "$log"
-          grep -q 'CHECKED ask your money' "$log"
-      - name: A week on Save on the simulator
-        timeout-minutes: 12
+      - name: Ask your money and a week on Save on the simulator
+        timeout-minutes: 25
         env:
           APP: io.github.priyanshuiron.paisapilot
-        # A second test on one simulator can hang before it starts, so this one begins without the
-        # app from the first, and says where it was if it takes too long.
+        # The usual output on GitHub comes only at the end, too late for the pictures. Flutter's tool
+        # sometimes misses that the app has started and never begins the test. Only then, try again.
         run: |
           phone=$(xcrun simctl list devices booted | sed -nE 's/^ +iPhone [^(]*\(([0-9A-F-]{36})\).*/\1/p' | head -1)
-          log="$RUNNER_TEMP/save.log"
-          xcrun simctl terminate "$phone" "$APP" || true
-          xcrun simctl uninstall "$phone" "$APP"
-          flutter test -v -r expanded integration_test/save_test.dart -d "$phone" > "$log" 2>&1 & test=$!
-          end=$((SECONDS + 480))
-          for part in IDEA REVIEW; do
+          log="$RUNNER_TEMP/flows.log"
+          started() { grep -q 'VM Service URL on device' "$log"; }
+          for try in 1 2 3; do
+            xcrun simctl uninstall "$phone" "$APP" || true
+            flutter test -v -r expanded integration_test/simulator_test.dart -d "$phone" > "$log" 2>&1 & test=$!
+            end=$((SECONDS + 360))
+            while kill -0 "$test" 2>/dev/null && ! started && [ "$SECONDS" -lt "$end" ]; do sleep 1; done
+            if started || ! kill -0 "$test" 2>/dev/null; then break; fi
+            echo "Try $try: the tool never saw the app start."
+            tail -5 "$log" | cut -c1-200
+            kill "$test"; wait "$test" || true
+          done
+          end=$((SECONDS + 300))
+          for part in ANSWER IDEA REVIEW; do
             while kill -0 "$test" 2>/dev/null && ! grep -q "SHOW THE $part" "$log"; do
               if [ "$SECONDS" -ge "$end" ]; then
                 echo "Stuck before $part."
-                tail -120 "$log"
-                xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-save-stuck.png" & sleep 20
+                tail -200 "$log"
+                xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-stuck.png" & sleep 20
                 exit 1
               fi
               sleep 1
             done
-            xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-save-$part.png" || true
+            xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/simulator-$part.png" || true
           done
           wait "$test" || { tail -300 "$log"; exit 1; }
-          grep -E 'SHOW THE|CHECKED|tests? passed' "$log"
+          grep -E 'SHOW THE|CHECKED|All tests passed' "$log"
+          grep -q 'CHECKED ask your money' "$log"
           grep -q 'CHECKED save' "$log"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
