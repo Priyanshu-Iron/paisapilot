@@ -115,7 +115,7 @@ void main() {
 
     await tap(tester, 'Try this for a week');
     expect(find.text('30 Nov – 6 Dec'), findsOneWidget);
-    await reads(tester, 'Your usual is 3');
+    await reads(tester, 'Your usual is 3 times a week.');
     for (final (dates, spent) in [
       ('2–8 Nov', '₹1,230 · 3 times'),
       ('9–15 Nov', '₹1,280 · 3 times'),
@@ -626,10 +626,19 @@ void main() {
 
   testWidgets('every step meets tap target, label and contrast guidelines', (tester) async {
     final handle = tester.ensureSemantics();
+    // Every step is checked before any failure is reported, so that one can't hide the next.
+    final problems = <String>[];
+    var step = 0;
     Future<void> meets() async {
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      step++;
+      for (final guideline in [
+        androidTapTargetGuideline,
+        labeledTapTargetGuideline,
+        textContrastGuideline,
+      ]) {
+        final found = await guideline.evaluate(tester);
+        if (!found.passed) problems.add('Step $step: ${guideline.description}\n${found.reason}');
+      }
     }
 
     await start(tester, LedgerData(entries: month.entries), size: const Size(392, 2600));
@@ -642,6 +651,9 @@ void main() {
     await meets();
     await tap(tester, 'Start this week');
     await meets();
+    await tap(tester, 'Change');
+    await meets();
+    await tap(tester, 'Cancel');
     clock = later.now;
     await c.addExpense(
       merchant: 'Zaika Express',
@@ -653,6 +665,8 @@ void main() {
     await meets();
     await tap(tester, 'Yes');
     await meets();
+    expect(step, 7);
+    expect(problems, isEmpty, reason: problems.join('\n'));
     handle.dispose();
   });
 

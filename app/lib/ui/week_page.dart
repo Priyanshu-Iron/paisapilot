@@ -127,12 +127,13 @@ class _WeekPageState extends State<WeekPage> with SavesChanges<WeekPage> {
                   most: most,
                   onChanged: (next) => setState(() => _aim = next),
                 ),
-                Text(
-                  plan == null
-                      ? 'Without those weeks your usual is ${times(habit.usual)}, so there’s nothing '
-                            'to leave out.'
-                      : 'Your usual is ${habit.usual}.',
-                ),
+                if (plan == null)
+                  Text(
+                    'Without those weeks your usual is ${times(habit.usual)}, so there’s nothing '
+                    'to leave out.',
+                  )
+                else
+                  _Usual(habit.usual),
                 if (plan != null) ...[
                   const SizedBox(height: 8),
                   Semantics(
@@ -221,6 +222,18 @@ Future<void> changeAim(BuildContext context, LedgerController controller, WeekPl
   if (changed == true && page.mounted) showUndo(page, 'Changed.', controller);
 }
 
+/// What the number above it is compared with, so it shouldn't look like small print.
+class _Usual extends StatelessWidget {
+  const _Usual(this.usual);
+  final int usual;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'Your usual is ${times(usual)} a week.',
+    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+  );
+}
+
 class _ChangeAim extends StatefulWidget {
   const _ChangeAim(this.controller, this.plan);
   final LedgerController controller;
@@ -258,7 +271,7 @@ class _ChangeAimState extends State<_ChangeAim> with SavesChanges<_ChangeAim> {
                 onChanged: (next) => setState(() => _aim = next),
               ),
             ),
-            Text('Your usual is ${widget.plan.usual}.'),
+            _Usual(widget.plan.usual),
             const SizedBox(height: 16),
             if (saveFailed) SaveFailed(Strings.of(widget.controller.data.language).saveFailed),
             FilledButton(onPressed: _save, child: const Text('Save change')),
