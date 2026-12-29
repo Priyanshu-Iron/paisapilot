@@ -308,6 +308,18 @@ class Punjabi extends SafetyInEnglish {
   String get entryRemoved => 'ਇਹ ਐਂਟਰੀ ਹਟਾ ਦਿੱਤੀ ਗਈ ਹੈ।';
   @override
   String get notTransaction => 'ਇਹ ਕੋਈ ਲੈਣ-ਦੇਣ ਨਹੀਂ';
+  @override
+  String newIn(String version) => 'v$version ਵਿੱਚ ਨਵਾਂ';
+  @override
+  String get newAdverts => 'PaisaPilot ਹੁਣ ਵਾਊਚਰਾਂ ਅਤੇ ਇਨਾਮਾਂ ਦੇ ਇਸ਼ਤਿਹਾਰਾਂ ਨੂੰ ਭੁਗਤਾਨ ਨਹੀਂ ਸਮਝਦਾ।';
+  @override
+  String get newDiscard =>
+      'ਜੇ ਜਾਂਚ ਵਿਚਲਾ ਕੋਈ ਅਲਰਟ ਅਸਲ ਵਿੱਚ ਭੁਗਤਾਨ ਸੀ ਹੀ ਨਹੀਂ, ਤਾਂ ਉਸਨੂੰ ਖੋਲ੍ਹੋ ਅਤੇ “$notTransaction” ਦਬਾਓ। ਇਸਨੂੰ ਵਾਪਸ ਵੀ ਲਿਆ ਜਾ ਸਕਦਾ ਹੈ।';
+  @override
+  String get newOpening =>
+      'ਜੇ ਫ਼ੋਨ ਵਿੱਚ ਐਨੀਮੇਸ਼ਨ ਬੰਦ ਨਹੀਂ ਕੀਤੇ, ਤਾਂ ਐਪ ਹੁਣ ਇੱਕ ਛੋਟੇ ਐਨੀਮੇਸ਼ਨ ਨਾਲ ਖੁੱਲ੍ਹਦੀ ਹੈ।';
+  @override
+  String get gotIt => 'ਸਮਝ ਗਏ';
   String get refundTitle => 'ਇਸ ਰਿਫੰਡ ਦੀ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ';
   String get refundDetail =>
       'ਸਾਨੂੰ ਪਹਿਲਾਂ ਦੀ ਅਜਿਹੀ ਕੋਈ ਇੱਕ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ ਜਿਸਦਾ ਇਹ ਰਿਫੰਡ ਹੋਵੇ। ਖਰੀਦਦਾਰੀ ਅਤੇ '

@@ -317,6 +317,17 @@ class Gujarati extends SafetyInEnglish {
   String get entryRemoved => 'આ એન્ટ્રી કાઢી નાખી છે.';
   @override
   String get notTransaction => 'આ કોઈ લેવડદેવડ નથી';
+  @override
+  String newIn(String version) => 'v$version માં નવું';
+  @override
+  String get newAdverts => 'PaisaPilot હવે વાઉચર અને ઇનામની જાહેરાતોને પેમેન્ટ સમજતું નથી.';
+  @override
+  String get newDiscard =>
+      'ચકાસણીમાંનું કોઈ અલર્ટ ખરેખર પેમેન્ટ હતું જ નહીં, તો તેને ખોલીને “$notTransaction” દબાવો. તે પાછું પણ લઈ શકાય છે.';
+  @override
+  String get newOpening => 'ફોનમાં એનિમેશન બંધ ન કર્યાં હોય તો ઍપ હવે નાના એનિમેશન સાથે ખૂલે છે.';
+  @override
+  String get gotIt => 'સમજાયું';
   String get refundTitle => 'આ રિફંડની ખરીદી મળી નથી';
   String get refundDetail =>
       'આ રિફંડ પહેલાંની કઈ ખરીદીનું છે તે ઓળખી શકાયું નથી. ખરીદી અને રેફરન્સ ચકાસો. તમારો કુલ '

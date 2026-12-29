@@ -51,6 +51,14 @@ The board shows two setup pages. The app has three, because the savings goal has
 
 While the ledger opens, show the mark and name on the canvas color for only as long as opening takes. The Android launch screen uses the same color and the app icon. The iOS one uses the color alone. With reduced motion on, show “Opening your ledger” instead of a spinner. This screen and the locked screen are always in English, because the language choice is inside the encrypted ledger.
 
+When the ledger is open, the first screen is there at once and can be used at once. The opening page clears over it in 420 ms: the needle swings off its course and back, and the mark grows a little as it fades. It takes no taps, isn't read out, and plays once each time the app starts, not when someone comes back to it. It doesn't play with motion reduced or before setup, which has its own opening. It is drawn at the rate the phone's display is running. The app doesn't ask the phone for another rate.
+
+## What's new
+
+After an update, one page says what changed, in the app's language and without a network. It takes the place of the first screen until **Got it**, which saves that this version was read and never shows it again. Closing the app doesn't count as reading it. If saving fails, let the person in anyway and show it again next time. A tap on a widget, a question about a payment or a shared file goes where it leads, and the page waits for the next start. A new ledger, or one started over, never sees the page for the version it began with. Leave out what the phone can't do: an iPhone isn't told about payment alerts.
+
+Before each release, look at what the page says. A test fails until its version matches the one being built.
+
 The language, the goal and how far setup got are saved to the encrypted ledger before anything changes on screen. If saving fails, stay on the page, keep what was typed, say that nothing changed and let the person try again. The browser demo starts with setup too, but keeps everything in memory.
 
 ## 01 Welcome

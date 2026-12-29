@@ -1,0 +1,70 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'brand.dart';
+import 'strings.dart';
+import 'widgets.dart';
+
+/// The version in pubspec.yaml. A test keeps them the same, so that a new version can't come out
+/// without somebody looking at what [WhatsNewScreen] says about it.
+const currentVersion = '0.5.2';
+const currentBuild = 13;
+
+/// What changed in this version. It takes the place of the first screen after an update, until
+/// [onDone]. Nothing here is fetched.
+class WhatsNewScreen extends StatelessWidget {
+  const WhatsNewScreen({
+    required this.strings,
+    required this.alerts,
+    required this.onDone,
+    super.key,
+  });
+  final Strings strings;
+
+  /// Whether this phone can read payment alerts.
+  final bool alerts;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    return Speech(
+      s,
+      child: Scaffold(
+        body: SafeArea(
+          child: ActionPage(
+            action: [FilledButton(onPressed: onDone, child: Text(s.gotIt))],
+            children: [
+              const Align(alignment: Alignment.centerLeft, child: BrandMark(size: 40)),
+              const SizedBox(height: 20),
+              Semantics(
+                header: true,
+                child: Text(
+                  s.newIn(currentVersion),
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+              for (final (icon, text) in [
+                if (alerts) ...[
+                  (Icons.campaign_outlined, s.newAdverts),
+                  (Icons.playlist_remove, s.newDiscard),
+                ],
+                (Icons.explore_outlined, s.newOpening),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconTile(icon),
+                      const SizedBox(width: 14),
+                      Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

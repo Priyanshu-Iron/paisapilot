@@ -36,6 +36,7 @@ class DeviceApp extends StatefulWidget {
     this.ask,
     this.widgets,
     this.openings,
+    this.newsBuild,
     super.key,
   }) : assert(capture == null || discovery != null),
        assert(recap != null || reminder == null && tile == null);
@@ -69,6 +70,9 @@ class DeviceApp extends StatefulWidget {
   /// Set only on Android. A tap on either opens the app at the right place.
   final AppOpenings? openings;
 
+  /// The build whose news is shown once after an update. Null shows none.
+  final int? newsBuild;
+
   @override
   State<DeviceApp> createState() => _DeviceAppState();
 }
@@ -82,6 +86,10 @@ class _DeviceAppState extends State<DeviceApp> {
   late int _generation = widget.controller.generation;
   bool _erasing = false;
   bool _opening = false;
+
+  /// Once, after the first opening since the app started.
+  var _revealing = false;
+  var _opened = false;
   AppLanguage _language = AppLanguage.english;
   late final AppLifecycleListener _lifecycle;
 
@@ -173,6 +181,9 @@ class _DeviceAppState extends State<DeviceApp> {
       _problem = problem;
       _ready = problem == null;
       _settingUp = unused && !inUse && controller.data.needsSetup;
+      // Setup has an opening of its own.
+      _revealing = !_opened && _ready && !_settingUp && !wantsLessMotion(context);
+      _opened = true;
     });
     if (!unused) await _startCapture();
     if (mounted &&
@@ -195,7 +206,16 @@ class _DeviceAppState extends State<DeviceApp> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.topLeft,
+    fit: StackFit.expand,
+    children: [
+      _app(context),
+      if (_revealing) OpeningReveal(onDone: () => setState(() => _revealing = false)),
+    ],
+  );
+
+  Widget _app(BuildContext context) {
     if (_ready && !_settingUp) {
       return PaisaPilotApp(
         key: ValueKey(_generation),
@@ -209,6 +229,7 @@ class _DeviceAppState extends State<DeviceApp> {
         ask: widget.ask,
         widgets: widget.widgets,
         openings: widget.openings,
+        newsBuild: widget.newsBuild,
       );
     }
     final s = Strings.of(_language);
@@ -226,6 +247,7 @@ class _DeviceAppState extends State<DeviceApp> {
           capture: widget.capture,
           discovery: widget.discovery,
           startedOver: _startedOver,
+          newsBuild: widget.newsBuild,
           onDone: () {
             setState(() => _settingUp = false);
             unawaited(_startCapture());

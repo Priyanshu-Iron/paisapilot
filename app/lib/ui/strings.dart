@@ -416,6 +416,13 @@ abstract class Strings {
   // One transaction
   String get entryRemoved;
   String get notTransaction;
+
+  // What a new version says about itself, once
+  String newIn(String version);
+  String get newAdverts;
+  String get newDiscard;
+  String get newOpening;
+  String get gotIt;
   String get refundTitle;
   String get refundDetail;
   String get leaveOut;
@@ -1324,6 +1331,19 @@ class _English extends Strings {
   String get entryRemoved => 'This entry was removed.';
   @override
   String get notTransaction => 'Not a transaction';
+  @override
+  String newIn(String version) => 'New in v$version';
+  @override
+  String get newAdverts =>
+      'PaisaPilot no longer mistakes adverts for vouchers and rewards for payments.';
+  @override
+  String get newDiscard =>
+      'If an alert in Review was never a payment, open it and tap “$notTransaction”. You can undo it.';
+  @override
+  String get newOpening =>
+      'The app opens with a short animation, unless your phone is set to show fewer.';
+  @override
+  String get gotIt => 'Got it';
   @override
   String get refundTitle => 'We couldn’t match this refund';
   @override
@@ -2329,6 +2349,18 @@ class _Hindi extends Strings {
   String get entryRemoved => 'यह एंट्री हटा दी गई है।';
   @override
   String get notTransaction => 'यह लेन-देन नहीं है';
+  @override
+  String newIn(String version) => 'v$version में नया';
+  @override
+  String get newAdverts => 'PaisaPilot अब वाउचर और इनाम के विज्ञापनों को पेमेंट नहीं समझता।';
+  @override
+  String get newDiscard =>
+      'अगर समीक्षा में रखा कोई अलर्ट असल में पेमेंट था ही नहीं, तो उसे खोलें और “$notTransaction” दबाएँ। इसे वापस भी लिया जा सकता है।';
+  @override
+  String get newOpening =>
+      'ऐप अब एक छोटे एनिमेशन के साथ खुलता है, अगर आपने फ़ोन में एनिमेशन बंद नहीं किए हैं।';
+  @override
+  String get gotIt => 'ठीक है';
   @override
   String get refundTitle => 'इस रिफ़ंड की खरीदारी नहीं मिली';
   @override

@@ -336,6 +336,19 @@ class Malayalam extends SafetyInEnglish {
   String get entryRemoved => 'ഈ എൻട്രി നീക്കം ചെയ്തു.';
   @override
   String get notTransaction => 'ഇതൊരു ഇടപാടല്ല';
+  @override
+  String newIn(String version) => 'v$version ൽ പുതിയത്';
+  @override
+  String get newAdverts =>
+      'വൗച്ചറുകളുടെയും സമ്മാനങ്ങളുടെയും പരസ്യങ്ങളെ PaisaPilot ഇനി പേയ്‌മെന്റായി തെറ്റിദ്ധരിക്കില്ല.';
+  @override
+  String get newDiscard =>
+      'പരിശോധനയിലുള്ള ഒരു അലർട്ട് യഥാർഥത്തിൽ പേയ്‌മെന്റ് അല്ലെങ്കിൽ, അതു തുറന്ന് “$notTransaction” അമർത്തുക. ഇത് പഴയപടിയാക്കാനും കഴിയും.';
+  @override
+  String get newOpening =>
+      'ഫോണിൽ ആനിമേഷനുകൾ ഓഫാക്കിയിട്ടില്ലെങ്കിൽ, ആപ്പ് ഇനി ഒരു ചെറിയ ആനിമേഷനോടെ തുറക്കും.';
+  @override
+  String get gotIt => 'മനസ്സിലായി';
   String get refundTitle => 'ഈ റീഫണ്ടിന്റെ പർച്ചേസ് കണ്ടെത്താനായില്ല';
   String get refundDetail =>
       'മുമ്പത്തെ ഏത് പർച്ചേസിന്റെ റീഫണ്ടാണിതെന്ന് കണ്ടെത്താനായില്ല. പർച്ചേസും റഫറൻസ് നമ്പറും '

@@ -647,9 +647,17 @@ class LedgerController extends ChangeNotifier {
   /// The welcome page has been read, so a restart carries on from the page after it.
   Future<void> startSetup() => _change((d) => d.copyWith(setup: SetupStage.started));
 
-  /// Saves the goal, if there is one, in the same write that ends setup.
-  Future<void> finishSetup({SavingsGoal? goal}) =>
-      _change((d) => d.copyWith(setup: SetupStage.done, goal: goal == null ? null : () => goal));
+  /// Saves the goal, if there is one, in the same write that ends setup. [newsSeen] is the build
+  /// a new ledger starts with, whose news isn't news to it.
+  Future<void> finishSetup({SavingsGoal? goal, int? newsSeen}) => _change(
+    (d) => d.copyWith(
+      setup: SetupStage.done,
+      goal: goal == null ? null : () => goal,
+      newsSeen: newsSeen,
+    ),
+  );
+
+  Future<void> readNews(int build) => _change((d) => d.copyWith(newsSeen: build));
 
   /// Goes up each time the ledger is erased, so the app knows to start over.
   int get timesErased => _timesErased;

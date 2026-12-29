@@ -27,6 +27,7 @@ import 'data/waiting_folder.dart';
 import 'discovery/upi_discovery.dart';
 import 'launch.dart';
 import 'ui/device_app.dart';
+import 'ui/whats_new.dart';
 
 void ensureBinding() => WidgetsFlutterBinding.ensureInitialized();
 
@@ -91,6 +92,7 @@ Future<void> launch() async {
       ask: ask,
       widgets: Platform.isAndroid ? HomeWidgets(controller) : null,
       openings: Platform.isAndroid ? AppOpenings() : null,
+      newsBuild: currentBuild,
     ),
   );
 }

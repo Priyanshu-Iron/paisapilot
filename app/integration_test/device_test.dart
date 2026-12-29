@@ -18,6 +18,7 @@ import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/launch_device.dart' as device;
 import 'package:paisapilot/ui/strings.dart';
+import 'package:paisapilot/ui/whats_new.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -54,6 +55,7 @@ void main() {
         for (final e in week['entries'] as List<dynamic>) Entry.fromJson(e as Map<String, dynamic>),
       ],
       setup: SetupStage.done,
+      newsSeen: currentBuild,
       goal: SavingsGoal(
         name: 'Fern Fund',
         targetPaise: 1200000,

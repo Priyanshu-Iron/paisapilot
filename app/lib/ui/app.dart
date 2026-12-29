@@ -14,6 +14,7 @@ import '../demo/pretending.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/entry.dart' show Category;
+import '../domain/setup.dart';
 import 'add_expense_sheet.dart';
 import 'capture_screen.dart';
 import 'entry_screen.dart';
@@ -26,6 +27,7 @@ import 'strings.dart';
 import 'theme.dart';
 import 'today_screen.dart';
 import 'transactions_screen.dart';
+import 'whats_new.dart';
 import 'widgets.dart';
 
 /// The places in the bar at the bottom.
@@ -49,6 +51,7 @@ class PaisaPilotApp extends StatelessWidget {
     this.ask,
     this.widgets,
     this.openings,
+    this.newsBuild,
     super.key,
   });
 
@@ -78,6 +81,9 @@ class PaisaPilotApp extends StatelessWidget {
   final HomeWidgets? widgets;
   final AppOpenings? openings;
 
+  /// The build whose news is shown until it has been read. Null shows none.
+  final int? newsBuild;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
@@ -96,6 +102,7 @@ class PaisaPilotApp extends StatelessWidget {
       ask: ask,
       widgets: widgets,
       openings: openings,
+      newsBuild: newsBuild,
     ),
   );
 }
@@ -113,6 +120,7 @@ class _Home extends StatefulWidget {
     required this.ask,
     required this.widgets,
     required this.openings,
+    required this.newsBuild,
   });
   final LedgerController controller;
   final VoiceDemo? voice;
@@ -125,6 +133,7 @@ class _Home extends StatefulWidget {
   final AskWhatFor? ask;
   final HomeWidgets? widgets;
   final AppOpenings? openings;
+  final int? newsBuild;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -140,6 +149,29 @@ class _HomeState extends State<_Home> {
   var _capturing = false;
   var _recapping = false;
   late final List<OneTap> _ways = [?widget.reminder, ?widget.tile];
+
+  /// Read, or put off until the next start because someone came for something else.
+  var _newsAway = false;
+
+  bool get _hasNews {
+    final data = widget.controller.data;
+    return !_newsAway &&
+        data.setup == SetupStage.done &&
+        data.newsSeen < (widget.newsBuild ?? data.newsSeen);
+  }
+
+  void _putNewsAway() {
+    if (!_newsAway) setState(() => _newsAway = true);
+  }
+
+  Future<void> _readNews() async {
+    try {
+      await widget.controller.readNews(widget.newsBuild!);
+    } on Object {
+      // Nothing is lost. It is shown again the next time the app starts.
+    }
+    if (mounted) _putNewsAway();
+  }
 
   /// The day may have changed since the app was last looked at.
   late final AppLifecycleListener _resumed;
@@ -174,14 +206,15 @@ class _HomeState extends State<_Home> {
     final intake = widget.intake;
     if (!mounted || intake == null || intake.offered == _shown) return;
     _shown = intake.offered;
+    _putNewsAway();
     if (intake.message != null) _openMessage();
-    if (intake.waiting.files.isNotEmpty || _hasNews(intake) || intake.problem != null) {
+    if (intake.waiting.files.isNotEmpty || _isPressing(intake) || intake.problem != null) {
       _openCapture();
     }
   }
 
   /// Something that is gone if nobody looks at it now.
-  static bool _hasNews(SharedIntake intake) => intake.statement != null || intake.locked > 0;
+  static bool _isPressing(SharedIntake intake) => intake.statement != null || intake.locked > 0;
 
   Future<void> _openCapture() async {
     if (_capturing) return;
@@ -196,7 +229,7 @@ class _HomeState extends State<_Home> {
         ),
       );
       // A statement can arrive while the screen shows an answer from Sarvam.
-    } while (mounted && _hasNews(widget.intake!));
+    } while (mounted && _isPressing(widget.intake!));
     _capturing = false;
   }
 
@@ -223,7 +256,10 @@ class _HomeState extends State<_Home> {
   void _onTap() {
     if (!mounted) return;
     for (final way in _ways) {
-      if (way.takeTap()) _openRecap();
+      if (way.takeTap()) {
+        _putNewsAway();
+        _openRecap();
+      }
     }
   }
 
@@ -234,6 +270,7 @@ class _HomeState extends State<_Home> {
     if (!mounted) return;
     final opening = widget.openings?.take();
     if (opening == null) return;
+    _putNewsAway();
     final controller = widget.controller;
     switch (opening) {
       case AppOpening(to: 'today'):
@@ -295,6 +332,9 @@ class _HomeState extends State<_Home> {
     listenable: widget.controller,
     builder: (context, _) {
       final s = Strings.of(widget.controller.data.language);
+      if (_hasNews) {
+        return WhatsNewScreen(strings: s, alerts: widget.capture != null, onDone: _readNews);
+      }
       return PopScope<Object?>(
         // Back goes to Today first, and leaves the app from there.
         canPop: _tab == Tabs.today,

@@ -328,6 +328,19 @@ class Bengali extends SafetyInEnglish {
   String get entryRemoved => 'এই এন্ট্রিটা মুছে দেওয়া হয়েছে।';
   @override
   String get notTransaction => 'এটা কোনো লেনদেন নয়';
+  @override
+  String newIn(String version) => 'v$version-এ নতুন';
+  @override
+  String get newAdverts =>
+      'PaisaPilot এখন আর ভাউচার ও পুরস্কারের বিজ্ঞাপনকে পেমেন্ট বলে ভুল করে না।';
+  @override
+  String get newDiscard =>
+      'যাচাইয়ের কোনো অ্যালার্ট যদি আসলে পেমেন্টই না হয়, সেটা খুলে “$notTransaction” চাপুন। পরে ফেরানোও যায়।';
+  @override
+  String get newOpening =>
+      'অ্যাপ এখন একটি ছোট অ্যানিমেশন দিয়ে খোলে, যদি ফোনে অ্যানিমেশন বন্ধ করা না থাকে।';
+  @override
+  String get gotIt => 'বুঝেছি';
   String get refundTitle => 'এই রিফান্ডের কেনাকাটা পাওয়া যায়নি';
   String get refundDetail =>
       'এটা আগের কোন কেনাকাটার রিফান্ড, আমরা তা নিশ্চিত করতে পারিনি। কেনাকাটা আর রেফারেন্স দেখে '

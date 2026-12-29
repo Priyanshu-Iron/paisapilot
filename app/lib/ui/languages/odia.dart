@@ -330,6 +330,18 @@ class Odia extends SafetyInEnglish {
   String get entryRemoved => 'ଏହି ଏଣ୍ଟ୍ରି ହଟାଇ ଦିଆଯାଇଛି।';
   @override
   String get notTransaction => 'ଏହା କୌଣସି କାରବାର ନୁହେଁ';
+  @override
+  String newIn(String version) => 'v$version ରେ ନୂଆ';
+  @override
+  String get newAdverts =>
+      'PaisaPilot ଏବେ ଭାଉଚର ଓ ପୁରସ୍କାରର ବିଜ୍ଞାପନକୁ ପେମେଣ୍ଟ ବୋଲି ଭୁଲ ବୁଝେ ନାହିଁ।';
+  @override
+  String get newDiscard =>
+      'ଯାଞ୍ଚରେ ଥିବା କୌଣସି ଆଲର୍ଟ ପ୍ରକୃତରେ ପେମେଣ୍ଟ ନ ଥିଲେ, ତାହା ଖୋଲି “$notTransaction” ଦବାନ୍ତୁ। ଏହାକୁ ଫେରାଇ ମଧ୍ୟ ହେବ।';
+  @override
+  String get newOpening => 'ଫୋନରେ ଆନିମେସନ ବନ୍ଦ ନ ଥିଲେ, ଆପ ଏବେ ଏକ ଛୋଟ ଆନିମେସନ ସହ ଖୋଲେ।';
+  @override
+  String get gotIt => 'ବୁଝିଲି';
   String get refundTitle => 'ଏହି ରିଫଣ୍ଡର କିଣାକିଣି ମିଳିଲା ନାହିଁ';
   String get refundDetail =>
       'ଏହା ଆଗର କେଉଁ କିଣାକିଣିର ରିଫଣ୍ଡ, ତାହା ଆମେ ନିଶ୍ଚିତ କରିପାରିଲୁ ନାହିଁ। କିଣାକିଣି ଓ ରେଫରେନ୍ସ '

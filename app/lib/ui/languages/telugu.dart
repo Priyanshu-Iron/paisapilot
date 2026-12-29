@@ -328,6 +328,18 @@ class Telugu extends SafetyInEnglish {
   String get entryRemoved => 'ఈ ఎంట్రీని తీసేశాం.';
   @override
   String get notTransaction => 'ఇది లావాదేవీ కాదు';
+  @override
+  String newIn(String version) => 'v$version లో కొత్తవి';
+  @override
+  String get newAdverts => 'PaisaPilot ఇప్పుడు వోచర్లు, బహుమతుల ప్రకటనలను చెల్లింపులుగా పొరబడదు.';
+  @override
+  String get newDiscard =>
+      '“$review”లో ఉన్న అలర్ట్ అసలు చెల్లింపు కాకపోతే, దాన్ని తెరిచి “$notTransaction” నొక్కండి. దీన్ని రద్దు కూడా చేయవచ్చు.';
+  @override
+  String get newOpening =>
+      'ఫోన్‌లో యానిమేషన్లు ఆపి ఉంచకపోతే, యాప్ ఇప్పుడు చిన్న యానిమేషన్‌తో తెరుచుకుంటుంది.';
+  @override
+  String get gotIt => 'అర్థమైంది';
   String get refundTitle => 'ఈ రీఫండ్‌కు సరిపోయే కొనుగోలు దొరకలేదు';
   String get refundDetail =>
       'ఈ రీఫండ్ ఇంతకుముందు చేసిన ఏ కొనుగోలుదో గుర్తించలేకపోయాం. కొనుగోలు, రిఫరెన్స్ నంబర్ చెక్ '

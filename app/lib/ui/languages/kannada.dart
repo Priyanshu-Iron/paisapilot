@@ -327,6 +327,19 @@ class Kannada extends SafetyInEnglish {
   String get entryRemoved => 'ಈ ಎಂಟ್ರಿಯನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.';
   @override
   String get notTransaction => 'ಇದು ವಹಿವಾಟು ಅಲ್ಲ';
+  @override
+  String newIn(String version) => 'v$version ನಲ್ಲಿ ಹೊಸದು';
+  @override
+  String get newAdverts =>
+      'PaisaPilot ಈಗ ವೋಚರ್ ಮತ್ತು ಬಹುಮಾನಗಳ ಜಾಹೀರಾತುಗಳನ್ನು ಪಾವತಿ ಎಂದು ತಪ್ಪಾಗಿ ತಿಳಿಯುವುದಿಲ್ಲ.';
+  @override
+  String get newDiscard =>
+      'ಪರಿಶೀಲನೆಯಲ್ಲಿರುವ ಅಲರ್ಟ್ ನಿಜವಾಗಿ ಪಾವತಿಯೇ ಅಲ್ಲದಿದ್ದರೆ, ಅದನ್ನು ತೆರೆದು “$notTransaction” ಒತ್ತಿ. ಅದನ್ನು ಹಿಂಪಡೆಯಲೂಬಹುದು.';
+  @override
+  String get newOpening =>
+      'ಫೋನ್‌ನಲ್ಲಿ ಅನಿಮೇಶನ್‌ಗಳನ್ನು ಆಫ್ ಮಾಡಿರದಿದ್ದರೆ, ಆ್ಯಪ್ ಈಗ ಚಿಕ್ಕ ಅನಿಮೇಶನ್‌ನೊಂದಿಗೆ ತೆರೆಯುತ್ತದೆ.';
+  @override
+  String get gotIt => 'ತಿಳಿಯಿತು';
   String get refundTitle => 'ಈ ರಿಫಂಡ್‌ನ ಖರೀದಿ ಸಿಕ್ಕಿಲ್ಲ';
   String get refundDetail =>
       'ಈ ರಿಫಂಡ್ ಹಿಂದಿನ ಯಾವ ಖರೀದಿಯದ್ದು ಎಂದು ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ. ಖರೀದಿ ಮತ್ತು ರೆಫರೆನ್ಸ್ '

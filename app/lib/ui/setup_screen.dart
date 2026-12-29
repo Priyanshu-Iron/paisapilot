@@ -29,6 +29,7 @@ class SetupScreen extends StatefulWidget {
     this.capture,
     this.discovery,
     this.startedOver = false,
+    this.newsBuild,
     super.key,
   }) : assert(capture == null || discovery != null);
 
@@ -43,6 +44,9 @@ class SetupScreen extends StatefulWidget {
 
   /// The person has just erased everything.
   final bool startedOver;
+
+  /// See [DeviceApp.newsBuild].
+  final int? newsBuild;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -109,7 +113,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
 
   Future<void> _finish([SavingsGoal? goal]) async {
     if (_busy) return;
-    if (await store(() => widget.controller.finishSetup(goal: goal)) &&
+    if (await store(() => widget.controller.finishSetup(goal: goal, newsSeen: widget.newsBuild)) &&
         mounted &&
         widget.controller.generation == _session) {
       widget.onDone();

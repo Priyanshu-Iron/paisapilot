@@ -28,6 +28,7 @@ class LedgerData {
     this.weekPlan,
     this.keepPlaces = const {},
     this.alsoIn = const {},
+    this.newsSeen = 0,
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) {
@@ -82,6 +83,10 @@ class LedgerData {
             if (names.contains(category.name)) category,
         },
         _ => const {},
+      },
+      newsSeen: switch (json['news_seen']) {
+        final int build => build,
+        _ => 0,
       },
     );
   }
@@ -141,6 +146,10 @@ class LedgerData {
   /// Categories in [optional] that the person does want ideas about.
   final Set<Category> alsoIn;
 
+  /// The build whose news was read, or the first one installed. 0 for a ledger from before there
+  /// was any.
+  final int newsSeen;
+
   int get unreadAlerts => unreadDeliveries.length;
 
   /// Only a ledger nobody has used gets first-time setup. [paymentApps] doesn't count, because
@@ -173,6 +182,7 @@ class LedgerData {
     WeekPlan? Function()? weekPlan,
     Set<String>? keepPlaces,
     Set<Category>? alsoIn,
+    int? newsSeen,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
@@ -190,6 +200,7 @@ class LedgerData {
     weekPlan: weekPlan == null ? this.weekPlan : weekPlan(),
     keepPlaces: keepPlaces ?? this.keepPlaces,
     alsoIn: alsoIn ?? this.alsoIn,
+    newsSeen: newsSeen ?? this.newsSeen,
   );
 
   Map<String, dynamic> toJson() => {
@@ -208,6 +219,7 @@ class LedgerData {
     'week_plan': ?weekPlan?.toJson(),
     'keep_places': keepPlaces.toList(),
     'look_in': [for (final c in alsoIn) c.name],
+    if (newsSeen > 0) 'news_seen': newsSeen,
   };
 }
 

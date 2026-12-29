@@ -345,6 +345,19 @@ class Tamil extends SafetyInEnglish {
   String get entryRemoved => 'இந்தப் பதிவு நீக்கப்பட்டது.';
   @override
   String get notTransaction => 'இது பரிவர்த்தனை அல்ல';
+  @override
+  String newIn(String version) => 'v$version இல் புதியவை';
+  @override
+  String get newAdverts =>
+      'வவுச்சர், பரிசு விளம்பரங்களை PaisaPilot இனி கட்டணம் என்று தவறாக எடுத்துக்கொள்ளாது.';
+  @override
+  String get newDiscard =>
+      '“$review” பகுதியில் உள்ள ஓர் அறிவிப்பு உண்மையில் கட்டணமே இல்லை என்றால், அதைத் திறந்து “$notTransaction” என்பதைத் தட்டவும். அதைத் திரும்பப் பெறவும் முடியும்.';
+  @override
+  String get newOpening =>
+      'போனில் அனிமேஷன்களை நிறுத்தி வைக்காவிட்டால், ஆப் இப்போது ஒரு சிறிய அனிமேஷனுடன் திறக்கும்.';
+  @override
+  String get gotIt => 'புரிந்தது';
   String get refundTitle => 'இந்த ரீஃபண்டுக்கான பர்ச்சேஸ் கிடைக்கவில்லை';
   String get refundDetail =>
       'இந்த ரீஃபண்ட் முந்தைய எந்த பர்ச்சேஸுக்கானது என்று எங்களால் கண்டுபிடிக்க முடியவில்லை. '

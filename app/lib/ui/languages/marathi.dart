@@ -319,6 +319,18 @@ class Marathi extends SafetyInEnglish {
   String get entryRemoved => 'ही नोंद काढून टाकली आहे.';
   @override
   String get notTransaction => 'हा व्यवहार नाही';
+  @override
+  String newIn(String version) => 'v$version मध्ये नवीन';
+  @override
+  String get newAdverts => 'PaisaPilot आता व्हाउचर आणि बक्षिसांच्या जाहिरातींना पेमेंट समजत नाही.';
+  @override
+  String get newDiscard =>
+      'तपासणीतील एखादा अलर्ट मुळात पेमेंट नव्हताच, तर तो उघडा आणि “$notTransaction” दाबा. ते परतही घेता येते.';
+  @override
+  String get newOpening =>
+      'अ‍ॅप आता छोट्या अ‍ॅनिमेशनसह उघडते, जर फोनमध्ये अ‍ॅनिमेशन बंद केलेले नसतील.';
+  @override
+  String get gotIt => 'समजले';
   String get refundTitle => 'या रिफंडची खरेदी सापडली नाही';
   String get refundDetail =>
       'हा रिफंड आधीच्या नेमक्या कोणत्या एका खरेदीचा आहे ते ओळखता आले नाही. खरेदी आणि रेफरन्स '
