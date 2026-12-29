@@ -1340,7 +1340,7 @@ class _English extends Strings {
       'If an alert in Review was never a payment, open it and tap “$notTransaction”. You can undo it.';
   @override
   String get newOpening =>
-      'The app opens with a short animation, unless animations are off on your phone.';
+      'The app now opens with its logo on the full screen for about a second. If animations are off on your phone, it opens straight away.';
   @override
   String get gotIt => 'Got it';
   @override
@@ -2357,7 +2357,7 @@ class _Hindi extends Strings {
       'अगर समीक्षा में रखा कोई अलर्ट असल में पेमेंट था ही नहीं, तो उसे खोलें और “$notTransaction” दबाएँ। इसे वापस भी लिया जा सकता है।';
   @override
   String get newOpening =>
-      'ऐप अब एक छोटे एनिमेशन के साथ खुलता है, अगर आपने फ़ोन में एनिमेशन बंद नहीं किए हैं।';
+      'ऐप खुलते समय अब करीब एक सेकंड तक पूरी स्क्रीन पर उसका लोगो दिखता है। फ़ोन में एनिमेशन बंद हों, तो ऐप सीधे खुलता है।';
   @override
   String get gotIt => 'ठीक है';
   @override

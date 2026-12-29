@@ -333,7 +333,12 @@ class _HomeState extends State<_Home> {
     builder: (context, _) {
       final s = Strings.of(widget.controller.data.language);
       if (_hasNews) {
-        return WhatsNewScreen(strings: s, alerts: widget.capture != null, onDone: _readNews);
+        return WhatsNewScreen(
+          strings: s,
+          alerts: widget.capture != null,
+          since: widget.controller.data.newsSeen,
+          onDone: _readNews,
+        );
       }
       return PopScope<Object?>(
         // Back goes to Today first, and leaves the app from there.

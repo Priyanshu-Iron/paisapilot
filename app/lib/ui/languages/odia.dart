@@ -339,7 +339,8 @@ class Odia extends SafetyInEnglish {
   String get newDiscard =>
       'ଯାଞ୍ଚରେ ଥିବା କୌଣସି ଆଲର୍ଟ ପ୍ରକୃତରେ ପେମେଣ୍ଟ ନ ଥିଲେ, ତାହା ଖୋଲି “$notTransaction” ଦବାନ୍ତୁ। ଏହାକୁ ଫେରାଇ ମଧ୍ୟ ହେବ।';
   @override
-  String get newOpening => 'ଫୋନରେ ଆନିମେସନ ବନ୍ଦ ନ ଥିଲେ, ଆପ ଏବେ ଏକ ଛୋଟ ଆନିମେସନ ସହ ଖୋଲେ।';
+  String get newOpening =>
+      'ଆପ ଖୋଲିବା ବେଳେ ଏବେ ପ୍ରାୟ ଏକ ସେକେଣ୍ଡ ପୂରା ସ୍କ୍ରିନରେ ତାର ଲୋଗୋ ଦେଖାଯାଏ। ଫୋନରେ ଆନିମେସନ ବନ୍ଦ ଥିଲେ ଆପ ସିଧା ଖୋଲେ।';
   @override
   String get gotIt => 'ବୁଝିଲି';
   String get refundTitle => 'ଏହି ରିଫଣ୍ଡର କିଣାକିଣି ମିଳିଲା ନାହିଁ';

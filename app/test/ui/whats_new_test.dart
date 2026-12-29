@@ -156,6 +156,19 @@ void main() {
     expect(news, findsNothing);
   });
 
+  testWidgets('says only what is new since the version that was read', (tester) async {
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 13}));
+    expect(find.text(s.newOpening), findsOneWidget);
+    expect(find.text(s.newAdverts), findsNothing);
+    expect(find.text(s.newDiscard), findsNothing);
+
+    // v0.5.1 had no such page, so v0.5.2 is new too.
+    await open(tester, TextStore(oldLedger()));
+    for (final text in [s.newOpening, s.newAdverts, s.newDiscard]) {
+      expect(find.text(text), findsOneWidget);
+    }
+  });
+
   testWidgets('a new install goes through setup and never sees it', (tester) async {
     final store = TextStore({});
     await open(tester, store, android: false);

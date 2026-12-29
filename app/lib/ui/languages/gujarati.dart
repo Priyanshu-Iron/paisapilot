@@ -325,7 +325,8 @@ class Gujarati extends SafetyInEnglish {
   String get newDiscard =>
       'ચકાસણીમાંનું કોઈ અલર્ટ ખરેખર પેમેન્ટ હતું જ નહીં, તો તેને ખોલીને “$notTransaction” દબાવો. તે પાછું પણ લઈ શકાય છે.';
   @override
-  String get newOpening => 'ફોનમાં એનિમેશન બંધ ન કર્યાં હોય તો ઍપ હવે નાના એનિમેશન સાથે ખૂલે છે.';
+  String get newOpening =>
+      'ઍપ ખૂલે ત્યારે હવે આશરે એક સેકન્ડ આખી સ્ક્રીન પર તેનો લોગો દેખાય છે. ફોનમાં એનિમેશન બંધ હોય તો ઍપ તરત ખૂલે છે.';
   @override
   String get gotIt => 'સમજાયું';
   String get refundTitle => 'આ રિફંડની ખરીદી મળી નથી';
