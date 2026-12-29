@@ -715,12 +715,19 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
         const SizedBox(height: 14),
         // Not if the person has already named it. Edit can still change that.
         if (entry.source != EntrySource.manual && entry.userMerchant == null) ...[
-          TextField(
-            controller: _place,
-            textCapitalization: TextCapitalization.words,
-            maxLength: 40,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: s.optionalLabel(s.whereSpent), counterText: ''),
+          // Otherwise a screen reader takes the question above for part of the field.
+          Semantics(
+            container: true,
+            child: TextField(
+              controller: _place,
+              textCapitalization: TextCapitalization.words,
+              maxLength: 40,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: s.optionalLabel(s.whereSpent),
+                counterText: '',
+              ),
+            ),
           ),
           Wrap(
             spacing: 8,

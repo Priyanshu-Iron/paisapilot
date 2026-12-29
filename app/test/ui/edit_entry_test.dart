@@ -337,6 +337,15 @@ void main() {
       expect(controller.data.rules, isEmpty);
     });
 
+    testWidgets('is a field of its own for a screen reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [alert('a')], tap: 'Fern Traders');
+      final node = tester.getSemantics(field());
+      expect(node.label, where);
+      expect(node.rect.height, lessThan(100));
+      handle.dispose();
+    });
+
     testWidgets('never replaces a category the person picked', (tester) async {
       await open(tester, [alert('a')], tap: 'Fern Traders');
       await tapText(tester, 'Travel');
