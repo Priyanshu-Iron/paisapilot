@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 was tested on the same phone and v0.5.1 is installed there. [v0.5.3](../README.md#android-beta-v053) hasn't been |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 was tested on the same phone and v0.5.1 is installed there. [v0.5.4](../README.md#android-beta-v054) hasn't been |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on `main` |
@@ -194,8 +194,17 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 - [x] The logo on the full screen for about a second when the app starts, with no wait if animations are off
 - [x] What's new shows only what came after the version somebody last read about
 - [x] CI passed with 1,775 Flutter, 779 gateway and 105 Kotlin tests
-- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v053)
+- [x] Android beta APK with the same settings and signing key. Replaced by v0.5.4
 - [ ] A test on a phone, and on a 90 or 120 Hz screen
+
+### 29 Dec · Fifteenth release, v0.5.4
+
+- [x] A privacy policy in English and Hindi, in the app offline and on the website
+- [x] A full page that asks before any payment alert is read, and a one-time notice for people who update
+- [x] How long Sarvam says it keeps things, from each of its pages, without promising any of them
+- [x] CI passed with 1,823 Flutter, 779 gateway and 105 Kotlin tests
+- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v054)
+- [ ] A test on a phone
 
 ### 26–29 Dec · What's next
 
