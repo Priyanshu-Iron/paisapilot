@@ -180,7 +180,6 @@ video { display: block; width: 100%; height: auto; margin-bottom: .8rem; border-
 #missed .button:hover { background: var(--mint); }
 #missed .button:focus-visible { outline-color: white; }
 .updates { border-top: 1px solid var(--line); }
-.updates ul { list-style: disc; gap: .5rem; padding-left: 1.3rem; font-size: .95rem; }
 .release { margin-top: 1.5rem; font-size: .95rem; }
 .release strong { color: var(--ink); }
 .example {

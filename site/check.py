@@ -20,11 +20,11 @@ FLUTTER = {"https://" + host for host in (
 # A Sarvam key, or an access code or trial for the gateway.
 SECRET = re.compile(r"\bsk_[A-Za-z0-9_]{8,}|\b[2-9a-km-np-z]{4}(?:-[2-9a-km-np-z]{4}){6}\b")
 REPO = "https://github.com/Priyanshu-Iron/paisapilot"
-RELEASE = REPO + "/releases/download/v0.5.4/"
+RELEASE = REPO + "/releases/download/v0.5.5/"
 # The web demo's fonts, one for each script a language is written in.
 SCRIPTS = ("Devanagari", "Bengali", "Telugu", "Tamil", "Gujarati", "Kannada", "Malayalam", "Gurmukhi",
            "Oriya")
-DOWNLOADS = (RELEASE + "paisapilot-v0.5.4.apk", RELEASE + "SHA256SUMS")
+DOWNLOADS = (RELEASE + "paisapilot-v0.5.5.apk", RELEASE + "SHA256SUMS")
 
 
 def require(ok, message):
@@ -82,7 +82,7 @@ def landing(root):
     for href in DOWNLOADS:
         require(href in links, f"Release link missing: {href}")
     for href in links + [a["href"] for a in page.all("use")]:
-        require(href in (REPO, *DOWNLOADS) or href in ("demo/", "live/", "privacy/")
+        require(href in (REPO, REPO + "/releases", *DOWNLOADS) or href in ("demo/", "live/", "privacy/")
                 or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
     for img in page.all("img"):
         require("alt" in img and img.get("width") and img.get("height"), "Check image markup")
