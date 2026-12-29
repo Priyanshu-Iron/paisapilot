@@ -16,6 +16,8 @@
 >
 > All visitors share ₹30 of live requests a day. If that's used up, **Saved example** shows a prepared answer and says so. With an access code you can also try your own made-up image or your voice, and have Prism compare two unclear payments.
 >
+> **Want the Android app?** Here are the [signed APK](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.2/paisapilot-v0.5.2.apk) and its [checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.2/SHA256SUMS). Google Play Protect may block it on some phones. If it does, leave Play Protect on and use the web pages here instead. [Why it can happen](#if-play-protect-blocks-it)
+>
 > **Short on time?** [What's proven, and how](#whats-proven-and-how) is one table.
 >
 > **More:** [the whole app in a browser](https://priyanshu-iron.github.io/paisapilot/demo/) with pretend answers · [the six Sarvam products it uses](#ask-sarvam-on-your-terms) · [what was and wasn't tested](#not-yet-verified)
@@ -260,6 +262,17 @@ This is a test build. **Enter made-up expenses only, and don't turn on alerts fo
 | Notes | [What changed in v0.5.2](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.2) |
 
 To check the download, run `shasum -a 256 paisapilot-v0.5.2.apk` and compare the result with `SHA256SUMS`. It should be `17bd797ee4b8a3986adfe708d253292c40fb55c0f72d8195e620ac5969598b46`.
+
+### If Play Protect blocks it
+
+This is a developer beta that you install by hand, not a Play Store release. To record payments, it can ask for access to your notifications. Android treats that access as sensitive, so on some phones Google Play Protect may warn about the app or block it.
+
+**Keep Play Protect and your phone's other protections on.** You don't need the app to try PaisaPilot. These pages use made-up payments and need no install:
+
+- [The web demo](https://priyanshu-iron.github.io/paisapilot/demo/) has the app's own screens, with a pretend phone and prepared answers.
+- [The missed payments page](https://priyanshu-iron.github.io/paisapilot/live/) has made-up samples that Sarvam can read live.
+
+### What to know about this version
 
 - **New in v0.5.2:** adverts for vouchers and rewards are no longer recorded as payments or money received. If an alert in Review was never a payment, **Not a transaction** takes it out, with undo. The app opens with a short animation, which stays off if animations are off on your phone, and says once after an update what changed.
 - **New in v0.5.1:** a notification that can ask what a payment was for, three home-screen widgets, a way to [share or paste one payment message](#find-the-payments-no-alert-caught), and filters and rings on Transactions and Insights. Fuel shops such as "… Petroleum" are sorted under Travel. A payment that a bank reports says so, and names a payment app only if the alert does. Alerts that weren't payments are no longer counted as missed.
