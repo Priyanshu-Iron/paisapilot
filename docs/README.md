@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 runs on the same phone, and [v0.5.0](../README.md#android-beta-v050) hasn't been installed there |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 runs on the same phone, and [v0.5.1](../README.md#android-beta-v051) hasn't been installed there |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on `main` |
@@ -165,8 +165,18 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 - [x] One change a week on Save, in place of the monthly caps, and a choice of which order a refund was for
 - [x] An independent review found nine problems, all fixed
 - [x] CI passed with 1,544 Flutter, 779 gateway and 70 Kotlin tests
-- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v050)
+- [x] Android beta APK with the same settings and signing key. Replaced by v0.5.1
 - [ ] A test on a phone. It was skipped for this release
+
+### 29 Dec · Twelfth release, v0.5.1
+
+- [x] Fixes for what a Moto showed: fuel shops, bank alerts named as another app, and other alerts counted as missed
+- [x] A notification that asks what a payment was for, three home-screen widgets, and one payment message at a time by sharing or pasting
+- [x] Filters on Transactions and Insights, and rings in place of bars
+- [x] Independent reviews of the native code and the message reading. Everything they found that could count or lose a payment wrongly was fixed
+- [x] CI passed with 1,719 Flutter, 779 gateway and 105 Kotlin tests
+- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v051)
+- [ ] A test on a phone
 
 ### 26–29 Dec · What's next
 

@@ -68,7 +68,7 @@ First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart
 
 ## Android beta signing
 
-The public [v0.5.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.0) is built with all three Sarvam settings, so it has internet permission and starts offline:
+The public [v0.5.1 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.1) is built with all three Sarvam settings, so it has internet permission and starts offline:
 
 ```bash
 flutter build apk --release \
