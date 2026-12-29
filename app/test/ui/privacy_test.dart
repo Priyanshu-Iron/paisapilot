@@ -303,11 +303,21 @@ void main() {
       expect(android.calls, isNot(contains('forget')), reason: 'widgets and questions stay');
       expect(store.json, isNot(contains('alerts_agreed')));
       expect(store.json['privacy_seen'], privacyVersion);
+      expect(find.byType(WhatsNewScreen), findsOneWidget);
+      expect(find.text(s.alertsNowOff), findsNothing, reason: 'it would cover Got it');
+      await tap(tester, find.text(s.gotIt));
       expect(find.text(s.alertsNowOff), findsOneWidget);
       await android.deliver(paid, at: now);
       expect(controller.data.entries.single.merchant, 'Neem Cafe');
       await open(tester, store, android: android);
       expect(revised, findsNothing);
+    });
+
+    testWidgets('is told that alerts are off at once if there is no news', (tester) async {
+      await open(tester, current(), android: reading());
+      await tap(tester, find.text(s.turnAlertsOff));
+      expect(find.byType(WhatsNewScreen), findsNothing);
+      expect(find.text(s.alertsNowOff), findsOneWidget);
     });
 
     testWidgets('isn’t told that alerts are off if Android didn’t say so', (tester) async {

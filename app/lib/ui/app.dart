@@ -164,6 +164,17 @@ class _HomeState extends State<_Home> {
 
   void _putNewsAway() {
     if (!_newsAway) setState(() => _newsAway = true);
+    _sayAlertsOff();
+  }
+
+  /// True until the person has been told.
+  var _alertsWentOff = false;
+
+  /// Waits until What's New is closed, as the message would cover its button.
+  void _sayAlertsOff() {
+    if (!_alertsWentOff || _hasNews) return;
+    _alertsWentOff = false;
+    showMessage(context, Strings.of(widget.controller.data.language).alertsNowOff);
   }
 
   /// True for a ledger from before [privacyVersion], and while alerts are on without an agreement
@@ -200,7 +211,8 @@ class _HomeState extends State<_Home> {
     if (capture.status?.chosen.isEmpty != true) return false;
     await _answerPrivacy(widget.controller.readPrivacy);
     if (mounted) {
-      showMessage(context, Strings.of(widget.controller.data.language).alertsNowOff);
+      _alertsWentOff = true;
+      _sayAlertsOff();
     }
     return true;
   }
