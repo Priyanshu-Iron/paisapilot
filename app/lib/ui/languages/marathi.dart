@@ -317,6 +317,8 @@ class Marathi extends SafetyInEnglish {
   String get maybeFailed => 'कदाचित पेमेंट झाले नाही, खर्चात धरलेले नाही';
   String get refundAlone => 'रिफंडची खरेदी सापडली नाही, खर्चातून वजा केलेला नाही';
   String get entryRemoved => 'ही नोंद काढून टाकली आहे.';
+  @override
+  String get notTransaction => 'हा व्यवहार नाही';
   String get refundTitle => 'या रिफंडची खरेदी सापडली नाही';
   String get refundDetail =>
       'हा रिफंड आधीच्या नेमक्या कोणत्या एका खरेदीचा आहे ते ओळखता आले नाही. खरेदी आणि रेफरन्स '

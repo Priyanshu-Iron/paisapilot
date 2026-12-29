@@ -14,8 +14,13 @@ internal fun mayBePayment(text: String): Boolean {
     if (promotion.containsMatchIn(text) && !moneyLeft.containsMatchIn(text)) return false
     val clean = text.replace(spaces, " ").replace(balance, " ").replace(address, " ").replace(account, " ")
     return anyAmount.containsMatchIn(clean) &&
-        (paymentWord.containsMatchIn(clean) || hindiPayment.containsMatchIn(clean))
+        (outcome.containsMatchIn(clean) || hindiPayment.containsMatchIn(clean) || isNamed(clean))
 }
+
+/** "Transfer of ₹500", with no verb. An advert says "transfer" too, but about money that could move. */
+private fun isNamed(text: String) =
+    paymentWord.containsMatchIn(text) && (taken.containsMatchIn(text) || reference.containsMatchIn(text)) ||
+        described.containsMatchIn(text) && !invitation.containsMatchIn(text)
 
 private fun words(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
 
@@ -53,11 +58,26 @@ private val anyAmount = words(
     """(?:₹|\brs\.?|\binr|रु(?:पये|पए)?\.?)\s*[\d०-९]|[\d०-९]\s*(?:rupees?\b|rs\b|रु)""",
 )
 
-/** Every word that lets the Dart rules read a payment, or say that they couldn't. */
-private val paymentWord = words(
-    """\b(?:upi|payment|transaction|transfer|repayment|purchase|reversal|reversed|refund|refunded""" +
-        """|paid|debited|sent|received|credited|transferred|repaid|returned|spent|added|successful""" +
-        """|completed|failed|declined|unsuccessful|cancelled|canceled|rejected|pending|processing)\b""",
+/** Money moved, or the alert says how that ended. */
+private val outcome = words(
+    """\b(?:reversal|reversed|refund|refunded|paid|debited|sent|received|credited|transferred""" +
+        """|repaid|returned|spent|added|successful|completed|failed|declined|unsuccessful""" +
+        """|cancelled|canceled|rejected|pending|processing)\b""",
+)
+private val paymentWord = words("""\b(?:upi|payment|transaction|transfer|repayment|purchase)\b""")
+private val reference = words(
+    """\b(?:utr|ref(?:erence)?|(?:transaction|txn)\s+id)\b\.?\s*""" +
+        """(?:(?:no|number|id)\b\.?)?\s*[:#-]?\s*\d{6,20}\b""",
+)
+private val taken = words("""\b(?:deducted|withdrawn|charged|executed|processed|settled)\b""")
+private const val AMOUNT = """(?:₹|\brs\.?|\binr)\s*\d[\d,.]*"""
+private const val NAMED = """(?:payment|transaction|transfer|repayment|purchase)\b"""
+private val described = words(
+    """\b(?:(?:payment|transaction|repayment|purchase)(?: of| for)?|transfer of) $AMOUNT""" +
+        """|$AMOUNT (?:\w+ )?$NAMED""",
+)
+private val invitation = words(
+    """\b(?:make|do|complete|every|each|next|first|earn|win|awaits?|unlock|claim)\b|\bt ?& ?cs?\b""",
 )
 private val hindiRefusal = hindi(
     "ओटीपी|पासवर्ड|कैशबैक|ऑफ\u093C?र|छूट|अनुरोध|देय|निर्धारित|होगा|होगी|होंगे|जाएगा|जाएगी|जाएंगे|जाएँगे",

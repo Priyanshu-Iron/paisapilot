@@ -326,6 +326,8 @@ class Bengali extends SafetyInEnglish {
   String get maybeFailed => 'হয়তো সফল হয়নি, মোট খরচে ধরা হয়নি';
   String get refundAlone => 'রিফান্ডের কেনাকাটা পাওয়া যায়নি, মোট খরচে ধরা হয়নি';
   String get entryRemoved => 'এই এন্ট্রিটা মুছে দেওয়া হয়েছে।';
+  @override
+  String get notTransaction => 'এটা কোনো লেনদেন নয়';
   String get refundTitle => 'এই রিফান্ডের কেনাকাটা পাওয়া যায়নি';
   String get refundDetail =>
       'এটা আগের কোন কেনাকাটার রিফান্ড, আমরা তা নিশ্চিত করতে পারিনি। কেনাকাটা আর রেফারেন্স দেখে '

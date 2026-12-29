@@ -334,6 +334,8 @@ class Malayalam extends SafetyInEnglish {
   String get maybeFailed => 'പേയ്‌മെന്റ് നടന്നില്ലായിരിക്കാം, കണക്കിൽ കൂട്ടിയിട്ടില്ല';
   String get refundAlone => 'പർച്ചേസ് ഇല്ലാത്ത റീഫണ്ട്, ചെലവിൽ നിന്ന് കുറച്ചിട്ടില്ല';
   String get entryRemoved => 'ഈ എൻട്രി നീക്കം ചെയ്തു.';
+  @override
+  String get notTransaction => 'ഇതൊരു ഇടപാടല്ല';
   String get refundTitle => 'ഈ റീഫണ്ടിന്റെ പർച്ചേസ് കണ്ടെത്താനായില്ല';
   String get refundDetail =>
       'മുമ്പത്തെ ഏത് പർച്ചേസിന്റെ റീഫണ്ടാണിതെന്ന് കണ്ടെത്താനായില്ല. പർച്ചേസും റഫറൻസ് നമ്പറും '

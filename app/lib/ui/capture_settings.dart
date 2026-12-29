@@ -67,7 +67,9 @@ class CaptureSettings extends StatelessWidget {
   /// What was recorded and what wasn't, so a gap is never hidden.
   static List<String> coverage(LedgerController controller, CaptureStatus? status) {
     final s = Strings.of(controller.data.language);
-    final alerts = controller.data.entries.where((e) => e.source == EntrySource.alert);
+    final alerts = controller.data.entries.where(
+      (e) => e.source == EntrySource.alert && !e.dismissed,
+    );
     final unread = controller.data.unreadAlerts;
     return [
       if (status == null) s.alertsUnavailable,

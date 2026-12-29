@@ -333,6 +333,10 @@ class LedgerController extends ChangeNotifier {
       } else {
         final known = entries[index];
         entry = separate ? read : reconcile(known, read);
+        // It was about what the alert said then.
+        if (known.dismissed && !_saySame(known, entry)) {
+          entry = entry.withDecision(dismissed: false);
+        }
         if (updates[read.id] ?? beforeImport?[read.id] case final original?) {
           // The statement may already have supplied the same successful outcome.
           // Even then, the alert now confirms it independently.
@@ -351,6 +355,10 @@ class LedgerController extends ChangeNotifier {
     beforeImport?.addAll(updates);
     return entry;
   });
+
+  /// Whether nothing but the time of the last alert differs.
+  static bool _saySame(Entry a, Entry b) =>
+      mapEquals(a.toJson()..remove('updated_at'), b.toJson()..remove('updated_at'));
 
   Future<void> _countUnread(String id, {required Future<bool> Function()? stillAllowed}) =>
       _write(() async {
@@ -1072,6 +1080,29 @@ class LedgerController extends ChangeNotifier {
     );
   });
 
+  /// Whether the person may say that [id] was no transaction: one alert that waits in Review, and
+  /// that nothing else reported and nobody has confirmed. A possible duplicate has its own question.
+  bool canDismiss(String id) {
+    final item = _ledger[id];
+    if (item == null || item.state != EntryState.held) return false;
+    final e = item.entry;
+    return item.review != ReviewReason.possibleDuplicate &&
+        e.source == EntrySource.alert &&
+        e.alsoFrom.isEmpty &&
+        e.userKind == null &&
+        e.userStatus == null &&
+        e.userAmountPaise == null &&
+        e.duplicateDecision == null &&
+        e.refundOf == null &&
+        !_ledger.all.any((r) => r.relatedId == id);
+  }
+
+  /// Leaves an alert that was no transaction out of the ledger.
+  Future<void> dismissAlert(String id) => _decide(id, (e) {
+    if (!canDismiss(id)) throw StateError('Not an unconfirmed alert');
+    return e.withDecision(dismissed: true);
+  });
+
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
     // Later payments arrive with the recorded name, whatever the person calls this payee.
@@ -1137,10 +1168,10 @@ class LedgerController extends ChangeNotifier {
       }
 
       for (final removed in before.difference(after)) {
-        invalidate(_ledger[removed.id]!);
+        if (_ledger[removed.id] case final item?) invalidate(item);
       }
       for (final added in after.difference(before)) {
-        invalidate(next[added.id]!);
+        if (next[added.id] case final item?) invalidate(item);
       }
       _revisions.removeWhere((id, _) => next[id]?.review != ReviewReason.uncategorised);
       for (final item in next.all) {

@@ -182,6 +182,7 @@ final everydayTexts = <(String, String Function(Strings), List<String>)>[
   ('whichOrder', (s) => s.whichOrder, const []),
   ('refundAlone', (s) => s.refundAlone, const []),
   ('entryRemoved', (s) => s.entryRemoved, const []),
+  ('notTransaction', (s) => s.notTransaction, const []),
   ('refundTitle', (s) => s.refundTitle, const []),
   ('refundDetail', (s) => s.refundDetail, const []),
   ('leaveOut', (s) => s.leaveOut, const []),

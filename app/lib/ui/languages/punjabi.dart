@@ -306,6 +306,8 @@ class Punjabi extends SafetyInEnglish {
   String get maybeFailed => 'ਸ਼ਾਇਦ ਪੇਮੈਂਟ ਨਹੀਂ ਹੋਈ, ਸ਼ਾਮਲ ਨਹੀਂ';
   String get refundAlone => 'ਰਿਫੰਡ ਦੀ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ, ਸ਼ਾਮਲ ਨਹੀਂ';
   String get entryRemoved => 'ਇਹ ਐਂਟਰੀ ਹਟਾ ਦਿੱਤੀ ਗਈ ਹੈ।';
+  @override
+  String get notTransaction => 'ਇਹ ਕੋਈ ਲੈਣ-ਦੇਣ ਨਹੀਂ';
   String get refundTitle => 'ਇਸ ਰਿਫੰਡ ਦੀ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ';
   String get refundDetail =>
       'ਸਾਨੂੰ ਪਹਿਲਾਂ ਦੀ ਅਜਿਹੀ ਕੋਈ ਇੱਕ ਖਰੀਦਦਾਰੀ ਨਹੀਂ ਮਿਲੀ ਜਿਸਦਾ ਇਹ ਰਿਫੰਡ ਹੋਵੇ। ਖਰੀਦਦਾਰੀ ਅਤੇ '

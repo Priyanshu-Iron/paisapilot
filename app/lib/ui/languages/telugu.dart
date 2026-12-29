@@ -326,6 +326,8 @@ class Telugu extends SafetyInEnglish {
   String get maybeFailed => 'సక్సెస్ కాకపోయి ఉండవచ్చు, లెక్కలో చేర్చలేదు';
   String get refundAlone => 'కొనుగోలు లేని రీఫండ్, ఖర్చు నుంచి తగ్గించలేదు';
   String get entryRemoved => 'ఈ ఎంట్రీని తీసేశాం.';
+  @override
+  String get notTransaction => 'ఇది లావాదేవీ కాదు';
   String get refundTitle => 'ఈ రీఫండ్‌కు సరిపోయే కొనుగోలు దొరకలేదు';
   String get refundDetail =>
       'ఈ రీఫండ్ ఇంతకుముందు చేసిన ఏ కొనుగోలుదో గుర్తించలేకపోయాం. కొనుగోలు, రిఫరెన్స్ నంబర్ చెక్ '

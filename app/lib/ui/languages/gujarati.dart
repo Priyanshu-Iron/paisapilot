@@ -315,6 +315,8 @@ class Gujarati extends SafetyInEnglish {
   String get maybeFailed => 'કદાચ પેમેન્ટ થયું નથી, ગણ્યું નથી';
   String get refundAlone => 'રિફંડની ખરીદી મળી નથી, ગણ્યું નથી';
   String get entryRemoved => 'આ એન્ટ્રી કાઢી નાખી છે.';
+  @override
+  String get notTransaction => 'આ કોઈ લેવડદેવડ નથી';
   String get refundTitle => 'આ રિફંડની ખરીદી મળી નથી';
   String get refundDetail =>
       'આ રિફંડ પહેલાંની કઈ ખરીદીનું છે તે ઓળખી શકાયું નથી. ખરીદી અને રેફરન્સ ચકાસો. તમારો કુલ '

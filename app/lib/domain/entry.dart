@@ -131,6 +131,7 @@ class Entry {
     this.userMerchant,
     this.userPaidVia,
     this.refundOf,
+    this.dismissed = false,
   }) : recordedAmountPaise = amountPaise,
        recordedMerchant = merchant,
        recordedPlatform = paymentPlatform,
@@ -186,6 +187,7 @@ class Entry {
     userMerchant: cleanAppName(json['user_merchant']),
     userPaidVia: _paidVia(json['user_platform'], json['user_app']),
     refundOf: json['refund_of'] as String?,
+    dismissed: json['not_a_transaction'] == true,
   );
 
   /// Versions up to 0.4.0 kept a bank's whole line as the name.
@@ -266,6 +268,11 @@ class Entry {
   /// The ID of the purchase that the person says this refund is for.
   final String? refundOf;
 
+  /// The person said that this alert was no transaction. It is kept only so that the same alert
+  /// isn't recorded again, and the ledger leaves it out. Versions up to 0.5.1 ignore this, and put
+  /// it back in Review.
+  final bool dismissed;
+
   /// The name to show.
   String get merchant => userMerchant ?? recordedMerchant;
   String get merchantKey => merchantKeyOf(merchant);
@@ -303,6 +310,7 @@ class Entry {
     String? merchant,
     PaidVia? paidVia,
     String? refundOf,
+    bool? dismissed,
   }) => _decided(
     paymentPlatform ?? recordedPlatform,
     paymentPlatform == null ? recordedApp : paymentApp,
@@ -315,6 +323,7 @@ class Entry {
     merchant ?? userMerchant,
     paidVia ?? userPaidVia,
     refundOf ?? this.refundOf,
+    dismissed: dismissed,
   );
 
   /// This refund with [purchase] as the order it is for, or with none chosen.
@@ -416,7 +425,8 @@ class Entry {
       userOneOff == other.userOneOff &&
       userMerchant == other.userMerchant &&
       userPaidVia == other.userPaidVia &&
-      refundOf == other.refundOf;
+      refundOf == other.refundOf &&
+      dismissed == other.dismissed;
 
   Entry withDecisionsOf(Entry other) => _decided(
     recordedPlatform,
@@ -430,6 +440,7 @@ class Entry {
     other.userMerchant,
     other.userPaidVia,
     other.refundOf,
+    dismissed: other.dismissed,
   );
 
   Entry _decided(
@@ -443,8 +454,9 @@ class Entry {
     bool? oneOff,
     String? name,
     PaidVia? paidVia,
-    String? refundOf,
-  ) => Entry(
+    String? refundOf, {
+    bool? dismissed,
+  }) => Entry(
     id: id,
     source: source,
     paymentPlatform: platform,
@@ -474,6 +486,7 @@ class Entry {
     userMerchant: name,
     userPaidVia: paidVia,
     refundOf: refundOf,
+    dismissed: dismissed ?? this.dismissed,
   );
 
   Map<String, dynamic> toJson() => {
@@ -516,6 +529,7 @@ class Entry {
     'user_merchant': ?userMerchant,
     if (userPaidVia case final via?) ...{'user_platform': via.platform.name, 'user_app': ?via.app},
     'refund_of': ?refundOf,
+    if (dismissed) 'not_a_transaction': true,
   };
 
   static final _packageName = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$');

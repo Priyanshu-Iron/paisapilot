@@ -596,6 +596,65 @@ void main() {
       });
     });
 
+    group('needs money to have moved', () {
+      // Seen on a phone. It is only an advert, with nothing private in it.
+      const title = '₹500 gift voucher awaits';
+      const body = 'Transfer over \$1,000 via Kotak Remit & earn your gift voucher. T&C apply';
+
+      test('so a voucher for transferring money is neither a payment nor a miss', () {
+        for (final (title, body) in [
+          (title, body),
+          (title, ''),
+          (title, '$body $body'),
+          (title, 'Transfer over \$1,000 via Kotak Re…'),
+          ('', 'Transfer ₹500 now via Kotak Remit'),
+          ('', '$title $body'),
+        ]) {
+          expect(bank(title, body), isNull, reason: '$title|$body');
+          expect(parser.looksLikePayment('$title $body'), isFalse, reason: '$title|$body');
+        }
+      });
+
+      test('and a voucher that was paid for is a payment', () {
+        for (final (text, payee) in [
+          ('₹500 paid to FERN GIFTS for a gift voucher', 'Fern Gifts'),
+          (
+            'Rs 500 debited from a/c XX1234 to FERN GIFT VOUCHERS on 28-12-26. Ref no 512345678921',
+            'Fern Gift Vouchers',
+          ),
+        ]) {
+          final e = bank('Kotak811', text)!;
+          expect((e.amountPaise, e.merchant), (50000, payee), reason: text);
+          expect((e.direction, e.status), (PaymentDirection.outgoing, EntryStatus.settled));
+        }
+      });
+
+      test('and an advert after a payment doesn’t hide it', () {
+        final e = bank('Kotak811', 'Rs 640 debited from a/c XX1234 to ASHA REED. $body')!;
+        expect((e.amountPaise, e.merchant, e.status), (64000, 'Asha Reed', EntryStatus.settled));
+        final text = 'Rs 640 debited from a/c XX1234 to ASHA REED. $title. $body';
+        expect(bank('Kotak811', text), isNull, reason: 'either amount could be the payment');
+        expect(parser.looksLikePayment(text), isTrue, reason: 'so the person is told');
+      });
+
+      test('and an unclear transfer to a person still waits in Review', () {
+        for (final text in [
+          'Transfer of Rs 500 to ASHA REED on 28-12-26',
+          'Rs 500 debited from a/c XX1234 to ASHA REED',
+          'Rs 500 sent to ASHA REED',
+          'Rs 500 deducted from a/c XX1234 for UPI payment to ASHA REED',
+          'UPI payment to ASHA REED: Rs 500 withdrawn from a/c XX1234',
+        ]) {
+          expect((bank('', text)!.kind, bank('', text)!.amountPaise), (EntryKind.unknown, 50000));
+        }
+      });
+
+      test('and money in is money in', () {
+        final e = bank('Kotak811', 'Rs 500 credited to your a/c XX1234 by ASHA REED')!;
+        expect((e.kind, e.direction), (EntryKind.income, PaymentDirection.incoming));
+      });
+    });
+
     test('debit with an advert attached is reported as missed, not dropped quietly', () {
       const text = '₹73.00 paid to MIRA FERN. Pre-approved loan for you. Apply now!';
       expect(bank(text), isNull);

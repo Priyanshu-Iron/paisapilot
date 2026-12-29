@@ -415,6 +415,7 @@ abstract class Strings {
 
   // One transaction
   String get entryRemoved;
+  String get notTransaction;
   String get refundTitle;
   String get refundDetail;
   String get leaveOut;
@@ -1321,6 +1322,8 @@ class _English extends Strings {
 
   @override
   String get entryRemoved => 'This entry was removed.';
+  @override
+  String get notTransaction => 'Not a transaction';
   @override
   String get refundTitle => 'We couldn’t match this refund';
   @override
@@ -2324,6 +2327,8 @@ class _Hindi extends Strings {
 
   @override
   String get entryRemoved => 'यह एंट्री हटा दी गई है।';
+  @override
+  String get notTransaction => 'यह लेन-देन नहीं है';
   @override
   String get refundTitle => 'इस रिफ़ंड की खरीदारी नहीं मिली';
   @override

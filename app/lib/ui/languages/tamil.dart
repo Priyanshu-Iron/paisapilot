@@ -343,6 +343,8 @@ class Tamil extends SafetyInEnglish {
   String get maybeFailed => 'வெற்றியடையாமல் இருக்கலாம், மொத்தத்தில் சேர்க்கவில்லை';
   String get refundAlone => 'பர்ச்சேஸ் இல்லாத ரீஃபண்ட், செலவில் இருந்து கழிக்கவில்லை';
   String get entryRemoved => 'இந்தப் பதிவு நீக்கப்பட்டது.';
+  @override
+  String get notTransaction => 'இது பரிவர்த்தனை அல்ல';
   String get refundTitle => 'இந்த ரீஃபண்டுக்கான பர்ச்சேஸ் கிடைக்கவில்லை';
   String get refundDetail =>
       'இந்த ரீஃபண்ட் முந்தைய எந்த பர்ச்சேஸுக்கானது என்று எங்களால் கண்டுபிடிக்க முடியவில்லை. '

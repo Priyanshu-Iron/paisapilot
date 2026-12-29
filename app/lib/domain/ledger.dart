@@ -235,7 +235,8 @@ class _Resolver {
   /// Records other than refunds and money in, by reference.
   final _quotable = <String>{};
 
-  Ledger run(List<Entry> entries) {
+  Ledger run(List<Entry> recorded) {
+    final entries = recorded.where((e) => !e.dismissed).toList();
     for (final entry in entries) {
       _entries[entry.id] = entry;
       if (entry.reference case final reference?

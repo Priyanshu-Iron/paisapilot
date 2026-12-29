@@ -104,6 +104,8 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Income, internal transfer or wallet top-up | Exclude from expenses. Review ambiguous person-to-person payments. |
 | Unknown shop, settled expense | Count it once in Uncategorised and ask for a category. The person's choice wins, then a remembered shop, then the word list. |
 | Unclear type or status | Keep it out of the total and in Review until the person decides. |
+| Alert with no sign that money moved | Record nothing, and count nothing as missed. A word such as "transfer" isn't enough. It needs a completed movement, a stated outcome, a payment reference, or a payment named with its amount. |
+| Alert in Review that never was a transaction | The person can choose **Not a transaction**, and undo it. The ledger leaves it out, and keeps it only so that the same alert isn't recorded again. If that alert later says something else, it comes back. Not offered once a payment is counted, confirmed or reported by a second source. |
 | Correction or Undo | Recompute everything at once. Undo restores the entry and any remembered shop. An assistant approval for that entry lapses. |
 
 Use Food, Travel, Groceries, Shopping, Bills, Health, Education, Entertainment, Other and Uncategorised. The original artwork says Transport where the app says Travel. A category correction alone preserves net spend. If matched refunds exceed spending in a period, show a net credit with signed amounts and omit misleading proportional bars.

@@ -328,6 +328,8 @@ class Odia extends SafetyInEnglish {
   String get maybeFailed => 'ବୋଧହୁଏ ସଫଳ ହୋଇନାହିଁ, ମୋଟ ଖର୍ଚ୍ଚରେ ଧରାଯାଇନାହିଁ';
   String get refundAlone => 'ରିଫଣ୍ଡର କିଣାକିଣି ମିଳିଲା ନାହିଁ, ମୋଟ ଖର୍ଚ୍ଚରେ ଧରାଯାଇନାହିଁ';
   String get entryRemoved => 'ଏହି ଏଣ୍ଟ୍ରି ହଟାଇ ଦିଆଯାଇଛି।';
+  @override
+  String get notTransaction => 'ଏହା କୌଣସି କାରବାର ନୁହେଁ';
   String get refundTitle => 'ଏହି ରିଫଣ୍ଡର କିଣାକିଣି ମିଳିଲା ନାହିଁ';
   String get refundDetail =>
       'ଏହା ଆଗର କେଉଁ କିଣାକିଣିର ରିଫଣ୍ଡ, ତାହା ଆମେ ନିଶ୍ଚିତ କରିପାରିଲୁ ନାହିଁ। କିଣାକିଣି ଓ ରେଫରେନ୍ସ '

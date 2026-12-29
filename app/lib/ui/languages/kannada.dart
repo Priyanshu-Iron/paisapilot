@@ -325,6 +325,8 @@ class Kannada extends SafetyInEnglish {
   String get maybeFailed => 'ಪೇಮೆಂಟ್ ಆಗಿಲ್ಲದಿರಬಹುದು, ಖರ್ಚಿಗೆ ಸೇರಿಲ್ಲ';
   String get refundAlone => 'ರಿಫಂಡ್‌ನ ಖರೀದಿ ಸಿಕ್ಕಿಲ್ಲ, ಖರ್ಚಿನಿಂದ ಕಳೆದಿಲ್ಲ';
   String get entryRemoved => 'ಈ ಎಂಟ್ರಿಯನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.';
+  @override
+  String get notTransaction => 'ಇದು ವಹಿವಾಟು ಅಲ್ಲ';
   String get refundTitle => 'ಈ ರಿಫಂಡ್‌ನ ಖರೀದಿ ಸಿಕ್ಕಿಲ್ಲ';
   String get refundDetail =>
       'ಈ ರಿಫಂಡ್ ಹಿಂದಿನ ಯಾವ ಖರೀದಿಯದ್ದು ಎಂದು ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ. ಖರೀದಿ ಮತ್ತು ರೆಫರೆನ್ಸ್ '

@@ -126,20 +126,24 @@ class EntryScreen extends StatelessWidget {
                 _ => [Text(_explain(item, s))],
               },
               // The question about an unclear reading has its own button for this.
-              if (_wasFound(item.entry) && item.review != ReviewReason.shakyReading)
+              if (_wasFound(item.entry) && item.review != ReviewReason.shakyReading ||
+                  controller.canDismiss(id))
                 Speech(
                   s,
                   child: Padding(
                     padding: const EdgeInsets.only(top: 18),
                     child: TextButton.icon(
                       onPressed: () async {
-                        await controller.removeEntry(id);
+                        final alert = item.entry.source == EntrySource.alert;
+                        await (alert ? controller.dismissAlert(id) : controller.removeEntry(id));
                         if (!context.mounted) return;
-                        showUndo(context, s.typeSaved, controller);
+                        showUndo(context, alert ? s.entryRemoved : s.typeSaved, controller);
                         Navigator.of(context).pop();
                       },
                       icon: const Icon(Icons.delete_outline),
-                      label: Text(s.shakyRemove),
+                      label: Text(
+                        item.entry.source == EntrySource.alert ? s.notTransaction : s.shakyRemove,
+                      ),
                     ),
                   ),
                 ),

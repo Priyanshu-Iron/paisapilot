@@ -86,6 +86,19 @@ final _outgoing = _re(
 );
 final _transfer = _re(r'\btransferred (?:to|(?:₹|rs\.?|inr)\s*[\d,.]+ to)\b');
 final _paymentWord = _re(r'\b(?:upi|payment|transaction|transfer|repayment|purchase|reversal)\b');
+
+/// "Transfer of ₹500" or "₹500 payment" names a payment that was made, even with no verb. An advert
+/// also says "transfer", but about money that could move.
+final _described = _re(
+  '\\b(?:(?:payment|transaction|repayment|purchase)(?: of| for)?|transfer of) ${_amount.pattern}'
+  '|${_amount.pattern} (?:\\w+ )?(?:payment|transaction|transfer|repayment|purchase)\\b',
+);
+
+/// Money moved, but too few alerts say it like this to know what else they mean by it.
+final _taken = _re(r'\b(?:deducted|withdrawn|charged|executed|processed|settled)\b');
+final _invitation = _re(
+  r'\b(?:make|do|complete|every|each|next|first|earn|win|awaits?|unlock|claim)\b|\bt ?& ?cs?\b',
+);
 final _return = _re(r'\b(?:repaid|repayment|paid back|sent back|returned|back to|p2p)\b');
 final _purchase = _re(r'\b(?:purchase|purchased|spent|merchant payment|payment to merchant)\b');
 // A bare personal name or an unreadable payee is insufficient evidence of a purchase.
@@ -342,7 +355,9 @@ class AlertParser {
     final paise = amounts.single;
     if (paise == null) return null;
 
-    if (![_paymentWord, _confirmed, _failed, _pending, _refund].any((r) => r.hasMatch(clean))) {
+    if (![_confirmed, _failed, _pending, _refund].any((r) => r.hasMatch(clean)) &&
+        !(_paymentWord.hasMatch(clean) && (_taken.hasMatch(clean) || _reference.hasMatch(text))) &&
+        !(_described.hasMatch(clean) && !_invitation.hasMatch(clean))) {
       return null;
     }
 
