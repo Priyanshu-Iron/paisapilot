@@ -234,6 +234,7 @@ class _PrivacyNewsScreenState extends State<PrivacyNewsScreen> {
               _Paragraph(s.privacyNewsBody),
               if (asks) ...[
                 _Subheading(s.alertsTitle),
+                _Paragraph(s.alertsStillRead),
                 for (final line in s.alertsDisclosure) _Paragraph(line),
                 _Paragraph(s.alertsOffNote),
               ],

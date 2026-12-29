@@ -31,7 +31,7 @@
         <li>Your ledger is encrypted and kept on your phone. There’s no account and no bank login. There are no ads and no analytics or tracking. We don’t have a copy of your ledger.</li>
         <li>Reading payment alerts is optional and Android only. It stays off until you agree. It happens on your phone, and the text of an alert is never saved to storage or sent.</li>
         <li>Sarvam’s AI is optional and off until you choose it. You see each thing before it goes, and it goes only when you tap Send once.</li>
-        <li>We can’t control or take back what Sarvam has received. It may keep it with no end date.</li>
+        <li>We can’t control or take back what Sarvam has received. How long it keeps it depends on the Sarvam product and the account’s settings.</li>
         <li>PaisaPilot is a beta. For now, please use it with made-up payments only.</li>
       </ul>
       <h2>What PaisaPilot keeps on your phone</h2>
@@ -50,6 +50,7 @@
       <p>Android’s notification access is broad. It passes the notifications of every app to PaisaPilot. PaisaPilot first checks which app sent one, and ignores it unless you turned that app on. You can choose from 10 payment and bank apps, and all of them start off.</p>
       <p>For an app you turned on, it looks at the text on your phone and keeps the shop or person, amount, time, reference and app of a payment. It drops the rest, including passwords and one-time codes.</p>
       <p>While the app is closed, up to 50 alerts with their text can wait in the phone’s memory for up to 24 hours. They are never saved to storage, logged or sent.</p>
+      <p>If you turned alerts on in an earlier version, updating doesn’t stop them. PaisaPilot keeps reading the apps you had turned on until you answer its notice about this, or turn them off in Settings. If a share, a link or a widget opens the app, the notice waits until the next time the app starts.</p>
       <p>What PaisaPilot took from an alert is then part of your ledger. If you ask Sarvam about your payments, details that came from alerts can be sent, as the next part explains. The text of the alert never is.</p>
       <h2>What can be sent, if you choose Sarvam</h2>
       <p>Each of these needs its own Send once. You see the whole message, each file, or how long the recording is first.</p>
@@ -77,9 +78,10 @@
       <ul>
         <li>On your phone: until you delete it, use Erase everything or uninstall the app.</li>
         <li>On our server: what you send isn’t kept. The counts and trial hashes have no set end date. They don’t say who you are, so we can’t look yours up.</li>
-        <li>At Sarvam: its documents say it keeps data with no end date until the owner of the Sarvam account sets a period. Its privacy policy says it may use what it receives to train its models unless the account opts out. PaisaPilot doesn’t ask Sarvam to delete a file after reading it.</li>
+        <li>At Sarvam: its own pages don’t agree. Its Document AI page, about screenshots and PDFs, says files and results are kept for 45 days by default. Its page about account settings says data is kept with no end date until the account’s owner sets a period. Its privacy policy says 30 days after last access by default. We can’t tell which one applies. PaisaPilot doesn’t ask Sarvam to delete a file after reading it.</li>
+        <li>Training: Sarvam’s privacy policy says it uses what it receives to train its models unless the account opts out.</li>
       </ul>
-      <p>With your own key, you can set both in your Sarvam account. For the free trial, the account is ours, and we haven’t confirmed how these two are set. So please assume that Sarvam keeps what you send in a trial and may train on it.</p>
+      <p>With your own key, check both in your Sarvam account. For the free trial, the account is ours, and we haven’t confirmed how these two are set. So we can’t promise that Sarvam deletes what you send in a trial by a certain day, or that it won’t train its models on it.</p>
       <h2>Your choices</h2>
       <ul>
         <li>You can say no to all of this. Adding expenses by hand, statements in CSV or Excel, totals and plans work offline.</li>
@@ -115,7 +117,7 @@
         <li>आपका हिसाब एन्क्रिप्ट होकर आपके फ़ोन पर रहता है। कोई अकाउंट या बैंक लॉगिन नहीं है। न विज्ञापन हैं, न एनालिटिक्स या ट्रैकिंग। हमारे पास आपके हिसाब की कॉपी नहीं है।</li>
         <li>पेमेंट अलर्ट पढ़ना ज़रूरी नहीं है और सिर्फ़ Android पर होता है। आपकी सहमति तक यह बंद रहता है। यह काम आपके फ़ोन पर होता है, और अलर्ट का टेक्स्ट कभी स्टोरेज में सेव नहीं होता, न भेजा जाता है।</li>
         <li>Sarvam का AI ज़रूरी नहीं है और आपके चुनने तक बंद रहता है। हर चीज़ भेजने से पहले आपको दिखती है, और तभी जाती है जब आप Send once दबाएँ।</li>
-        <li>Sarvam को जो मिल चुका है, उस पर हमारा नियंत्रण नहीं है और हम उसे वापस नहीं ले सकते। वह उसे बिना किसी अंतिम तारीख के रख सकता है।</li>
+        <li>Sarvam को जो मिल चुका है, उस पर हमारा नियंत्रण नहीं है और हम उसे वापस नहीं ले सकते। वह उसे कितने समय तक रखता है, यह Sarvam के प्रॉडक्ट और अकाउंट की सेटिंग पर निर्भर है।</li>
         <li>PaisaPilot अभी बीटा है। फ़िलहाल इसे सिर्फ़ बनावटी पेमेंट के साथ इस्तेमाल करें।</li>
       </ul>
       <h3>PaisaPilot आपके फ़ोन पर क्या रखता है</h3>
@@ -134,6 +136,7 @@
       <p>Android का नोटिफ़िकेशन एक्सेस बहुत व्यापक है। इससे हर ऐप के नोटिफ़िकेशन PaisaPilot तक पहुँचते हैं। PaisaPilot पहले देखता है कि नोटिफ़िकेशन किस ऐप का है, और अगर आपने वह ऐप चालू नहीं किया है तो उसे छोड़ देता है। आप 10 पेमेंट और बैंक ऐप में से चुन सकते हैं, और शुरू में सभी बंद रहते हैं।</p>
       <p>चालू किए गए ऐप का टेक्स्ट यह आपके फ़ोन पर देखता है और पेमेंट की दुकान या व्यक्ति, रकम, समय, रेफ़रेंस और ऐप का नाम रखता है। बाकी सब छोड़ देता है, पासवर्ड और एक बार के कोड भी।</p>
       <p>ऐप बंद हो, तो ज़्यादा से ज़्यादा 50 अलर्ट अपने टेक्स्ट के साथ 24 घंटे तक फ़ोन की मेमोरी में रुक सकते हैं। वे कभी स्टोरेज में सेव, लॉग या भेजे नहीं जाते।</p>
+      <p>अगर आपने किसी पुराने वर्शन में अलर्ट चालू किए थे, तो अपडेट करने से वे बंद नहीं होते। जब तक आप इस बारे में PaisaPilot की सूचना का जवाब न दें या सेटिंग में उन्हें बंद न करें, वह आपके चालू किए ऐप के अलर्ट पढ़ता रहता है। अगर ऐप किसी शेयर, लिंक या विजेट से खुले, तो यह सूचना ऐप के अगली बार शुरू होने तक रुकती है।</p>
       <p>अलर्ट से जो जानकारी ली गई, वह फिर आपके हिसाब का हिस्सा है। अगर आप अपने पेमेंट के बारे में Sarvam से पूछते हैं, तो अलर्ट से आई जानकारी भेजी जा सकती है, जैसा अगले हिस्से में बताया है। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता।</p>
       <h3>Sarvam चुनने पर क्या भेजा जा सकता है</h3>
       <p>इनमें से हर एक के लिए अलग से Send once दबाना होता है। पहले आपको पूरा संदेश, हर फ़ाइल, या रिकॉर्डिंग की लंबाई दिखती है।</p>
@@ -161,9 +164,10 @@
       <ul>
         <li>आपके फ़ोन पर: जब तक आप उसे मिटाएँ नहीं, “सब कुछ मिटाएँ” न चुनें या ऐप न हटाएँ।</li>
         <li>हमारे सर्वर पर: आपकी भेजी चीज़ नहीं रखी जाती। गिनती और ट्रायल के हैश की कोई तय अंतिम तारीख नहीं है। उनसे पता नहीं चलता कि आप कौन हैं, इसलिए हम आपका रिकॉर्ड खोज नहीं सकते।</li>
-        <li>Sarvam के पास: उसके दस्तावेज़ कहते हैं कि जब तक Sarvam अकाउंट का मालिक अवधि तय न करे, वह डेटा बिना अंतिम तारीख के रखता है। उसकी प्राइवेसी पॉलिसी कहती है कि अकाउंट मना न करे तो वह मिली हुई चीज़ों से अपने मॉडल को सिखा सकता है। PaisaPilot पढ़ने के बाद Sarvam से फ़ाइल मिटाने को नहीं कहता।</li>
+        <li>Sarvam के पास: उसके अपने पेज एक जैसी बात नहीं कहते। स्क्रीनशॉट और PDF वाला Document AI का पेज कहता है कि फ़ाइलें और नतीजे डिफ़ॉल्ट रूप से 45 दिन रखे जाते हैं। अकाउंट सेटिंग वाला पेज कहता है कि जब तक अकाउंट का मालिक अवधि तय न करे, डेटा बिना अंतिम तारीख के रखा जाता है। उसकी प्राइवेसी पॉलिसी कहती है कि डिफ़ॉल्ट अवधि आखिरी इस्तेमाल के बाद 30 दिन है। हम नहीं बता सकते कि इनमें से कौन-सी बात लागू होती है। PaisaPilot पढ़ने के बाद Sarvam से फ़ाइल मिटाने को नहीं कहता।</li>
+        <li>मॉडल को सिखाना: Sarvam की प्राइवेसी पॉलिसी कहती है कि अकाउंट मना न करे तो वह मिली हुई चीज़ों से अपने मॉडल को सिखाता है।</li>
       </ul>
-      <p>अपनी key के साथ ये दोनों बातें आप अपने Sarvam अकाउंट में तय कर सकते हैं। मुफ़्त ट्रायल का अकाउंट हमारा है, और हमने अभी पक्का नहीं किया है कि उसमें ये दोनों कैसे तय हैं। इसलिए मानकर चलें कि ट्रायल में भेजी चीज़ Sarvam रखता है और उससे मॉडल को सिखा सकता है।</p>
+      <p>अपनी key के साथ ये दोनों बातें अपने Sarvam अकाउंट में देख लें। मुफ़्त ट्रायल का अकाउंट हमारा है, और हमने अभी पक्का नहीं किया है कि उसमें ये दोनों कैसे तय हैं। इसलिए हम वादा नहीं कर सकते कि ट्रायल में भेजी चीज़ Sarvam किसी तय दिन तक मिटा देगा, या उससे अपने मॉडल को नहीं सिखाएगा।</p>
       <h3>आपके विकल्प</h3>
       <ul>
         <li>आप इन सबको मना कर सकते हैं। खुद लिखकर खर्च जोड़ना, CSV या Excel स्टेटमेंट, कुल और योजनाएँ इंटरनेट के बिना चलती हैं।</li>

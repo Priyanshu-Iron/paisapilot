@@ -56,7 +56,7 @@ The [privacy policy](https://priyanshu-iron.github.io/paisapilot/privacy/) is wr
 
 | Request | What goes | What the sheet shows first |
 |---|---|---|
-| Read screenshots and PDF statements | The images or PDFs, with everything visible in them. A PDF that had a password goes unlocked. No file names and no password | Each thumbnail and its size, that Sarvam may keep files with no end date, and that it may train on them |
+| Read screenshots and PDF statements | The images or PDFs, with everything visible in them. A PDF that had a password goes unlocked. No file names and no password | Each thumbnail and its size, that we can't promise when Sarvam deletes them, or that it won't train on them |
 | Write down a recording | Up to 30 seconds of sound | Its length and size |
 | Read the list back | The list, with names and amounts | A switch on the recording's sheet, off until the person turns it on |
 | Compare unclear pairs | Amount, direction, date, time, name and source of each record, including records that came from a payment alert | The whole message |

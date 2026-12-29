@@ -429,6 +429,9 @@ abstract class Strings {
   String get agree;
   String get privacyNewsTitle;
   String get privacyNewsBody;
+
+  /// Reading isn't stopped by an update, so it says so.
+  String get alertsStillRead;
   String get privacyNewsSarvam;
   String get privacyNewsReadBack;
   String get keepReading;
@@ -631,7 +634,7 @@ class _English extends Strings {
   String get yourData => 'Your data';
   @override
   String get assistantConsent =>
-      'Nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. Sarvam may keep what it receives and use it to train its models.';
+      'Nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. How long Sarvam keeps what it receives, and whether it may train its models on it, depends on its rules and the settings of the Sarvam account.';
   @override
   String get assistantOff =>
       'Offline. This version has no gateway address, so it can’t contact Sarvam. Everything else '
@@ -686,7 +689,7 @@ class _English extends Strings {
       'Sarvam can read payment screenshots, write down what you say you spent, and suggest a category or ways to spend less. It’s optional, and you can change this any time in Settings.';
   @override
   String get aiPromise =>
-      'Whichever you choose, nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. Sarvam may keep what it receives and use it to train its models.';
+      'Whichever you choose, nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. How long Sarvam keeps what it receives, and whether it may train its models on it, depends on its rules and the settings of the Sarvam account.';
   @override
   String get trialTitle => 'Try it free';
   @override
@@ -1384,8 +1387,11 @@ class _English extends Strings {
   String get privacyNewsBody =>
       'We’ve made this clearer. The update turned nothing on, and your ledger is as you left it.';
   @override
+  String get alertsStillRead =>
+      'PaisaPilot is still reading alerts from the apps you turned on before. That goes on until you answer here.';
+  @override
   String get privacyNewsSarvam =>
-      'Sarvam gets only what you see and send. We used to say it keeps files for 45 days. Its documents say it keeps data with no end date until the owner of the Sarvam account sets a period. Its privacy policy says it may train its models on what it receives unless the account opts out. For the free trial the account is ours, and we haven’t confirmed those two settings.';
+      'Sarvam gets only what you see and send. We used to say it keeps files for 45 days. That is the default on its page about screenshots and PDFs. Another of its pages says data is kept with no end date until the account’s owner sets a period. Its privacy policy says it trains its models on what it receives unless the account opts out. For the free trial the account is ours, and we haven’t confirmed those settings, so we can’t promise when Sarvam deletes something or that it won’t train on it.';
   @override
   String get privacyNewsReadBack =>
       'Having Sarvam read your list aloud is now off until you turn it on for a recording.';
@@ -1660,7 +1666,7 @@ class _Hindi extends Strings {
   String get yourData => 'आपका डेटा';
   @override
   String get assistantConsent =>
-      'जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam को जो मिलता है, वह उसे रख सकता है और उससे अपने मॉडल को सिखा सकता है।';
+      'जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam उसे कितने समय तक रखता है और उससे अपने मॉडल को सिखा सकता है या नहीं, यह उसके नियमों और Sarvam अकाउंट की सेटिंग पर निर्भर है।';
   @override
   String get assistantOff =>
       'ऑफ़लाइन। इस संस्करण में गेटवे का पता नहीं है, इसलिए यह Sarvam से संपर्क नहीं कर सकता। बाकी सभी '
@@ -1754,7 +1760,7 @@ class _Hindi extends Strings {
       'Sarvam पेमेंट के स्क्रीनशॉट पढ़ सकता है, आपका बोला हुआ खर्च लिख सकता है और कैटेगरी या कम खर्च करने के तरीके सुझा सकता है। यह ज़रूरी नहीं है, और इसे सेटिंग में कभी भी बदल सकते हैं।';
   @override
   String get aiPromise =>
-      'कुछ भी चुनें, जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam को जो मिलता है, वह उसे रख सकता है और उससे अपने मॉडल को सिखा सकता है।';
+      'कुछ भी चुनें, जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam उसे कितने समय तक रखता है और उससे अपने मॉडल को सिखा सकता है या नहीं, यह उसके नियमों और Sarvam अकाउंट की सेटिंग पर निर्भर है।';
   @override
   String get trialTitle => 'मुफ़्त आज़माएँ';
   @override
@@ -2440,8 +2446,11 @@ class _Hindi extends Strings {
   String get privacyNewsBody =>
       'हमने इसे और साफ़ लिखा है। अपडेट ने कुछ भी चालू नहीं किया, और आपका हिसाब वैसा ही है जैसा आपने छोड़ा था।';
   @override
+  String get alertsStillRead =>
+      'आपने पहले जो ऐप चालू किए थे, PaisaPilot उनके अलर्ट अभी भी पढ़ रहा है। यहाँ आपके जवाब देने तक यह चलता रहेगा।';
+  @override
   String get privacyNewsSarvam =>
-      'Sarvam को सिर्फ़ वही मिलता है जो आप देखकर भेजते हैं। पहले हम कहते थे कि वह फ़ाइलें 45 दिन रखता है। उसके दस्तावेज़ कहते हैं कि जब तक Sarvam अकाउंट का मालिक अवधि तय न करे, वह डेटा बिना अंतिम तारीख के रखता है। उसकी प्राइवेसी पॉलिसी कहती है कि अकाउंट मना न करे तो वह मिली हुई चीज़ों से अपने मॉडल को सिखा सकता है। मुफ़्त ट्रायल का अकाउंट हमारा है, और हमने अभी पक्का नहीं किया है कि उसमें ये दोनों बातें कैसे तय हैं।';
+      'Sarvam को सिर्फ़ वही मिलता है जो आप देखकर भेजते हैं। पहले हम कहते थे कि वह फ़ाइलें 45 दिन रखता है। स्क्रीनशॉट और PDF वाले उसके पेज पर यही डिफ़ॉल्ट है। उसका एक और पेज कहता है कि जब तक अकाउंट का मालिक अवधि तय न करे, डेटा बिना अंतिम तारीख के रखा जाता है। उसकी प्राइवेसी पॉलिसी कहती है कि अकाउंट मना न करे तो वह मिली हुई चीज़ों से अपने मॉडल को सिखाता है। मुफ़्त ट्रायल का अकाउंट हमारा है, और हमने अभी पक्का नहीं किया है कि उसमें ये बातें कैसे तय हैं। इसलिए हम वादा नहीं कर सकते कि Sarvam कोई चीज़ कब मिटाएगा, या उससे मॉडल को नहीं सिखाएगा।';
   @override
   String get privacyNewsReadBack =>
       'Sarvam से अपनी सूची बोलकर सुनना अब बंद रहता है, जब तक आप किसी रिकॉर्डिंग के लिए उसे चालू न करें।';

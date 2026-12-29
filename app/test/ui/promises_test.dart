@@ -35,8 +35,10 @@ void main() {
     for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!file.path.endsWith('.dart')) continue;
       for (final line in file.readAsLinesSync().where((l) => l.contains(RegExp('45 (days|दिन)')))) {
-        // The one-time notice says that this was wrong.
-        expect(line, contains(RegExp('We used to say|पहले हम कहते थे')), reason: file.path);
+        // It is Document AI's default. Another of Sarvam's pages says otherwise, so it never
+        // stands alone.
+        expect(line, contains(RegExp('no end date|अंतिम तारीख')), reason: file.path);
+        expect(line, contains(RegExp('default|डिफ़ॉल्ट')), reason: file.path);
       }
     }
   });

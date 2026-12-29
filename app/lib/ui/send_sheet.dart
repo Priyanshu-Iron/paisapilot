@@ -101,7 +101,7 @@ final class Journey {
         'Your key goes with it, to Sarvam only. Sarvam charges your account.',
         kept:
             'How long Sarvam keeps it, and whether it trains its models on it, depends on the '
-            'settings of your Sarvam account. With no period set, it has no end date.',
+            'Sarvam product and the settings of your Sarvam account.',
         instructions: controller.ownKey!.prompts.instructions(path, body),
       );
     }
@@ -115,9 +115,10 @@ final class Journey {
     );
   }
 
-  /// What Sarvam's documents allow. How our own account there is set hasn't been confirmed.
+  /// Sarvam's pages differ, and how our own account there is set hasn't been confirmed.
   static const _ours =
-      'Sarvam may keep what it receives with no end date, and may use it to train its models.';
+      'We can’t promise when Sarvam deletes this, or that it won’t be used to train its models. '
+      'We haven’t confirmed those settings for our Sarvam account.';
 
   /// Fits after "It goes" and before "to Sarvam".
   final String via;

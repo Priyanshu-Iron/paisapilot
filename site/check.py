@@ -128,8 +128,9 @@ def privacy(root):
         if ref:
             require(ref.startswith("../"), f"Not the site's own file: {ref}")
             local(root, ref.removeprefix("../"))
-    require("45 days" not in page.source + (root / "index.html").read_text(encoding="utf-8"),
-            "Sarvam keeps data until the account's owner sets a period")
+    for source in (page.source, (root / "index.html").read_text(encoding="utf-8")):
+        require("45 days by default" in source and "no end date until" in source,
+                "Sarvam's pages give more than one period, so neither stands alone")
     print("Privacy policy, its links and its files passed.")
 
 

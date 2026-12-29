@@ -266,6 +266,7 @@ void main() {
       for (final line in s.alertsDisclosure) {
         expect(find.text(line), findsOneWidget);
       }
+      expect(find.text(s.alertsStillRead), findsOneWidget);
       expect(android.calls, isNot(contains('setSource')));
       expect(android.chosen, {phonePe});
       expect(store.json, before, reason: 'showing it changes nothing');
@@ -527,8 +528,11 @@ void main() {
         'Render',
         'Singapore',
         'IP address',
-        'no end date',
+        '45 days by default',
+        'no end date until',
+        'can’t promise',
         'train',
+        'until you answer',
         'haven’t confirmed',
         'Erase everything',
         'no ads',
@@ -539,7 +543,6 @@ void main() {
       ]) {
         expect(all, contains(said));
       }
-      expect(all, isNot(contains('45 days')));
       expect(all, isNot(contains('@')), reason: 'no private address');
     });
 

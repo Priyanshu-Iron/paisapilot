@@ -284,6 +284,8 @@ abstract class SafetyInEnglish extends Strings {
   @override
   String get privacyNewsBody => Strings.english.privacyNewsBody;
   @override
+  String get alertsStillRead => Strings.english.alertsStillRead;
+  @override
   String get privacyNewsSarvam => Strings.english.privacyNewsSarvam;
   @override
   String get privacyNewsReadBack => Strings.english.privacyNewsReadBack;

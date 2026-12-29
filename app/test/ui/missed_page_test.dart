@@ -303,7 +303,12 @@ void main() {
       expect(sent(), isEmpty, reason: 'Nothing goes before it is approved.');
       expect(find.text('{"sample":"receipt"}'), findsOneWidget, reason: 'All that would leave.');
       expect(find.textContaining('No code goes with it'), findsOneWidget);
-      expect(find.textContaining('with no end date, and may use it to train'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'can’t promise when Sarvam deletes this, or that it won’t be used to train',
+        ),
+        findsOneWidget,
+      );
       await tap(tester, find.text('Send once'));
 
       expect(sent(), ['/v1/samples/extract']);
