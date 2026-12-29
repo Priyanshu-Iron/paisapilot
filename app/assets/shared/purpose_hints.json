@@ -23,13 +23,25 @@
     "laptops", "mattress", "mobile", "mobiles", "motors"
   ],
   "local_rules": {
-    "food": ["bakery", "biryani", "cafe", "canteen", "chai", "coffee", "dhaba", "juice", "meals", "restaurant", "snacks", "sweets", "tea", "tiffin"],
-    "travel": ["auto", "bus", "cab", "diesel", "fuel", "fuels", "metro", "parking", "petrol", "petroleum", "petroleums", "railway", "taxi", "travels"],
-    "groceries": ["dairy", "fruit", "grocery", "kirana", "provision", "supermarket", "vegetables"],
-    "shopping": ["electronics", "garments", "mall"],
+    "food": [
+      "bakery", "bhojnalaya", "biriyani", "biryani", "briyani", "burger", "burgers", "cafe",
+      "canteen", "chaap", "chaat", "chai", "coffee", "dhaba", "dosa", "eatery", "idli", "juice",
+      "kabab", "kebab", "kulfi", "lassi", "meals", "mithai", "momo", "momos", "paratha", "parathas",
+      "pizza", "restaurant", "samosa", "snacks", "sweets", "swiggy", "tandoori", "tea", "tiffin",
+      "zomato"
+    ],
+    "travel": [
+      "auto", "bus", "cab", "cabs", "diesel", "fuel", "fuels", "irctc", "metro", "parking", "petrol",
+      "petroleum", "petroleums", "railway", "rapido", "taxi", "travels", "uber"
+    ],
+    "groceries": [
+      "bigbasket", "blinkit", "dairy", "fruit", "grocery", "instamart", "kirana", "provision",
+      "supermarket", "vegetables", "zepto"
+    ],
+    "shopping": ["electronics", "flipkart", "garments", "mall", "myntra"],
     "utilities": ["electricity", "internet", "recharge"],
     "health": ["chemist", "clinic", "dental", "diagnostics", "hospital", "medical", "medicals", "pharmacy"],
     "education": ["book", "books", "coaching", "college", "school", "tuition"],
-    "entertainment": ["cinema", "games", "movie"]
+    "entertainment": ["cinema", "games", "movie", "netflix"]
   }
 }

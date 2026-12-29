@@ -607,12 +607,30 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
       _manualChoice ??
       switch (_answer) {
         AiSuggestion(:final category) => category,
-        _ => null,
+        _ => switch (_newName) {
+          final name? => widget.controller.categoryOf(name),
+          null => null,
+        },
       };
   var _remember = false;
   Strings get _strings => Strings.of(widget.controller.data.language);
   var _asking = false;
   AiOutcome? _answer;
+  final _place = TextEditingController();
+
+  /// The name in the field, or null if it says nothing new.
+  String? get _newName {
+    final name = cleanAppName(_place.text);
+    return name == widget.item.entry.merchant ? null : name;
+  }
+
+  String get _payee => _newName ?? widget.item.entry.merchant;
+
+  @override
+  void dispose() {
+    _place.dispose();
+    super.dispose();
+  }
 
   Future<void> _ask() async {
     final controller = widget.controller;
@@ -651,12 +669,25 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
   }
 
   Future<void> _save() async {
-    final choice = _choice!;
+    final choice = _choice;
     final controller = widget.controller;
     final messenger = context;
-    await controller.chooseCategory(widget.item.entry.id, choice, remember: _remember);
+    final id = widget.item.entry.id;
+    final name = _newName;
+    await (choice == null
+        ? controller.editEntry(id, merchant: name)
+        : controller.chooseCategory(
+            id,
+            choice,
+            remember: _remember && _payee != unknownPayee,
+            name: name,
+          ));
     if (!messenger.mounted) return;
-    showUndo(messenger, _strings.savedIn(_strings.categoryName(choice)), controller);
+    showUndo(
+      messenger,
+      choice == null ? _strings.typeSaved : _strings.savedIn(_strings.categoryName(choice)),
+      controller,
+    );
     Navigator.of(messenger).pop();
   }
 
@@ -664,6 +695,8 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
   Widget build(BuildContext context) {
     final unknown = widget.item.review != null;
     final s = _strings;
+    final entry = widget.item.entry;
+    final payee = _payee;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -680,6 +713,24 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
                 },
         ),
         const SizedBox(height: 14),
+        // Not if the person has already named it. Edit can still change that.
+        if (entry.source != EntrySource.manual && entry.userMerchant == null) ...[
+          TextField(
+            controller: _place,
+            textCapitalization: TextCapitalization.words,
+            maxLength: 40,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: s.optionalLabel(s.whereSpent), counterText: ''),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final name in widget.controller.namesFor(entry.id, _place.text))
+                ActionChip(label: Text(name), onPressed: () => setState(() => _place.text = name)),
+            ],
+          ),
+          const SizedBox(height: 14),
+        ],
         if (_answer case final answer?) _Answer(answer),
         Wrap(
           spacing: 8,
@@ -694,18 +745,18 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           ],
         ),
         // Payments without a name have nothing in common.
-        if (widget.item.entry.merchant != unknownPayee)
+        if (payee != unknownPayee)
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,
             value: _remember,
             onChanged: (on) => setState(() => _remember = on ?? false),
-            title: Text(s.always(widget.item.entry.merchant)),
+            title: Text(s.always(payee)),
             subtitle: Text(s.alwaysNote),
           ),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: _choice == null || _asking ? null : _save,
+          onPressed: _choice == null && _newName == null || _asking ? null : _save,
           child: Text(s.saveCategory),
         ),
         if (unknown && widget.controller.trialOver) ...[

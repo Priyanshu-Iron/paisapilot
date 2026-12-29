@@ -137,8 +137,18 @@ final _business = _re(
   r'fuels|(?:petrol|fuel) (?:pump|bunk|station)|'
   r'petroleums?(?: (?:products|corporation|company|dealers|agency|agencies))?)$',
 );
+
+/// Names that say what is sold, so they are no person's. "Asha Tea" could be how someone is saved,
+/// so such a word needs a place next to it.
+final _foodPlace = _re(
+  r'\b(?:bir[iy]?yani|briyani|chaap|momos?|dosa|idli|pizza|burgers?|parathas?|samosa|kulfi|lassi|'
+  r'mithai|dhaba|bhojnalaya|eatery|swiggy|zomato)\b|'
+  r'\b(?:juice|tea|chai|coffee|snacks?|food) (?:corner|point|centre|center|house|bar|junction)$|'
+  r'\b(?:sweets|bakers)$',
+);
 final _debitCredit = _re(r'\bdebited (?:from )?\s*and credited to\b');
 final _spent = _re(r'\b(paid|debited|payment|spent)\b');
+final _sent = _re(r'\bsent\b');
 final _moneyIn = _re(r'\b(received|credited)\b');
 
 /// Whole Hindi words. `\b` only knows Latin letters, so the edges are spelled out.
@@ -539,7 +549,9 @@ class AlertParser {
     if (_return.hasMatch(text) || _transfer.hasMatch(text)) {
       return EntryKind.transfer;
     }
-    if (_purchase.hasMatch(text) || (_spent.hasMatch(text) && _business.hasMatch(merchant))) {
+    if (_purchase.hasMatch(text) ||
+        _spent.hasMatch(text) && _business.hasMatch(merchant) ||
+        (_spent.hasMatch(text) || _sent.hasMatch(text)) && _foodPlace.hasMatch(merchant)) {
       return EntryKind.expense;
     }
     return EntryKind.unknown;

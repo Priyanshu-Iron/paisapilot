@@ -47,6 +47,15 @@ Android only, and off until the person turns it on. `AskWhatFor` in Dart decides
 - **App closed.** The alert waits as described above, so the note is general and has no quick answers. An answer to an older question becomes **Not saved yet. Tap to finish.** and is saved when the app opens.
 - **Several at once** share one heading, which opens Review and leaves them there.
 
+### Where it was spent
+
+Not released yet. A payment that was read, from an alert, message, screenshot or statement, can also be given the place it was spent at.
+
+- **Optional.** The field is above the categories on the payment's own page. Without it, everything works as before.
+- **It can pick the category.** If the name has a remembered category or a word from the list, that category is selected. It still has to be saved, and never replaces one the person picked.
+- **It is offered again.** The next payment to the same payee offers names given before. Typing offers other names in the ledger too. Nothing is renamed by itself, and nothing leaves the phone.
+- **Search** finds a payment by this name and by the recorded one. Matching of duplicates and refunds uses only the recorded one.
+
 ### Home-screen widgets
 
 Android only. `HomeWidgets` in Dart works out the lines, and Kotlin stores and draws them.
@@ -102,6 +111,7 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Same merchant, amount and close timing without a reliable reference | Keep the existing record counted. Put the candidate in Review with zero contribution. Reevaluate after editing. |
 | Confirmed refund or reversal | A refund needs confirmation that the money arrived. Match an original reference first, even in a reused notification slot. Otherwise require one eligible purchase at the same known merchant. If either record has only a day, a purchase on that same day is eligible. The person can mark any recorded money in as a refund. Money in for exactly the amount of a counted purchase at the same named place in the last 30 days waits in Review, because banks word refunds like any other credit. It never changes the total by itself. Hold ambiguous matches and amounts the original cannot cover for review. Subtract on the refund posting date in the original category. Cap cumulative credits at the original expense, avoid duplicate reversal credit and flag unmatched or excess amounts. |
 | Income, internal transfer or wallet top-up | Exclude from expenses. Review ambiguous person-to-person payments. |
+| Bank debit that doesn't say what it was for | Ask for its type. It counts at once only if the payee's name is clearly a business, such as a food place, or if the person always uses a category for that payee. |
 | Unknown shop, settled expense | Count it once in Uncategorised and ask for a category. The person's choice wins, then a remembered shop, then the word list. |
 | Unclear type or status | Keep it out of the total and in Review until the person decides. |
 | Alert with no sign that money moved | Record nothing, and count nothing as missed. A word such as "transfer" isn't enough. It needs a completed movement, a stated outcome, a payment reference, or a payment named with its amount. |

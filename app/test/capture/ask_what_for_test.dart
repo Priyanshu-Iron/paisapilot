@@ -256,7 +256,7 @@ void main() {
       await phone.answer('n1', 'choose', 'shopping');
       expect((item().state, item().category), (EntryState.counted, Category.shopping));
       expect(total(), 64000);
-      // The next one is asked about anyway, so it can't promise to remember.
+      // The payee may be a person, so one tap here doesn't settle every payment to them.
       expect(phone.actions('n1'), ['undo']);
       await phone.answer('n1', 'undo');
       expect((item().review, total()), (ReviewReason.unclearType, 0));

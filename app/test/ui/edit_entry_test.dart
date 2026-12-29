@@ -254,4 +254,114 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(controller.ledger['a']!.state, EntryState.counted);
   });
+
+  group('where a payment that was read was spent', () {
+    final where = s.optionalLabel(s.whereSpent);
+    Entry alert(String id, {String merchant = 'Fern Traders', int paise = 14000}) =>
+        paid(id, source: EntrySource.alert, merchant: merchant, paise: paise);
+    Finder field() => find.widgetWithText(TextField, where);
+    bool picked(WidgetTester tester, String category) =>
+        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, category)).selected;
+
+    testWidgets('can be typed in, picks a category it knows, and is found later', (tester) async {
+      await open(tester, [alert('a')], tap: 'Fern Traders');
+      expect(picked(tester, 'Food'), isFalse);
+      await tester.enterText(field(), 'Chaap Maha');
+      await tester.pumpAndSettle();
+      expect(picked(tester, 'Food'), isTrue);
+      expect(find.text(s.always('Chaap Maha')), findsOneWidget);
+      await tapText(tester, s.saveCategory);
+      expect(controller.ledger['a']!.category, Category.food);
+      expect(find.text('Chaap Maha'), findsOneWidget);
+      for (final name in ['chaap', 'fern']) {
+        await tester.enterText(find.byType(TextField).first, name);
+        await tester.pumpAndSettle();
+        expect(find.text('Chaap Maha'), findsOneWidget, reason: name);
+      }
+    });
+
+    testWidgets('can be left empty, and isn’t asked about what was typed by hand', (tester) async {
+      await open(tester, [
+        alert('a'),
+        paid('b', source: EntrySource.manual, merchant: 'Neem Stop'),
+      ], tap: 'Fern Traders');
+      await tapText(tester, 'Food');
+      await tapText(tester, s.saveCategory);
+      expect(controller.ledger['a']!.entry.merchant, 'Fern Traders');
+      expect(controller.ledger['a']!.category, Category.food);
+      await tapText(tester, 'Neem Stop');
+      expect(find.text(s.saveCategory), findsOneWidget);
+      expect(field(), findsNothing);
+    });
+
+    testWidgets('can be saved without a category, which is then still asked for', (tester) async {
+      await open(tester, [alert('a', merchant: unknownPayee)], tap: s.partyUnknown);
+      FilledButton save() => tester.widget(find.widgetWithText(FilledButton, s.saveCategory));
+      expect(save().onPressed, isNull);
+      await tester.enterText(field(), '  ');
+      await tester.pumpAndSettle();
+      expect(save().onPressed, isNull);
+      await tester.enterText(field(), 'Neem Stop');
+      await tapText(tester, s.saveCategory);
+      expect(controller.ledger['a']!.entry.merchant, 'Neem Stop');
+      expect(controller.ledger['a']!.review, ReviewReason.uncategorised);
+      await tapText(tester, 'Undo');
+      expect(controller.ledger['a']!.entry.merchant, unknownPayee);
+    });
+
+    testWidgets('is offered again for the next payment to the same payee', (tester) async {
+      await open(tester, [alert('a'), alert('b', paise: 9000)], tap: '₹140');
+      await tester.enterText(field(), 'Chaap Maha');
+      await tapText(tester, s.saveCategory);
+      await tapText(tester, '₹90');
+      expect(find.widgetWithText(ActionChip, 'Chaap Maha'), findsOneWidget);
+      await tapText(tester, 'Chaap Maha');
+      expect(tester.widget<TextField>(field()).controller!.text, 'Chaap Maha');
+      expect(find.byType(ActionChip), findsNothing);
+      expect(picked(tester, 'Food'), isTrue);
+      await tapText(tester, s.saveCategory);
+      expect(controller.ledger['b']!.entry.merchant, 'Chaap Maha');
+    });
+
+    testWidgets('has nothing to remember once the only name is taken out again', (tester) async {
+      await open(tester, [alert('a', merchant: unknownPayee)], tap: s.partyUnknown);
+      expect(find.text(s.alwaysNote), findsNothing);
+      await tester.enterText(field(), 'Chaap Maha');
+      await tester.pumpAndSettle();
+      await tapText(tester, s.always('Chaap Maha'));
+      await tapText(tester, 'Travel');
+      await tester.enterText(field(), '');
+      await tester.pumpAndSettle();
+      expect(find.text(s.alwaysNote), findsNothing);
+      await tapText(tester, s.saveCategory);
+      expect(controller.data.rules, isEmpty);
+    });
+
+    testWidgets('never replaces a category the person picked', (tester) async {
+      await open(tester, [alert('a')], tap: 'Fern Traders');
+      await tapText(tester, 'Travel');
+      await tester.enterText(field(), 'Chaap Maha');
+      await tester.pumpAndSettle();
+      expect((picked(tester, 'Travel'), picked(tester, 'Food')), (true, false));
+    });
+
+    for (final language in AppLanguage.values) {
+      testWidgets('fits a small phone with large text in ${language.name}', (tester) async {
+        final t = Strings.of(language);
+        await open(
+          tester,
+          [alert('a'), alert('b', paise: 9000)],
+          tap: 'Fern Traders',
+          language: language,
+          size: const Size(320, 640),
+          text: 2,
+        );
+        final box = find.widgetWithText(TextField, t.optionalLabel(t.whereSpent));
+        await tester.scrollUntilVisible(box, 100, scrollable: find.byType(Scrollable).last);
+        await tester.enterText(box, 'Sharma Juice Corner And Chaap Maha House');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }

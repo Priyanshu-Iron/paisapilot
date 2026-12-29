@@ -218,6 +218,32 @@ void main() {
     }
   });
 
+  test('a debit to a food place is a purchase, and one to a person still isn’t', () {
+    for (final (name, kind) in [
+      ('SHARMA JUICE CORNER', EntryKind.expense),
+      ('CHAAP MAHA', EntryKind.expense),
+      ('BRIYANI HOUSE', EntryKind.expense),
+      ('BIRYANI HOUSE', EntryKind.expense),
+      ('FERN DHABA', EntryKind.expense),
+      ('NEEM MOMOS', EntryKind.expense),
+      ('FERN SWEETS', EntryKind.expense),
+      ('NEEM TEA POINT', EntryKind.expense),
+      ('SWIGGY', EntryKind.expense),
+      ('MIRA FERN', EntryKind.unknown),
+      ('ASHA TEA', EntryKind.unknown),
+      ('ASHA HOUSE', EntryKind.unknown),
+      ('ASHA PETROL', EntryKind.unknown),
+    ]) {
+      for (final text in [
+        'Rs 60 debited from a/c XX1234 to $name via UPI. Ref 512345678901',
+        'You paid ₹60 to $name. UPI Ref 512345678901',
+        'Sent Rs.60 from a/c XX1234 to $name. UPI Ref 512345678901',
+      ]) {
+        expect(read(text)?.kind, kind, reason: text);
+      }
+    }
+  });
+
   test('a bare success does not imply a purchase, and a mixed line cannot choose a side', () {
     expect(read('Payment successful ₹73')!.kind, EntryKind.unknown);
     expect(read('₹73 paid via UPI')!.kind, EntryKind.unknown);

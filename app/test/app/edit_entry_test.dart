@@ -135,4 +135,106 @@ void main() {
     await controller.chooseCategory('a', Category.food, remember: true);
     expect(controller.data.rules, {'chai stall': Category.food});
   });
+
+  group('where a payment that was read was spent', () {
+    const food = Category.food;
+    // What a bank says about a debit. It could be a purchase or money for a friend.
+    Entry debit(String id, {String to = 'Fern Traders', EntryStatus? status}) => Entry(
+      id: id,
+      source: EntrySource.alert,
+      alertSource: 'com.example.bank',
+      at: now.subtract(Duration(hours: 3, minutes: 30 * int.parse(id))),
+      merchant: to,
+      amountPaise: 6000 + int.parse(id),
+      kind: EntryKind.unknown,
+      status: status ?? EntryStatus.settled,
+      direction: PaymentDirection.outgoing,
+    );
+
+    test('is saved with the category, and one undo takes both back', () async {
+      await open([paid('a', source: EntrySource.alert, merchant: 'Fern Traders')]);
+      await controller.chooseCategory('a', food, name: '  Chaap   Maha ');
+      expect((stored('a').merchant, stored('a').recordedMerchant), ('Chaap Maha', 'Fern Traders'));
+      expect(controller.ledger['a']!.category, food);
+      await controller.undo();
+      expect(stored('a').merchant, 'Fern Traders');
+      expect(controller.ledger['a']!.review, ReviewReason.uncategorised);
+    });
+
+    test('can be left out', () async {
+      await open([paid('a', source: EntrySource.alert, merchant: 'Fern Traders')]);
+      for (final name in [null, '', '  ']) {
+        await controller.chooseCategory('a', food, name: name);
+        expect(stored('a').merchant, 'Fern Traders');
+      }
+    });
+
+    test('is remembered under both names', () async {
+      await open([
+        paid('a', source: EntrySource.alert, merchant: 'Fern Traders'),
+        paid('b', source: EntrySource.alert, merchant: 'Fern Traders', paise: 100),
+        paid('c', source: EntrySource.manual, merchant: 'Maha', paise: 200),
+      ]);
+      await controller.chooseCategory('a', food, remember: true, name: 'Maha');
+      expect(controller.ledger['b']!.category, food);
+      expect(controller.ledger['c']!.category, food);
+      await controller.undo();
+      expect(controller.data.rules, isEmpty);
+    });
+
+    test('a payment without a name teaches only the name that was given', () async {
+      await open([
+        paid('a', source: EntrySource.alert, merchant: unknownPayee),
+        paid('b', source: EntrySource.alert, merchant: unknownPayee, paise: 100),
+      ]);
+      await controller.chooseCategory('a', food, remember: true, name: 'Maha');
+      expect(controller.data.rules, {'maha': food});
+      expect(controller.ledger['b']!.review, ReviewReason.uncategorised);
+    });
+
+    test('names given to the same payee come first, then others like what is typed', () async {
+      await open([
+        paid('1', source: EntrySource.manual, merchant: 'Mango Juice'),
+        paid('2', source: EntrySource.alert, merchant: 'Fern Traders', paise: 1),
+        paid('3', source: EntrySource.alert, merchant: 'Fern Traders', paise: 2),
+        paid('4', source: EntrySource.alert, merchant: unknownPayee, paise: 3),
+        paid('5', source: EntrySource.alert, merchant: unknownPayee, paise: 4),
+      ]);
+      await controller.editEntry('2', merchant: 'Chaap Maha');
+      await controller.editEntry('4', merchant: 'Juice Corner');
+      expect(controller.namesFor('3', ''), ['Chaap Maha']);
+      expect(controller.namesFor('3', 'ma'), ['Chaap Maha', 'Mango Juice']);
+      expect(controller.namesFor('3', 'juice'), ['Juice Corner', 'Mango Juice']);
+      expect(controller.namesFor('3', 'chaap maha'), isEmpty, reason: 'it is already there');
+      expect(controller.namesFor('5', ''), isEmpty, reason: 'nothing says who that was');
+      expect(controller.namesFor('5', 'unknown'), isEmpty);
+    });
+
+    test(
+      'once a category is always used, a bank debit there no longer has to be asked about',
+      () async {
+        await open([debit('1'), debit('2'), debit('3', to: 'Mira Fern')]);
+        expect(controller.ledger['1']!.review, ReviewReason.unclearType);
+        await controller.clarifyKind('1', EntryKind.expense);
+        await controller.chooseCategory('1', food);
+        expect(controller.ledger['2']!.review, ReviewReason.unclearType, reason: 'only this one');
+        await controller.chooseCategory('1', food, remember: true);
+        expect(controller.ledger['2']!.category, food);
+        expect(controller.ledger['2']!.contributionPaise, 6002);
+        expect(controller.ledger['3']!.review, ReviewReason.unclearType);
+        await controller.clarifyKind('2', EntryKind.transfer);
+        expect(controller.ledger['2']!.contributionPaise, 0, reason: 'the person knows better');
+      },
+    );
+
+    test('that needs a debit that went through', () async {
+      await open(
+        [debit('1', status: EntryStatus.unknown), debit('2', status: EntryStatus.failed)],
+        rules: {'fern traders': food},
+      );
+      expect(controller.ledger['1']!.review, ReviewReason.unclearStatus);
+      expect(controller.ledger['2']!.state, EntryState.failed);
+      expect(controller.ledger['1']!.contributionPaise, 0);
+    });
+  });
 }

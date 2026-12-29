@@ -369,8 +369,47 @@ class LedgerController extends ChangeNotifier {
         await _save(_data.copyWith(unreadDeliveries: {..._data.unreadDeliveries, id}), _undo);
       });
 
-  Future<void> chooseCategory(String id, Category category, {bool remember = false}) =>
-      _decide(id, (e) => e.withDecision(category: category), ruleFor: remember ? category : null);
+  /// [name] is the person's own name for the place. Nothing in it changes nothing.
+  Future<void> chooseCategory(
+    String id,
+    Category category, {
+    bool remember = false,
+    String? name,
+  }) => _decide(
+    id,
+    (e) => e.withDecision(category: category, merchant: cleanAppName(name)),
+    ruleFor: remember ? category : null,
+  );
+
+  /// Names to offer for the place where [id] was paid: first those the person gave this payee
+  /// before, then others that contain what is [typed]. They come from the ledger itself.
+  List<String> namesFor(String id, String typed) {
+    final e = _ledger[id]!.entry;
+    final text = merchantKeyOf(typed);
+    final names = <String, String>{};
+    final newest = [for (final r in _ledger.all) r.entry].reversed;
+    if (e.recordedMerchant != unknownPayee) {
+      for (final other in newest) {
+        if (other.id != id && other.userMerchant != null && other.recordedKey == e.recordedKey) {
+          names.putIfAbsent(other.merchantKey, () => other.merchant);
+        }
+      }
+      if (text.isNotEmpty) names.removeWhere((key, _) => !key.contains(text));
+    }
+    if (text.isNotEmpty) {
+      for (final other in newest) {
+        if (other.merchant != unknownPayee && other.merchantKey.contains(text)) {
+          names.putIfAbsent(other.merchantKey, () => other.merchant);
+        }
+      }
+    }
+    names.remove(text);
+    return names.values.take(4).toList();
+  }
+
+  /// The category to start from for a place called [name], or null.
+  Category? categoryOf(String name) =>
+      _data.rules[merchantKeyOf(name)] ?? hints.localCategory(name);
 
   /// Whether a category is all that is missing: money went out, and it went through.
   bool canSayWhatFor(String id) {
@@ -1122,7 +1161,7 @@ class LedgerController extends ChangeNotifier {
   Future<void> _decide(String id, Entry Function(Entry) edit, {Category? ruleFor}) => _write(() {
     final before = _data.entries.firstWhere((e) => e.id == id);
     // Later payments arrive with the recorded name, whatever the person calls this payee.
-    final shown = _ledger[id]?.entry ?? before;
+    final shown = edit(_ledger[id]?.entry ?? before);
     final keys = {shown.merchantKey, if (shown.recordedMerchant != unknownPayee) shown.recordedKey};
     final oldRules = {for (final key in keys) key: ?_data.rules[key]};
     LedgerData swap(LedgerData d, Entry Function(Entry) change, Map<String, Category> rules) =>

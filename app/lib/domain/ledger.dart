@@ -350,7 +350,9 @@ class _Resolver {
       final disputed = !sameDetails || outcomes.length > 1;
       yield (
         entry: entry,
-        kind: entry.userKind ?? (disputed ? EntryKind.unknown : kinds.firstOrNull ?? entry.kind),
+        kind:
+            entry.userKind ??
+            (disputed ? EntryKind.unknown : kinds.firstOrNull ?? _kindByRule(entry, directions)),
         status: entry.userStatus ?? outcomes.firstOrNull ?? records.last.status,
         // An earlier decision about success doesn't choose between different amounts.
         conflict:
@@ -433,9 +435,18 @@ class _Resolver {
     }
   }
 
+  /// A bank rarely says what a debit was for. If the person always uses a category for this payee,
+  /// they have already said that it is a purchase.
+  EntryKind _kindByRule(Entry entry, Set<PaymentDirection> directions) =>
+      directions.singleOrNull == PaymentDirection.outgoing && _ruleFor(entry) != null
+      ? EntryKind.expense
+      : EntryKind.unknown;
+
+  Category? _ruleFor(Entry entry) => _rules[entry.merchantKey] ?? _rules[entry.recordedKey];
+
   (Category?, CategorySource?) _categoryOf(Entry entry) {
     if (entry.userCategory case final chosen?) return (chosen, CategorySource.person);
-    if (_rules[entry.merchantKey] ?? _rules[entry.recordedKey] case final rule?) {
+    if (_ruleFor(entry) case final rule?) {
       return (rule, CategorySource.rememberedRule);
     }
     if (_hints.localCategory(entry.merchant) ?? _hints.localCategory(entry.recordedMerchant)
