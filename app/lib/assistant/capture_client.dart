@@ -69,7 +69,8 @@ Map<String, Object?> _fields(
   'time': timeKnown ? istTime(at) : null,
   // Four digits in a row could be part of an account or phone number.
   'payee': payee == unknownPayee || payee.contains(RegExp(r'\d{4}|@')) ? null : payee,
-  'source': source == EntrySource.import ? 'manual' : source.name,
+  // The gateway knows neither of these two, and both are things the person put in.
+  'source': source.isMessage ? 'manual' : source.name,
 };
 
 /// What Dictate made of a recording. [output] is null if it couldn't be turned into a list, and

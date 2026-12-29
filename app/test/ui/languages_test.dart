@@ -144,8 +144,10 @@ Future<void> _walk(WidgetTester tester, AppLanguage language, Size size) async {
     }
   }
 
-  /// The page itself, not a text field in it.
-  final pages = find.byWidgetPredicate((w) => w is ListView || w is SingleChildScrollView);
+  /// The page itself, not a text field or a line of chips in it.
+  final pages = find.byWidgetPredicate(
+    (w) => w is ListView || w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+  );
 
   Future<void> scroll({Finder? to}) async {
     read();

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/app_openings.dart';
+import '../capture/ask_what_for.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/home_widgets.dart';
 import '../capture/recap_tile.dart';
 import '../capture/one_tap.dart';
 import '../capture/recorder.dart';
@@ -10,9 +13,14 @@ import '../capture/shared_intake.dart';
 import '../demo/pretending.dart';
 import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
+import '../domain/entry.dart' show Category;
+import 'add_expense_sheet.dart';
 import 'capture_screen.dart';
+import 'entry_screen.dart';
+import 'message_screen.dart';
 import 'insights_screen.dart';
 import 'recap_screen.dart';
+import 'review_screen.dart';
 import 'save_screen.dart';
 import 'strings.dart';
 import 'theme.dart';
@@ -38,6 +46,9 @@ class PaisaPilotApp extends StatelessWidget {
     this.recap,
     this.reminder,
     this.tile,
+    this.ask,
+    this.widgets,
+    this.openings,
     super.key,
   });
 
@@ -62,6 +73,11 @@ class PaisaPilotApp extends StatelessWidget {
   final EveningReminder? reminder;
   final RecapTile? tile;
 
+  /// Set only on Android.
+  final AskWhatFor? ask;
+  final HomeWidgets? widgets;
+  final AppOpenings? openings;
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'PaisaPilot',
@@ -77,6 +93,9 @@ class PaisaPilotApp extends StatelessWidget {
       recap: recap,
       reminder: reminder,
       tile: tile,
+      ask: ask,
+      widgets: widgets,
+      openings: openings,
     ),
   );
 }
@@ -91,6 +110,9 @@ class _Home extends StatefulWidget {
     required this.recap,
     required this.reminder,
     required this.tile,
+    required this.ask,
+    required this.widgets,
+    required this.openings,
   });
   final LedgerController controller;
   final VoiceDemo? voice;
@@ -100,6 +122,9 @@ class _Home extends StatefulWidget {
   final RecapTools? recap;
   final EveningReminder? reminder;
   final RecapTile? tile;
+  final AskWhatFor? ask;
+  final HomeWidgets? widgets;
+  final AppOpenings? openings;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -129,6 +154,8 @@ class _HomeState extends State<_Home> {
     for (final way in _ways) {
       way.addListener(_onTap);
     }
+    widget.openings?.addListener(_onOpening);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onOpening());
     if (_ways.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _onTap());
   }
 
@@ -136,6 +163,7 @@ class _HomeState extends State<_Home> {
   void dispose() {
     _resumed.dispose();
     widget.intake?.removeListener(_onArrival);
+    widget.openings?.removeListener(_onOpening);
     for (final way in _ways) {
       way.removeListener(_onTap);
     }
@@ -146,6 +174,7 @@ class _HomeState extends State<_Home> {
     final intake = widget.intake;
     if (!mounted || intake == null || intake.offered == _shown) return;
     _shown = intake.offered;
+    if (intake.message != null) _openMessage();
     if (intake.waiting.files.isNotEmpty || _hasNews(intake) || intake.problem != null) {
       _openCapture();
     }
@@ -171,10 +200,86 @@ class _HomeState extends State<_Home> {
     _capturing = false;
   }
 
+  var _messaging = false;
+
+  /// Shows a message that was shared, or asks for one.
+  Future<void> _openMessage() async {
+    if (_messaging) return;
+    _messaging = true;
+    do {
+      await openClear(
+        context,
+        MessageScreen(
+          controller: widget.controller,
+          intake: widget.intake!,
+          discovery: widget.discovery,
+        ),
+      );
+      // Another may have been shared in the meantime.
+    } while (mounted && widget.intake!.message != null);
+    _messaging = false;
+  }
+
   void _onTap() {
     if (!mounted) return;
     for (final way in _ways) {
       if (way.takeTap()) _openRecap();
+    }
+  }
+
+  var _adding = false;
+
+  /// A widget or a question about a payment was tapped.
+  Future<void> _onOpening() async {
+    if (!mounted) return;
+    final opening = widget.openings?.take();
+    if (opening == null) return;
+    final controller = widget.controller;
+    switch (opening) {
+      case AppOpening(to: 'today'):
+        _leaveFor(Tabs.today);
+      case AppOpening(to: 'save'):
+        _leaveFor(Tabs.save);
+      case AppOpening(to: 'review'):
+        // Alerts that waited may still be on their way, and appear there as they come in.
+        leaveReadOnlyPages(context);
+        await openClear(
+          context,
+          ReviewScreen(controller: controller, discovery: widget.discovery),
+          settings: readOnlyPage,
+        );
+      case AppOpening(to: 'add') when !_adding:
+        _adding = true;
+        await showAddExpense(context, controller, discovery: widget.discovery);
+        _adding = false;
+      case AppOpening(to: 'entry', :final id?) when controller.ledger[id] != null:
+        await openEntry(context, controller, id, discovery: widget.discovery);
+      case AppOpening(to: 'answer', :final id?, :final code?) when controller.ledger[id] != null:
+        await _finish(id, code, opening.value);
+    }
+  }
+
+  void _leaveFor(int tab) {
+    leaveReadOnlyPages(context);
+    // Never throw away something that is being typed.
+    if (Navigator.of(context).canPop()) return;
+    _open(tab);
+  }
+
+  Future<void> _finish(String id, String code, String? value) async {
+    final s = Strings.of(widget.controller.data.language);
+    Category? category;
+    try {
+      category = await widget.ask?.finish(id, code, value);
+    } on Object {
+      if (mounted) showMessage(context, s.saveFailed);
+      return;
+    }
+    if (!mounted) return;
+    if (category == null) {
+      await openEntry(context, widget.controller, id, discovery: widget.discovery);
+    } else {
+      showUndo(context, s.savedIn(s.categoryName(category)), widget.controller);
     }
   }
 
@@ -206,9 +311,12 @@ class _HomeState extends State<_Home> {
                 discovery: widget.discovery,
                 intake: widget.intake,
                 openCapture: _openCapture,
+                openMessage: widget.intake == null ? null : _openMessage,
                 openRecap: widget.recap == null ? null : _openRecap,
                 reminder: widget.reminder,
                 tile: widget.tile,
+                ask: widget.ask,
+                widgets: widget.widgets,
                 recap: widget.recap,
                 voice: widget.voice,
               ),

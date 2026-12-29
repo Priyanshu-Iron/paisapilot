@@ -78,6 +78,8 @@ class Bengali extends SafetyInEnglish {
   String get fromScreenshot => 'স্ক্রিনশট থেকে পড়া';
   String get fromVoice => 'মুখে বলা হিসাব থেকে';
   String get fromStatement => 'স্টেটমেন্ট থেকে পড়া';
+  String get fromMessage => 'মেসেজ থেকে পড়া';
+  String reportedBy(String name) => '$name জানিয়েছে';
   String get edit => 'এডিট করুন';
   String get recordedAs => 'রেকর্ডে নাম:';
   String get back => 'ফিরে যান';
@@ -190,6 +192,7 @@ class Bengali extends SafetyInEnglish {
     EntrySource.voice => 'মুখে বলা',
     EntrySource.manual => 'আপনার যোগ করা',
     EntrySource.statement => 'স্টেটমেন্ট',
+    EntrySource.message => 'মেসেজ',
     EntrySource.import => 'ইমপোর্ট করা',
   };
   String get alertsNotRunning => 'পেমেন্ট অ্যালার্ট বন্ধ আছে। বাদ পড়া পেমেন্ট নিজে যোগ করুন।';
@@ -211,6 +214,7 @@ class Bengali extends SafetyInEnglish {
   String get addExpense => 'খরচ যোগ করুন';
   String get addScreenshot => 'স্ক্রিনশট থেকে যোগ করুন';
   String get addFile => 'PDF, CSV বা Excel থেকে যোগ করুন';
+  String get addMessage => 'মেসেজ থেকে যোগ করুন';
   String get addVoice => 'মুখে বলে যোগ করুন';
   String get emptyTitle => 'এখনও কোনও খরচ রেকর্ড হয়নি';
   String get emptyBody =>
@@ -274,6 +278,7 @@ class Bengali extends SafetyInEnglish {
   String get otherWay => 'অন্যান্য';
   String get unknownWay => 'জানা নেই';
   String get paidViaLabel => 'পেমেন্টের মাধ্যম';
+  String get anotherApp => 'অন্য অ্যাপ';
   String get newExpense => 'নতুন খরচ';
   String get amountInRupees => 'টাকার অঙ্ক';
   String get amountError => '250 বা 99.50-এর মতো অঙ্ক লিখুন';
@@ -305,6 +310,11 @@ class Bengali extends SafetyInEnglish {
   String get refunds => 'রিফান্ড';
   String get noMatches => 'এমন কোনও লেনদেন পাওয়া যায়নি';
   String get clearSearch => 'সার্চ আর ফিল্টার সরান';
+  String get whenPaid => 'তারিখ';
+  String get chooseDates => 'তারিখ বাছুন';
+  String get resetFilters => 'ফিল্টার সরান';
+  String cameBack(String amount) =>
+      '$amount অন্য পেমেন্টের জন্য ফেরত এসেছে, তাই এই অংশগুলোর যোগফল মোটের চেয়ে বেশি।';
   String spent(String amount) => '$amount খরচ';
   String get recorded => 'রেকর্ড হয়েছে';
   String get samePayment => 'একই পেমেন্ট';
@@ -374,4 +384,16 @@ class Bengali extends SafetyInEnglish {
       '$count'
       'টি এন্ট্রি যাচাই করুন';
   String afterRefund(String amount) => '$amount রিফান্ড বাদ দিয়ে';
+
+  String whatWas(String amount) => '$amount কিসের জন্য ছিল?';
+  String get askPrivate => 'একটি পেমেন্ট নিয়ে আপনার উত্তর দরকার';
+  String get askType => 'লিখুন';
+  String askAlways(String category) => 'সবসময় $category';
+  String get askUnsure => 'এর সঙ্গে কোনো ক্যাটেগরি মেলেনি। একটি বেছে নিন, বা সব দেখতে ট্যাপ করুন।';
+  String get askNotSaved => 'এখনও সেভ হয়নি। শেষ করতে ট্যাপ করুন।';
+  String get askWaiting => 'একটি পেমেন্ট অ্যালার্ট অপেক্ষায় আছে';
+  String get askWaitingBody => 'এটি সেভ করতে PaisaPilot খুলুন।';
+  String get amountHidden => 'পরিমাণ লুকানো';
+  String asideThisWeek(String amount) => 'এই সপ্তাহে $amount আলাদা রাখা হয়েছে';
+  String get widgetNoGoal => 'PaisaPilot-এ একটি লক্ষ্য ঠিক করুন';
 }

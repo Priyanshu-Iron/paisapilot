@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/app_openings.dart';
+import '../capture/ask_what_for.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/home_widgets.dart';
 import '../capture/recap_tile.dart';
 import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
@@ -30,6 +33,9 @@ class DeviceApp extends StatefulWidget {
     this.recap,
     this.reminder,
     this.tile,
+    this.ask,
+    this.widgets,
+    this.openings,
     super.key,
   }) : assert(capture == null || discovery != null),
        assert(recap != null || reminder == null && tile == null);
@@ -53,6 +59,15 @@ class DeviceApp extends StatefulWidget {
 
   /// Set only on Android. Opens the recorder too.
   final RecapTile? tile;
+
+  /// Set only on Android. Asks what a payment was for.
+  final AskWhatFor? ask;
+
+  /// Set only on Android. What the widgets on the home screen show.
+  final HomeWidgets? widgets;
+
+  /// Set only on Android. A tap on either opens the app at the right place.
+  final AppOpenings? openings;
 
   @override
   State<DeviceApp> createState() => _DeviceAppState();
@@ -93,6 +108,8 @@ class _DeviceAppState extends State<DeviceApp> {
     if (controller.erasing && !_erasing) {
       if (_ready) _language = controller.data.language;
       unawaited(widget.reminder?.turnOff());
+      unawaited(widget.intake?.forget());
+      unawaited(widget.ask?.turnOff());
       setState(() {
         _erasing = true;
         _ready = _settingUp = false;
@@ -115,6 +132,10 @@ class _DeviceAppState extends State<DeviceApp> {
     await widget.intake?.start();
     await widget.reminder?.start();
     await widget.tile?.start();
+    await widget.ask?.start();
+    await widget.widgets?.start();
+    // Last, because a tap can bring an answer.
+    await widget.openings?.start();
   }
 
   Future<void> _open() async {
@@ -185,6 +206,9 @@ class _DeviceAppState extends State<DeviceApp> {
         recap: widget.recap,
         reminder: widget.reminder,
         tile: widget.tile,
+        ask: widget.ask,
+        widgets: widget.widgets,
+        openings: widget.openings,
       );
     }
     final s = Strings.of(_language);
@@ -202,7 +226,10 @@ class _DeviceAppState extends State<DeviceApp> {
           capture: widget.capture,
           discovery: widget.discovery,
           startedOver: _startedOver,
-          onDone: () => setState(() => _settingUp = false),
+          onDone: () {
+            setState(() => _settingUp = false);
+            unawaited(_startCapture());
+          },
         ),
         null => const OpeningScreen(),
         _ => _Problem(

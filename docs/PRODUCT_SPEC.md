@@ -17,7 +17,8 @@ The [research notes](research-input.md) cover axio, Fold and MyUPI, and PennyWis
 | Input | Platform | Accepted behavior | When unavailable or uncertain |
 |---|---|---|---|
 | Manual | Android, iOS | Amount and shop, with optional category and **Paid via**. | Validate on the phone. Allow undo. |
-| Payment alert (experimental; fictional fixtures tested) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. |
+| Payment alert (experimental; fictional fixtures tested) | Android | A Kotlin `NotificationListenerService` passes on alerts only from apps the person selected. Explain Android's broad access before opening its settings. | Ignore passwords, offers, requests, balances and future debits. Pausing or revoking stops capture. Don't claim to fill the gap. See [Lost alerts](#lost-alerts). |
+| Message | Android, and paste only on iOS | One message that the person shares or pastes, read on the device by the alert parser and a few rules for recharges and bills. | A recharge or bill message goes to the owner of the number, so it doesn't prove who paid. A plan's price, such as `Plan Name : 29.00`, is only a suggestion. Ask the person to confirm that they paid, the amount and the day. A card's bill payment goes to Review, never to spending or income. Never ask for SMS access. Never send it. [A design for later](sms-tracking-design.md) |
 | Statement | Android | A CSV or Excel file is read on the phone. A PDF or picture goes to Sarvam after approval. See [Statements](#statements). | Show every payment before adding it, and say how many lines couldn't be read. |
 | Import on iPhone (planned) | iOS | A file the person picks. iOS does not allow reading other apps' notifications. | Show what was read before adding it. |
 | Sample week | Browser | A fixed week and made-up alerts, read by the same parser. | Never mixed with real records. |
@@ -26,11 +27,48 @@ The alert text exists only while it is being read. If the wording is unclear, th
 
 No SMS reader, bank credentials, scraped screens or contacts. Start with made-up alerts and name a payment app as supported only after testing it. Cash, other devices and missed alerts limit coverage. Label sums **recorded spend**.
 
+### Lost alerts
+
+An alert waits in memory if PaisaPilot isn't open. It is lost if Android stops the app, notification access drops, 24 hours pass, 50 are waiting, or saving fails three times. Its text is never stored, so it can't be recovered.
+
+- **Only what may be a payment is counted.** `PaymentWords.kt` uses the parser's rules for this, and both are tested against `shared/golden/alert_kinds.tsv`. When unsure, it counts. It never decides what is recorded.
+- **A full queue drops an advert before a payment.**
+- **Up to v0.5.0 every waiting alert with an amount was counted,** adverts too. That number can't be split now. Settings shows it apart, says what it included, and lets the person clear it.
+
+- **Hidden by Android.** Android 15 and later can hide an alert's text from other apps. `HiddenAlerts` looks at the same notification again after 1, 4 and 15 seconds, then counts it apart from the lost ones.
+
+### Asking about a payment
+
+Android only, and off until the person turns it on. `AskWhatFor` in Dart decides what to ask and saves the answer. `Asking` in Kotlin draws the notification and never opens the ledger.
+
+- **When.** An alert was recorded while the app wasn't in front, and its entry is in Review because of its purpose, type or status. Never for a possible duplicate, money received or an update of the same alert. One notification per entry.
+- **What it offers.** Six categories, **Type it** and **Decide later** for a settled outgoing payment. Any other doubt opens the entry instead. Typed words count only if they name a category or match a word rule on the phone. Otherwise nothing is saved, and it says so.
+- **What it changes.** The same decision as in Review, with **Undo**. An outgoing payment of unclear type is counted from then on. **Always** is a second tap, and only for a shop with a known name.
+- **App closed.** The alert waits as described above, so the note is general and has no quick answers. An answer to an older question becomes **Not saved yet. Tap to finish.** and is saved when the app opens.
+- **Several at once** share one heading, which opens Review and leaves them there.
+
+### Home-screen widgets
+
+Android only. `HomeWidgets` in Dart works out the lines, and Kotlin stores and draws them.
+
+| Widget | Shows | Opens |
+|---|---|---|
+| Today | Spending counted today and the number of payments | Today |
+| Savings | What was put aside, this week's part, the share of the goal, and how a one-week plan is going | Save |
+| Quick add | **Add expense** and the number of entries to check | The form, or Review |
+
+- The numbers are the ledger's own. They change with every edit, refund, decision and undo.
+- Without amounts, Today leads with the number of payments and Savings with a percentage.
+- A new day starts at ₹0 even if the app stays closed, up to ten minutes after midnight in India.
+- Today can shrink to one row. The others need two.
+- A tap closes a page that is only read, never a form.
+
 ### Local records
 
 - **Entry** — ID, source, payment platform, time, shop name, amount in integer paise, type, status and an optional payment reference for matching. No alert text, account digits, payment address or balance.
 - **Payment apps** — package and name of each manual-only [UPI app the person picked](upi-app-discovery.md) from their phone, such as a bank's. Kept in the encrypted settings as `payment_apps`. Picking one never lets its alerts be read.
-- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). The person can change it later, or set it once for every payment from a screenshot or statement that doesn't name one. Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. A bank app's alert leaves it Unknown, because the bank can't say which UPI app paid.
+- **Paid via** — PhonePe, Google Pay, Paytm, BHIM, Other UPI, Card, Cash, Bank transfer, Other or Unknown. An Other UPI entry can also keep the name of a UPI app on the phone in `payment_app`, such as a bank's. The encrypted entry’s `payment_platform` defaults to Unknown for missing or unrecognised values. It is independent of `source` (manual, alert or import). The person can change it later, or set it once for every payment from a screenshot or statement that doesn't name one. Undo preserves it. Reconciliation keeps the first known platform. Only exact allowlisted package IDs can supply it in the parser. A bank app's alert leaves it Unknown, because the bank can't say which UPI app paid. When editing on Android, the list has the apps on the phone, the general choices and what was recorded. Other apps are behind **Another app**.
+- **Reported by** — the package of the app whose alert was read, in `alert_source`. A payment that a bank reported shows, for example, “Reported by Kotak811”, apart from **Paid via**. Records from before this was kept show nothing.
 - **Recorded name and edited name** — a bank's line is kept as recorded, and a readable name is worked out from it, such as “Mira Fern” from `UPI/MIRA FERN/ABCD/UPI`. A name or **Paid via** the person typed is kept beside what was recorded and wins on every screen. Matching still uses what was recorded, so editing an entry never makes the same payment count again.
 - **Decisions** — stored on the entry they belong to: category, type, status, duplicate or separate, and whether it was a one-off.
 - **Remembered shops** — a shop name and category, only if the person ticked the box. Never leaves the phone.
@@ -39,8 +77,9 @@ No SMS reader, bank credentials, scraped screens or contacts. Start with made-up
 - **Older cap** — a monthly cap saved by v0.4.5 or earlier, kept as it was until the person clears it.
 - **Goal** — an optional name and a target in integer paise, with the dated amounts the person says they put aside or took back out. The sum can never be below zero. Those amounts are the only progress. They never change an entry or a total, and are never worked out from spending or an estimate. If one can't be read, keep the whole goal as it was stored and ask for a new one.
 - **Language and setup** — English or one of ten Indian languages, and whether first-launch setup is new, started or done. A ledger without this field was saved by an older version. If anything was ever saved in it, it counts as done.
+- **Going back a version** — v0.5.0 can't open a ledger that names a source it doesn't know. An entry from a message is stored as an import with a mark of its own, which v0.5.0 ignores and drops when it saves. The entry, its amount and every decision stay. Any new source has to do the same.
 
-Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification.
+Everything above is in the encrypted ledger. The apps whose alerts are on and the pause switch are kept separately, in Android's private app storage, because the listener checks them before it reads a notification. So are the switch for questions, a few general phrases, and the lines of any widget on the home screen.
 
 Totals, categories and review reasons are never stored. They are worked out from the entries after every change, so a correction or undo reaches every screen at once.
 
@@ -232,6 +271,8 @@ The person picks one general situation, one obstacle and one priority from the [
 ### Insights
 
 A tab with the total for a week or month, the last six of them, and spending by payment app, category and place. All of it is worked out on the phone, from the same counted entries as Today. A period that isn't over is compared with the same number of days of the one before. For a month, one line adds up small payments that repeat: three or more of ₹100 or less at one place, after refunds.
+
+The parts by payment app and by category are rings, each with a list of every name, amount and share. **Category** and **Paid via** narrow the total, the columns and the rings, and each filtered total is the sum of the same counted entries. A refund belongs to the category and app of its purchase. If refunds put a part below zero, the others add up to more than the total, and the page says by how much.
 
 ### Ask your money
 

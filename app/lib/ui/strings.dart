@@ -78,6 +78,10 @@ abstract class Strings {
   String get fromScreenshot;
   String get fromVoice;
   String get fromStatement;
+  String get fromMessage;
+
+  /// Which app's alert this was. For a bank, that isn't the app that paid.
+  String reportedBy(String name);
   String get edit;
   String get recordedAs;
 
@@ -293,6 +297,9 @@ abstract class Strings {
   String get accessHint;
   String get restrictedHint;
   String get queueNote;
+  String earlierDropped(int count);
+  String hiddenAlerts(int count);
+  String get clearDropped;
 
   // Menu and Today
   String get today;
@@ -305,6 +312,7 @@ abstract class Strings {
   String get addExpense;
   String get addScreenshot;
   String get addFile;
+  String get addMessage;
   String get addVoice;
   String get emptyTitle;
   String get emptyBody;
@@ -354,6 +362,7 @@ abstract class Strings {
   String get otherWay;
   String get unknownWay;
   String get paidViaLabel;
+  String get anotherApp;
 
   // Adding and editing an expense
   String get newExpense;
@@ -385,6 +394,14 @@ abstract class Strings {
   String get refunds;
   String get noMatches;
   String get clearSearch;
+
+  /// The filter for when payments were made.
+  String get whenPaid;
+  String get chooseDates;
+  String get resetFilters;
+
+  /// Why the parts of a chart can add up to more than the total.
+  String cameBack(String amount);
   String spent(String amount);
   String get recorded;
   String get samePayment;
@@ -442,6 +459,29 @@ abstract class Strings {
   String get filesWaitingNote;
   String checkEntries(int count);
   String afterRefund(String amount);
+
+  // The question about a payment, and the widgets
+  String whatWas(String amount);
+  String get askPrivate;
+  String get askType;
+  String askAlways(String category);
+  String get askUnsure;
+  String get askNotSaved;
+  String get askWaiting;
+  String get askWaitingBody;
+  String get amountHidden;
+  String asideThisWeek(String amount);
+  String get widgetNoGoal;
+  String get askTitle;
+  String get askDetail;
+  String get widgetsTitle;
+  String get widgetsDetail;
+  String get widgetsAmounts;
+  String get widgetsAmountsDetail;
+  String get widgetToday;
+  String get widgetSavings;
+  String get widgetQuick;
+  String get widgetsByHand;
 
   String categoryName(Category category) => categories[category.index];
 
@@ -547,6 +587,10 @@ class _English extends Strings {
   String get fromVoice => 'From a voice recap';
   @override
   String get fromStatement => 'Read from a statement';
+  @override
+  String get fromMessage => 'Read from a message';
+  @override
+  String reportedBy(String name) => 'Reported by $name';
 
   @override
   String get androidBackup =>
@@ -1009,6 +1053,7 @@ class _English extends Strings {
     EntrySource.voice => 'Voice',
     EntrySource.manual => 'Added by you',
     EntrySource.statement => 'Statements',
+    EntrySource.message => 'Messages',
     EntrySource.import => 'Imported',
   };
   @override
@@ -1021,7 +1066,8 @@ class _English extends Strings {
       : '$count payment alerts couldn’t be read. Add them by hand.';
   @override
   String droppedAlerts(int count) =>
-      '${count == 1 ? '1 alert was' : '$count alerts were'} dropped. Check for missing payments.';
+      '${count == 1 ? '1 alert that may be a payment was' : '$count alerts that may be payments were'} '
+      'lost. Check for missing payments.';
   @override
   String get chooseApps =>
       'Turn on an app above to have its alerts read. We’ve only tested made-up alerts so far, so '
@@ -1050,9 +1096,20 @@ class _English extends Strings {
   String get queueNote =>
       'While PaisaPilot is closed, up to 50 alerts, including their text, can wait in this phone’s '
       'memory for up to 24 hours. They’re never saved to storage, so they’re lost if Android stops '
-      'the app. Any that are dropped are counted here, without their text. Pausing or losing '
+      'the app. Lost alerts that may be payments are counted here, without their text. Pausing or losing '
       'access clears the queue. After a restart or disconnect we only read new alerts. Add missed '
       'payments by hand.';
+  @override
+  String earlierDropped(int count) =>
+      'An earlier version counted $count dropped ${count == 1 ? 'alert' : 'alerts'}. It also counted '
+      'offers and other alerts with an amount in them, so a payment may not be missing. Compare '
+      'with your bank or payment app if you’re unsure.';
+  @override
+  String hiddenAlerts(int count) =>
+      'Android hid the text of $count ${count == 1 ? 'alert' : 'alerts'} from PaisaPilot. It does that with '
+      'one-time codes, and sometimes takes a payment for one. Compare with your bank or payment app.';
+  @override
+  String get clearDropped => 'I’ve checked. Clear the count';
 
   @override
   String get today => 'Today';
@@ -1074,6 +1131,8 @@ class _English extends Strings {
   String get addScreenshot => 'Add from screenshot';
   @override
   String get addFile => 'Add from PDF, CSV or Excel';
+  @override
+  String get addMessage => 'Add from a message';
   @override
   String get addVoice => 'Add by voice';
   @override
@@ -1170,6 +1229,8 @@ class _English extends Strings {
   @override
   String get paidViaLabel => 'Paid via';
   @override
+  String get anotherApp => 'Another app';
+  @override
   String paidVia(String way) => 'Paid via $way';
 
   @override
@@ -1228,6 +1289,15 @@ class _English extends Strings {
   String get noMatches => 'No matching transactions';
   @override
   String get clearSearch => 'Clear search and filters';
+  @override
+  String get whenPaid => 'Date';
+  @override
+  String get chooseDates => 'Choose dates';
+  @override
+  String get resetFilters => 'Reset filters';
+  @override
+  String cameBack(String amount) =>
+      '$amount came back for other payments, so these parts add up to more than the total.';
   @override
   String spent(String amount) => '$amount spent';
   @override
@@ -1342,6 +1412,53 @@ class _English extends Strings {
   String checkEntries(int count) => 'Check $count ${count == 1 ? 'entry' : 'entries'}';
   @override
   String afterRefund(String amount) => 'After $amount refund';
+
+  @override
+  String whatWas(String amount) => 'What was $amount for?';
+  @override
+  String get askPrivate => 'A payment needs your answer';
+  @override
+  String get askType => 'Type it';
+  @override
+  String askAlways(String category) => 'Always $category';
+  @override
+  String get askUnsure => 'That didn’t match a category. Choose one, or tap to see all.';
+  @override
+  String get askNotSaved => 'Not saved yet. Tap to finish.';
+  @override
+  String get askWaiting => 'A payment alert is waiting';
+  @override
+  String get askWaitingBody => 'Open PaisaPilot to save it.';
+  @override
+  String get amountHidden => 'Amount hidden';
+  @override
+  String asideThisWeek(String amount) => '$amount put aside this week';
+  @override
+  String get widgetNoGoal => 'Set a goal in PaisaPilot';
+  @override
+  String get askTitle => 'Ask about new payments';
+  @override
+  String get askDetail =>
+      'When an alert brings a payment that PaisaPilot can’t sort, a notification asks what it was for. It shows the amount and the shop. The lock screen shows neither, unless your phone is set to show everything there. While PaisaPilot is closed, it only says that an alert is waiting.';
+  @override
+  String get widgetsTitle => 'Home-screen widgets';
+  @override
+  String get widgetsDetail =>
+      'See today’s spending, your savings goal and what needs checking without opening PaisaPilot.';
+  @override
+  String get widgetsAmounts => 'Show amounts on widgets';
+  @override
+  String get widgetsAmountsDetail =>
+      'Anyone who can see the home screen can read them. Only the totals shown are kept outside the encrypted ledger, until you turn this off or erase everything.';
+  @override
+  String get widgetToday => 'Add Today';
+  @override
+  String get widgetSavings => 'Add Savings';
+  @override
+  String get widgetQuick => 'Add Quick add';
+  @override
+  String get widgetsByHand =>
+      'Press and hold an empty part of the home screen, choose Widgets, then PaisaPilot.';
 }
 
 class _Hindi extends Strings {
@@ -1446,6 +1563,10 @@ class _Hindi extends Strings {
   String get fromVoice => 'बोलकर बताया गया';
   @override
   String get fromStatement => 'स्टेटमेंट से पढ़ा गया';
+  @override
+  String get fromMessage => 'मैसेज से पढ़ा गया';
+  @override
+  String reportedBy(String name) => '$name से जानकारी मिली';
 
   @override
   String get androidBackup =>
@@ -1944,6 +2065,7 @@ class _Hindi extends Strings {
     EntrySource.voice => 'बोलकर',
     EntrySource.manual => 'आपने जोड़े',
     EntrySource.statement => 'स्टेटमेंट',
+    EntrySource.message => 'मैसेज',
     EntrySource.import => 'बाहर से लाए गए',
   };
   @override
@@ -1984,8 +2106,18 @@ class _Hindi extends Strings {
   @override
   String get queueNote =>
       'PaisaPilot बंद हो, तो ज़्यादा से ज़्यादा 50 अलर्ट, अपने टेक्स्ट के साथ, 24 घंटे तक इस फ़ोन की '
-      'मेमोरी में रुक सकते हैं। ये स्टोरेज में सेव नहीं होते, इसलिए Android ऐप को रोक दे तो मिट जाते हैं। जो छूट जाएँ, उनकी सिर्फ़ गिनती यहाँ दिखती है। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
+      'मेमोरी में रुक सकते हैं। ये स्टोरेज में सेव नहीं होते, इसलिए Android ऐप को रोक दे तो मिट जाते हैं। जो छूटे अलर्ट पेमेंट के हो सकते हैं, उनकी सिर्फ़ गिनती यहाँ दिखती है। रोकने या एक्सेस हटने पर ये मिट जाते हैं। फ़ोन दोबारा चालू होने या कनेक्शन टूटने '
       'के बाद हम सिर्फ़ नए अलर्ट पढ़ते हैं। छूटे हुए पेमेंट खुद जोड़ें।';
+  @override
+  String earlierDropped(int count) =>
+      'पुराने वर्शन ने $count छूटे अलर्ट गिने थे। उसमें ऑफ़र और रकम वाले दूसरे अलर्ट भी गिने जाते थे, '
+      'इसलिए ज़रूरी नहीं कि कोई पेमेंट छूटा हो। शक हो तो अपने बैंक या पेमेंट ऐप से मिला लें।';
+  @override
+  String hiddenAlerts(int count) =>
+      'Android ने $count अलर्ट का टेक्स्ट PaisaPilot से छिपाया। वह वन-टाइम कोड के साथ ऐसा करता है, और कभी-कभी '
+      'पेमेंट को भी कोड समझ लेता है। अपने बैंक या पेमेंट ऐप से मिला लें।';
+  @override
+  String get clearDropped => 'मैंने देख लिया। गिनती हटाएँ';
 
   @override
   String get today => 'आज';
@@ -2007,6 +2139,8 @@ class _Hindi extends Strings {
   String get addScreenshot => 'स्क्रीनशॉट से जोड़ें';
   @override
   String get addFile => 'PDF, CSV या Excel से जोड़ें';
+  @override
+  String get addMessage => 'मैसेज से जोड़ें';
   @override
   String get addVoice => 'बोलकर जोड़ें';
   @override
@@ -2100,6 +2234,8 @@ class _Hindi extends Strings {
   String get unknownWay => 'पता नहीं';
   @override
   String get paidViaLabel => 'भुगतान का तरीका';
+  @override
+  String get anotherApp => 'कोई और ऐप';
 
   @override
   String get newExpense => 'नया खर्च';
@@ -2156,6 +2292,15 @@ class _Hindi extends Strings {
   String get noMatches => 'ऐसा कोई लेन-देन नहीं मिला';
   @override
   String get clearSearch => 'खोज और फ़िल्टर हटाएँ';
+  @override
+  String get whenPaid => 'तारीख';
+  @override
+  String get chooseDates => 'तारीखें चुनें';
+  @override
+  String get resetFilters => 'फ़िल्टर हटाएँ';
+  @override
+  String cameBack(String amount) =>
+      '$amount दूसरे भुगतानों के वापस आए, इसलिए इन हिस्सों का जोड़ कुल से ज़्यादा है।';
   @override
   String spent(String amount) => '$amount खर्च';
   @override
@@ -2271,4 +2416,50 @@ class _Hindi extends Strings {
   String checkEntries(int count) => '$count एंट्री जाँचें';
   @override
   String afterRefund(String amount) => '$amount का रिफ़ंड घटाकर';
+
+  @override
+  String whatWas(String amount) => '$amount किसलिए थे?';
+  @override
+  String get askPrivate => 'एक पेमेंट के बारे में बताना बाकी है';
+  @override
+  String get askType => 'लिखें';
+  @override
+  String askAlways(String category) => 'हमेशा $category';
+  @override
+  String get askUnsure => 'इससे कोई कैटेगरी नहीं मिली। एक चुनें, या सब देखने के लिए टैप करें।';
+  @override
+  String get askNotSaved => 'अभी सेव नहीं हुआ। पूरा करने के लिए टैप करें।';
+  @override
+  String get askWaiting => 'एक पेमेंट अलर्ट इंतज़ार में है';
+  @override
+  String get askWaitingBody => 'इसे सेव करने के लिए PaisaPilot खोलें।';
+  @override
+  String get amountHidden => 'रकम छिपी है';
+  @override
+  String asideThisWeek(String amount) => 'इस हफ़्ते $amount अलग रखे';
+  @override
+  String get widgetNoGoal => 'PaisaPilot में लक्ष्य बनाएँ';
+  @override
+  String get askTitle => 'नए पेमेंट के बारे में पूछें';
+  @override
+  String get askDetail =>
+      'जब किसी अलर्ट का पेमेंट PaisaPilot खुद कैटेगरी में न रख पाए, तो एक नोटिफ़िकेशन पूछता है कि वह किसलिए था। उसमें रकम और दुकान का नाम होता है। लॉक स्क्रीन पर ये नहीं दिखते, जब तक आपका फ़ोन वहाँ सब कुछ दिखाने पर सेट न हो। PaisaPilot बंद हो तो वह सिर्फ़ बताता है कि एक अलर्ट इंतज़ार में है।';
+  @override
+  String get widgetsTitle => 'होम स्क्रीन विजेट';
+  @override
+  String get widgetsDetail =>
+      'PaisaPilot खोले बिना आज का खर्च, बचत का लक्ष्य और जाँचने वाली एंट्री देखें।';
+  @override
+  String get widgetsAmounts => 'विजेट पर रकम दिखाएँ';
+  @override
+  String get widgetsAmountsDetail =>
+      'होम स्क्रीन देखने वाला कोई भी इन्हें पढ़ सकता है। सिर्फ़ दिखाए गए जोड़ एन्क्रिप्टेड लेजर के बाहर रखे जाते हैं, जब तक आप इसे बंद न करें या सब कुछ मिटा न दें।';
+  @override
+  String get widgetToday => '“आज” जोड़ें';
+  @override
+  String get widgetSavings => '“बचत” जोड़ें';
+  @override
+  String get widgetQuick => '“झटपट जोड़ें” लगाएँ';
+  @override
+  String get widgetsByHand => 'होम स्क्रीन की खाली जगह को दबाकर रखें, विजेट चुनें, फिर PaisaPilot।';
 }

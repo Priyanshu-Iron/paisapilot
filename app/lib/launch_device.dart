@@ -7,11 +7,14 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app/ledger_controller.dart';
 import 'capture/alert_parser.dart';
+import 'capture/app_openings.dart';
+import 'capture/ask_what_for.dart';
 import 'capture/device_capture.dart';
 import 'capture/device_player.dart';
 import 'capture/device_recorder.dart';
 import 'capture/device_reminder.dart';
 import 'capture/photo_picker.dart';
+import 'capture/home_widgets.dart';
 import 'capture/recap_tile.dart';
 import 'capture/recorder.dart';
 import 'capture/shared_intake.dart';
@@ -67,10 +70,12 @@ Future<void> launch() async {
   );
   // Without Sarvam there is nobody to listen, and the build has no microphone permission.
   final listens = assistant != null || buildOffersOwnKey;
+  // That build has no permission to show notifications either.
+  final ask = readsAlerts && listens ? AskWhatFor(controller, allow: allowNotifications) : null;
   runApp(
     DeviceApp(
       controller: controller,
-      capture: readsAlerts ? DeviceCapture(controller) : null,
+      capture: readsAlerts ? DeviceCapture(controller, onRecorded: ask?.recorded) : null,
       // Made once and never disposed, because every screen shares it for as long as the app runs.
       discovery: UpiDiscovery(supported: Platform.isAndroid),
       intake: SharedIntake(
@@ -83,6 +88,9 @@ Future<void> launch() async {
       recap: listens ? RecapTools(recorder: DeviceRecorder(cache), player: DevicePlayer()) : null,
       reminder: listens ? DeviceReminder(clock: DateTime.now) : null,
       tile: listens && Platform.isAndroid ? RecapTile() : null,
+      ask: ask,
+      widgets: Platform.isAndroid ? HomeWidgets(controller) : null,
+      openings: Platform.isAndroid ? AppOpenings() : null,
     ),
   );
 }

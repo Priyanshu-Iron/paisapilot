@@ -340,6 +340,48 @@ void main() {
       expect(controller.previewPairs(renamed)!.body, isNot(contains('Didi')));
     });
 
+    test('what came from a message is never asked about, on either side', () async {
+      final (_, found) = await unclear();
+      Entry known(Match match) => (match as MaybeSame).known;
+      for (final source in [EntrySource.message, EntrySource.import]) {
+        final message = Entry(
+          id: 'message',
+          source: source,
+          at: found.first.$1.at,
+          merchant: 'Neem Books',
+          amountPaise: found.first.$1.amountPaise!,
+          kind: EntryKind.expense,
+          status: EntryStatus.settled,
+        );
+        final unsure = found.where((r) => r.$2 is MaybeSame).toList();
+        expect(controller.previewPairs([(unsure.first.$1, MaybeSame(message))]), isNull);
+        // A bank alert that has its name from a message.
+        final named = Entry(
+          id: 'alert',
+          source: EntrySource.alert,
+          alsoFrom: {source},
+          at: found.first.$1.at,
+          merchant: 'Neem Books',
+          amountPaise: found.first.$1.amountPaise!,
+          kind: EntryKind.expense,
+          status: EntryStatus.settled,
+        );
+        expect(controller.previewPairs([(unsure.first.$1, MaybeSame(named))]), isNull);
+        final shared = Candidate(
+          amountPaise: message.amountPaise,
+          direction: PaymentDirection.outgoing,
+          at: message.at,
+          timeKnown: false,
+          payee: 'Neem Books',
+          source: source,
+          status: EntryStatus.settled,
+          shaky: false,
+          batch: 'm',
+        );
+        expect(controller.previewPairs([(shared, MaybeSame(known(unsure.first.$2)))]), isNull);
+      }
+    });
+
     test('asks once for all pairs, with nothing but what is needed to tell', () async {
       final (preview, _) = await unclear();
       expect(jsonDecode(preview.body), {

@@ -10,7 +10,9 @@ import '../domain/insights.dart';
 import '../domain/ledger.dart';
 import '../domain/money.dart';
 import 'ask_money_screen.dart';
+import 'filter_chips.dart';
 import 'payments_screen.dart';
+import 'spending_ring.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -43,6 +45,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
 
   /// How many weeks or months ago.
   var _back = 0;
+
+  Category? _category;
+  String? _paidVia;
 
   void _show(int back, [Span? span]) => setState(() {
     _back = back;
@@ -77,7 +82,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final controller = widget.controller;
     final s = Strings.of(controller.data.language);
     final text = Theme.of(context).textTheme;
-    final seen = Insights.of(controller.ledger, _span, now: controller.clock(), back: _back);
+    final seen = Insights.of(
+      controller.ledger,
+      _span,
+      now: controller.clock(),
+      back: _back,
+      category: _category,
+      paidVia: _paidVia,
+    );
+    final filtered = _category != null || _paidVia != null;
     final held = controller.ledger.needsReview.where((r) => r.contributionPaise == 0).length;
 
     if (controller.ledger.all.every((r) => r.contributionPaise == 0)) {
@@ -108,23 +121,30 @@ class _InsightsScreenState extends State<InsightsScreen> {
       );
     }
 
-    // [all] has every part of the same list. Money that came back can leave another sum for apps
-    // than for categories.
-    Widget bar(String name, int paise, List<ResolvedEntry> items, Iterable<int> all) => _Bar(
+    final counted = controller.ledger.all.where((r) => r.contributionPaise != 0);
+    final categories = {for (final r in counted) r.category!, ?_category};
+    final ways = {for (final r in counted) controller.ledger.paidWith(r).paidVia, ?_paidVia};
+    final wayColors = paidViaColors(ways);
+    RingPart part(String name, int paise, List<ResolvedEntry> items, Color color) => (
       name: name,
       paise: paise,
-      share: (paise * 100 / all.reduce((a, b) => a + b)).round(),
       payments: s.payments(items.length),
-      length: paise / all.first,
+      color: color,
       onTap: () => _openSlice(name, items),
     );
-    // Apps keep their own names, and "Cash" or "Card" follow the language.
-    String appName(String name) => name == PaymentPlatform.unknown.label
-        ? s.notKnown
-        : switch (PaymentPlatform.values.where((p) => p.label == name).firstOrNull) {
-            final platform? => s.platform(platform),
-            null => name,
-          };
+    // A part that ended below zero can't be drawn, so the others can add up to more.
+    Widget? cameBack(Iterable<int> parts) {
+      final more = parts.fold(0, (sum, paise) => sum + paise) - seen.totalPaise;
+      return more <= 0
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                s.cameBack(formatPaise(more)),
+                style: const TextStyle(color: Quiet.muted, fontSize: 14),
+              ),
+            );
+    }
 
     return ScreenBody(
       children: [
@@ -163,6 +183,35 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
           ],
         ),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            PickChip<Category>(
+              strings: s,
+              name: s.category,
+              options: [
+                for (final category in Category.values)
+                  if (categories.contains(category)) (category, s.categoryName(category)),
+              ],
+              value: _category,
+              onChanged: (picked) => setState(() => _category = picked),
+            ),
+            PickChip<String>(
+              strings: s,
+              name: s.paidViaLabel,
+              options: paidViaOptions(s, ways),
+              value: _paidVia,
+              onChanged: (picked) => setState(() => _paidVia = picked),
+            ),
+            if (filtered)
+              TextButton(
+                onPressed: () => setState(() => _category = _paidVia = null),
+                child: Text(s.resetFilters),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
         Semantics(
           liveRegion: true,
           child: FittedBox(
@@ -189,38 +238,57 @@ class _InsightsScreenState extends State<InsightsScreen> {
         if (seen.byCategory.isEmpty)
           Text(s.nothingInPeriod)
         else ...[
-          LinkPanel(
-            icon: Icons.question_answer_outlined,
-            title: s.askMoney,
-            detail: s.askMoneyDetail,
-            color: Quiet.mint,
-            ink: Quiet.forest,
-            onTap: _askMoney,
-          ),
-          const SizedBox(height: 10),
-          _Heading(s.byApp),
-          for (final slice in seen.byApp)
-            bar(
-              appName(slice.name),
-              slice.paise,
-              slice.items,
-              seen.byApp.map((slice) => slice.paise),
+          // It answers about all of the spending.
+          if (!filtered) ...[
+            LinkPanel(
+              icon: Icons.question_answer_outlined,
+              title: s.askMoney,
+              detail: s.askMoneyDetail,
+              color: Quiet.mint,
+              ink: Quiet.forest,
+              onTap: _askMoney,
             ),
-          if (seen.byApp.any((slice) => slice.name == PaymentPlatform.unknown.label))
-            Text(s.nameTheApp, style: const TextStyle(color: Quiet.muted, fontSize: 14)),
-          const SizedBox(height: 20),
-          _Heading(s.byCategory),
-          if (seen.riser case final riser?)
-            Text(s.grewMost(s.categoryName(riser.category), formatPaise(riser.morePaise))),
-          for (final slice in seen.byCategory)
-            bar(
-              s.categoryName(slice.category),
-              slice.paise,
-              slice.items,
-              seen.byCategory.map((slice) => slice.paise),
+            const SizedBox(height: 10),
+          ],
+          if (_paidVia == null && seen.byApp.isNotEmpty)
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Heading(s.byApp),
+                  SpendingRing([
+                    for (final (:name, :paise, :items) in seen.byApp)
+                      part(paidViaIn(s, name), paise, items, wayColors[name]!),
+                  ]),
+                  ?cameBack(seen.byApp.map((slice) => slice.paise)),
+                  if (seen.byApp.any((slice) => slice.name == PaymentPlatform.unknown.label))
+                    Text(s.nameTheApp, style: const TextStyle(color: Quiet.muted, fontSize: 14)),
+                ],
+              ),
+            ),
+          if (_category == null)
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Heading(s.byCategory),
+                  if (seen.riser case final riser?)
+                    Text(s.grewMost(s.categoryName(riser.category), formatPaise(riser.morePaise))),
+                  SpendingRing([
+                    for (final slice in seen.byCategory)
+                      part(
+                        s.categoryName(slice.category),
+                        slice.paise,
+                        slice.items,
+                        categoryColor(slice.category),
+                      ),
+                  ]),
+                  ?cameBack(seen.byCategory.map((slice) => slice.paise)),
+                ],
+              ),
             ),
           if (seen.places.isNotEmpty) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 6),
             _Heading(s.topPlaces),
             if (seen.smallRepeat case final small?)
               Text(
@@ -388,72 +456,6 @@ class _Trend extends StatelessWidget {
       ],
     );
   }
-}
-
-/// One part of the spending: its name, its amount and a bar to compare it with the others.
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.name,
-    required this.paise,
-    required this.share,
-    required this.payments,
-    required this.length,
-    required this.onTap,
-  });
-
-  final String name;
-  final int paise;
-  final int share;
-  final String payments;
-
-  /// From 0 to 1.
-  final double length;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '$name, ${formatPaise(paise)}, $share%, $payments',
-    child: ExcludeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Expanded(child: Text(name, style: const TextStyle(fontSize: 16))),
-                  const SizedBox(width: 10),
-                  Text('$share%', style: const TextStyle(color: Quiet.muted)),
-                  const SizedBox(width: 10),
-                  Text(formatPaise(paise), style: amountStyle.copyWith(fontSize: 16)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  // A sliver still shows that there is something.
-                  widthFactor: max(length, .01),
-                  child: Container(
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: Quiet.teal,
-                      borderRadius: BorderRadius.horizontal(right: Radius.circular(4)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _Place extends StatelessWidget {

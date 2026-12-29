@@ -10,7 +10,8 @@ interface AlertReceiver {
  * Main thread only. The timer and acknowledgement closures never capture an alert.
  *
  * Alerts live in memory, for up to a day, and are never written to storage. [store] gets one number, so a loss still shows after Android has stopped
- * the app: how many were missed, counting those that were waiting at the time.
+ * the app: how many that [mayBePayment] were lost, counting those that were waiting at the time.
+ * Losing an advert loses nothing, so it is never counted.
  */
 class AlertQueue(
     private val now: () -> Long,
@@ -21,6 +22,7 @@ class AlertQueue(
     private val limit: Int = 50,
 ) {
     private class Item(val alert: Alert, val expires: Long) {
+        val counts = mayBePayment("${alert.title} ${alert.body} ${alert.expanded}")
         var tries = 0
         var retryAt = 0L
     }
@@ -34,30 +36,47 @@ class AlertQueue(
     private var sending: Item? = null
     private var attempt = 0L
 
-    var missed = store.read(MISSED)?.toIntOrNull() ?: 0
+    var missed = store.read(LOST)?.toIntOrNull() ?: 0
         private set
+
+    /** Up to v0.5.0 one number counted adverts too. It is kept apart, as nobody can split it now. */
+    var earlierMissed = store.read(EARLIER)?.toIntOrNull() ?: 0
+        private set
+    /** How many payments may be waiting. An update of an alert is no other payment. */
+    val payments: Int get() = waiting.filter { it.counts }.distinctBy { it.alert.id }.size
     val unsaved get() = waiting.any { it.retryAt > 0 }
     var stalled = false
         private set
 
     fun add(alert: Alert) {
         expire()
+        val item = Item(alert, now() + LIFETIME)
         if (waiting.size == limit) {
-            val index = waiting.indexOfFirst { it !== sending }
-            if (index >= 0) waiting.removeAt(index)
-            missed++
+            val others = waiting.filter { it !== sending }
+            // Make room by dropping an advert if there is one, and never drop a payment for one.
+            val drop = others.firstOrNull { !it.counts } ?: others.firstOrNull().takeIf { item.counts }
+            waiting.remove(drop)
+            if ((drop ?: item).counts) missed++
             changed()
-            if (index < 0) return
+            if (drop == null) return remember()
         }
-        waiting.add(Item(alert, now() + LIFETIME))
+        waiting.add(item)
         remember()
         schedule(LIFETIME, ::sendNext)
         sendNext()
     }
 
     private fun remember() {
-        val count = missed + waiting.size
-        store.write(MISSED, if (count == 0) null else count.toString())
+        val count = missed + waiting.count { it.counts }
+        store.write(LOST, if (count == 0) null else count.toString())
+    }
+
+    /** The person has seen the counts. Alerts still waiting count again if they are lost. */
+    fun forgetMissed() {
+        missed = 0
+        earlierMissed = 0
+        store.write(EARLIER, null)
+        remember()
     }
 
     fun connect(to: AlertReceiver) {
@@ -72,7 +91,7 @@ class AlertQueue(
         sending = null
         if (item.tries >= MAX_TRIES) {
             waiting.remove(item)
-            missed++
+            if (item.counts) missed++
             stalled = true
             remember()
         }
@@ -87,10 +106,10 @@ class AlertQueue(
 
     fun clear(erase: Boolean = false) {
         sending = null
-        missed = if (erase) 0 else missed + waiting.size
+        missed += waiting.count { it.counts }
         stalled = false
         waiting.clear()
-        remember()
+        if (erase) forgetMissed() else remember()
     }
 
     fun valid(to: AlertReceiver, token: Long): Boolean {
@@ -100,11 +119,11 @@ class AlertQueue(
 
     private fun expire() {
         val time = now()
-        val before = waiting.size
-        waiting.removeAll { it.expires <= time }
-        if (waiting.size != before) {
+        val expired = waiting.filter { it.expires <= time }
+        if (expired.isNotEmpty()) {
+            waiting.removeAll(expired)
             if (sending !in waiting) sending = null
-            missed += before - waiting.size
+            missed += expired.count { it.counts }
             remember()
             changed()
         }
@@ -147,7 +166,7 @@ class AlertQueue(
                 schedule(delay, ::sendNext)
             }
             else -> {
-                missed++
+                if (item.counts) missed++
                 if (result == Delivery.UNSAVED) stalled = true
             }
         }
@@ -161,6 +180,7 @@ class AlertQueue(
         const val LIFETIME = 24 * 3_600_000L
         const val TIMEOUT = 5_000L
         const val MAX_TRIES = 3
-        const val MISSED = "missed"
+        const val LOST = "lost"
+        const val EARLIER = "missed"
     }
 }

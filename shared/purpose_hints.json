@@ -24,7 +24,7 @@
   ],
   "local_rules": {
     "food": ["bakery", "biryani", "cafe", "canteen", "chai", "coffee", "dhaba", "juice", "meals", "restaurant", "snacks", "sweets", "tea", "tiffin"],
-    "travel": ["auto", "bus", "cab", "diesel", "fuel", "metro", "parking", "petrol", "railway", "taxi", "travels"],
+    "travel": ["auto", "bus", "cab", "diesel", "fuel", "fuels", "metro", "parking", "petrol", "petroleum", "petroleums", "railway", "taxi", "travels"],
     "groceries": ["dairy", "fruit", "grocery", "kirana", "provision", "supermarket", "vegetables"],
     "shopping": ["electronics", "garments", "mall"],
     "utilities": ["electricity", "internet", "recharge"],

@@ -8,15 +8,36 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 import java.util.concurrent.atomic.AtomicReference
 
+/** What was shared and that Dart hasn't asked for yet. Only in memory. */
+internal class Inbox {
+    private val files = AtomicReference<List<SharedItem>>(emptyList())
+    private val message = AtomicReference<String?>()
+
+    fun put(items: List<SharedItem>) {
+        files.updateAndGet { it + items }
+    }
+
+    fun put(words: String) = message.set(words)
+
+    fun takeFiles(): List<SharedItem> = files.getAndSet(emptyList())
+
+    fun takeMessage(): String? = message.getAndSet(null)
+
+    fun clear() {
+        takeFiles()
+        takeMessage()
+    }
+}
+
 /**
- * Hands files that were shared with PaisaPilot, or chosen for it, to Dart, and takes the password
+ * Hands files and messages that were shared with PaisaPilot, or files chosen for it, to Dart, and takes the password
  * off a statement. `SharedIntake` is the other end.
  *
- * Each file is handed over once. No file or password is stored, logged or sent anywhere here.
+ * Each is handed over once. No file, message or password is stored, logged or sent anywhere here.
  */
 class ShareChannel(private val activity: Activity, messenger: BinaryMessenger) {
     private val app = activity.applicationContext
-    private val waiting = AtomicReference<List<SharedItem>>(emptyList())
+    private val inbox = Inbox()
 
     // Reading files is too slow for the main thread.
     private val channel = MethodChannel(
@@ -29,7 +50,13 @@ class ShareChannel(private val activity: Activity, messenger: BinaryMessenger) {
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "take" -> result.success(readShared(waiting.getAndSet(emptyList()), app.packageName))
+                "take" -> result.success(readShared(inbox.takeFiles(), app.packageName))
+                "takeMessage" -> result.success(inbox.takeMessage())
+                // The ledger is being erased, and this goes with it.
+                "discard" -> {
+                    inbox.clear()
+                    result.success(null)
+                }
                 "choose" -> {
                     activity.runOnUiThread(::openFileList)
                     result.success(null)
@@ -58,8 +85,20 @@ class ShareChannel(private val activity: Activity, messenger: BinaryMessenger) {
         }
     }
 
-    /** Main thread only. Does nothing for any other way of opening the app. */
-    fun offer(intent: Intent) = offer(itemsIn(intent, app.contentResolver))
+    /**
+     * Main thread only. Does nothing for any other way of opening the app. True if [intent] held a
+     * message, which should then be let go of.
+     */
+    fun offer(intent: Intent): Boolean {
+        val words = messageIn(intent.action, intent.type) { intent.getCharSequenceExtra(Intent.EXTRA_TEXT) }
+        if (words == null) {
+            offer(itemsIn(intent, app.contentResolver))
+            return false
+        }
+        inbox.put(words)
+        channel.invokeMethod("arrived", null)
+        return true
+    }
 
     /** Main thread only. Does nothing if the person went back without choosing. */
     fun offerChosen(data: Intent?) {
@@ -68,11 +107,14 @@ class ShareChannel(private val activity: Activity, messenger: BinaryMessenger) {
 
     private fun offer(items: List<SharedItem>) {
         if (items.isEmpty()) return
-        waiting.updateAndGet { it + items }
+        inbox.put(items)
         channel.invokeMethod("arrived", null)
     }
 
-    fun close() = channel.setMethodCallHandler(null)
+    fun close() {
+        channel.setMethodCallHandler(null)
+        inbox.clear()
+    }
 
     companion object {
         /** Tells this result apart from the ones that plugins ask for. */

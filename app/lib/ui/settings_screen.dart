@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/ask_what_for.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/home_widgets.dart';
 import '../capture/recap_tile.dart';
 import '../demo/pretending.dart';
 import '../discovery/upi_discovery.dart';
@@ -64,6 +66,8 @@ class SettingsScreen extends StatelessWidget {
     this.discovery,
     this.reminder,
     this.tile,
+    this.ask,
+    this.widgets,
     super.key,
   }) : assert(capture == null || discovery != null);
   final LedgerController controller;
@@ -75,6 +79,10 @@ class SettingsScreen extends StatelessWidget {
   /// Null where nothing can be recorded.
   final EveningReminder? reminder;
   final RecapTile? tile;
+
+  /// Set only on Android.
+  final AskWhatFor? ask;
+  final HomeWidgets? widgets;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -103,6 +111,8 @@ class SettingsScreen extends StatelessWidget {
                 DemoNote(s, (w) => w.phone),
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
               ],
+              if (ask case final ask?) _AskPanel(ask, s),
+              if (widgets case final widgets?) _WidgetsPanel(widgets, s),
               if (reminder case final reminder?) _ReminderPanel(reminder, s),
               if (tile case final tile?) _TilePanel(tile, s),
               if (controller.offersAiChoice) ...[
@@ -140,6 +150,85 @@ class SettingsScreen extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _AskPanel extends StatelessWidget {
+  const _AskPanel(this.ask, this.strings);
+  final AskWhatFor ask;
+  final Strings strings;
+
+  Future<void> _turnOn(BuildContext context) async {
+    if (!await ask.turnOn() && context.mounted) showMessage(context, strings.remindBlocked);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ask,
+    builder: (context, _) => Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(strings.askTitle, style: Theme.of(context).textTheme.titleMedium),
+            subtitle: Text(strings.askDetail),
+            value: ask.on,
+            onChanged: (on) => on ? _turnOn(context) : ask.turnOff(),
+          ),
+          if (ask.on && !ask.allowed)
+            Text(strings.remindBlocked, style: const TextStyle(color: Quiet.red)),
+        ],
+      ),
+    ),
+  );
+}
+
+class _WidgetsPanel extends StatelessWidget {
+  const _WidgetsPanel(this.widgets, this.strings);
+  final HomeWidgets widgets;
+  final Strings strings;
+
+  Future<void> _add(BuildContext context, HomeWidget widget) async {
+    if (!await widgets.add(widget) && context.mounted) showMessage(context, strings.widgetsByHand);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widgets,
+    builder: (context, _) => Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(strings.widgetsTitle, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(strings.widgetsDetail),
+          if (widgets.canAdd)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (widget, label) in [
+                  (HomeWidget.today, strings.widgetToday),
+                  (HomeWidget.savings, strings.widgetSavings),
+                  (HomeWidget.quick, strings.widgetQuick),
+                ])
+                  TextButton(onPressed: () => _add(context, widget), child: Text(label)),
+              ],
+            )
+          else ...[
+            const SizedBox(height: 4),
+            Text(strings.widgetsByHand),
+          ],
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(strings.widgetsAmounts),
+            subtitle: Text(strings.widgetsAmountsDetail),
+            value: widgets.amounts,
+            onChanged: widgets.showAmounts,
+          ),
+        ],
+      ),
+    ),
   );
 }
 

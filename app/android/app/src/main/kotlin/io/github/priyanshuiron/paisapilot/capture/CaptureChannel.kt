@@ -49,6 +49,7 @@ class CaptureChannel(private val activity: Activity, messenger: BinaryMessenger)
             "setSource" ->
                 capture.choose(call.argument<String>("source")!!, call.argument<Boolean>("on")!!)
             "setPaused" -> capture.setPaused(call.arguments as Boolean)
+            "forgetMissed" -> capture.forgetMissed()
             "valid" -> {
                 result.success(capture.valid(this, (call.arguments as Number).toLong()))
                 return

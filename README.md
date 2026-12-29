@@ -31,7 +31,7 @@ It's being built with Flutter for Android and iOS, for the **Save More Money** t
 <p>
   <img src="docs/design/app/welcome.png" width="240" alt="Welcome page with the PaisaPilot mark, the line Your spending stays yours, a choice of language and a Get started button">
   <img src="docs/design/app/today.png" width="240" alt="Today screen with the week's spending by category, and two entries to check">
-  <img src="docs/design/app/insights.png" width="240" alt="Insights screen with the month's total, a bar for each of the last six months, and spending by payment app and category">
+  <img src="docs/design/app/insights.png" width="240" alt="Insights screen with filters, the month's total, a bar for each of the last six months, and a ring of spending by payment app">
   <img src="docs/design/app/review.png" width="240" alt="Review screen asking what a ₹120 payment to a print shop was for">
   <img src="docs/design/app/save.png" width="240" alt="Save screen with a food delivery habit, what one fewer a week would come to, and a button to try it">
 </p>
@@ -76,7 +76,12 @@ A list of payments only goes so far. Failed payments, refunds and repeated alert
 
 **Save.** One change, for one week. PaisaPilot looks at your last four weeks for something that repeats at least twice a week in most of them, such as ordering in. It shows how often, what that cost after refunds, and what one fewer a week would have come to in those same weeks. You choose how many times, try it for seven days, and see how the week compares. [How it works](#one-change-a-week).
 
-**Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone. 
+**Insights.** One tab shows your spending by payment app, by category and over the last six weeks or months. You can narrow it to one category or one way of paying, and Transactions also to any dates (both after v0.5.0). A week or month that isn't over is compared with the same days of the one before. It's all worked out on your phone.
+
+**On Android, outside the app** (after v0.5.0, in no released APK yet, and tried only on an emulator). Both are off until you add or turn them on.
+
+- **Ask about new payments.** When an alert brings a payment PaisaPilot can't sort, a notification asks what it was for. Pick a category or type a word such as *petrol*, and undo it if it was a mistake. An outgoing payment that wasn't clearly a purchase isn't counted until you answer. The lock screen shows neither the amount nor the shop, unless your phone is set to show everything while locked. If PaisaPilot is closed, it can only say that an alert is waiting, because the ledger has to be open to know more.
+- **Three home-screen widgets.** Today, Savings, and Quick add with the number of entries to check. They show no amounts until you switch that on in Settings.
 
 **Ask your money,** a page on Insights, answers five questions from your own payments: where to start, what went up, what keeps coming back, what could help your goal and how your total was worked out. [How it works](#ask-your-money). It came with v0.4.5, and the [web demo](https://priyanshu-iron.github.io/paisapilot/demo/) has it too, with prepared answers.
 
@@ -102,12 +107,13 @@ This came with v0.5.0 and replaces the monthly caps of earlier versions. The [we
 
 ## Find the payments no alert caught
 
-From 1 January 2027, commercial banks in India [don't have to send an SMS](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) for electronic payments of ₹500 or less. They must still email customers who gave an address. Most UPI payments to shops are that small, so an app that waits for alerts will miss more of them. PaisaPilot has three other ways in:
+From 1 January 2027, commercial banks in India [don't have to send an SMS](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13543) for electronic payments of ₹500 or less. They must still email customers who gave an address. Most UPI payments to shops are that small, so an app that waits for alerts will miss more of them. PaisaPilot has these other ways in:
 
 | | What you do | Taps |
 | --- | --- | --- |
 | **Share a screenshot** | Share a receipt or payment history from any app to PaisaPilot. Then **Read with Sarvam**, **Send once**, **Add** | 3 in PaisaPilot |
 | **Say it** | **Add by voice**, **Start recording**, **Stop**, **Send once**, **Confirm**. The list is read back to you | 5 |
+| **Paste a message** (after v0.5.0, in no released APK yet) | Share one recharge, bill or bank message to PaisaPilot, or tap **Add from a message**, **Paste**, **Read it here**. It's read on the phone, then dropped. Nothing is added until you tap **Add**, and a recharge or bill first asks whether you paid that amount on that day | 2 to 5 |
 | **Type it** | One line such as "chai 20, auto 60". The phone finds the amounts, with nothing sent | 3 or 4, and typing |
 
 - **Get to the recorder faster.** An optional reminder can ask in the evening whether anything is missing, and a Quick Settings tile opens the recorder from any screen. Neither records anything by itself.
@@ -381,6 +387,8 @@ Hindi is the only one that was in v0.4.1, and it covered less there. Names of mo
 
 Android grants broad notification access only after user approval. PaisaPilot filters the selected payment-app packages before reading notification content, ignores OTPs and old alerts, and never logs, persists or uploads raw alert text. While PaisaPilot is closed, at most 50 alerts wait in the phone's memory for up to 24 hours (30 seconds in v0.3.1). Their text is never written to storage. Pause, access loss and reconnect clear them, and **they are lost if Android stops the app first**. Settings then shows how many were missed. Only that number is saved, so it survives a restart. A restart or disconnection can interrupt capture. Failed or contradictory alerts and uncertain duplicate payments are never silently counted as purchases. Automatic capture is experimental and can miss payments. If a selected app posts no notification, PaisaPilot cannot capture that payment. Add any missing expenses manually.
 
+**Alerts that Android hides (after v0.5.0).** Android 15 and later can replace the text of a notification that looks like it holds a one-time code, for apps like this one. On the emulator that also happened to an ordinary bank alert just after a restart. PaisaPilot looks at the same notification again after 1, 4 and 15 seconds. If the text is still hidden, Settings counts it, and you add that payment by hand.
+
 **Payment review, new in v0.3.1.** Money received and repayments stay out of spending. If the alert leaves the purpose unclear or the details disagree, check the amount and reference in your payment app before choosing a type. To correct a purchase or non-spending entry, open **Transactions → All**, select the entry and choose **Change transaction type**. One that came from a screenshot, statement or recording can also be removed there. These decisions stay on the phone.
 
 Android group summaries are ignored. A regular notification can contain two complete lines with separate numeric references and opposite directions. Each must independently confirm a payment before the app splits the pair. One ambiguous line cannot establish a second transaction. The tests use fictional alerts and cannot establish the wording of a real notification or recover a missing one.
@@ -579,7 +587,7 @@ Run the tests with `flutter test` in `app`, `./gradlew :app:testDebugUnitTest` i
 | [`shared`](shared) | The word list, sample week, voice samples and test cases both sides use |
 | [`docs`](docs/README.md) | [Build plan](docs/README.md), [roadmap](docs/ROADMAP.md), [product rules](docs/PRODUCT_SPEC.md), [screen design](docs/UI_UX_DESIGN.md) and [research](docs/research-input.md) |
 
-There are no bank logins, SMS reading, ads or tracking. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
+There are no bank logins, ads or tracking, and PaisaPilot can't open your messages. It sees one only if you share or paste it. Apps such as [axio](https://www.axio.co.in/), [Fold](https://fold.money/) and the open-source [PennyWise](https://github.com/sarim2000/pennywiseai-tracker) already track spending well. We're focused on what comes after: getting the number right, then choosing one realistic thing to change.
 
 ## AI tools
 

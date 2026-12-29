@@ -77,6 +77,8 @@ class Marathi extends SafetyInEnglish {
   String get fromScreenshot => 'स्क्रीनशॉटमधून वाचलेले';
   String get fromVoice => 'बोलून सांगितलेले';
   String get fromStatement => 'स्टेटमेंटमधून वाचलेले';
+  String get fromMessage => 'मेसेजमधून वाचलेले';
+  String reportedBy(String name) => '$name ने कळवले';
   String get edit => 'माहिती बदला';
   String get recordedAs => 'नोंदीतले नाव:';
   String get back => 'मागे';
@@ -185,6 +187,7 @@ class Marathi extends SafetyInEnglish {
     EntrySource.voice => 'बोलून',
     EntrySource.manual => 'तुम्ही जोडलेले',
     EntrySource.statement => 'स्टेटमेंट',
+    EntrySource.message => 'मेसेज',
     EntrySource.import => 'इंपोर्ट केलेले',
   };
   String get alertsNotRunning => 'पेमेंट अलर्ट बंद आहेत. राहिलेली पेमेंट स्वतः जोडा.';
@@ -205,6 +208,7 @@ class Marathi extends SafetyInEnglish {
   String get addExpense => 'खर्च जोडा';
   String get addScreenshot => 'स्क्रीनशॉटमधून जोडा';
   String get addFile => 'PDF, CSV किंवा Excel मधून जोडा';
+  String get addMessage => 'मेसेजमधून जोडा';
   String get addVoice => 'बोलून जोडा';
   String get emptyTitle => 'अजून एकही खर्च नोंदवलेला नाही';
   String get emptyBody => 'पहिला खर्च जोडा, अगदी ₹20 चा चहा असला तरी. तुमचा आठवडा इथून सुरू होतो.';
@@ -266,6 +270,7 @@ class Marathi extends SafetyInEnglish {
   String get otherWay => 'इतर';
   String get unknownWay => 'माहीत नाही';
   String get paidViaLabel => 'पेमेंटची पद्धत';
+  String get anotherApp => 'दुसरे ॲप';
   String get newExpense => 'नवीन खर्च';
   String get amountInRupees => 'रक्कम, रुपयांत';
   String get amountError => '250 किंवा 99.50 सारखी रक्कम लिहा';
@@ -296,6 +301,11 @@ class Marathi extends SafetyInEnglish {
   String get refunds => 'रिफंड';
   String get noMatches => 'असा कोणताही व्यवहार सापडला नाही';
   String get clearSearch => 'शोध आणि फिल्टर काढा';
+  String get whenPaid => 'तारीख';
+  String get chooseDates => 'तारखा निवडा';
+  String get resetFilters => 'फिल्टर काढा';
+  String cameBack(String amount) =>
+      '$amount इतर पेमेंटचे परत आले, त्यामुळे या भागांची बेरीज एकूणपेक्षा जास्त आहे.';
   String spent(String amount) => '$amount खर्च';
   String get recorded => 'नोंदवले';
   String get samePayment => 'तेच पेमेंट';
@@ -360,4 +370,17 @@ class Marathi extends SafetyInEnglish {
       'तुम्ही मंजुरी देईपर्यंत काहीही पाठवले जात नाही. त्या वाचायला द्या, किंवा माहिती स्वतः लिहा.';
   String checkEntries(int count) => count == 1 ? '1 नोंद तपासा' : '$count नोंदी तपासा';
   String afterRefund(String amount) => '$amount रिफंड वजा करून';
+
+  String whatWas(String amount) => '$amount कशासाठी होते?';
+  String get askPrivate => 'एका पेमेंटबद्दल तुमचे उत्तर हवे आहे';
+  String get askType => 'लिहा';
+  String askAlways(String category) => 'नेहमी $category';
+  String get askUnsure =>
+      'याच्याशी कोणतीही कॅटेगरी जुळली नाही. एक निवडा, किंवा सर्व पाहण्यासाठी टॅप करा.';
+  String get askNotSaved => 'अजून सेव्ह झाले नाही. पूर्ण करण्यासाठी टॅप करा.';
+  String get askWaiting => 'एक पेमेंट अलर्ट वाट पाहत आहे';
+  String get askWaitingBody => 'ते सेव्ह करण्यासाठी PaisaPilot उघडा.';
+  String get amountHidden => 'रक्कम लपवली आहे';
+  String asideThisWeek(String amount) => 'या आठवड्यात $amount बाजूला ठेवले';
+  String get widgetNoGoal => 'PaisaPilot मध्ये लक्ष्य ठरवा';
 }

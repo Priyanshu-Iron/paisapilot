@@ -65,6 +65,8 @@ class Punjabi extends SafetyInEnglish {
   String get fromScreenshot => 'ਸਕ੍ਰੀਨਸ਼ਾਟ ਤੋਂ ਪੜ੍ਹਿਆ ਗਿਆ';
   String get fromVoice => 'ਬੋਲ ਕੇ ਦੱਸਿਆ ਗਿਆ';
   String get fromStatement => 'ਸਟੇਟਮੈਂਟ ਤੋਂ ਪੜ੍ਹਿਆ ਗਿਆ';
+  String get fromMessage => 'ਮੈਸੇਜ ਤੋਂ ਪੜ੍ਹਿਆ ਗਿਆ';
+  String reportedBy(String name) => '$name ਨੇ ਦੱਸਿਆ';
   String get edit => 'ਐਡਿਟ ਕਰੋ';
   String get recordedAs => 'ਰਿਕਾਰਡ ਵਿੱਚ ਨਾਮ:';
   String get back => 'ਪਿੱਛੇ ਜਾਓ';
@@ -175,6 +177,7 @@ class Punjabi extends SafetyInEnglish {
     EntrySource.voice => 'ਬੋਲ ਕੇ',
     EntrySource.manual => 'ਤੁਸੀਂ ਜੋੜੇ',
     EntrySource.statement => 'ਸਟੇਟਮੈਂਟ',
+    EntrySource.message => 'ਮੈਸੇਜ',
     EntrySource.import => 'ਇੰਪੋਰਟ ਕੀਤੇ',
   };
   String get alertsNotRunning => 'ਪੇਮੈਂਟ ਅਲਰਟ ਬੰਦ ਹਨ। ਰਹਿ ਗਈਆਂ ਪੇਮੈਂਟਾਂ ਆਪ ਜੋੜੋ।';
@@ -194,6 +197,7 @@ class Punjabi extends SafetyInEnglish {
   String get addExpense => 'ਖਰਚਾ ਜੋੜੋ';
   String get addScreenshot => 'ਸਕ੍ਰੀਨਸ਼ਾਟ ਤੋਂ ਜੋੜੋ';
   String get addFile => 'PDF, CSV ਜਾਂ Excel ਤੋਂ ਜੋੜੋ';
+  String get addMessage => 'ਮੈਸੇਜ ਤੋਂ ਜੋੜੋ';
   String get addVoice => 'ਬੋਲ ਕੇ ਜੋੜੋ';
   String get emptyTitle => 'ਅਜੇ ਕੋਈ ਖਰਚਾ ਦਰਜ ਨਹੀਂ ਹੈ';
   String get emptyBody =>
@@ -255,6 +259,7 @@ class Punjabi extends SafetyInEnglish {
   String get otherWay => 'ਹੋਰ';
   String get unknownWay => 'ਪਤਾ ਨਹੀਂ';
   String get paidViaLabel => 'ਪੇਮੈਂਟ ਦਾ ਤਰੀਕਾ';
+  String get anotherApp => 'ਕੋਈ ਹੋਰ ਐਪ';
   String get newExpense => 'ਨਵਾਂ ਖਰਚਾ';
   String get amountInRupees => 'ਰਕਮ (ਰੁਪਏ ਵਿੱਚ)';
   String get amountError => '250 ਜਾਂ 99.50 ਵਰਗੀ ਰਕਮ ਲਿਖੋ';
@@ -285,6 +290,11 @@ class Punjabi extends SafetyInEnglish {
   String get refunds => 'ਰਿਫੰਡ';
   String get noMatches => 'ਅਜਿਹਾ ਕੋਈ ਲੈਣ-ਦੇਣ ਨਹੀਂ ਮਿਲਿਆ';
   String get clearSearch => 'ਸਰਚ ਅਤੇ ਫਿਲਟਰ ਹਟਾਓ';
+  String get whenPaid => 'ਤਾਰੀਖ';
+  String get chooseDates => 'ਤਾਰੀਖਾਂ ਚੁਣੋ';
+  String get resetFilters => 'ਫਿਲਟਰ ਹਟਾਓ';
+  String cameBack(String amount) =>
+      '$amount ਹੋਰ ਪੇਮੈਂਟਾਂ ਦੇ ਵਾਪਸ ਆਏ, ਇਸ ਲਈ ਇਹਨਾਂ ਹਿੱਸਿਆਂ ਦਾ ਜੋੜ ਕੁੱਲ ਤੋਂ ਵੱਧ ਹੈ।';
   String spent(String amount) => '$amount ਖਰਚ ਹੋਏ';
   String get recorded => 'ਦਰਜ';
   String get samePayment => 'ਉਹੀ ਪੇਮੈਂਟ';
@@ -349,4 +359,16 @@ class Punjabi extends SafetyInEnglish {
       'ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਦਿੰਦੇ, ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ। ਇਨ੍ਹਾਂ ਨੂੰ ਪੜ੍ਹਵਾਓ, ਜਾਂ ਆਪ ਲਿਖੋ।';
   String checkEntries(int count) => '$count ${count == 1 ? 'ਐਂਟਰੀ' : 'ਐਂਟਰੀਆਂ'} ਜਾਂਚੋ';
   String afterRefund(String amount) => '$amount ਦਾ ਰਿਫੰਡ ਘਟਾ ਕੇ';
+
+  String whatWas(String amount) => '$amount ਕਿਸ ਲਈ ਸਨ?';
+  String get askPrivate => 'ਇੱਕ ਪੇਮੈਂਟ ਬਾਰੇ ਤੁਹਾਡਾ ਜਵਾਬ ਚਾਹੀਦਾ ਹੈ';
+  String get askType => 'ਲਿਖੋ';
+  String askAlways(String category) => 'ਹਮੇਸ਼ਾ $category';
+  String get askUnsure => 'ਇਸ ਨਾਲ ਕੋਈ ਕੈਟੇਗਰੀ ਨਹੀਂ ਮਿਲੀ। ਇੱਕ ਚੁਣੋ, ਜਾਂ ਸਭ ਵੇਖਣ ਲਈ ਟੈਪ ਕਰੋ।';
+  String get askNotSaved => 'ਅਜੇ ਸੇਵ ਨਹੀਂ ਹੋਇਆ। ਪੂਰਾ ਕਰਨ ਲਈ ਟੈਪ ਕਰੋ।';
+  String get askWaiting => 'ਇੱਕ ਪੇਮੈਂਟ ਅਲਰਟ ਉਡੀਕ ਵਿੱਚ ਹੈ';
+  String get askWaitingBody => 'ਇਸਨੂੰ ਸੇਵ ਕਰਨ ਲਈ PaisaPilot ਖੋਲ੍ਹੋ।';
+  String get amountHidden => 'ਰਕਮ ਲੁਕਾਈ ਹੋਈ ਹੈ';
+  String asideThisWeek(String amount) => 'ਇਸ ਹਫ਼ਤੇ $amount ਵੱਖ ਰੱਖੇ';
+  String get widgetNoGoal => 'PaisaPilot ਵਿੱਚ ਟੀਚਾ ਰੱਖੋ';
 }

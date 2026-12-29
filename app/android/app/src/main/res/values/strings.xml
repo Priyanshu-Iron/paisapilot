@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what Android shows before PaisaPilot has given a widget its own lines. -->
+    <string name="widget_today">Today</string>
+    <string name="widget_today_about">What you spent today</string>
+    <string name="widget_savings">Savings</string>
+    <string name="widget_savings_about">Your savings goal, and what you put aside this week</string>
+    <string name="widget_quick">Quick add</string>
+    <string name="widget_quick_about">Add an expense, or see what needs checking</string>
+    <string name="widget_add">Add expense</string>
+    <string name="widget_empty">Open PaisaPilot to fill this in</string>
+</resources>

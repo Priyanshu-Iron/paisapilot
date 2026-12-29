@@ -77,6 +77,8 @@ class Gujarati extends SafetyInEnglish {
   String get fromScreenshot => 'સ્ક્રીનશૉટમાંથી વાંચેલું';
   String get fromVoice => 'બોલીને જણાવેલું';
   String get fromStatement => 'સ્ટેટમેન્ટમાંથી વાંચેલું';
+  String get fromMessage => 'મેસેજમાંથી વાંચેલું';
+  String reportedBy(String name) => '$name એ જણાવ્યું';
   String get edit => 'વિગતો બદલો';
   String get recordedAs => 'નોંધાયેલું નામ:';
   String get back => 'પાછળ';
@@ -184,6 +186,7 @@ class Gujarati extends SafetyInEnglish {
     EntrySource.voice => 'બોલીને',
     EntrySource.manual => 'તમે ઉમેરેલું',
     EntrySource.statement => 'સ્ટેટમેન્ટ',
+    EntrySource.message => 'મેસેજ',
     EntrySource.import => 'ઇમ્પોર્ટ કરેલું',
   };
   String get alertsNotRunning => 'પેમેન્ટ અલર્ટ બંધ છે. રહી ગયેલાં પેમેન્ટ જાતે ઉમેરો.';
@@ -204,6 +207,7 @@ class Gujarati extends SafetyInEnglish {
   String get addExpense => 'ખર્ચ ઉમેરો';
   String get addScreenshot => 'સ્ક્રીનશૉટમાંથી ઉમેરો';
   String get addFile => 'PDF, CSV કે Excel માંથી ઉમેરો';
+  String get addMessage => 'મેસેજમાંથી ઉમેરો';
   String get addVoice => 'બોલીને ઉમેરો';
   String get emptyTitle => 'હજી કોઈ ખર્ચ નોંધાયો નથી';
   String get emptyBody =>
@@ -265,6 +269,7 @@ class Gujarati extends SafetyInEnglish {
   String get otherWay => 'અન્ય';
   String get unknownWay => 'ખબર નથી';
   String get paidViaLabel => 'પેમેન્ટની રીત';
+  String get anotherApp => 'બીજી ઍપ';
   String get newExpense => 'નવો ખર્ચ';
   String get amountInRupees => 'રકમ, રૂપિયામાં';
   String get amountError => '250 કે 99.50 જેવી રકમ લખો';
@@ -294,6 +299,11 @@ class Gujarati extends SafetyInEnglish {
   String get refunds => 'રિફંડ';
   String get noMatches => 'આવો કોઈ વ્યવહાર મળ્યો નથી';
   String get clearSearch => 'શોધ અને ફિલ્ટર કાઢી નાખો';
+  String get whenPaid => 'તારીખ';
+  String get chooseDates => 'તારીખો પસંદ કરો';
+  String get resetFilters => 'ફિલ્ટર કાઢી નાખો';
+  String cameBack(String amount) =>
+      '$amount બીજા પેમેન્ટના પાછા આવ્યા, તેથી આ ભાગોનો સરવાળો કુલ કરતાં વધારે છે.';
   String spent(String amount) => '$amount ખર્ચ';
   String get recorded => 'નોંધાયું';
   String get samePayment => 'એ જ પેમેન્ટ';
@@ -359,4 +369,16 @@ class Gujarati extends SafetyInEnglish {
       'તમે મંજૂરી ન આપો ત્યાં સુધી કંઈ મોકલાતું નથી. તેમને વંચાવો, અથવા વિગતો જાતે લખો.';
   String checkEntries(int count) => '$count એન્ટ્રી ચકાસો';
   String afterRefund(String amount) => '$amount નું રિફંડ બાદ કરીને';
+
+  String whatWas(String amount) => '$amount શેના માટે હતા?';
+  String get askPrivate => 'એક પેમેન્ટ માટે તમારો જવાબ જોઈએ છે';
+  String get askType => 'લખો';
+  String askAlways(String category) => 'હંમેશા $category';
+  String get askUnsure => 'આની સાથે કોઈ કેટેગરી મળી નહીં. એક પસંદ કરો, અથવા બધી જોવા ટૅપ કરો.';
+  String get askNotSaved => 'હજી સેવ થયું નથી. પૂરું કરવા ટૅપ કરો.';
+  String get askWaiting => 'એક પેમેન્ટ અલર્ટ રાહ જુએ છે';
+  String get askWaitingBody => 'તેને સેવ કરવા PaisaPilot ખોલો.';
+  String get amountHidden => 'રકમ છુપાવેલી છે';
+  String asideThisWeek(String amount) => 'આ અઠવાડિયે $amount અલગ મૂક્યા';
+  String get widgetNoGoal => 'PaisaPilotમાં લક્ષ્ય નક્કી કરો';
 }

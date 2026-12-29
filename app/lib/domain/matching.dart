@@ -296,6 +296,10 @@ bool _appNamed(EntrySource source, PaymentPlatform platform) =>
 
 /// False if one was paid in cash or by card and the other can't have been.
 bool _paidAlike(Candidate c, Entry e) {
+  // A card can be charged through a UPI app, and only the app's alert says which one.
+  if (c.source.isMessage && c.platform == PaymentPlatform.card) {
+    return e.recordedPlatform != PaymentPlatform.cash;
+  }
   bool fits(PaymentPlatform one, PaymentPlatform other, EntrySource otherSource) => switch (one) {
     PaymentPlatform.cash =>
       other == PaymentPlatform.cash ||

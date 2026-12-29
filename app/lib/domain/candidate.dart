@@ -27,6 +27,7 @@ class Candidate {
     required this.shaky,
     required this.batch,
     this.reference,
+    this.kind,
     this.platform = PaymentPlatform.unknown,
     this.paidVia,
     this.page = 0,
@@ -43,6 +44,9 @@ class Candidate {
   final bool timeKnown;
   final String payee;
   final String? reference;
+
+  /// Null if [direction] is all that is known.
+  final EntryKind? kind;
   final EntrySource source;
   final EntryStatus status;
 
@@ -81,6 +85,7 @@ class Candidate {
     shaky: false,
     batch: batch,
     reference: reference,
+    kind: kind,
     platform: platform,
     paidVia: paidVia,
     page: page,
@@ -105,6 +110,7 @@ class Candidate {
     shaky: shaky,
     batch: batch,
     reference: reference,
+    kind: kind,
     platform: platform,
     paidVia: paidVia,
     page: page,
@@ -121,11 +127,13 @@ class Candidate {
     at: at,
     merchant: payee,
     amountPaise: amountPaise!,
-    kind: switch (direction) {
-      PaymentDirection.outgoing => EntryKind.expense,
-      PaymentDirection.incoming => EntryKind.income,
-      PaymentDirection.unknown => EntryKind.unknown,
-    },
+    kind:
+        kind ??
+        switch (direction) {
+          PaymentDirection.outgoing => EntryKind.expense,
+          PaymentDirection.incoming => EntryKind.income,
+          PaymentDirection.unknown => EntryKind.unknown,
+        },
     direction: direction,
     status: status,
     reference: reference,

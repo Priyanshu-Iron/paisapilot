@@ -111,6 +111,11 @@ class _EditEntryState extends State<_EditEntry> with SavesChanges<_EditEntry> {
                     validator: (text) => cleanAppName(text) == null ? s.nameError : null,
                   ),
                   const SizedBox(height: 6),
+                  for (final bank in reportingBanks(widget.controller, _entry.id))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(s.reportedBy(bank), style: const TextStyle(color: Quiet.muted)),
+                    ),
                   PaidViaField(
                     controller: widget.controller,
                     discovery: widget.discovery,

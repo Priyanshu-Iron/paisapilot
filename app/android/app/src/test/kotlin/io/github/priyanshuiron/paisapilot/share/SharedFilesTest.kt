@@ -101,4 +101,21 @@ class SharedFilesTest {
         assertNull(dateIn(emptyMap()))
         assertNull(dateIn(mapOf("last_modified" to 0L)))
     }
+
+    @Test
+    fun `takes the words of one shared message, and only so many`() {
+        val send = "android.intent.action.SEND"
+        assertEquals("Rs 80 debited", messageIn(send, "text/plain") { "Rs 80 debited" })
+        assertEquals(MAX_MESSAGE, messageIn(send, "text/plain") { "x".repeat(100_000) }!!.length)
+        assertEquals("nothing to read is said, not ignored", "", messageIn(send, "text/plain") { null })
+        assertEquals("", messageIn(send, "text/plain") { throw ClassCastException("not text") })
+        for ((action, type) in listOf(
+            "android.intent.action.SEND_MULTIPLE" to "text/plain",
+            "android.intent.action.MAIN" to null,
+            "android.intent.action.VIEW" to "text/plain",
+            send to "text/csv",
+            send to "text/html",
+            send to null,
+        )) assertNull("$action $type", messageIn(action, type) { error("read") })
+    }
 }

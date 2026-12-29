@@ -8,6 +8,7 @@ import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/media.dart';
 import 'extract_reader.dart';
+import 'message_reader.dart';
 import 'table_reader.dart';
 import 'waiting_files.dart';
 
@@ -97,6 +98,31 @@ class SharedIntake extends ChangeNotifier {
     return open.isNotEmpty;
   }
 
+  /// What was read from a message that was shared or pasted. Its `found` is null if there was no
+  /// payment. The message itself is dropped at once, and what was read is only in memory.
+  ({MessageRead? found})? get message => _messages.firstOrNull;
+  final _messages = <({MessageRead? found})>[];
+
+  /// How many wait behind [message]. Any app can share one at any time, so a new one never takes
+  /// the place of the one that the person is looking at.
+  int get moreMessages => _messages.isEmpty ? 0 : _messages.length - 1;
+
+  /// The rest are dropped, and can be shared again.
+  static const mostMessages = 5;
+
+  void readText(String text) {
+    if (_messages.length >= mostMessages) return;
+    _messages.add((found: readMessage(text, now: _clock(), batch: waiting.newId())));
+    notifyListeners();
+  }
+
+  /// Lets go of the one on show.
+  void forgetMessage() {
+    if (_messages.isEmpty) return;
+    _messages.removeAt(0);
+    notifyListeners();
+  }
+
   void skipLocked() {
     _locked = const [];
     notifyListeners();
@@ -105,11 +131,32 @@ class SharedIntake extends ChangeNotifier {
   /// Goes up when the person leaves, so that a file that is still being opened isn't kept.
   var _visit = 0;
 
-  /// Lets go of everything that is only in memory.
-  void forget() {
+  /// Lets go of the files that are only in memory.
+  void forgetFiles() {
     _visit++;
     _statement = null;
     _locked = const [];
+  }
+
+  /// Goes up when the ledger is erased, so that nothing from before turns up in the new one.
+  var _life = 0;
+
+  /// Lets go of everything that was shared, here and in Android, including what is on its way.
+  /// [start] has to be called again before anything else is taken.
+  Future<void> forget() async {
+    _life++;
+    _started = false;
+    _messages.clear();
+    _problem = null;
+    forgetFiles();
+    notifyListeners();
+    try {
+      await channel.invokeMethod<void>('discard');
+    } on MissingPluginException {
+      return;
+    } on PlatformException {
+      return;
+    }
   }
 
   Future<bool> _hasPassword(Uint8List bytes) async {
@@ -153,15 +200,22 @@ class SharedIntake extends ChangeNotifier {
 
   Future<void> _take() async {
     if (!_started) return;
+    final life = _life;
     final List<Object?>? rows;
     try {
+      final text = await channel.invokeMethod<String>('takeMessage');
+      if (life != _life) return;
+      if (text != null) {
+        _offered++;
+        readText(text);
+      }
       rows = await channel.invokeListMethod<Object?>('take');
     } on MissingPluginException {
       return;
     } on PlatformException {
       return;
     }
-    if (rows == null || rows.isEmpty) return;
+    if (life != _life || rows == null || rows.isEmpty) return;
     await add([
       for (final row in rows)
         if (row is Map<Object?, Object?>)
@@ -179,25 +233,30 @@ class SharedIntake extends ChangeNotifier {
 
   /// Opens the phone's own picker. The app never sees the rest of the gallery.
   Future<void> pick() async {
+    final life = _life;
     final picked = await _picker?.call() ?? const [];
-    if (picked.isNotEmpty) await add(picked);
+    if (life == _life && picked.isNotEmpty) await add(picked);
   }
 
   Future<void> choose() async {
+    final life = _life;
     final chosen = await _chooser?.call() ?? const [];
-    if (chosen.isNotEmpty) await add(chosen);
+    if (life == _life && chosen.isNotEmpty) await add(chosen);
   }
 
   Future<void> add(List<RawFile> files) => _add(files);
 
   /// With [visit], only while that one lasts.
   Future<void> _add(List<RawFile> files, {int? visit}) async {
-    bool left() => visit != null && visit != _visit;
+    final life = _life;
+    bool left() => life != _life || visit != null && visit != _visit;
     _problem = null;
     final batch = waiting.newId();
     final good = <({MediaFile file, DateTime? takenAt})>[];
     for (final (index, raw) in files.indexed) {
-      if (raw.bytes != null && await _hasPassword(raw.bytes!)) {
+      final hasPassword = raw.bytes != null && await _hasPassword(raw.bytes!);
+      if (left()) return;
+      if (hasPassword) {
         _locked = [..._locked, raw];
         continue;
       }

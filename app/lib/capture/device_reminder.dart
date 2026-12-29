@@ -4,6 +4,16 @@ import 'package:timezone/timezone.dart' as tz;
 import '../domain/calendar.dart';
 import 'evening_reminder.dart';
 
+/// Has the phone ask for permission to show notifications, if it still has to.
+Future<bool> allowNotifications() async {
+  final plugin = FlutterLocalNotificationsPlugin();
+  final android = plugin
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  if (android != null) return await android.requestNotificationsPermission() ?? false;
+  final ios = plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+  return await ios?.requestPermissions(alert: true, sound: true) ?? false;
+}
+
 /// A daily notification on the phone. The phone remembers it, so the ledger doesn't have to.
 class DeviceReminder extends EveningReminder {
   DeviceReminder({required this._clock});
@@ -56,7 +66,7 @@ class DeviceReminder extends EveningReminder {
   @override
   Future<bool> turnOn(DayTime time) async {
     try {
-      if (!await _allowed()) return false;
+      if (!await allowNotifications()) return false;
       final next = tz.TZDateTime.from(nextReminder(_clock(), time), _india);
       await _plugin.zonedSchedule(
         id: _id,
@@ -77,14 +87,6 @@ class DeviceReminder extends EveningReminder {
     }
     at = time;
     return true;
-  }
-
-  Future<bool> _allowed() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    if (android != null) return await android.requestNotificationsPermission() ?? false;
-    final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
-    return await ios?.requestPermissions(alert: true, sound: true) ?? false;
   }
 
   @override

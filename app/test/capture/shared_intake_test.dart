@@ -23,6 +23,9 @@ void main() {
   late WaitingFiles waiting;
   late SharedIntake intake;
   late List<Object?> shared;
+  String? message;
+  Future<void>? slow;
+  var discarded = 0;
   var ids = 0;
 
   Map<String, Object?> row({Uint8List? bytes, String? name, DateTime? modified, bool? tooBig}) => {
@@ -34,12 +37,27 @@ void main() {
 
   setUp(() {
     shared = [];
+    message = null;
+    slow = null;
+    discarded = 0;
     waiting = WaitingFiles(null, clock: () => now, newId: () => 'f${++ids}');
     intake = SharedIntake(waiting, clock: () => now);
     messenger.setMockMethodCallHandler(SharedIntake.channel, (call) async {
+      if (call.method == 'takeMessage') {
+        final text = message;
+        message = null;
+        await slow;
+        return text;
+      }
+      if (call.method == 'discard') {
+        discarded++;
+        shared = [];
+        return message = null;
+      }
       expect(call.method, 'take');
       final rows = shared;
       shared = [];
+      await slow;
       return rows;
     });
   });
@@ -122,6 +140,120 @@ void main() {
     expect(intake.offered, 0);
   });
 
+  group('a shared message', () {
+    test('is read here, offered once, and only what was read is kept', () async {
+      message = 'Recharge of Rs 299 is successful for your Jio number.';
+      await intake.start();
+      expect((intake.offered, waiting.files.length), (1, 0));
+      expect(intake.message!.found!.payment.payee, 'Jio Recharge');
+      await intake.start();
+      expect(intake.offered, 1);
+      intake.forgetMessage();
+      expect(intake.message, isNull);
+    });
+
+    test('without a payment says so', () async {
+      await intake.start();
+      message = 'See you at 5?';
+      await arrive([]);
+      expect(intake.offered, 1);
+      expect(intake.message!.found, isNull);
+    });
+
+    test('waits until the ledger is open', () async {
+      message = 'Recharge of Rs 299 is successful for your Jio number.';
+      await arrive([]);
+      expect((intake.offered, intake.message), (0, null));
+      await intake.start();
+      expect(intake.message!.found, isNotNull);
+    });
+  });
+
+  group('messages that come while one is being looked over', () {
+    String paid(int rupees) => 'Rs $rupees debited from a/c XX1234 to NEEM CAFE on 25-12-26.';
+    int? amount() => intake.message?.found?.payment.amountPaise;
+
+    test('wait their turn, so another app can’t swap the one on show', () async {
+      await intake.start();
+      message = paid(80);
+      await arrive([]);
+      final shown = intake.message;
+      message = paid(9000);
+      await arrive([]);
+      expect(identical(intake.message, shown), isTrue);
+      expect((intake.moreMessages, intake.offered), (1, 2));
+      intake.forgetMessage();
+      expect((amount(), intake.moreMessages), (900000, 0));
+      intake.forgetMessage();
+      expect(intake.message, isNull);
+    });
+
+    test('are not kept without end', () async {
+      await intake.start();
+      for (var i = 1; i <= 50; i++) {
+        message = paid(i);
+        await arrive([]);
+      }
+      expect(intake.moreMessages, SharedIntake.mostMessages - 1);
+      expect(amount(), 100);
+    });
+
+    test('stay when only the files are let go of', () async {
+      await intake.start();
+      message = paid(80);
+      await arrive([row(bytes: csv)]);
+      expect(intake.statement, isNotNull);
+      intake.forgetFiles();
+      expect((intake.statement, amount()), (null, 8000));
+    });
+  });
+
+  group('erasing', () {
+    const recharge = 'Recharge of Rs 299 is successful for your Jio number.';
+
+    test('lets go of every message and file, here and in Android', () async {
+      await intake.start();
+      message = recharge;
+      await arrive([row(bytes: csv)]);
+      message = recharge;
+      await arrive([]);
+      await intake.forget();
+      expect((intake.message, intake.moreMessages, intake.statement), (null, 0, null));
+      expect(discarded, 1);
+      await intake.start();
+      expect((intake.message, intake.statement), (null, null));
+    });
+
+    test('nothing that was on its way comes back afterwards', () async {
+      await intake.start();
+      final answer = Completer<void>();
+      slow = answer.future;
+      message = recharge;
+      final coming = arrive([row(bytes: png), row(bytes: csv)]);
+      await pumpEventQueue();
+      await intake.forget();
+      answer.complete();
+      await coming;
+      expect((intake.message, intake.statement, waiting.files.length), (null, null, 0));
+      expect(intake.offered, 0);
+    });
+
+    test('nothing is taken from Android until the new ledger is open', () async {
+      await intake.start();
+      await intake.forget();
+      message = recharge;
+      await arrive([row(bytes: csv)]);
+      expect((intake.message, intake.statement), (null, null));
+      expect(message, isNotNull, reason: 'it is still Android’s');
+    });
+
+    test('works on a phone without the channel', () async {
+      messenger.setMockMethodCallHandler(SharedIntake.channel, null);
+      await intake.forget();
+      expect(intake.message, isNull);
+    });
+  });
+
   group('a CSV or Excel statement', () {
     test('is read here and never joins the files that can be sent', () async {
       await intake.start();
@@ -154,7 +286,7 @@ void main() {
       final both = intake.statement!.payments;
       expect(both.take(2), first);
       expect(both.map((c) => c.page), [0, 0, 1, 1]);
-      intake.forget();
+      intake.forgetFiles();
       expect(intake.statement, isNull);
     });
 
@@ -269,7 +401,7 @@ void main() {
       );
       await intake.add([raw(lockedPdf), raw(lockedExcel)]);
       final unlocking = intake.unlock('FERN0112');
-      intake.forget();
+      intake.forgetFiles();
       opening.complete();
       expect(await unlocking, isFalse);
       expect((intake.locked, intake.statement, waiting.files.length), (0, null, 0));

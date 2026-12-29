@@ -363,6 +363,56 @@ class LedgerController extends ChangeNotifier {
   Future<void> chooseCategory(String id, Category category, {bool remember = false}) =>
       _decide(id, (e) => e.withDecision(category: category), ruleFor: remember ? category : null);
 
+  /// Whether a category is all that is missing: money went out, and it went through.
+  bool canSayWhatFor(String id) {
+    final item = _ledger[id];
+    return item != null &&
+        switch (item.review) {
+          ReviewReason.uncategorised => true,
+          ReviewReason.unclearType =>
+            directionOf(item.entry) == PaymentDirection.outgoing &&
+                (item.entry.userStatus ?? item.entry.status) == EntryStatus.settled,
+          _ => false,
+        };
+  }
+
+  /// The person says what [id] was for, which also makes it a purchase if that wasn't clear.
+  /// Throws if it was settled in the meantime, so an old answer can't change a newer one.
+  ///
+  /// Returns how to take it back later, whatever else was decided since. That returns false and
+  /// changes nothing if this entry was decided about again, or is gone.
+  Future<Future<bool> Function()> sayWhatFor(String id, Category category) async {
+    late Entry before, after;
+    await _decide(id, (e) {
+      if (!canSayWhatFor(id)) throw StateError('That has been settled');
+      before = e;
+      return after = e.withDecision(
+        kind: _ledger[id]!.review == ReviewReason.unclearType ? EntryKind.expense : null,
+        category: category,
+      );
+    });
+    final session = generation;
+    final action = _undo;
+    return () async {
+      var done = false;
+      await _write(() async {
+        final e = _data.entries.where((e) => e.id == id).firstOrNull;
+        if (session != generation || e == null || !e.isDecidedLike(after)) return;
+        await _save(
+          _data.copyWith(
+            entries: [
+              for (final each in _data.entries) each.id == id ? each.withDecisionsOf(before) : each,
+            ],
+          ),
+          // The app may still offer to undo something else.
+          identical(action, _undo) ? null : _undo,
+        );
+        done = true;
+      });
+      return done;
+    };
+  }
+
   /// Refund caps and other pending decisions can affect the impact of keeping both.
   Ledger previewSeparate(String id) => _resolve(
     _data.copyWith(
@@ -820,6 +870,7 @@ class LedgerController extends ChangeNotifier {
   }
 
   /// Null unless the assistant is on and something in [found] is unclear. Asks about up to 10.
+  /// What came from a message is never among them.
   PairsPreview? previewPairs(List<(Candidate, Match)> found) {
     final consent = assistantConsent;
     if (consent == null || trialOver) return null;
@@ -832,6 +883,12 @@ class LedgerController extends ChangeNotifier {
         _ => null,
       };
       if (other == null || candidate.amountPaise == null || rows.length == 10) continue;
+      // An entry can have its name from a message, whatever it came from itself.
+      final otherSources = switch (other) {
+        final Entry known => {known.source, ...known.alsoFrom},
+        _ => {(other as Candidate).source},
+      };
+      if (candidate.source.isMessage || otherSources.any((s) => s.isMessage)) continue;
       rows.add(i);
       pairs.add((candidate, other));
     }
@@ -896,7 +953,8 @@ class LedgerController extends ChangeNotifier {
       undo: (d) => d.copyWith(
         entries: [
           for (final e in d.entries)
-            if (!fresh.contains(e.id)) before[e.id] ?? e,
+            // An answer in a notification can have been taken back since.
+            if (!fresh.contains(e.id)) before[e.id]?.withDecisionsOf(e) ?? e,
         ],
       ),
     );

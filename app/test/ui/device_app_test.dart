@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
+import 'package:paisapilot/capture/shared_intake.dart';
+import 'package:paisapilot/capture/waiting_files.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/ui/device_app.dart';
@@ -86,6 +90,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.erased, isTrue);
     expect(find.text('Get started'), findsOneWidget, reason: 'an erased ledger is a new one');
+  });
+
+  testWidgets('erasing also lets go of a shared message, shown or on its way', (tester) async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final now = DateTime.parse(canonicalWeek['now'] as String);
+    const text = 'Rs 80 debited from a/c XX1234 to NEEM CAFE.';
+    String? inAndroid = text;
+    messenger.setMockMethodCallHandler(SharedIntake.channel, (call) async {
+      switch (call.method) {
+        case 'takeMessage':
+          final taken = inAndroid;
+          inAndroid = null;
+          return taken;
+        case 'discard':
+          return inAndroid = null;
+        default:
+          return const <Object?>[];
+      }
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SharedIntake.channel, null));
+    var ids = 0;
+    final waiting = WaitingFiles(null, clock: () => now, newId: () => 'w${++ids}');
+    final intake = SharedIntake(waiting, clock: () => now);
+    addTearDown(intake.dispose);
+    final controller = LedgerController(
+      store: LockableStore(null),
+      hints: hints,
+      strategies: strategies,
+      clock: () => now,
+      newId: () => 'x${++ids}',
+      waiting: waiting,
+    );
+    await tester.pumpWidget(DeviceApp(controller: controller, intake: intake));
+    await tester.pumpAndSettle();
+    expect(find.text('Neem Cafe'), findsOneWidget);
+
+    inAndroid = text;
+    unawaited(controller.eraseAll());
+    await tester.pumpAndSettle();
+    expect((intake.message, inAndroid), (null, null));
+    expect(find.text('Neem Cafe'), findsNothing);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(controller.data.entries, isEmpty);
   });
 
   testWidgets('stays closed until iPhone backup exclusion is confirmed', (tester) async {

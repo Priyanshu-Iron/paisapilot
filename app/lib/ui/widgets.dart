@@ -403,13 +403,22 @@ class EntryRow extends StatelessWidget {
   }
 }
 
-/// Confirms a change and offers to take it back.
+/// Marks a page nothing is typed on, so a tap on a widget may close it.
+const readOnlyPage = RouteSettings(name: 'read-only');
+
+/// Closes the pages marked [readOnlyPage], down to the first that isn't one.
+void leaveReadOnlyPages(BuildContext context) =>
+    Navigator.of(context)
+        .popUntil((route) => route.isFirst || route.settings.name != readOnlyPage.name);
+
 /// Opens [page] without a message from before over its buttons.
-Future<void> openClear(BuildContext context, Widget page) {
+Future<void> openClear(BuildContext context, Widget page, {RouteSettings? settings}) {
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  return Navigator.of(context)
+      .push(MaterialPageRoute<void>(settings: settings, builder: (_) => page));
 }
 
+/// Confirms a change and offers to take it back.
 void showUndo(BuildContext context, String message, LedgerController controller) {
   final messenger = ScaffoldMessenger.of(context);
   final s = Strings.of(controller.data.language);

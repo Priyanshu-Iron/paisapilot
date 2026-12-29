@@ -79,6 +79,8 @@ class Odia extends SafetyInEnglish {
   String get fromScreenshot => 'ସ୍କ୍ରିନସଟ୍‌ରୁ ପଢ଼ାଯାଇଛି';
   String get fromVoice => 'କହିକରି ଯୋଡ଼ାଯାଇଛି';
   String get fromStatement => 'ଷ୍ଟେଟମେଣ୍ଟରୁ ପଢ଼ାଯାଇଛି';
+  String get fromMessage => 'ମେସେଜ୍‌ରୁ ପଢ଼ାଯାଇଛି';
+  String reportedBy(String name) => '$name ଜଣାଇଛି';
   String get edit => 'ଏଡିଟ୍ କରନ୍ତୁ';
   String get recordedAs => 'ରେକର୍ଡରେ ନାମ:';
   String get back => 'ପଛକୁ ଯାଆନ୍ତୁ';
@@ -192,6 +194,7 @@ class Odia extends SafetyInEnglish {
     EntrySource.voice => 'କହିକରି',
     EntrySource.manual => 'ଆପଣ ଯୋଡ଼ିଛନ୍ତି',
     EntrySource.statement => 'ଷ୍ଟେଟମେଣ୍ଟ',
+    EntrySource.message => 'ମେସେଜ୍',
     EntrySource.import => 'ଇମ୍ପୋର୍ଟ ହୋଇଛି',
   };
   String get alertsNotRunning => 'ପେମେଣ୍ଟ ଆଲର୍ଟ ବନ୍ଦ ଅଛି। ଛାଡ଼ି ଯାଇଥିବା ପେମେଣ୍ଟ ନିଜେ ଯୋଡ଼ନ୍ତୁ।';
@@ -213,6 +216,7 @@ class Odia extends SafetyInEnglish {
   String get addExpense => 'ଖର୍ଚ୍ଚ ଯୋଡ଼ନ୍ତୁ';
   String get addScreenshot => 'ସ୍କ୍ରିନସଟ୍‌ରୁ ଯୋଡ଼ନ୍ତୁ';
   String get addFile => 'PDF, CSV ବା Excel ରୁ ଯୋଡ଼ନ୍ତୁ';
+  String get addMessage => 'ମେସେଜ୍‌ରୁ ଯୋଡ଼ନ୍ତୁ';
   String get addVoice => 'କହିକରି ଯୋଡ଼ନ୍ତୁ';
   String get emptyTitle => 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଖର୍ଚ୍ଚ ରେକର୍ଡ ହୋଇନାହିଁ';
   String get emptyBody =>
@@ -277,6 +281,7 @@ class Odia extends SafetyInEnglish {
   String get otherWay => 'ଅନ୍ୟାନ୍ୟ';
   String get unknownWay => 'ଜଣାନାହିଁ';
   String get paidViaLabel => 'ପେମେଣ୍ଟ ମାଧ୍ୟମ';
+  String get anotherApp => 'ଅନ୍ୟ ଆପ୍';
   String get newExpense => 'ନୂଆ ଖର୍ଚ୍ଚ';
   String get amountInRupees => 'ଟଙ୍କା ପରିମାଣ';
   String get amountError => '250 ବା 99.50 ପରି ପରିମାଣ ଲେଖନ୍ତୁ';
@@ -307,6 +312,11 @@ class Odia extends SafetyInEnglish {
   String get refunds => 'ରିଫଣ୍ଡ';
   String get noMatches => 'ଏମିତି କୌଣସି ଟ୍ରାଞ୍ଜାକସନ ମିଳିଲା ନାହିଁ';
   String get clearSearch => 'ସର୍ଚ୍ଚ ଓ ଫିଲ୍ଟର ହଟାନ୍ତୁ';
+  String get whenPaid => 'ତାରିଖ';
+  String get chooseDates => 'ତାରିଖ ବାଛନ୍ତୁ';
+  String get resetFilters => 'ଫିଲ୍ଟର ହଟାନ୍ତୁ';
+  String cameBack(String amount) =>
+      '$amount ଅନ୍ୟ ପେମେଣ୍ଟ ପାଇଁ ଫେରିଛି, ତେଣୁ ଏହି ଅଂଶଗୁଡ଼ିକର ଯୋଗ ମୋଟଠାରୁ ଅଧିକ।';
   String spent(String amount) => '$amount ଖର୍ଚ୍ଚ';
   String get recorded => 'ରେକର୍ଡ ହୋଇଛି';
   String get samePayment => 'ସେହି ପେମେଣ୍ଟ';
@@ -376,4 +386,17 @@ class Odia extends SafetyInEnglish {
       '$count'
       'ଟି ଏଣ୍ଟ୍ରି ଯାଞ୍ଚ କରନ୍ତୁ';
   String afterRefund(String amount) => '$amount ରିଫଣ୍ଡ ବାଦ୍ ଦେଇ';
+
+  String whatWas(String amount) => '$amount କେଉଁଥିପାଇଁ ଥିଲା?';
+  String get askPrivate => 'ଗୋଟିଏ ପେମେଣ୍ଟ ପାଇଁ ଆପଣଙ୍କ ଉତ୍ତର ଦରକାର';
+  String get askType => 'ଲେଖନ୍ତୁ';
+  String askAlways(String category) => 'ସବୁବେଳେ $category';
+  String get askUnsure =>
+      'ଏହା ସହ କୌଣସି ବର୍ଗ ମେଳ ଖାଇଲା ନାହିଁ। ଗୋଟିଏ ବାଛନ୍ତୁ, କିମ୍ବା ସବୁ ଦେଖିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।';
+  String get askNotSaved => 'ଏପର୍ଯ୍ୟନ୍ତ ସେଭ୍ ହୋଇନାହିଁ। ଶେଷ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।';
+  String get askWaiting => 'ଗୋଟିଏ ପେମେଣ୍ଟ ଆଲର୍ଟ ଅପେକ୍ଷାରେ ଅଛି';
+  String get askWaitingBody => 'ଏହାକୁ ସେଭ୍ କରିବାକୁ PaisaPilot ଖୋଲନ୍ତୁ।';
+  String get amountHidden => 'ପରିମାଣ ଲୁଚାଯାଇଛି';
+  String asideThisWeek(String amount) => 'ଏହି ସପ୍ତାହରେ $amount ଅଲଗା ରଖାଗଲା';
+  String get widgetNoGoal => 'PaisaPilotରେ ଲକ୍ଷ୍ୟ ରଖନ୍ତୁ';
 }

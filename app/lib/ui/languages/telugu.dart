@@ -78,6 +78,8 @@ class Telugu extends SafetyInEnglish {
   String get fromScreenshot => 'స్క్రీన్‌షాట్ నుంచి చదివినది';
   String get fromVoice => 'మాటల్లో చెప్పినది';
   String get fromStatement => 'స్టేట్‌మెంట్ నుంచి చదివినది';
+  String get fromMessage => 'మెసేజ్ నుంచి చదివినది';
+  String reportedBy(String name) => '$name తెలిపింది';
   String get edit => 'ఎడిట్ చేయండి';
   String get recordedAs => 'నమోదైన పేరు:';
   String get back => 'వెనక్కి';
@@ -191,6 +193,7 @@ class Telugu extends SafetyInEnglish {
     EntrySource.voice => 'మాటల్లో చెప్పినవి',
     EntrySource.manual => 'మీరు జోడించినవి',
     EntrySource.statement => 'స్టేట్‌మెంట్‌లు',
+    EntrySource.message => 'మెసేజ్‌లు',
     EntrySource.import => 'ఇంపోర్ట్ చేసినవి',
   };
   String get alertsNotRunning =>
@@ -212,6 +215,7 @@ class Telugu extends SafetyInEnglish {
   String get addExpense => 'ఖర్చు జోడించండి';
   String get addScreenshot => 'స్క్రీన్‌షాట్ నుంచి జోడించండి';
   String get addFile => 'PDF, CSV లేదా Excel నుంచి జోడించండి';
+  String get addMessage => 'మెసేజ్ నుంచి జోడించండి';
   String get addVoice => 'మాటల్లో చెప్పి జోడించండి';
   String get emptyTitle => 'ఇంకా ఖర్చులేవీ నమోదు కాలేదు';
   String get emptyBody =>
@@ -275,6 +279,7 @@ class Telugu extends SafetyInEnglish {
   String get otherWay => 'వేరే విధానం';
   String get unknownWay => 'తెలియదు';
   String get paidViaLabel => 'చెల్లించిన విధానం';
+  String get anotherApp => 'వేరే యాప్';
   String get newExpense => 'కొత్త ఖర్చు';
   String get amountInRupees => 'అమౌంట్ (రూపాయల్లో)';
   String get amountError => '250 లేదా 99.50 లాంటి అమౌంట్ టైప్ చేయండి';
@@ -305,6 +310,11 @@ class Telugu extends SafetyInEnglish {
   String get refunds => 'రీఫండ్‌లు';
   String get noMatches => 'సరిపోయే లావాదేవీలు లేవు';
   String get clearSearch => 'సెర్చ్, ఫిల్టర్‌లు తీసేయండి';
+  String get whenPaid => 'తేదీ';
+  String get chooseDates => 'తేదీలు ఎంచుకోండి';
+  String get resetFilters => 'ఫిల్టర్‌లు తీసేయండి';
+  String cameBack(String amount) =>
+      '$amount వేరే పేమెంట్‌లకు తిరిగి వచ్చింది, అందుకే ఈ భాగాలు కలిపితే మొత్తం కంటే ఎక్కువ.';
   String spent(String amount) => '$amount ఖర్చు';
   String get recorded => 'నమోదైంది';
   String get samePayment => 'అదే పేమెంట్';
@@ -370,4 +380,17 @@ class Telugu extends SafetyInEnglish {
       'మీరు అనుమతి ఇచ్చే వరకు ఏదీ పంపం. వీటిని చదివించండి, లేదా మీరే టైప్ చేయండి.';
   String checkEntries(int count) => '$count ${count == 1 ? 'ఎంట్రీ' : 'ఎంట్రీలు'} చెక్ చేయండి';
   String afterRefund(String amount) => '$amount రీఫండ్ తగ్గించాక';
+
+  String whatWas(String amount) => '$amount దేనికి?';
+  String get askPrivate => 'ఒక పేమెంట్‌కు మీ సమాధానం కావాలి';
+  String get askType => 'టైప్ చేయండి';
+  String askAlways(String category) => 'ఎప్పుడూ $category';
+  String get askUnsure =>
+      'దీనికి ఏ కేటగిరీ సరిపోలేదు. ఒకటి ఎంచుకోండి, లేదా అన్నీ చూడటానికి ట్యాప్ చేయండి.';
+  String get askNotSaved => 'ఇంకా సేవ్ కాలేదు. పూర్తి చేయడానికి ట్యాప్ చేయండి.';
+  String get askWaiting => 'ఒక పేమెంట్ అలర్ట్ వేచి ఉంది';
+  String get askWaitingBody => 'దాన్ని సేవ్ చేయడానికి PaisaPilot తెరవండి.';
+  String get amountHidden => 'మొత్తం దాచబడింది';
+  String asideThisWeek(String amount) => 'ఈ వారం $amount పక్కన పెట్టారు';
+  String get widgetNoGoal => 'PaisaPilotలో లక్ష్యం పెట్టుకోండి';
 }

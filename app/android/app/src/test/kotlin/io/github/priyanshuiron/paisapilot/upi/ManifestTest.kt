@@ -35,6 +35,18 @@ class ManifestTest {
         )
     }
 
+    /** Otherwise Flutter opens the address of a tap on a widget as a second home page of its own. */
+    @Test
+    fun `only the app itself decides where a tap leads`() {
+        val main = manifest.all("activity").single { it.getAttribute("android:name") == ".MainActivity" }
+        assertEquals(
+            listOf("false"),
+            main.all("meta-data")
+                .filter { it.getAttribute("android:name") == "flutter_deeplinking_enabled" }
+                .map { it.getAttribute("android:value") },
+        )
+    }
+
     private val forRecaps = listOf(
         "android.permission.RECORD_AUDIO",
         "android.permission.POST_NOTIFICATIONS",
@@ -78,7 +90,7 @@ class ManifestTest {
     }
 
     @Test
-    fun `accepts shared images, PDFs and statements, and nothing else`() {
+    fun `accepts shared images, PDFs, statements and one message, and nothing else`() {
         val shares = manifest.all("intent-filter")
             .associateBy { it.all("action").single().getAttribute("android:name") }
             .filterKeys { it.startsWith("android.intent.action.SEND") }
@@ -86,14 +98,16 @@ class ManifestTest {
             setOf("android.intent.action.SEND", "android.intent.action.SEND_MULTIPLE"),
             shares.keys,
         )
-        for (filter in shares.values) {
+        for ((action, filter) in shares) {
+            // Several texts at once aren't one message.
+            val text = if (action == "android.intent.action.SEND") listOf("text/plain") else emptyList()
             assertEquals("activity", filter.parentNode.nodeName)
             assertEquals(
                 listOf("android.intent.category.DEFAULT"),
                 filter.all("category").map { it.getAttribute("android:name") },
             )
             assertEquals(
-                (listOf("image/*", "application/pdf") + TABLE_TYPES)
+                (listOf("image/*", "application/pdf") + TABLE_TYPES + text)
                     .map { mapOf("android:mimeType" to it) },
                 filter.all("data").map { it.attributes() },
             )

@@ -32,6 +32,18 @@ void main() {
     expect(hints.localCategory('City Clinic'), Category.health);
   });
 
+  test(
+    'fuel counts as travel, but only as a whole word, and its name is never offered to send',
+    () {
+      for (final name in ['FERN PETROLEUM', 'Fern Petroleums', 'Fern Petrol Pump', 'Fern Fuels']) {
+        expect(hints.localCategory(name), Category.travel, reason: name);
+      }
+      expect(hints.localCategory('Petroleumwala'), isNull);
+      expect(hints.localCategory('Petroleum Cafe'), isNull, reason: 'the words disagree');
+      expect(hints.catalog, isNot(contains('petroleum')));
+    },
+  );
+
   test('local rules give no answer when words are unknown or disagree', () {
     expect(hints.localCategory('Sri Print Point'), isNull);
     expect(hints.localCategory('Asha'), isNull);

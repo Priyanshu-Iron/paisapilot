@@ -22,7 +22,17 @@ enum Category {
   static List<Category> get choices => values.where((c) => c != uncategorised).toList();
 }
 
-enum EntrySource { manual, alert, import, screenshot, voice, statement }
+/// Versions up to 0.5.0 can't open a ledger that names any other source than their own, so a new
+/// one is stored as a source they know, plus a key of its own that they ignore.
+enum EntrySource { manual, alert, import, screenshot, voice, statement, message }
+
+EntrySource _storedAs(EntrySource source) =>
+    source == EntrySource.message ? EntrySource.import : source;
+
+extension FromMessage on EntrySource {
+  /// True for an import too. Nothing else creates one, and v0.5.0 leaves only that of a message.
+  bool get isMessage => this == EntrySource.message || this == EntrySource.import;
+}
 
 /// How the payment was made, independent of how it reached the ledger.
 enum PaymentPlatform {
@@ -101,6 +111,7 @@ class Entry {
     required this.status,
     PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
     String? paymentApp,
+    this.alertSource,
     this.reference,
     this.direction = PaymentDirection.unknown,
     this.updatedAt,
@@ -127,7 +138,9 @@ class Entry {
 
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
     id: json['id'] as String,
-    source: EntrySource.values.byName(json['source'] as String),
+    source: json['from_message'] == true
+        ? EntrySource.message
+        : EntrySource.values.byName(json['source'] as String),
     paymentPlatform:
         PaymentPlatform.values.where((p) => p.name == json['payment_platform']).firstOrNull ??
         PaymentPlatform.unknown,
@@ -141,6 +154,7 @@ class Entry {
     kind: EntryKind.values.byName(json['kind'] as String),
     status: EntryStatus.values.byName(json['status'] as String),
     direction: _named(PaymentDirection.values, json['direction']) ?? PaymentDirection.unknown,
+    alertSource: _package(json['alert_source']),
     reference: json['reference'] as String?,
     updatedAt: switch (json['updated_at']) {
       final String at => DateTime.parse(at).toUtc(),
@@ -162,6 +176,7 @@ class Entry {
     alsoFrom: {
       for (final name in json['also_from'] as List<dynamic>? ?? const [])
         EntrySource.values.byName(name as String),
+      if (json['also_from_message'] == true) EntrySource.message,
     },
     userCategory: _named(Category.values, json['category']),
     userKind: _named(EntryKind.values, json['user_kind']),
@@ -200,6 +215,11 @@ class Entry {
   final EntryKind kind;
   final PaymentDirection direction;
   final EntryStatus status;
+
+  /// The package of the app whose alert this came from, as Android named it. Null for everything
+  /// else, and for alerts recorded before this was kept. It says who reported the payment. For a bank that
+  /// isn't how it was paid, so nothing may fill in [recordedPlatform] from it.
+  final String? alertSource;
 
   /// Payment reference, used on the phone to match updates to the same payment.
   final String? reference;
@@ -325,6 +345,7 @@ class Entry {
     userAmountPaise: amountPaise == null ? userAmountPaise : null,
     kind: kind,
     status: status,
+    alertSource: alertSource,
     reference: reference,
     direction: direction,
     updatedAt: updatedAt,
@@ -362,6 +383,7 @@ class Entry {
       userAmountPaise: userAmountPaise,
       kind: kind,
       status: status.isFinal || other.shaky ? status : other.status,
+      alertSource: alertSource,
       reference: reference ?? other.reference,
       direction: direction == PaymentDirection.unknown ? other.direction : direction,
       updatedAt: updatedAt,
@@ -384,6 +406,18 @@ class Entry {
   }
 
   /// What this entry records, with exactly the decisions made on [other].
+  /// Whether everything the person decided about this is the same as for [other].
+  bool isDecidedLike(Entry other) =>
+      userCategory == other.userCategory &&
+      userAmountPaise == other.userAmountPaise &&
+      userKind == other.userKind &&
+      userStatus == other.userStatus &&
+      duplicateDecision == other.duplicateDecision &&
+      userOneOff == other.userOneOff &&
+      userMerchant == other.userMerchant &&
+      userPaidVia == other.userPaidVia &&
+      refundOf == other.refundOf;
+
   Entry withDecisionsOf(Entry other) => _decided(
     recordedPlatform,
     recordedApp,
@@ -421,6 +455,7 @@ class Entry {
     userAmountPaise: confirmedAmount,
     kind: this.kind,
     status: this.status,
+    alertSource: alertSource,
     reference: reference,
     direction: direction,
     updatedAt: updatedAt,
@@ -443,9 +478,11 @@ class Entry {
 
   Map<String, dynamic> toJson() => {
     'id': id,
-    'source': source.name,
+    'source': _storedAs(source).name,
+    if (source == EntrySource.message) 'from_message': true,
     'payment_platform': recordedPlatform.name,
     'payment_app': ?recordedApp,
+    'alert_source': ?alertSource,
     'at': at.toUtc().toIso8601String(),
     'merchant': recordedMerchant,
     'amount_paise': recordedAmountPaise,
@@ -466,7 +503,11 @@ class Entry {
         'at': read.at.toUtc().toIso8601String(),
         'merchant': read.payee,
       },
-    if (alsoFrom.isNotEmpty) 'also_from': [for (final source in alsoFrom) source.name],
+    if (alsoFrom.isNotEmpty)
+      'also_from': [
+        ...{for (final from in alsoFrom) _storedAs(from).name},
+      ],
+    if (alsoFrom.contains(EntrySource.message)) 'also_from_message': true,
     if (userCategory != null) 'category': userCategory!.name,
     if (userKind != null) 'user_kind': userKind!.name,
     if (userStatus != null) 'user_status': userStatus!.name,
@@ -476,6 +517,12 @@ class Entry {
     if (userPaidVia case final via?) ...{'user_platform': via.platform.name, 'user_app': ?via.app},
     'refund_of': ?refundOf,
   };
+
+  static final _packageName = RegExp(r'^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$');
+
+  /// Null for anything [toJson] can't have written.
+  static String? _package(Object? name) =>
+      name is String && name.length <= 255 && _packageName.hasMatch(name) ? name : null;
 
   static PaidVia? _paidVia(Object? platform, Object? app) {
     final known = PaymentPlatform.values.where((p) => p.name == platform).firstOrNull;

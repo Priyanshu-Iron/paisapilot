@@ -23,6 +23,8 @@ class FakeAndroid {
   var connected = false;
   var paused = false;
   var missed = 0;
+  var earlierMissed = 0;
+  var hidden = 0;
   var unsaved = false;
   var canForget = true;
   var statusAvailable = true;
@@ -61,6 +63,8 @@ class FakeAndroid {
         change['on'] == true ? chosen.add(source) : chosen.remove(source);
       case 'setPaused':
         paused = call.arguments as bool;
+      case 'forgetMissed':
+        missed = earlierMissed = hidden = 0;
       case 'forget':
         await forgetGate;
         _attempt++;
@@ -76,6 +80,8 @@ class FakeAndroid {
       'chosen': chosen.toList(),
       'installed': installed.toList(),
       'missed': missed,
+      'earlierMissed': earlierMissed,
+      'hidden': hidden,
       'unsaved': unsaved,
     };
   }

@@ -79,6 +79,8 @@ class Tamil extends SafetyInEnglish {
   String get fromScreenshot => 'ஸ்க்ரீன்ஷாட்டில் இருந்து படித்தது';
   String get fromVoice => 'குரலில் சொன்னது';
   String get fromStatement => 'ஸ்டேட்மென்ட்டில் இருந்து படித்தது';
+  String get fromMessage => 'மெசேஜில் இருந்து படித்தது';
+  String reportedBy(String name) => '$name தெரிவித்தது';
   String get edit => 'திருத்து';
   String get recordedAs => 'பதிவான பெயர்:';
   String get back => 'பின்செல்';
@@ -200,6 +202,7 @@ class Tamil extends SafetyInEnglish {
     EntrySource.voice => 'குரல்',
     EntrySource.manual => 'நீங்கள் சேர்த்தவை',
     EntrySource.statement => 'ஸ்டேட்மென்ட்கள்',
+    EntrySource.message => 'மெசேஜ்கள்',
     EntrySource.import => 'இம்போர்ட் செய்தவை',
   };
   String get alertsNotRunning =>
@@ -221,6 +224,7 @@ class Tamil extends SafetyInEnglish {
   String get addExpense => 'செலவைச் சேர்';
   String get addScreenshot => 'ஸ்க்ரீன்ஷாட்டில் இருந்து சேர்';
   String get addFile => 'PDF, CSV அல்லது Excel ஃபைலில் இருந்து சேர்';
+  String get addMessage => 'மெசேஜில் இருந்து சேர்';
   String get addVoice => 'குரல் மூலம் சேர்';
   String get emptyTitle => 'இன்னும் எந்தச் செலவும் பதிவாகவில்லை';
   String get emptyBody =>
@@ -286,6 +290,7 @@ class Tamil extends SafetyInEnglish {
   String get otherWay => 'வேறு முறை';
   String get unknownWay => 'தெரியவில்லை';
   String get paidViaLabel => 'பணம் செலுத்திய முறை';
+  String get anotherApp => 'வேறு ஆப்';
   String get newExpense => 'புதிய செலவு';
   String get amountInRupees => 'தொகை (ரூபாயில்)';
   String get amountError => '250 அல்லது 99.50 போன்ற தொகையை டைப் செய்யவும்';
@@ -322,6 +327,11 @@ class Tamil extends SafetyInEnglish {
   String get refunds => 'ரீஃபண்ட்கள்';
   String get noMatches => 'பொருந்தும் பதிவுகள் இல்லை';
   String get clearSearch => 'தேடலையும் ஃபில்டர்களையும் நீக்கு';
+  String get whenPaid => 'தேதி';
+  String get chooseDates => 'தேதிகளைத் தேர்வுசெய்யுங்கள்';
+  String get resetFilters => 'ஃபில்டர்களை நீக்கு';
+  String cameBack(String amount) =>
+      '$amount வேறு பேமெண்ட்களுக்காகத் திரும்ப வந்தது, அதனால் இந்தப் பகுதிகளின் கூட்டுத்தொகை மொத்தத்தை விட அதிகம்.';
   String spent(String amount) => '$amount செலவு';
   String get recorded => 'பதிவானது';
   String get samePayment => 'அதே பேமெண்ட்';
@@ -395,4 +405,17 @@ class Tamil extends SafetyInEnglish {
   String checkEntries(int count) =>
       '$count ${count == 1 ? 'பதிவைச்' : 'பதிவுகளைச்'} சரிபார்க்கவும்';
   String afterRefund(String amount) => '$amount ரீஃபண்ட் கழித்த பிறகு';
+
+  String whatWas(String amount) => '$amount எதற்காக?';
+  String get askPrivate => 'ஒரு பேமெண்ட்டுக்கு உங்கள் பதில் தேவை';
+  String get askType => 'எழுதவும்';
+  String askAlways(String category) => 'எப்போதும் $category';
+  String get askUnsure =>
+      'இதற்கு எந்த வகையும் பொருந்தவில்லை. ஒன்றைத் தேர்ந்தெடுக்கவும், அல்லது அனைத்தையும் பார்க்கத் தட்டவும்.';
+  String get askNotSaved => 'இன்னும் சேமிக்கவில்லை. முடிக்கத் தட்டவும்.';
+  String get askWaiting => 'ஒரு பேமெண்ட் அலர்ட் காத்திருக்கிறது';
+  String get askWaitingBody => 'அதைச் சேமிக்க PaisaPilot-ஐத் திறக்கவும்.';
+  String get amountHidden => 'தொகை மறைக்கப்பட்டது';
+  String asideThisWeek(String amount) => 'இந்த வாரம் $amount ஒதுக்கப்பட்டது';
+  String get widgetNoGoal => 'PaisaPilot-இல் இலக்கை அமைக்கவும்';
 }

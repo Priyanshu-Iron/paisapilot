@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:paisapilot/app/ledger_controller.dart';
 import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/domain/calendar.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/spending_ring.dart';
 import 'package:paisapilot/ui/strings.dart';
 
 import '../connected.dart';
@@ -83,8 +85,8 @@ void main() {
 
   testWidgets('shows the month by app, by category and by place', (tester) async {
     await start(tester);
-    // Once as the total, once beside the chart.
-    expect(find.text('₹1,000'), findsNWidgets(2));
+    // The total, the side of the columns, and the middle of both rings.
+    expect(find.text('₹1,000'), findsNWidgets(4));
     expect(find.text('December 2026, so far'), findsOneWidget);
     expect(find.text('₹100 less than in the same days of November 2026'), findsOneWidget);
     for (final label in [
@@ -162,6 +164,126 @@ void main() {
     expect(find.bySemanticsLabel('PhonePe, ₹500, 100%, 1 payment'), findsOneWidget);
   });
 
+  group('the rings', () {
+    List<RingPart> parts(WidgetTester tester, int ring) =>
+        tester.widgetList<SpendingRing>(find.byType(SpendingRing)).elementAt(ring).parts;
+
+    testWidgets('show exactly what the ledger adds up to', (tester) async {
+      await start(tester);
+      final net = controller.ledger.summary(Period.month(now)).netPaise;
+      for (final ring in [0, 1]) {
+        expect(parts(tester, ring).fold(0, (sum, part) => sum + part.paise), net);
+      }
+      expect(parts(tester, 1).map((part) => (part.name, part.paise)), [
+        ('Food', 50000),
+        ('Education', 30000),
+        ('Shopping', 20000),
+      ]);
+    });
+
+    testWidgets('keep a category’s colour in every period and filter', (tester) async {
+      await start(tester);
+      Color food() => parts(tester, 1).firstWhere((part) => part.name == 'Food').color;
+      final now = food();
+      await tap(tester, find.byTooltip(s.earlierPeriod));
+      expect(parts(tester, 1).map((part) => part.name), ['Shopping', 'Food']);
+      expect(food(), now);
+    });
+
+    testWidgets('say why their parts can add up to more than the total', (tester) async {
+      await start(
+        tester,
+        entries: [
+          paid('12-02', 'Neem Cafe', 500),
+          paid('11-20', 'Neem Cafe', 300, via: PaymentPlatform.paytm, reference: '900000000002'),
+          paid(
+            '12-05',
+            'Neem Cafe',
+            300,
+            via: PaymentPlatform.paytm,
+            kind: EntryKind.refund,
+            reference: '900000000002',
+          ),
+        ],
+      );
+      expect(find.text('₹500'), findsWidgets);
+      expect(find.text(s.cameBack('₹300')), findsOneWidget, reason: 'only for the apps');
+    });
+
+    testWidgets('open a part when it is tapped', (tester) async {
+      await start(tester);
+      final ring = find.byType(SpendingRing).last;
+      await tester.ensureVisible(ring);
+      await tester.pumpAndSettle();
+      final box = tester.getRect(
+        find.descendant(of: ring, matching: find.byType(CustomPaint)).first,
+      );
+      // Half of it is Food, clockwise from the top.
+      await tester.tapAt(box.center + Offset(box.width / 2 - 12, 0));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, 'Food'), findsOneWidget);
+    });
+
+    testWidgets('one part is a whole ring, and a sliver isn’t called nothing', (tester) async {
+      await start(tester, entries: [paid('12-02', 'Neem Cafe', 412)]);
+      expect(find.bySemanticsLabel('Food, ₹412, 100%, 1 payment'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await start(
+        tester,
+        entries: [paid('12-02', 'Reed Mart', 90000), paid('12-03', 'Neem Cafe', 5)],
+      );
+      expect(find.bySemanticsLabel('Food, ₹5, <1%, 1 payment'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('the filters', () {
+    Finder chip(String label) => find.widgetWithText(FilterChip, label);
+    Future<void> choose(WidgetTester tester, String label, String option) async {
+      await tap(tester, chip(label));
+      await tap(tester, find.widgetWithText(RadioListTile<int>, option));
+    }
+
+    testWidgets('narrow the total, the columns and the rings', (tester) async {
+      await start(tester);
+      await choose(tester, s.category, 'Food');
+      expect(find.bySemanticsLabel('PhonePe, ₹412, 82%, 1 payment'), findsOneWidget);
+      expect(find.bySemanticsLabel('December 2026, ₹500'), findsOneWidget);
+      expect(find.bySemanticsLabel('November 2026, ₹200'), findsOneWidget);
+      expect(find.text(s.byCategory), findsNothing, reason: 'there is only one');
+      expect(find.text(s.askMoney), findsNothing, reason: 'it answers about all of it');
+
+      await choose(tester, s.paidViaLabel, 'Google Pay');
+      expect(find.text('₹88'), findsWidgets);
+      expect(find.byType(SpendingRing), findsNothing);
+
+      // They stay for other periods, and can be taken off there.
+      await tap(tester, find.byTooltip(s.earlierPeriod));
+      expect(find.text(s.nothingInPeriod), findsOneWidget);
+      await tap(tester, find.text(s.resetFilters));
+      expect(find.text('₹1,100'), findsWidgets);
+      expect(find.byType(SpendingRing), findsNWidgets(2));
+      expect(find.text(s.resetFilters), findsNothing);
+    });
+
+    testWidgets('a named bank app and Not known are separate choices', (tester) async {
+      await start(
+        tester,
+        entries: [
+          ...spending,
+          paid('12-12', 'Neem Cafe', 40, via: PaymentPlatform.otherUpi, app: 'Fern Pay'),
+        ],
+      );
+      await tap(tester, chip(s.paidViaLabel));
+      for (final app in ['PhonePe', 'Google Pay', 'Fern Pay', s.notKnown]) {
+        expect(find.widgetWithText(RadioListTile<int>, app), findsOneWidget, reason: app);
+      }
+      await tap(tester, find.widgetWithText(RadioListTile<int>, s.notKnown));
+      expect(find.text('₹300'), findsWidgets);
+      expect(find.bySemanticsLabel('Education, ₹300, 100%, 1 payment'), findsOneWidget);
+    });
+  });
+
   testWidgets('says how to name the app, only while one is missing', (tester) async {
     await start(tester);
     expect(find.text(s.nameTheApp), findsOneWidget);
@@ -183,9 +305,25 @@ void main() {
   });
 
   for (final (size, text) in [(const Size(320, 640), 1.0), (const Size(360, 780), 2.0)]) {
-    testWidgets('fits $size with text at $text, in both languages', (tester) async {
-      for (final language in [AppLanguage.english, AppLanguage.hindi]) {
-        await start(tester, size: size, text: text, language: language);
+    testWidgets('fits $size with text at $text, in every language with many parts', (tester) async {
+      for (final language in AppLanguage.values) {
+        await start(
+          tester,
+          size: size,
+          text: text,
+          language: language,
+          entries: [
+            ...spending,
+            for (final (i, category) in Category.choices.indexed)
+              paid(
+                '12-${i + 1}'.replaceFirst(RegExp(r'-(?=\d$)'), '-0'),
+                'Shop $i',
+                7 * (i + 1),
+                via: PaymentPlatform.otherUpi,
+                app: 'A payment app with a long name $i',
+              ).withDecision(category: category),
+          ],
+        );
         await tester.drag(find.byType(ListView).first, const Offset(0, -3000));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

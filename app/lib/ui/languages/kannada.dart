@@ -78,6 +78,8 @@ class Kannada extends SafetyInEnglish {
   String get fromScreenshot => 'ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ನಿಂದ ಓದಿದ್ದು';
   String get fromVoice => 'ಮಾತಿನಲ್ಲಿ ಹೇಳಿದ್ದು';
   String get fromStatement => 'ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ನಿಂದ ಓದಿದ್ದು';
+  String get fromMessage => 'ಮೆಸೇಜ್‌ನಿಂದ ಓದಿದ್ದು';
+  String reportedBy(String name) => '$name ತಿಳಿಸಿದೆ';
   String get edit => 'ವಿವರ ಬದಲಿಸಿ';
   String get recordedAs => 'ದಾಖಲಾದ ಹೆಸರು:';
   String get back => 'ಹಿಂದೆ';
@@ -191,6 +193,7 @@ class Kannada extends SafetyInEnglish {
     EntrySource.voice => 'ಮಾತಿನಲ್ಲಿ',
     EntrySource.manual => 'ನೀವು ಸೇರಿಸಿದ್ದು',
     EntrySource.statement => 'ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ಗಳು',
+    EntrySource.message => 'ಮೆಸೇಜ್‌ಗಳು',
     EntrySource.import => 'ಇಂಪೋರ್ಟ್ ಮಾಡಿದ್ದು',
   };
   String get alertsNotRunning =>
@@ -212,6 +215,7 @@ class Kannada extends SafetyInEnglish {
   String get addExpense => 'ಖರ್ಚು ಸೇರಿಸಿ';
   String get addScreenshot => 'ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ನಿಂದ ಸೇರಿಸಿ';
   String get addFile => 'PDF, CSV ಅಥವಾ Excel ನಿಂದ ಸೇರಿಸಿ';
+  String get addMessage => 'ಮೆಸೇಜ್‌ನಿಂದ ಸೇರಿಸಿ';
   String get addVoice => 'ಮಾತಿನಲ್ಲಿ ಹೇಳಿ ಸೇರಿಸಿ';
   String get emptyTitle => 'ಇನ್ನೂ ಯಾವುದೇ ಖರ್ಚು ದಾಖಲಾಗಿಲ್ಲ';
   String get emptyBody =>
@@ -273,6 +277,7 @@ class Kannada extends SafetyInEnglish {
   String get otherWay => 'ಇತರೆ';
   String get unknownWay => 'ಗೊತ್ತಿಲ್ಲ';
   String get paidViaLabel => 'ಪೇಮೆಂಟ್ ವಿಧಾನ';
+  String get anotherApp => 'ಬೇರೆ ಆ್ಯಪ್';
   String get newExpense => 'ಹೊಸ ಖರ್ಚು';
   String get amountInRupees => 'ಮೊತ್ತ, ರೂಪಾಯಿಗಳಲ್ಲಿ';
   String get amountError => '250 ಅಥವಾ 99.50 ರಂತಹ ಮೊತ್ತ ನಮೂದಿಸಿ';
@@ -304,6 +309,11 @@ class Kannada extends SafetyInEnglish {
   String get refunds => 'ರಿಫಂಡ್‌ಗಳು';
   String get noMatches => 'ಅಂತಹ ವಹಿವಾಟು ಸಿಗಲಿಲ್ಲ';
   String get clearSearch => 'ಹುಡುಕಾಟ ಮತ್ತು ಫಿಲ್ಟರ್ ತೆಗೆಯಿರಿ';
+  String get whenPaid => 'ದಿನಾಂಕ';
+  String get chooseDates => 'ದಿನಾಂಕಗಳನ್ನು ಆರಿಸಿ';
+  String get resetFilters => 'ಫಿಲ್ಟರ್ ತೆಗೆಯಿರಿ';
+  String cameBack(String amount) =>
+      '$amount ಬೇರೆ ಪೇಮೆಂಟ್‌ಗಳಿಗೆ ವಾಪಸ್ ಬಂದಿದೆ, ಆದ್ದರಿಂದ ಈ ಭಾಗಗಳ ಮೊತ್ತ ಒಟ್ಟಿಗಿಂತ ಹೆಚ್ಚು.';
   String spent(String amount) => '$amount ಖರ್ಚು';
   String get recorded => 'ದಾಖಲಾಗಿದೆ';
   String get samePayment => 'ಅದೇ ಪೇಮೆಂಟ್';
@@ -370,4 +380,17 @@ class Kannada extends SafetyInEnglish {
   String checkEntries(int count) =>
       count == 1 ? '1 ಎಂಟ್ರಿ ಪರಿಶೀಲಿಸಿ' : '$count ಎಂಟ್ರಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ';
   String afterRefund(String amount) => '$amount ರಿಫಂಡ್ ಕಳೆದ ನಂತರ';
+
+  String whatWas(String amount) => '$amount ಯಾವುದಕ್ಕಾಗಿ?';
+  String get askPrivate => 'ಒಂದು ಪೇಮೆಂಟ್‌ಗೆ ನಿಮ್ಮ ಉತ್ತರ ಬೇಕು';
+  String get askType => 'ಬರೆಯಿರಿ';
+  String askAlways(String category) => 'ಯಾವಾಗಲೂ $category';
+  String get askUnsure =>
+      'ಇದಕ್ಕೆ ಯಾವ ವರ್ಗವೂ ಹೊಂದಲಿಲ್ಲ. ಒಂದನ್ನು ಆರಿಸಿ, ಅಥವಾ ಎಲ್ಲವನ್ನೂ ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.';
+  String get askNotSaved => 'ಇನ್ನೂ ಸೇವ್ ಆಗಿಲ್ಲ. ಮುಗಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ.';
+  String get askWaiting => 'ಒಂದು ಪೇಮೆಂಟ್ ಅಲರ್ಟ್ ಕಾಯುತ್ತಿದೆ';
+  String get askWaitingBody => 'ಅದನ್ನು ಸೇವ್ ಮಾಡಲು PaisaPilot ತೆರೆಯಿರಿ.';
+  String get amountHidden => 'ಮೊತ್ತ ಮರೆಮಾಡಲಾಗಿದೆ';
+  String asideThisWeek(String amount) => 'ಈ ವಾರ $amount ತೆಗೆದಿಡಲಾಗಿದೆ';
+  String get widgetNoGoal => 'PaisaPilot ನಲ್ಲಿ ಗುರಿ ಇಡಿ';
 }

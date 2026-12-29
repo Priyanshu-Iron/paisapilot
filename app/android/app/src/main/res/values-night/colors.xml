@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teal">#8FD3BE</color>
+    <color name="widget_surface">#17201C</color>
+    <color name="widget_ink">#F1F5F2</color>
+    <color name="widget_muted">#B5C1BA</color>
+    <color name="widget_track">#37443E</color>
+    <color name="widget_soft">#26332D</color>
+    <color name="widget_amber">#4A3A14</color>
+    <color name="widget_on_teal">#0B2A22</color>
+</resources>

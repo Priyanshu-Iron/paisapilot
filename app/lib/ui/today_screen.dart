@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
+import '../capture/ask_what_for.dart';
 import '../capture/device_capture.dart';
 import '../capture/evening_reminder.dart';
+import '../capture/home_widgets.dart';
 import '../capture/recap_tile.dart';
 import '../capture/recorder.dart';
 import '../capture/shared_intake.dart';
@@ -34,9 +36,12 @@ class TodayScreen extends StatefulWidget {
     this.discovery,
     this.intake,
     this.openCapture,
+    this.openMessage,
     this.openRecap,
     this.reminder,
     this.tile,
+    this.ask,
+    this.widgets,
     this.recap,
     this.voice,
     super.key,
@@ -49,10 +54,15 @@ class TodayScreen extends StatefulWidget {
   final SharedIntake? intake;
   final VoidCallback? openCapture;
 
+  /// Null where messages can't be read.
+  final VoidCallback? openMessage;
+
   /// Null where nothing can be recorded.
   final VoidCallback? openRecap;
   final EveningReminder? reminder;
   final RecapTile? tile;
+  final AskWhatFor? ask;
+  final HomeWidgets? widgets;
   final RecapTools? recap;
 
   /// Set only in the browser demo.
@@ -100,6 +110,12 @@ class _TodayScreenState extends State<TodayScreen> {
           icon: const Icon(Icons.upload_file_outlined),
           label: Text(s.addFile),
         ),
+      if (widget.openMessage case final open?)
+        OutlinedButton.icon(
+          onPressed: open,
+          icon: const Icon(Icons.sms_outlined),
+          label: Text(s.addMessage),
+        ),
     ];
 
     return ScreenBody(
@@ -134,12 +150,15 @@ class _TodayScreenState extends State<TodayScreen> {
               icon: const Icon(Icons.tune),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
+                  settings: readOnlyPage,
                   builder: (_) => SettingsScreen(
                     controller: controller,
                     capture: widget.capture,
                     discovery: widget.discovery,
                     reminder: widget.reminder,
                     tile: widget.tile,
+                    ask: widget.ask,
+                    widgets: widget.widgets,
                   ),
                 ),
               ),
@@ -204,6 +223,7 @@ class _TodayScreenState extends State<TodayScreen> {
             ink: Quiet.amberInk,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
+                settings: readOnlyPage,
                 builder: (_) => ReviewScreen(controller: controller, discovery: widget.discovery),
               ),
             ),

@@ -78,6 +78,8 @@ class Malayalam extends SafetyInEnglish {
   String get fromScreenshot => 'സ്ക്രീൻഷോട്ടിൽ നിന്ന് വായിച്ചത്';
   String get fromVoice => 'പറഞ്ഞു ചേർത്തത്';
   String get fromStatement => 'സ്റ്റേറ്റ്‌മെന്റിൽ നിന്ന് വായിച്ചത്';
+  String get fromMessage => 'മെസേജിൽ നിന്ന് വായിച്ചത്';
+  String reportedBy(String name) => '$name അറിയിച്ചത്';
   String get edit => 'എഡിറ്റ് ചെയ്യുക';
   String get recordedAs => 'രേഖപ്പെടുത്തിയ പേര്:';
   String get back => 'തിരികെ';
@@ -195,6 +197,7 @@ class Malayalam extends SafetyInEnglish {
     EntrySource.voice => 'പറഞ്ഞു ചേർത്തവ',
     EntrySource.manual => 'നിങ്ങൾ ചേർത്തവ',
     EntrySource.statement => 'സ്റ്റേറ്റ്‌മെന്റുകൾ',
+    EntrySource.message => 'മെസേജുകൾ',
     EntrySource.import => 'ഇംപോർട്ട് ചെയ്തവ',
   };
   String get alertsNotRunning =>
@@ -216,6 +219,7 @@ class Malayalam extends SafetyInEnglish {
   String get addExpense => 'ചെലവ് ചേർക്കുക';
   String get addScreenshot => 'സ്ക്രീൻഷോട്ടിൽ നിന്ന് ചേർക്കുക';
   String get addFile => 'PDF, CSV അല്ലെങ്കിൽ Excel ഫയലിൽ നിന്ന് ചേർക്കുക';
+  String get addMessage => 'മെസേജിൽ നിന്ന് ചേർക്കുക';
   String get addVoice => 'പറഞ്ഞു ചേർക്കുക';
   String get emptyTitle => 'ഇതുവരെ ചെലവൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല';
   String get emptyBody =>
@@ -279,6 +283,7 @@ class Malayalam extends SafetyInEnglish {
   String get otherWay => 'മറ്റൊരു രീതി';
   String get unknownWay => 'അറിയില്ല';
   String get paidViaLabel => 'പണമടച്ച രീതി';
+  String get anotherApp => 'മറ്റൊരു ആപ്പ്';
   String get newExpense => 'പുതിയ ചെലവ്';
   String get amountInRupees => 'തുക (രൂപയിൽ)';
   String get amountError => '250 അല്ലെങ്കിൽ 99.50 പോലൊരു തുക ടൈപ്പ് ചെയ്യുക';
@@ -313,6 +318,11 @@ class Malayalam extends SafetyInEnglish {
   String get refunds => 'റീഫണ്ടുകൾ';
   String get noMatches => 'ചേരുന്ന ഇടപാടുകൾ ഇല്ല';
   String get clearSearch => 'തിരയലും ഫിൽട്ടറുകളും മായ്ക്കുക';
+  String get whenPaid => 'തീയതി';
+  String get chooseDates => 'തീയതികൾ തിരഞ്ഞെടുക്കുക';
+  String get resetFilters => 'ഫിൽട്ടറുകൾ മായ്ക്കുക';
+  String cameBack(String amount) =>
+      '$amount മറ്റു പേയ്‌മെന്റുകൾക്ക് തിരികെ വന്നു, അതിനാൽ ഈ ഭാഗങ്ങൾ കൂട്ടിയാൽ ആകെ തുകയെക്കാൾ കൂടുതലാണ്.';
   String spent(String amount) => '$amount ചെലവ്';
   String get recorded => 'ചേർത്തു';
   String get samePayment => 'അതേ പേയ്‌മെന്റ്';
@@ -383,4 +393,17 @@ class Malayalam extends SafetyInEnglish {
       'ചെയ്യാം.';
   String checkEntries(int count) => '$count ${count == 1 ? 'എൻട്രി' : 'എൻട്രികൾ'} പരിശോധിക്കുക';
   String afterRefund(String amount) => '$amount റീഫണ്ട് കുറച്ച ശേഷം';
+
+  String whatWas(String amount) => '$amount എന്തിനായിരുന്നു?';
+  String get askPrivate => 'ഒരു പേയ്‌മെന്റിന് നിങ്ങളുടെ മറുപടി വേണം';
+  String get askType => 'എഴുതുക';
+  String askAlways(String category) => 'എപ്പോഴും $category';
+  String get askUnsure =>
+      'ഇതിനോട് ഒരു വിഭാഗവും ചേർന്നില്ല. ഒന്ന് തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ എല്ലാം കാണാൻ ടാപ്പ് ചെയ്യുക.';
+  String get askNotSaved => 'ഇതുവരെ സേവ് ആയില്ല. പൂർത്തിയാക്കാൻ ടാപ്പ് ചെയ്യുക.';
+  String get askWaiting => 'ഒരു പേയ്‌മെന്റ് അലേർട്ട് കാത്തിരിക്കുന്നു';
+  String get askWaitingBody => 'അത് സേവ് ചെയ്യാൻ PaisaPilot തുറക്കുക.';
+  String get amountHidden => 'തുക മറച്ചിരിക്കുന്നു';
+  String asideThisWeek(String amount) => 'ഈ ആഴ്ച $amount മാറ്റിവെച്ചു';
+  String get widgetNoGoal => 'PaisaPilot-ൽ ലക്ഷ്യം വെക്കുക';
 }

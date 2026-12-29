@@ -123,6 +123,7 @@ class PretendPhone extends ChangeNotifier {
           if (AlertParser.platforms.containsKey(app['package'])) app['package'],
       ],
       'missed': 0,
+      'earlierMissed': 0,
       'unsaved': false,
       'stalled': false,
     };

@@ -113,9 +113,10 @@ void main() {
       expect(item.state, EntryState.held, reason: 'the person says what it was for');
       expect(controller.data.unreadAlerts, 0);
       final saved = (await store.load()).toJson().toString();
-      for (final part in ['1234', 'debited', 'Check out', 'kotak']) {
+      for (final part in ['1234', 'debited', 'Check out']) {
         expect(saved, isNot(contains(part)));
       }
+      expect((item.entry.alertSource, item.entry.paidVia), (kotak811, 'Unknown'));
       await controller.clarifyKind(item.entry.id, EntryKind.expense);
       expect(controller.ledger.all.single.contributionPaise, 7300);
     });
@@ -148,6 +149,50 @@ void main() {
       expect(spent(), 14600, reason: 'only once the person says they are two payments');
     });
 
+    test('stays the reporter after a restart, an update, a correction and Undo', () async {
+      android.chosen.add(kotak811);
+      await android.deliver('₹73 payment to FERN STALL is pending', source: kotak811, at: at);
+      await android.deliver(
+        '₹73 paid to FERN STALL',
+        source: kotak811,
+        at: at.add(const Duration(minutes: 1)),
+      );
+      await controller.load();
+      Entry entry() => controller.data.entries.single;
+      expect((entry().status, entry().alertSource), (EntryStatus.settled, kotak811));
+      await controller.editEntry('n1', paidVia: (platform: PaymentPlatform.bhim, app: null));
+      await controller.load();
+      expect((entry().paidVia, entry().alertSource), ('BHIM', kotak811));
+      await controller.editEntry('n1', merchant: 'Chai');
+      await controller.undo();
+      expect((entry().merchant, entry().alertSource), ('Fern Stall', kotak811));
+      expect(controller.ledger.reportersOf('n1'), {kotak811});
+    });
+
+    for (final bankFirst in [true, false]) {
+      test('and a UPI app with one reference are one payment, bank first $bankFirst', () async {
+        android.chosen.addAll([googlePay, kotak811]);
+        Future<void> bank() => android.deliver(
+          '₹73.00 paid to FERN STALL. UPI Ref 720000000009',
+          source: kotak811,
+          id: 'k1',
+          at: at.add(Duration(seconds: bankFirst ? 0 : 5)),
+        );
+        Future<void> app() => android.deliver(
+          'You paid ₹73.00 to FERN STALL. UPI Ref 720000000009',
+          source: googlePay,
+          id: 'g1',
+          at: at.add(Duration(seconds: bankFirst ? 5 : 0)),
+        );
+        await (bankFirst ? bank() : app());
+        await (bankFirst ? app() : bank());
+        final counted = controller.ledger.all.singleWhere((r) => r.contributionPaise != 0);
+        expect(counted.contributionPaise, 7300);
+        expect(counted.entry.paidVia, 'Google Pay', reason: 'the app that paid said so itself');
+        expect(controller.ledger.reportersOf(counted.entry.id), {kotak811, googlePay});
+      });
+    }
+
     test('adverts add neither a payment nor a miss', () async {
       android.chosen.add(kotak811);
       await android.deliver(
@@ -170,6 +215,19 @@ void main() {
     expect(controller.data.entries, isEmpty);
     expect(controller.data.unreadAlerts, 0);
     expect(store.saving.isCompleted, isFalse);
+  });
+
+  test('fuel paid for in one alert is spending, in Travel, with nothing left to ask', () async {
+    await android.deliver('₹500.00 paid to FERN PETROLEUM via UPI. UPI Ref 512345678901.', at: at);
+    await controller.load();
+    final item = controller.ledger.all.single;
+    expect((item.state, item.contributionPaise), (EntryState.counted, 50000));
+    expect((item.category, item.categoryFrom), (Category.travel, CategorySource.wordList));
+    expect(item.review, isNull);
+    await controller.chooseCategory('n1', Category.other);
+    expect(controller.ledger['n1']!.category, Category.other);
+    await controller.clarifyKind('n1', EntryKind.transfer);
+    expect(controller.ledger['n1']!.contributionPaise, 0);
   });
 
   test('uses the title when it says what happened', () async {

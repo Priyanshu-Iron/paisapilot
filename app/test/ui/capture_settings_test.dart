@@ -438,10 +438,45 @@ void main() {
     await android.deliver('₹120 का भुगतान SRI PRINT POINT को किया गया।', at: now);
     await tester.pumpAndSettle();
     expect(find.textContaining('1 payment alert couldn’t be read'), findsOneWidget);
-    expect(find.textContaining('3 alerts were dropped'), findsOneWidget);
+    expect(find.textContaining('3 alerts that may be payments were lost'), findsOneWidget);
     await openSettings(tester);
     expect(find.textContaining('1 payment alert couldn’t be read'), findsOneWidget);
-    expect(find.textContaining('3 alerts were dropped'), findsOneWidget);
+    expect(find.textContaining('3 alerts that may be payments were lost'), findsOneWidget);
+  });
+
+  testWidgets('an older count is explained in Settings only, and can be cleared', (tester) async {
+    final android = reading()..earlierMissed = 24;
+    await start(tester, android: android);
+    expect(find.textContaining('24'), findsNothing);
+    await openSettings(tester);
+    expect(find.textContaining('An earlier version counted 24 dropped alerts'), findsOneWidget);
+    expect(find.textContaining('were lost'), findsNothing);
+    await tap(tester, find.text('I’ve checked. Clear the count'));
+    expect(android.calls, contains('forgetMissed'));
+    expect(find.textContaining('An earlier version counted'), findsNothing);
+    expect(find.text('I’ve checked. Clear the count'), findsNothing);
+  });
+
+  testWidgets('alerts that Android hid are told apart from lost ones, and can be cleared', (
+    tester,
+  ) async {
+    final android = reading()..hidden = 2;
+    await start(tester, android: android);
+    await openSettings(tester);
+    expect(find.textContaining('Android hid the text of 2 alerts'), findsOneWidget);
+    expect(find.textContaining('were lost'), findsNothing);
+    await tap(tester, find.text('I’ve checked. Clear the count'));
+    expect(find.textContaining('Android hid the text'), findsNothing);
+  });
+
+  testWidgets('lost payments can be cleared once checked', (tester) async {
+    final android = reading()..missed = 1;
+    await start(tester, android: android);
+    expect(find.textContaining('1 alert that may be a payment was lost'), findsOneWidget);
+    await openSettings(tester);
+    await tap(tester, find.text('I’ve checked. Clear the count'));
+    expect(android.missed, 0);
+    expect(find.textContaining('may be a payment was lost'), findsNothing);
   });
 
   testWidgets('unavailable capture can retry and unsaved alerts are visible', (tester) async {

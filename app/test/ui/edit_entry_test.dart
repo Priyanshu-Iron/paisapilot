@@ -9,6 +9,7 @@ import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/app.dart';
 import 'package:paisapilot/ui/strings.dart';
 
+import '../fake_android.dart' show kotak811, phonePe;
 import '../fake_upi_apps.dart';
 import '../shared.dart';
 
@@ -25,9 +26,17 @@ void main() {
     String merchant = 'Mira Fern',
     int paise = 14000,
     bool needsCheck = false,
+    String? from,
+    String? app,
+    String? reference,
+    PaymentPlatform via = PaymentPlatform.unknown,
   }) => Entry(
     id: id,
     source: source,
+    alertSource: from,
+    paymentPlatform: via,
+    paymentApp: app,
+    reference: reference,
     at: DateTime.parse('2026-12-25T12:00:00+05:30'),
     timeKnown: false,
     merchant: merchant,
@@ -125,16 +134,99 @@ void main() {
     expect(controller.data.entries.single.merchant, 'Mira Fern');
   });
 
-  testWidgets('offers bank apps found on the phone, and the built-in ones even if they’re gone', (
+  testWidgets('offers what is installed, and keeps apps that are gone behind their own choice', (
     tester,
   ) async {
-    await open(tester, [paid('a')], installed: const [kotak]);
+    await open(
+      tester,
+      [
+        paid('a'),
+        paid('old', merchant: 'Neem Books', via: PaymentPlatform.otherUpi, app: 'Fern Pay'),
+      ],
+      installed: const [phonePeApp, kotak],
+    );
     await tapText(tester, s.edit);
     await tapText(tester, 'Unknown');
-    expect(find.text('PhonePe').hitTestable(), findsOneWidget);
-    await tapText(tester, 'Kotak Bank');
+    for (final name in ['PhonePe', 'Kotak Bank', 'Other UPI', 'Card', 'Cash', 'Bank transfer']) {
+      expect(find.text(name).hitTestable(), findsOneWidget, reason: name);
+    }
+    for (final name in ['Google Pay', 'Paytm', 'BHIM', 'Fern Pay']) {
+      expect(find.text(name).hitTestable(), findsNothing, reason: name);
+    }
+    await tapText(tester, s.anotherApp);
+    for (final name in ['Google Pay', 'Paytm', 'BHIM', 'Fern Pay']) {
+      expect(find.text(name).hitTestable(), findsOneWidget, reason: name);
+    }
+    expect(find.text('Kotak Bank').hitTestable(), findsNothing);
+    await tapText(tester, 'Fern Pay');
     await tapText(tester, 'Save changes');
-    expect(find.text('Paid via Kotak Bank'), findsOneWidget);
+    expect(find.text('Paid via Fern Pay'), findsOneWidget);
+  });
+
+  testWidgets('leaving the list of other apps changes nothing', (tester) async {
+    await open(tester, [paid('a', via: PaymentPlatform.googlePay)], installed: const [phonePeApp]);
+    await tapText(tester, s.edit);
+    await tapText(tester, 'Google Pay');
+    await tapText(tester, s.anotherApp);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(find.text(s.anotherApp), findsNothing);
+    expect(find.text('Google Pay').hitTestable(), findsOneWidget);
+    // What was recorded stays in the list after something else is picked.
+    await tapText(tester, 'Google Pay');
+    await tapText(tester, 'PhonePe');
+    await tapText(tester, 'PhonePe');
+    await tapText(tester, 'Google Pay');
+    await tapText(tester, 'Save changes');
+    expect(controller.data.entries.single.paidVia, 'Google Pay');
+  });
+
+  testWidgets('every app can still be chosen when Android can’t say what is installed', (
+    tester,
+  ) async {
+    await open(tester, [paid('a')], installed: 'not a list');
+    await tapText(tester, s.edit);
+    await tapText(tester, 'Unknown');
+    await tapText(tester, s.anotherApp);
+    await tapText(tester, 'Paytm');
+    await tapText(tester, 'Save changes');
+    expect(controller.data.entries.single.paidVia, 'Paytm');
+  });
+
+  testWidgets('says which bank reported a payment, without calling it the app that paid', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      [paid('a', source: EntrySource.alert, from: kotak811)],
+      installed: const [phonePeApp],
+    );
+    expect(find.text('Reported by Kotak811'), findsOneWidget);
+    expect(find.textContaining('Paid via'), findsNothing);
+    await tapText(tester, s.edit);
+    expect(find.text('Reported by Kotak811').hitTestable(), findsOneWidget);
+    expect(find.text('Unknown').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('one payment told by its app and its bank names both', (tester) async {
+    await open(tester, [
+      paid(
+        'a',
+        source: EntrySource.alert,
+        from: phonePe,
+        via: PaymentPlatform.phonePe,
+        reference: '512345678901',
+      ),
+      paid('b', source: EntrySource.alert, from: kotak811, reference: '512345678901'),
+    ]);
+    expect(controller.ledger.all.map((e) => e.contributionPaise).reduce((a, b) => a + b), 14000);
+    expect(find.text('PhonePe'), findsOneWidget);
+    expect(find.text('Reported by Kotak811'), findsOneWidget);
+  });
+
+  testWidgets('an older bank alert that kept no bank says nothing new', (tester) async {
+    await open(tester, [paid('a', source: EntrySource.alert)]);
+    expect(find.textContaining('Reported by'), findsNothing);
   });
 
   testWidgets('one tick gives Paid via to everything added with it', (tester) async {

@@ -245,4 +245,30 @@ abstract class SafetyInEnglish extends Strings {
   String get restrictedHint => Strings.english.restrictedHint;
   @override
   String get queueNote => Strings.english.queueNote;
+  @override
+  String earlierDropped(int count) => Strings.english.earlierDropped(count);
+  @override
+  String hiddenAlerts(int count) => Strings.english.hiddenAlerts(count);
+  @override
+  String get clearDropped => Strings.english.clearDropped;
+  @override
+  String get askTitle => Strings.english.askTitle;
+  @override
+  String get askDetail => Strings.english.askDetail;
+  @override
+  String get widgetsTitle => Strings.english.widgetsTitle;
+  @override
+  String get widgetsDetail => Strings.english.widgetsDetail;
+  @override
+  String get widgetsAmounts => Strings.english.widgetsAmounts;
+  @override
+  String get widgetsAmountsDetail => Strings.english.widgetsAmountsDetail;
+  @override
+  String get widgetToday => Strings.english.widgetToday;
+  @override
+  String get widgetSavings => Strings.english.widgetSavings;
+  @override
+  String get widgetQuick => Strings.english.widgetQuick;
+  @override
+  String get widgetsByHand => Strings.english.widgetsByHand;
 }

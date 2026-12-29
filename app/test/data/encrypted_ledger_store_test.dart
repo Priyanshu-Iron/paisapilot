@@ -157,6 +157,134 @@ void main() {
     expect(again.unreadAlerts, 2);
   });
 
+  test('a v0.5.0 ledger opens, saves the same, and takes the new kinds of record', () async {
+    // As that version wrote it. A bank alert didn't say which bank.
+    final old = <String, dynamic>{
+      ...const LedgerData().toJson(),
+      'entries': [
+        {
+          'id': 'bank',
+          'source': 'alert',
+          'at': '2026-12-20T06:30:00.000Z',
+          'merchant': 'Fern Petroleum',
+          'amount_paise': 50000,
+          'kind': 'unknown',
+          'status': 'settled',
+          'direction': 'outgoing',
+          'user_kind': 'expense',
+          'category': 'travel',
+        },
+        {
+          'id': 'typed',
+          'source': 'manual',
+          'at': '2026-12-20T07:30:00.000Z',
+          'merchant': 'Tea Stall',
+          'amount_paise': 4000,
+          'kind': 'expense',
+          'status': 'settled',
+        },
+      ],
+    };
+    final loaded = LedgerData.fromJson(old);
+    expect(loaded.entries.map((e) => (e.id, e.userCategory, e.alertSource)), [
+      ('bank', Category.travel, null),
+      ('typed', null, null),
+    ]);
+    final once = jsonEncode(loaded.toJson());
+    expect(once, isNot(contains('alert_source')));
+    expect(
+      jsonEncode(LedgerData.fromJson(jsonDecode(once) as Map<String, dynamic>).toJson()),
+      once,
+    );
+
+    Entry added(String id, EntrySource source, [String? from]) => Entry(
+      id: id,
+      source: source,
+      alertSource: from,
+      at: DateTime.utc(2026, 12, 21),
+      merchant: 'Neem Cafe',
+      amountPaise: 8000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+    );
+    final store = open();
+    await store.load();
+    await store.save(
+      loaded.copyWith(
+        entries: [
+          ...loaded.entries,
+          added('new', EntrySource.alert, 'com.sbi.lotusintouch'),
+          added('message', EntrySource.message),
+        ],
+      ),
+    );
+    await store.close();
+    final reopened = (await open().load()).entries;
+    expect(reopened.map((e) => (e.id, e.source, e.alertSource, e.userKind)), [
+      ('bank', EntrySource.alert, null, EntryKind.expense),
+      ('typed', EntrySource.manual, null, null),
+      ('new', EntrySource.alert, 'com.sbi.lotusintouch', null),
+      ('message', EntrySource.message, null, null),
+    ]);
+  });
+
+  group('going back to v0.5.0', () {
+    // All that version knows. Any other name stops it from opening the ledger.
+    const known = {'manual', 'alert', 'import', 'screenshot', 'voice', 'statement'};
+    Entry entry(String id, EntrySource source, {Set<EntrySource> also = const {}}) => Entry(
+      id: id,
+      source: source,
+      alsoFrom: also,
+      at: DateTime.utc(2026, 12, 21),
+      merchant: 'Neem Cafe',
+      amountPaise: 8000,
+      kind: EntryKind.expense,
+      status: EntryStatus.settled,
+    );
+    Map<String, dynamic> stored(Entry e) =>
+        jsonDecode(jsonEncode(e.toJson())) as Map<String, dynamic>;
+
+    test('every source is stored under a name that it knows, and read back', () {
+      for (final source in EntrySource.values) {
+        for (final also in [
+          const <EntrySource>{},
+          {
+            for (final other in EntrySource.values)
+              if (other != source) other,
+          },
+          if (source != EntrySource.message) const {EntrySource.message},
+        ]) {
+          final json = stored(entry('a', source, also: also));
+          expect(known, contains(json['source']));
+          expect(known, containsAll(json['also_from'] as List<dynamic>? ?? const <dynamic>[]));
+          final back = Entry.fromJson(json);
+          expect(back.source, source);
+          // Nothing has imported since the first versions, and the two look alike there.
+          expect(back.alsoFrom.difference({EntrySource.import}), {
+            for (final other in also)
+              if (other != EntrySource.import) other,
+          });
+        }
+      }
+    });
+
+    test('and forward again loses only the word for where it came from', () {
+      final json = stored(entry('a', EntrySource.message))..remove('from_message');
+      final back = Entry.fromJson(json);
+      expect((back.source, back.amountPaise), (EntrySource.import, 8000));
+    });
+
+    test('a test build that stored the new name itself still opens, and is put right', () {
+      final json = stored(entry('a', EntrySource.manual))
+        ..['source'] = 'message'
+        ..['also_from'] = ['message', 'alert'];
+      final back = Entry.fromJson(json);
+      expect(back.source, EntrySource.message);
+      expect(back.alsoFrom, contains(EntrySource.alert));
+      expect(known, contains(stored(back)['source']));
+    });
+  });
+
   test('a ledger saved before alerts were counted still opens', () {
     final older = data.toJson()..remove('unread_deliveries');
     final opened = LedgerData.fromJson(jsonDecode(jsonEncode(older)) as Map<String, dynamic>);

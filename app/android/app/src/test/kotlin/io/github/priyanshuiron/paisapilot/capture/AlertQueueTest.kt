@@ -44,6 +44,10 @@ class AlertQueueTest {
     private fun add(vararg names: String, source: String = PHONEPE) =
         names.forEach { queue.add(Alert(it, source, "Payment", "₹120 paid to TEA STALL.", 1_000)) }
 
+    private fun addAdvert(vararg names: String) = names.forEach {
+        queue.add(Alert(it, KOTAK811, "Loan", "Get ₹5,00,000 credited to your account in minutes.", 1_000))
+    }
+
     @Test
     fun `holds alerts until a screen is ready, then sends them one at a time in order`() {
         add("a", "b")
@@ -54,6 +58,20 @@ class AlertQueueTest {
         screen.replies[1](Delivery.SAVED)
         add("c")
         assertEquals(listOf("a", "b", "c"), screen.seen)
+    }
+
+    @Test
+    fun `says how many payments wait, without adverts or updates of the same alert`() {
+        add("a", "a")
+        assertEquals(1, queue.payments)
+        addAdvert("loan")
+        assertEquals(1, queue.payments)
+        add("b")
+        val screen = Screen()
+        queue.connect(screen)
+        screen.replies[0](Delivery.SAVED)
+        advance(DAY)
+        assertEquals(0, queue.payments)
     }
 
     @Test
@@ -69,7 +87,7 @@ class AlertQueueTest {
     @Test
     fun `holds fifty unless told otherwise`() {
         val standard = createQueue()
-        repeat(51) { standard.add(Alert("$it", PHONEPE, "", "", 1_000)) }
+        repeat(51) { standard.add(Alert("$it", PHONEPE, "", "₹120 paid to TEA STALL.", 1_000)) }
         assertEquals(1, standard.missed)
     }
 
@@ -235,5 +253,100 @@ class AlertQueueTest {
         assertEquals(1, createQueue().missed)
         queue.clear(erase = true)
         assertEquals(0, createQueue().missed)
+    }
+
+    @Test
+    fun `an alert that isn't a payment is never counted, however it is lost`() {
+        addAdvert("expires")
+        advance(DAY)
+        assertEquals(0, queue.missed)
+        addAdvert("a reconnect")
+        queue.clear()
+        assertEquals(0, queue.missed)
+        val screen = Screen()
+        addAdvert("rejected", "fails")
+        queue.connect(screen)
+        screen.replies[0](Delivery.REJECTED)
+        screen.replies[1](Delivery.UNSAVED)
+        advance(1000)
+        screen.replies[2](Delivery.UNSAVED)
+        advance(2000)
+        screen.replies[3](Delivery.UNSAVED)
+        assertEquals(0, queue.missed)
+        queue.disconnect()
+        addAdvert("the process stops")
+        assertEquals(0, createQueue().missed)
+    }
+
+    @Test
+    fun `an alert that may be a payment is counted, however it is lost`() {
+        add("expires")
+        advance(DAY)
+        assertEquals(1, queue.missed)
+        add("a reconnect")
+        queue.clear()
+        assertEquals(2, queue.missed)
+        val screen = Screen()
+        add("rejected")
+        queue.connect(screen)
+        screen.replies[0](Delivery.REJECTED)
+        assertEquals(3, queue.missed)
+        queue.disconnect()
+        add("the process stops")
+        assertEquals(4, createQueue().missed)
+    }
+
+    @Test
+    fun `adverts in a full queue make room for payments`() {
+        add("a")
+        addAdvert("advert")
+        add("b", "c")
+        assertEquals(0, queue.missed)
+        val screen = Screen()
+        queue.connect(screen)
+        for (i in 0..2) screen.replies[i](Delivery.SAVED)
+        assertEquals(listOf("a", "b", "c"), screen.seen)
+        queue.disconnect()
+        add("d", "e", "f")
+        addAdvert("late advert")
+        queue.connect(screen)
+        for (i in 3..5) screen.replies[i](Delivery.SAVED)
+        assertEquals("a payment is never dropped for one", listOf("d", "e", "f"), screen.seen.drop(3))
+        assertEquals(0, queue.missed)
+    }
+
+    @Test
+    fun `an advert still reaches the screen, because Dart decides what is recorded`() {
+        val screen = Screen()
+        queue.connect(screen)
+        addAdvert("advert")
+        assertEquals(listOf("advert"), screen.seen)
+    }
+
+    @Test
+    fun `an older version's count is kept apart, and can be cleared without hiding a new loss`() {
+        // Up to v0.5.0 this counted adverts too, so nobody can tell what is in it.
+        store.write("missed", "24")
+        val updated = createQueue()
+        assertEquals(0, updated.missed)
+        assertEquals(24, updated.earlierMissed)
+        updated.add(Alert("a", PHONEPE, "", "₹120 paid to TEA STALL.", 1_000))
+        val reopened = createQueue()
+        assertEquals("the payment that was waiting", 1, reopened.missed)
+        assertEquals(24, reopened.earlierMissed)
+        reopened.add(Alert("b", PHONEPE, "", "₹120 paid to TEA STALL.", 1_000))
+        reopened.forgetMissed()
+        assertEquals(0, reopened.missed)
+        assertEquals(0, reopened.earlierMissed)
+        val again = createQueue()
+        assertEquals("b was still waiting when it was cleared", 1, again.missed)
+        assertEquals(0, again.earlierMissed)
+    }
+
+    @Test
+    fun `erasing forgets an older version's count too`() {
+        store.write("missed", "24")
+        createQueue().clear(erase = true)
+        assertEquals(emptyMap<String, String>(), store.values)
     }
 }

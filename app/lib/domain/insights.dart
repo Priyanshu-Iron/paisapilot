@@ -1,6 +1,7 @@
 import 'calendar.dart';
 import 'entry.dart';
 import 'ledger.dart';
+import 'payment_filter.dart';
 
 enum Span { week, month }
 
@@ -45,8 +46,17 @@ class Insights {
     required this.smallRepeat,
   });
 
-  /// [back] is how many periods before the one with [now] in it.
-  factory Insights.of(Ledger ledger, Span span, {required DateTime now, int back = 0}) {
+  /// [back] is how many periods before the one with [now] in it. With [category] or [paidVia],
+  /// only that part of the spending, in every period.
+  factory Insights.of(
+    Ledger ledger,
+    Span span, {
+    required DateTime now,
+    int back = 0,
+    Category? category,
+    String? paidVia,
+  }) {
+    final filter = PaymentFilter(category: category, paidVia: paidVia);
     Period periodAt(int back) {
       var period = span == Span.week ? Period.week(now) : Period.month(now);
       for (var i = 0; i < back; i++) {
@@ -55,10 +65,11 @@ class Insights {
       return period;
     }
 
-    final counted = [
+    final everything = [
       for (final r in ledger.all)
         if (r.contributionPaise != 0) r,
     ];
+    final counted = everything.where((r) => filter.matches(ledger, r)).toList();
     final period = periodAt(back);
     final before = period.previous;
     final soFar = period.contains(now);
@@ -66,7 +77,8 @@ class Insights {
     final beforeEnd = soFar
         ? before.start.add(IstDay.of(now).addDays(1).start.difference(period.start))
         : before.end;
-    final oldest = counted.isEmpty ? null : IstDay.of(counted.first.entry.at);
+    // When recording began doesn't depend on the filter.
+    final oldest = everything.isEmpty ? null : IstDay.of(everything.first.entry.at);
     // If recording began later than this, a low total only means that some of it is missing.
     final comparable =
         oldest != null && oldest.compareTo(IstDay.of(before.start).addDays(_lateStartDays)) <= 0;
@@ -82,7 +94,7 @@ class Insights {
       final paise = r.contributionPaise;
       if (period.contains(at)) {
         total += paise;
-        final paid = paise < 0 ? ledger[r.relatedId ?? '']?.entry ?? r.entry : r.entry;
+        final paid = ledger.paidWith(r);
         apps.add(paid.paidVia, r);
         categories.add(r.category!, r);
         if (paid.merchant != unknownPayee) places.add(paid.merchantKey, r);
@@ -137,7 +149,13 @@ class Insights {
       trend: [
         for (var i = _columns - 1; i >= 0; i--)
           switch (periodAt(shownFrom + i)) {
-            final p => (period: p, back: shownFrom + i, paise: ledger.summary(p).netPaise),
+            final p => (
+              period: p,
+              back: shownFrom + i,
+              paise: counted
+                  .where((r) => p.contains(r.entry.at))
+                  .fold(0, (sum, r) => sum + r.contributionPaise),
+            ),
           },
       ],
       riser: riser,

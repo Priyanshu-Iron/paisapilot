@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import io.github.priyanshuiron.paisapilot.capture.supportedSources
 
 /** Longer than any real name. Dart cleans and shortens it further before showing or storing it. */
 private const val MAX_LABEL = 100
@@ -68,3 +69,20 @@ fun upiHandlers(packages: PackageManager): List<UpiHandler> {
         )
     }
 }
+
+/**
+ * The installed apps whose alerts can be read, as `Capture.status` finds them. A bank app that
+ * Settings shows as installed is then offered for Paid via even if it opens no UPI link.
+ */
+fun supportedApps(packages: PackageManager): List<UpiHandler> = supportedSources
+    .filter { packages.getLaunchIntentForPackage(it) != null }
+    .mapNotNull { runCatching { packages.getApplicationInfo(it, 0) }.getOrNull() }
+    .map { app ->
+        UpiHandler(
+            packageName = app.packageName,
+            enabled = app.enabled,
+            installed = (app.flags and ApplicationInfo.FLAG_INSTALLED) != 0,
+            exported = true,
+            label = { app.loadLabel(packages) },
+        )
+    }

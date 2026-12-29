@@ -118,6 +118,15 @@ class Ledger {
         r.entry.recordedAmountPaise: r.entry.source,
   };
 
+  /// The apps whose alerts reported this payment, by package. Records that were combined with it,
+  /// or that the person said only repeat it, are included.
+  Set<String> reportersOf(String id) => {
+    for (final r in all)
+      if (r.entry.id == id ||
+          (r.state == EntryState.merged || r.state == EntryState.duplicate) && r.relatedId == id)
+        ?r.entry.alertSource,
+  };
+
   /// The purchases that the refund [id] could be for: the same place first, then the same amount,
   /// then the newest. Each has enough left to cover it. Empty if [id] can't be a refund.
   List<ResolvedEntry> ordersFor(String id) {
@@ -172,6 +181,10 @@ class Ledger {
   static bool _samePlace(Entry a, Entry b) =>
       a.recordedMerchant != unknownPayee && a.recordedKey == b.recordedKey ||
       a.merchant != unknownPayee && a.merchantKey == b.merchantKey;
+
+  /// Whose [Entry.paidVia] counts for [r]. Money that came back goes with what it was for.
+  Entry paidWith(ResolvedEntry r) =>
+      r.contributionPaise < 0 ? this[r.relatedId ?? '']?.entry ?? r.entry : r.entry;
 
   Summary summary(Period period) {
     var gross = 0;
@@ -275,7 +288,9 @@ class _Resolver {
     final imported = {
       for (final e in ordered)
         if (e.reference != null &&
-            (e.source == EntrySource.statement || e.source == EntrySource.screenshot))
+            (e.source == EntrySource.statement ||
+                e.source == EntrySource.screenshot ||
+                e.source.isMessage))
           referenceKey(e.reference!),
     };
     final groups = <Object, List<Entry>>{};
@@ -454,7 +469,20 @@ class _Resolver {
         earliest = other;
       }
     }
-    return earliest;
+    return earliest ?? alike.where((other) => _messageAndAlert(other, entry)).firstOrNull;
+  }
+
+  /// A message mostly gives only a day, so an alert about the same amount at any time of it may be
+  /// that payment, whatever either calls the shop.
+  static bool _messageAndAlert(Entry a, Entry b) {
+    bool pair(Entry message, Entry alert) =>
+        message.source.isMessage &&
+        alert.source == EntrySource.alert &&
+        !message.timeKnown &&
+        message.paymentPlatform != PaymentPlatform.cash;
+    return (pair(a, b) || pair(b, a)) &&
+        IstDay.of(a.at) == IstDay.of(b.at) &&
+        sameReference(a.reference, b.reference) != false;
   }
 
   static bool _bothAlerts(Entry a, Entry b) =>

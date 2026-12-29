@@ -26,6 +26,22 @@ internal val CHOOSABLE_TYPES =
     (listOf("application/pdf") + TABLE_TYPES + listOf("text/plain", "application/octet-stream"))
         .toTypedArray()
 
+/** More than Dart reads, so that it can tell when a message is too long. */
+internal const val MAX_MESSAGE = 4001
+
+/**
+ * The words of one message that the person shared, or null for any other intent. Empty if there are
+ * none to read, so that the person is told. Any app can send this, so Dart only shows what it finds.
+ */
+internal fun messageIn(action: String?, type: String?, words: () -> CharSequence?): String? {
+    if (action != "android.intent.action.SEND" || type != "text/plain") return null
+    return try {
+        words()?.take(MAX_MESSAGE)?.toString().orEmpty()
+    } catch (_: RuntimeException) {
+        ""
+    }
+}
+
 internal class FileDetails(val name: String?, val modifiedAt: Long?)
 
 /** One file another app shared. Nothing is read before it is asked for. */

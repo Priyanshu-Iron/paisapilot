@@ -12,6 +12,7 @@ import '../domain/money.dart';
 import '../domain/savings.dart';
 import 'ai_choice.dart';
 import 'edit_entry_sheet.dart';
+import 'paid_via_field.dart';
 import 'send_sheet.dart';
 import 'reading_editor.dart';
 import 'strings.dart';
@@ -28,6 +29,7 @@ Future<void> openEntry(
   ScaffoldMessenger.of(context).clearSnackBars();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: readOnlyPage,
       builder: (_) => EntryScreen(controller: controller, id: id, discovery: discovery),
     ),
   );
@@ -62,6 +64,7 @@ class EntryScreen extends StatelessWidget {
                   item,
                   s,
                   controller.clock(),
+                  reporters: reportingBanks(controller, id),
                   // The question about an unclear reading has its own button for this.
                   onEdit: item.review == ReviewReason.shakyReading
                       ? null
@@ -149,7 +152,10 @@ class EntryScreen extends StatelessWidget {
 
   /// Whether this was read from a file or heard, so it may not be a payment at all.
   static bool _wasFound(Entry e) => switch (e.source) {
-    EntrySource.screenshot || EntrySource.statement || EntrySource.voice => true,
+    EntrySource.screenshot ||
+    EntrySource.statement ||
+    EntrySource.voice ||
+    EntrySource.message => true,
     EntrySource.alert || EntrySource.manual || EntrySource.import => false,
   };
 
@@ -229,7 +235,10 @@ class EntryScreen extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.item, this.s, this.now, {required this.onEdit});
+  const _Header(this.item, this.s, this.now, {required this.reporters, required this.onEdit});
+
+  /// See [reportingBanks].
+  final List<String> reporters;
   final VoidCallback? onEdit;
   final Strings s;
   final DateTime now;
@@ -245,6 +254,7 @@ class _Header extends StatelessWidget {
       EntrySource.screenshot => s.fromScreenshot,
       EntrySource.voice => s.fromVoice,
       EntrySource.statement => s.fromStatement,
+      EntrySource.message => s.fromMessage,
     };
     return Panel(
       child: Column(
@@ -266,6 +276,7 @@ class _Header extends StatelessWidget {
             if (e.reference case final ref?) Text('${s.paymentRef} $ref'),
           ] else if (e.paymentPlatform != PaymentPlatform.unknown)
             Text(s.paidVia(e.paymentApp ?? s.platform(e.paymentPlatform))),
+          for (final bank in reporters) Text(s.reportedBy(bank)),
           Text(formatPaise(e.amountPaise), style: amountStyle.copyWith(fontSize: 34)),
           Text(
             '${IstDay.of(e.at).labelAt(now, s.dates)}${e.timeKnown ? ', ${istTime(e.at)}' : ''} · $from',

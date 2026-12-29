@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today">आज</string>
+    <string name="widget_today_about">आज आपने कितना खर्च किया</string>
+    <string name="widget_savings">बचत</string>
+    <string name="widget_savings_about">आपका लक्ष्य और इस हफ़्ते अलग रखी रकम</string>
+    <string name="widget_quick">झटपट जोड़ें</string>
+    <string name="widget_quick_about">खर्च जोड़ें या जाँचने वाली एंट्री देखें</string>
+    <string name="widget_add">खर्च जोड़ें</string>
+    <string name="widget_empty">इसे भरने के लिए PaisaPilot खोलें</string>
+</resources>

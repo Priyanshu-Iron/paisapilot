@@ -91,7 +91,10 @@ final _purchase = _re(r'\b(?:purchase|purchased|spent|merchant payment|payment t
 // A bare personal name or an unreadable payee is insufficient evidence of a purchase.
 final _business = _re(
   r'\b(?:shop|store|mart|market|basket|stall|café|cafe|restaurant|canteen|metro|'
-  r'pharmacy|supermarket|bakery|print point|cinema|hotel|services|ltd|limited)$',
+  r'pharmacy|supermarket|bakery|print point|cinema|hotel|services|ltd|limited|'
+  // "Asha Petrol" could be how a person is saved, so the word alone isn't enough.
+  r'fuels|(?:petrol|fuel) (?:pump|bunk|station)|'
+  r'petroleums?(?: (?:products|corporation|company|dealers|agency|agencies))?)$',
 );
 final _debitCredit = _re(r'\bdebited (?:from )?\s*and credited to\b');
 final _spent = _re(r'\b(paid|debited|payment|spent)\b');
@@ -129,6 +132,7 @@ Entry reconcile(Entry known, Entry update) {
   return Entry(
     id: known.id,
     source: known.source,
+    alertSource: known.alertSource ?? update.alertSource,
     paymentPlatform: paid.recordedPlatform,
     paymentApp: paid.recordedApp,
     at: known.at,
@@ -226,6 +230,7 @@ Entry placeInNotification(Entry read, Iterable<Entry> entries) {
   return Entry(
     id: nextPaymentId(read.id, earlier),
     source: read.source,
+    alertSource: read.alertSource,
     paymentPlatform: read.paymentPlatform,
     paymentApp: read.paymentApp,
     at: read.at,
@@ -258,7 +263,7 @@ class AlertParser {
   };
 
   /// Bank apps a person can choose, one by one. A bank reports a debit whichever UPI app made the
-  /// payment, so these never fill in Paid via.
+  /// payment, so these never fill in Paid via. [Entry.alertSource] keeps which bank it was.
   static const bankApps = {
     'com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge': 'Kotak811',
     'com.msf.kbank.mobile': 'Kotak Bank (Old)',
@@ -401,6 +406,7 @@ class AlertParser {
     return Entry(
       id: id ?? newId(),
       source: EntrySource.alert,
+      alertSource: source,
       paymentPlatform: platforms[source] ?? PaymentPlatform.unknown,
       at: receivedAt,
       merchant: kind == EntryKind.topUp ? 'Wallet top-up' : merchant,
@@ -428,6 +434,21 @@ class AlertParser {
           _pending,
         ].any((words) => words.hasMatch(clean));
   }
+
+  /// [text] without "Not you? Block your card …". Those words say nothing about the payment.
+  static String withoutWarning(String text) => text.replaceAll(_ifNotYou, ' ');
+
+  /// Whether [text] is a password, a request, or something that hasn't happened.
+  static bool refuses(String text) => _refused(text);
+
+  /// Whether [text] says that a payment failed, or hasn't gone through yet.
+  static bool isUnfinished(String text) =>
+      [_failed, _pending, _unconfirmed].any((words) => words.hasMatch(text));
+
+  /// Every different amount in [text], without balances. Null stands for one that isn't exact.
+  static Set<int?> amountsIn(String text) => {
+    for (final found in _amount.allMatches(_withoutPrivateParts(text))) parseRupees(found[1]!),
+  };
 
   static bool _refused(String text) =>
       _notAPayment.hasMatch(text.replaceAll(_ifNotYou, ' ')) || _hindiRefusal.hasMatch(text);
@@ -492,7 +513,9 @@ class AlertParser {
   }
 
   static String _name(String name) {
+    // "to VPA asha@okbank" has no name once the address is gone.
     final words = name
+        .replaceFirst(_re(r'^vpa\b'), '')
         .split(' ')
         .where((w) => w.isNotEmpty)
         .map((w) => w[0].toUpperCase() + w.substring(1).toLowerCase())

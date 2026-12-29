@@ -19,7 +19,10 @@ class AlertListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() = capture.onDisconnected()
 
-    override fun onNotificationPosted(sbn: StatusBarNotification) = capture.onPosted(Shown(sbn))
+    override fun onNotificationPosted(sbn: StatusBarNotification) = capture.onPosted(Shown(sbn)) {
+        // Null once it was cleared or access was taken away.
+        runCatching { getActiveNotifications(arrayOf(sbn.key)) }.getOrNull()?.firstOrNull()?.let(::Shown)
+    }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) =
         capture.onCleared(sbn.packageName, sbn.key)

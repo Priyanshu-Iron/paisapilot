@@ -126,6 +126,13 @@ class CaptureSettings extends StatelessWidget {
           child: Text(_state(s, status), style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
         for (final line in coverage(controller, status)) Text(line),
+        if (status.earlierMissed > 0) Text(s.earlierDropped(status.earlierMissed)),
+        if (status.hidden > 0) Text(s.hiddenAlerts(status.hidden)),
+        if (status.missed + status.earlierMissed + status.hidden > 0)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(onPressed: capture.forgetMissed, child: Text(s.clearDropped)),
+          ),
         const SizedBox(height: 12),
         Text(s.chooseApps),
         if (status.chosen.isNotEmpty)

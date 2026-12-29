@@ -7,6 +7,8 @@ import '../domain/money.dart';
 import 'theme.dart';
 
 /// Puts right a payment that was read or heard. Null if the person closes it.
+///
+/// With [mustConfirm], nothing proves that the person paid it, so they have to say so first.
 Future<ReadingFix?> editReading(
   BuildContext context, {
   required int? amountPaise,
@@ -14,20 +16,22 @@ Future<ReadingFix?> editReading(
   required DateTime at,
   required bool timeKnown,
   required DateTime now,
+  bool mustConfirm = false,
 }) => showModalBottomSheet<ReadingFix>(
   context: context,
   isScrollControlled: true,
   backgroundColor: Quiet.canvas,
-  builder: (_) => _Editor(amountPaise, payee, at, timeKnown, now),
+  builder: (_) => _Editor(amountPaise, payee, at, timeKnown, now, mustConfirm),
 );
 
 class _Editor extends StatefulWidget {
-  const _Editor(this.amountPaise, this.payee, this.at, this.timeKnown, this.now);
+  const _Editor(this.amountPaise, this.payee, this.at, this.timeKnown, this.now, this.mustConfirm);
   final int? amountPaise;
   final String payee;
   final DateTime at;
   final bool timeKnown;
   final DateTime now;
+  final bool mustConfirm;
 
   @override
   State<_Editor> createState() => _EditorState();
@@ -40,6 +44,7 @@ class _EditorState extends State<_Editor> {
   );
   late final _payee = TextEditingController(text: widget.payee == unknownPayee ? '' : widget.payee);
   late IstDay _day = IstDay.of(widget.at);
+  late var _confirmed = !widget.mustConfirm;
 
   @override
   void dispose() {
@@ -76,7 +81,14 @@ class _EditorState extends State<_Editor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Check this payment', style: Theme.of(context).textTheme.headlineMedium),
+            Text(
+              widget.mustConfirm ? 'Did you pay this?' : 'Check this payment',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            if (widget.mustConfirm) ...[
+              const SizedBox(height: 6),
+              const Text('This is what the message says. Change it if you paid something else.'),
+            ],
             const SizedBox(height: 14),
             TextFormField(
               controller: _amount,
@@ -97,8 +109,18 @@ class _EditorState extends State<_Editor> {
               icon: const Icon(Icons.event_outlined),
               label: Text('${_day.label} ${_day.year}'),
             ),
+            if (widget.mustConfirm) ...[
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                value: _confirmed,
+                onChanged: (on) => setState(() => _confirmed = on ?? false),
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('I paid this amount myself, on this day'),
+              ),
+            ],
             const SizedBox(height: 18),
-            FilledButton(onPressed: _done, child: const Text('Use this')),
+            FilledButton(onPressed: _confirmed ? _done : null, child: const Text('Use this')),
           ],
         ),
       ),

@@ -11,7 +11,7 @@
 | Part | File | What it does |
 |---|---|---|
 | Manifest | `AndroidManifest.xml` | One `<queries>` intent: `ACTION_VIEW`, scheme `upi`, host `pay`. No `QUERY_ALL_PACKAGES` |
-| Native | `upi/UpiApps.kt`, `upi/UpiAppsChannel.kt` | Asks `PackageManager.queryIntentActivities` for `upi://pay`. Returns each enabled, installed app with a public handler once |
+| Native | `upi/UpiApps.kt`, `upi/UpiAppsChannel.kt` | Asks `PackageManager.queryIntentActivities` for `upi://pay`. Returns each enabled, installed app with a public handler once, then any of the ten readable apps that are installed but open no UPI links |
 | Bridge | `lib/discovery/upi_discovery.dart` | `UpiDiscovery`: checking, ready, unavailable or unsupported |
 | Data | `lib/domain/payment_app.dart` | `PaymentApp`: package and cleaned name |
 | Control | `lib/ui/upi_app_picker.dart` | `UpiAppPicker`: a switch for each app |
@@ -28,7 +28,7 @@ The channel is `paisapilot/upi_apps`. Its only method is `installed`, which retu
 - **Names are not trusted.** Kotlin cuts them to 100 characters. Dart removes hidden characters and keeps 40. The four readable apps always show our own name for them, matched by exact package.
 - **No icons.** Android decodes another app's icon before its size can be limited, so the list uses names only.
 
-An app is listed because it says it handles UPI links. That doesn't prove it is a real payment app, and a bank app that doesn't register `upi://pay` won't be listed. Apps in a work profile or a cloned space aren't listed either.
+An app is listed because it says it handles UPI links. That doesn't prove it is a real payment app, and a bank app that doesn't register `upi://pay` won't be listed unless its alerts can be read. Apps in a work profile or a cloned space aren't listed either.
 
 ## Stored fields
 
@@ -50,9 +50,10 @@ An entry keeps the name it was saved with, even if the app is renamed or removed
 | Setup, after **Set up payment alerts** | `CaptureSettings`, which starts with `UpiAppPicker` |
 | Settings | The same `CaptureSettings` |
 | Add expense | Under **Paid via**, just before **Other UPI**: only confirmed installed UPI apps on Android, including supported apps by their canonical names. Generic payment choices remain available when discovery fails |
+| Edit, and files or messages to add | The same, plus what was recorded, and **Another app** for the built-in apps that aren't installed, apps that were picked, and apps that earlier payments name |
 
 - **Turning on one of the four readable apps** goes to `DeviceCapture.choose`. If Android can't say which alerts are on, those switches are locked and say so.
-- **Turning on any other app** goes to `LedgerController.usePaymentApp`. That keeps it in Paid via even after it is uninstalled, and nothing else. The notification access button stays off until a readable app is on.
+- **Turning on any other app** goes to `LedgerController.usePaymentApp`. That keeps it for Paid via, under **Another app** once it is uninstalled, and nothing else. The notification access button stays off until a readable app is on.
 - **Continue with manual entry** in setup turns every alert off and keeps the manual apps.
 - **Each look at the phone** happens when the picker or Add expense opens, and when the person comes back to PaisaPilot with one of them open.
 - **During an erase** the controller refuses new picks, and drops any that were still waiting, so none can reach the new ledger.

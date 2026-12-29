@@ -7,7 +7,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMethodCodec
 
 /**
- * Tells one screen's Flutter engine which apps can open a UPI link. `UpiDiscovery` in Dart is the
+ * Tells one screen's Flutter engine which apps can open a UPI link or have readable alerts. `UpiDiscovery` in Dart is the
  * other end.
  *
  * Android is asked only when Dart asks. Nothing is kept, logged or sent anywhere.
@@ -25,7 +25,7 @@ class UpiAppsChannel(context: Context, messenger: BinaryMessenger) {
 
     init {
         channel.setMethodCallHandler { call, result ->
-            answer(call, result) { upiHandlers(packages) }
+            answer(call, result) { upiHandlers(packages) + supportedApps(packages) }
         }
     }
 

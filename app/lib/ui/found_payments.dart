@@ -31,6 +31,8 @@ class FoundPayments extends StatefulWidget {
     this.asksPaidVia = false,
     this.otherApp,
     this.discovery,
+    this.mustConfirm = false,
+    this.mayAskSarvam = true,
     this.ifLeft = 'What was found is lost, and sending it again uses another request.',
     super.key,
   });
@@ -57,6 +59,13 @@ class FoundPayments extends StatefulWidget {
   final String? otherApp;
   final UpiDiscovery? discovery;
 
+  /// Whether nothing that was read proves that the person paid. They then have to say so, and check
+  /// the amount and the day, before it can be added.
+  final bool mustConfirm;
+
+  /// False for a message, which is only ever read here.
+  final bool mayAskSarvam;
+
   @override
   State<FoundPayments> createState() => _FoundPaymentsState();
 }
@@ -70,6 +79,9 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
   /// Corrected rows whose day the person chose. The others still follow their screenshot's day.
   final _ownDay = <int>{};
   final _ticks = <int, bool>{};
+
+  /// Rows the person said they paid. Only for [FoundPayments.mustConfirm].
+  final _confirmed = <int>{};
 
   /// Null until the person picks something.
   PaidVia? _chosenVia;
@@ -148,6 +160,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
   /// asks whether spending was counted twice, but not money in, so that starts unticked.
   bool _ticked(int i, Candidate found, Match match) =>
       found.amountPaise != null &&
+      (!widget.mustConfirm || _confirmed.contains(i)) &&
       (_ticks[i] ??
           switch (match) {
             NewPayment() => true,
@@ -201,10 +214,15 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
       at: found.at,
       timeKnown: found.timeKnown,
       now: _controller.clock(),
+      mustConfirm: widget.mustConfirm,
     );
     if (fix == null || !mounted) return;
     setState(() {
       _fixes[i] = fix;
+      if (widget.mustConfirm) {
+        _confirmed.add(i);
+        _ticks[i] = true;
+      }
       if (IstDay.of(fix.at) != IstDay.of(found.at)) _ownDay.add(i);
       // It may be another payment now, so the rows it was compared with start over too.
       _asked.clear();
@@ -260,6 +278,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
               _disputed(r) ||
               r.add &&
                   (r.found.shaky ||
+                      r.found.kind == EntryKind.unknown ||
                       r.found.direction != PaymentDirection.incoming &&
                           switch (r.match) {
                             MaybeSame() || Repeat(sure: false) => true,
@@ -268,7 +287,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
         )
         .length;
     final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
-    final pairs = _asked.isEmpty ? _controller.previewPairs(found) : null;
+    final pairs = widget.mayAskSarvam && _asked.isEmpty ? _controller.previewPairs(found) : null;
     return PopScope<Object?>(
       // With everything in the ledger already, there is nothing to lose.
       canPop:
@@ -339,7 +358,11 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                           : _about(match, asked: _asked.containsKey(i)),
                       file: c.page < widget.files.length ? widget.files[c.page] : null,
                       ticked: _ticked(i, c, match),
-                      onTick: c.amountPaise == null ? null : (on) => setState(() => _ticks[i] = on),
+                      onTick: widget.mustConfirm && !_confirmed.contains(i)
+                          ? (_) => _edit(i, c)
+                          : c.amountPaise == null
+                          ? null
+                          : (on) => setState(() => _ticks[i] = on),
                       onEdit: () => _edit(i, c),
                     ),
                 ],
@@ -374,6 +397,7 @@ String? _about(Match match, {required bool asked}) {
         EntrySource.alert => 'from a payment alert',
         EntrySource.screenshot => 'from a screenshot',
         EntrySource.statement => 'from a statement',
+        EntrySource.message => 'from a message',
         EntrySource.voice => 'from a voice recap',
         EntrySource.manual || EntrySource.import => 'by you',
       }}',

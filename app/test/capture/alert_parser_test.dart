@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/capture/alert_parser.dart';
 import 'package:paisapilot/domain/entry.dart';
 
 import '../fake_android.dart' show kotak811;
+import '../shared.dart' show sharedDir;
 
 const allowed = 'com.example.pay';
 final at = DateTime.parse('2026-11-22T11:05:00+05:30');
@@ -70,6 +73,15 @@ void main() {
     expect(e.reference, '512345678901');
     expect(e.source, EntrySource.alert);
     expect(e.at, at);
+  });
+
+  test('a payment address is never a name, and doesn’t hide the one after it', () {
+    for (final (text, name) in [
+      ('Rs 99 debited to VPA asha@okbank (UPI Ref No 512345678901)', unknownPayee),
+      ('Rs 99 debited to VPA asha@okbank ASHA REED (UPI Ref No 512345678901)', 'Asha Reed'),
+    ]) {
+      expect(read(text)!.merchant, name, reason: text);
+    }
   });
 
   test('only complete numeric references survive, separately from the name', () {
@@ -344,6 +356,65 @@ void main() {
     });
   });
 
+  group('a fuel shop', () {
+    test('that was paid is a purchase, however its name is written', () {
+      for (final name in [
+        'FERN PETROLEUM',
+        'fern petroleum',
+        'Fern Petroleums',
+        'FERN PETROL PUMP',
+        'FERN PETROL BUNK',
+        'FERN FUEL STATION',
+        'Fern Fuels',
+        'FERN PETROLEUM PRODUCTS',
+      ]) {
+        final e = read('₹500.00 paid to $name via UPI. UPI Ref 512345678901.')!;
+        expect(
+          (e.merchant.toLowerCase(), e.kind, e.direction, e.status, e.conflicting),
+          (
+            name.toLowerCase(),
+            EntryKind.expense,
+            PaymentDirection.outgoing,
+            EntryStatus.settled,
+            false,
+          ),
+          reason: name,
+        );
+      }
+    });
+
+    test('is not read into another word or a person', () {
+      for (final text in [
+        '₹500 paid to PETROLEUMWALA ASHA',
+        '₹500 paid to ASHA FUELWALA',
+        '₹500 paid to ASHA for petrol',
+        '₹500 paid to PETROL PUMP ASHA',
+        '₹500 paid to ASHA PETROL',
+        'You sent ₹500 to ASHA. Note: petroleum',
+      ]) {
+        expect(read(text)!.kind, EntryKind.unknown, reason: text);
+      }
+    });
+
+    test('that didn’t end in a purchase is never one', () {
+      for (final (text, kind, status) in [
+        ('₹500 repaid to FERN PETROLEUM', EntryKind.transfer, EntryStatus.settled),
+        ('You transferred ₹500 to FERN PETROLEUM', EntryKind.transfer, EntryStatus.settled),
+        ('₹500 payment to FERN PETROLEUM is pending', EntryKind.expense, EntryStatus.pending),
+        ('Payment of ₹500 to FERN PETROLEUM failed', EntryKind.expense, EntryStatus.failed),
+        (
+          'Refund of ₹500 from FERN PETROLEUM credited to your account',
+          EntryKind.refund,
+          EntryStatus.settled,
+        ),
+        ('You received ₹500 from FERN PETROLEUM', EntryKind.income, EntryStatus.settled),
+      ]) {
+        final e = read(text)!;
+        expect((e.kind, e.status), (kind, status), reason: text);
+      }
+    });
+  });
+
   test('keeps a payment it cannot classify for review instead of guessing', () {
     final e = read('UPI transaction of ₹75 at CORNER POINT. Ref 512345678909')!;
     expect(e.kind, EntryKind.unknown);
@@ -436,6 +507,19 @@ void main() {
     });
   });
 
+  test('agrees with Kotlin about which lost alerts could be payments', () {
+    // `PaymentWordsTest.kt` reads the same file.
+    final rows = File('${sharedDir.path}/golden/alert_kinds.tsv')
+        .readAsLinesSync()
+        .where((line) => !line.startsWith('#'))
+        .map((line) => line.split('\t'));
+    expect(rows.length, greaterThan(30));
+    for (final [kind, text] in rows) {
+      final matters = read(text) != null || parser.looksLikePayment(text);
+      expect(matters ? 'payment' : 'other', kind, reason: text);
+    }
+  });
+
   test('does not keep account digits, payment addresses or the alert text', () {
     const text =
         'Rs 120 debited from a/c XX9876 to asha.rao@examplebank SRI PRINT POINT. Bal Rs 5,000. Ref 512345678901';
@@ -465,6 +549,13 @@ void main() {
       // The account can be used from any UPI app, so the bank can't say which one it was.
       expect(e.paymentPlatform, PaymentPlatform.unknown);
       expect(e.toJson().toString(), isNot(contains('1234')));
+      expect(e.alertSource, kotak811, reason: 'who reported it is known all the same');
+    });
+
+    test('is known by the app Android named, never by what the text says', () {
+      final e = bank('₹73.00 paid to MIRA FERN via PhonePe', 'YONO SBI. Debit card XX1234.')!;
+      expect(e.alertSource, kotak811);
+      expect(e.paymentPlatform, PaymentPlatform.unknown);
     });
 
     test('debit still counts when the bank adds what to do if it wasn’t you', () {

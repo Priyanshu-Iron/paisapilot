@@ -1,7 +1,11 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter/services.dart';
 
 import '../app/ledger_controller.dart';
+import '../domain/entry.dart';
+import '../domain/ledger.dart';
 
 /// What Android last said about reading payment alerts.
 class CaptureStatus {
@@ -12,6 +16,8 @@ class CaptureStatus {
     required this.chosen,
     required this.installed,
     required this.missed,
+    required this.earlierMissed,
+    this.hidden = 0,
     required this.unsaved,
     required this.stalled,
   });
@@ -25,6 +31,8 @@ class CaptureStatus {
       chosen: apps('chosen'),
       installed: apps('installed'),
       missed: map['missed']! as int,
+      earlierMissed: map['earlierMissed'] as int? ?? 0,
+      hidden: map['hidden'] as int? ?? 0,
       unsaved: map['unsaved'] == true,
       stalled: map['stalled'] == true,
     );
@@ -47,19 +55,28 @@ class CaptureStatus {
   /// Trying again hasn't helped.
   final bool stalled;
 
-  /// Alerts dropped, expired or rejected since the last erase. Only the number is kept.
+  /// Alerts that may be payments and never reached the ledger. Only the number is kept.
   final int missed;
+
+  /// What versions up to 0.5.0 counted. They counted adverts too, so this may not mean a loss.
+  final int earlierMissed;
+
+  /// Alerts whose text Android kept to itself, as it does with one-time codes.
+  final int hidden;
 }
 
 /// Passes payment alerts from Android's notification listener to the ledger. Android only.
 ///
 /// Kotlin checks consent before reading and again before the ordered ledger write.
 class DeviceCapture extends ChangeNotifier {
-  DeviceCapture(this._controller);
+  DeviceCapture(this._controller, {this._onRecorded});
 
   static const channel = MethodChannel('paisapilot/capture');
 
   final LedgerController _controller;
+
+  /// Gets each payment once it is saved, and the ledger from before.
+  final Future<void> Function(Entry entry, Ledger before)? _onRecorded;
   CaptureStatus? _status;
 
   /// Null until Android has answered.
@@ -105,6 +122,9 @@ class DeviceCapture extends ChangeNotifier {
       _ask('setSource', {'source': source, 'on': on});
 
   Future<void> setPaused(bool on) => _ask('setPaused', on);
+
+  /// The person has checked for missing payments, so both counts start again.
+  Future<void> forgetMissed() => _ask('forgetMissed');
 
   /// Native acknowledgement is independent of status. Already-started saves precede
   /// eraseAll on the controller's write queue. Later deliveries need a live native token.
@@ -185,8 +205,10 @@ class DeviceCapture extends ChangeNotifier {
       'body': final String body,
       'expanded': final String expanded,
     }) {
+      final before = _controller.ledger;
+      final Entry? entry;
       try {
-        await _controller.captureAlert(
+        entry = await _controller.captureAlert(
           source: source,
           texts: [title, body, expanded],
           receivedAt: DateTime.fromMillisecondsSinceEpoch(time, isUtc: true),
@@ -194,11 +216,13 @@ class DeviceCapture extends ChangeNotifier {
           mayBeReused: true,
           stillAllowed: () => _valid(attempt),
         );
-        return;
       } on Object {
         // Never echo an exception that may quote the payment.
         throw PlatformException(code: 'not_saved');
       }
+      // It is saved, whatever happens to a question about it.
+      if (entry != null) unawaited(_onRecorded?.call(entry, before));
+      return;
     }
     throw PlatformException(code: 'rejected');
   }

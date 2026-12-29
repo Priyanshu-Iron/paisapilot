@@ -141,7 +141,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     canPop: !_sending,
     onPopInvokedWithResult: (didPop, _) {
       // What came while an answer was on show hasn't been seen yet.
-      if (didPop && _reading == null) widget.intake.forget();
+      if (didPop && _reading == null) widget.intake.forgetFiles();
     },
     child: Scaffold(
       appBar: AppBar(
