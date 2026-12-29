@@ -22,7 +22,7 @@
 >
 > **More:** [the whole app in a browser](https://priyanshu-iron.github.io/paisapilot/demo/) with pretend answers · [the six Sarvam products it uses](#ask-sarvam-on-your-terms) · [what was and wasn't tested](#not-yet-verified)
 
-PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and helps you try one small change a week. Your ledger stays on your phone.
+PaisaPilot is a spending ledger for people in India who pay for almost everything with UPI. It works out what each payment really was, asks you only when it can't tell, and helps you try one small change a week. Your ledger is encrypted on your phone. If you choose Sarvam, some details can leave it, only after you see and approve them. The [privacy policy](https://priyanshu-iron.github.io/paisapilot/privacy/) says exactly which.
 
 It's being built with Flutter for Android and iOS, for the **Save More Money** track of the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon).
 
@@ -160,9 +160,9 @@ If a purchase is still Uncategorised, you can choose a category yourself. With S
 
 **You see it first.** Every request is shown before it goes: the whole message, each image and its size, or how long a recording is. Tap **Send once** to approve exactly that. Changing the entry or turning the assistant off cancels outstanding approvals.
 
-**Your ledger stays on your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. From Ask your money, only rounded shares are sent. The text of payment alerts is never sent at all.
+**Your ledger as a whole never leaves your phone.** For a category or a plan, only the words and choices you pick are sent, never a shop name or an amount. From Ask your money, only rounded shares are sent. Comparing two records sends their names, amounts, dates, times and sources, and reading a list back sends its names and amounts. Those details can have come from payment alerts. The text of an alert is never sent at all.
 
-**Screenshots and recordings are different.** They go to Sarvam as they are, with every name, UPI ID and balance you can see or hear in them. So take out any image you don't want read. Our gateway passes them on from memory and never stores or logs them. **Sarvam's docs say Document AI keeps files for 45 days by default,** and give other answers elsewhere, so assume 45 days or more. Comparing two records sends their amounts, dates, names and sources. Reading a list back sends its names and amounts.
+**Screenshots and recordings are different.** They go to Sarvam as they are, with every name, UPI ID and balance you can see or hear in them. So take out any image you don't want read. Our gateway passes them on from memory and never stores or logs them. **We used to say that Sarvam keeps files for 45 days. That was wrong.** Its [documents](https://docs.sarvam.ai/api/platform/data-retention) say data is kept with no end date until the owner of the Sarvam account sets a period. Its [privacy policy](https://www.sarvam.ai/privacy-policy) says it may train its models on what it receives unless the account opts out. With your own key, you decide both. For the free trial the account is ours, and we haven't confirmed how the two are set, so assume that Sarvam keeps what you send and may train on it.
 
 <a id="ask-your-money"></a><a id="where-to-start"></a>
 

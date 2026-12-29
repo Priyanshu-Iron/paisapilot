@@ -7,6 +7,7 @@ import '../demo/pretend_sarvam.dart';
 import '../demo/pretending.dart';
 import '../demo/words.dart';
 import '../domain/ai_route.dart';
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -130,6 +131,7 @@ class _AiChoiceState extends State<AiChoice> {
             ),
           _Way(route: null, title: s.offlineMode, detail: s.offlineModeDetail),
           Text(s.aiPromise),
+          PrivacyLink(s),
         ],
       ),
     );
@@ -306,6 +308,7 @@ class _TrialSheetState extends State<_TrialSheet> {
       },
       child: _Sheet(
         title: s.trialStart,
+        strings: s,
         note: DemoNote(s, (w) => w.sarvam, aboutSarvam: true),
         details: [s.trialAsks(host), s.trialLimits, s.aiPromise],
         status: _asking
@@ -364,6 +367,7 @@ class _KeySheetState extends State<_KeySheet> {
       },
       child: _Sheet(
         title: s.keyTitle,
+        strings: s,
         note: DemoNote(s, (w) => w.key, aboutSarvam: true),
         details: [s.keySource, s.keyKept, s.keyUntested, s.keyCaution],
         field: pretend
@@ -388,6 +392,7 @@ class _KeySheetState extends State<_KeySheet> {
 
 class _Sheet extends StatelessWidget {
   const _Sheet({
+    required this.strings,
     required this.title,
     required this.note,
     required this.details,
@@ -398,6 +403,7 @@ class _Sheet extends StatelessWidget {
     this.field,
   });
 
+  final Strings strings;
   final String title;
   final DemoNote note;
   final List<String> details;
@@ -417,6 +423,7 @@ class _Sheet extends StatelessWidget {
         children: [
           Text(title, style: Theme.of(context).textTheme.headlineMedium!.copyWith(height: 1.35)),
           const SizedBox(height: 8),
+          EnglishNote(strings),
           note,
           for (final detail in details)
             Padding(padding: const EdgeInsets.only(top: 8), child: Text(detail)),
@@ -425,7 +432,8 @@ class _Sheet extends StatelessWidget {
             const SizedBox(height: 10),
             Semantics(liveRegion: true, child: Text(status)),
           ],
-          const SizedBox(height: 16),
+          PrivacyLink(strings),
+          const SizedBox(height: 8),
           FilledButton(onPressed: onAction, child: Text(action)),
           const SizedBox(height: 8),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(cancel)),

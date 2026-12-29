@@ -179,32 +179,33 @@
         <div>
           <p class="kicker">Privacy &amp; consent</p>
           <h2 id="private">Your ledger<br>stays <em>yours.</em></h2>
-          <p>On Android, PaisaPilot encrypts your ledger on your phone. You can enter payments, review spending and make a plan offline.</p>
+          <p>On Android, PaisaPilot encrypts your ledger on your phone, and we don’t have a copy. You can enter payments, review spending and make a plan offline. If you choose Sarvam, some details can leave your phone, only after you approve them.</p>
           <p>The <a href="demo/">web demo</a> forgets your entries when you reload. Its phone, payment alerts and Sarvam answers are simulated.</p>
+          <p><a class="link" href="privacy/">Read the privacy policy</a></p>
         </div>
         <div>
           <h3>What leaves your phone?</h3>
           <p>PaisaPilot reads CSV and Excel (.xlsx) statements offline. Reading PDFs, screenshots and recordings requires Sarvam. You review each request and tap <strong>Send once</strong> to approve it. Use fictional data only.</p>
           <details>
             <summary>Files, recordings and passwords</summary>
-            <p>Sarvam receives the PDF pages, screenshots or recordings you approve, including any visible or spoken names, balances and UPI IDs. Assume its document service may keep files for 45 days or longer.</p>
+            <p>Sarvam receives the PDF pages, screenshots or recordings you approve, including any visible or spoken names, balances and UPI IDs. Sarvam’s documents say it keeps data with no end date until the owner of the Sarvam account sets a period, and that it may train its models on it unless the account opts out. For our free trial, assume both.</p>
             <p>The phone opens protected files locally and discards the password. Only the unlocked PDF pages go to Sarvam. Protected PDFs need Android 15 or later.</p>
           </details>
           <details>
             <summary>Categories, plans and payment comparisons</summary>
             <p>For a category or plan, Sarvam receives only the purpose words or options you pick. Questions about your spending share only rounded percentages and trends. Health, study and bills aren’t named.</p>
-            <p>Comparing two records shares their names, amounts, dates and sources. Reading a list aloud shares names and amounts. You decide whether to save a suggestion.</p>
+            <p>Comparing two records shares their names, amounts, dates and sources, which can come from payment alerts. Reading a list aloud shares names and amounts. You decide whether to save a suggestion.</p>
             <div class="consent"><img src="assets/ask-sarvam.png" alt="Example approval sheet showing only the word print, with Send once and Don’t send options." width="784" height="1808" loading="lazy"></div>
           </details>
           <details>
             <summary>Payment alerts on Android</summary>
             <p>Capture is experimental and can miss payments. It requires broad notification access. Choose from PhonePe, Google Pay, Paytm, BHIM and six supported bank apps if installed. Each switch starts off. Pause capture or revoke access at any time.</p>
-            <p>PaisaPilot filters alerts on the phone. It never saves or uploads raw alert text. We’ve tested only simulated alerts. Keep capture off for real payments.</p>
+            <p>PaisaPilot filters alerts on the phone. It never saves or uploads raw alert text. The shop, amount, time and reference go into your encrypted ledger. We’ve tested only simulated alerts. Keep capture off for real payments.</p>
           </details>
           <details>
             <summary>Sarvam access and trial limits</summary>
             <p>Sarvam is off by default. On Android, use your own key to connect directly to Sarvam or try up to 10 requests through our server. Only 10 trials are available in total and the shared budget can run out sooner. Starting a trial can take a minute.</p>
-            <p>The <a href="live/">missed payments page</a> also uses our server for live requests. Your own fictional image or recording requires an access code. Our host can see your IP address and Sarvam may retain what you send.</p>
+            <p>The <a href="live/">missed payments page</a> also uses our server for live requests. Your own fictional image or recording requires an access code. Our host can see your IP address, and Sarvam may keep what you send and train on it.</p>
           </details>
         </div>
       </div>
@@ -247,6 +248,7 @@
   <footer class="wrap">
     <a class="brand" href="#top"><img src="assets/mark.png" width="32" height="32" alt="">PaisaPilot</a>
     <a class="link" href="https://github.com/Priyanshu-Iron/paisapilot">View on GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+    <a class="link" href="privacy/">Privacy policy</a>
   </footer>
 </body>
 </html>

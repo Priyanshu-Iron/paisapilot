@@ -271,4 +271,30 @@ abstract class SafetyInEnglish extends Strings {
   String get widgetQuick => Strings.english.widgetQuick;
   @override
   String get widgetsByHand => Strings.english.widgetsByHand;
+  @override
+  String get privacyPolicy => Strings.english.privacyPolicy;
+  @override
+  String get consentTitle => Strings.english.consentTitle;
+  @override
+  List<String> get alertsDisclosure => Strings.english.alertsDisclosure;
+  @override
+  String get agree => Strings.english.agree;
+  @override
+  String get privacyNewsTitle => Strings.english.privacyNewsTitle;
+  @override
+  String get privacyNewsBody => Strings.english.privacyNewsBody;
+  @override
+  String get privacyNewsSarvam => Strings.english.privacyNewsSarvam;
+  @override
+  String get privacyNewsReadBack => Strings.english.privacyNewsReadBack;
+  @override
+  String get keepReading => Strings.english.keepReading;
+  @override
+  String get turnAlertsOff => Strings.english.turnAlertsOff;
+  @override
+  String get alertsOffNote => Strings.english.alertsOffNote;
+  @override
+  String get alertsNowOff => Strings.english.alertsNowOff;
+  @override
+  String get alertsStillOn => Strings.english.alertsStillOn;
 }

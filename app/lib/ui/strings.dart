@@ -417,6 +417,27 @@ abstract class Strings {
   String get entryRemoved;
   String get notTransaction;
 
+  // What the app reads, keeps and sends, and the consent before it does
+  String get privacyPolicy;
+
+  /// In the language itself, over words that are shown in English instead.
+  String get inEnglish;
+  String get consentTitle;
+
+  /// Everything that has to be known before payment alerts are read, in order.
+  List<String> get alertsDisclosure;
+  String get agree;
+  String get privacyNewsTitle;
+  String get privacyNewsBody;
+  String get privacyNewsSarvam;
+  String get privacyNewsReadBack;
+  String get keepReading;
+  String get turnAlertsOff;
+  String get alertsOffNote;
+  String get alertsNowOff;
+  String get alertsStillOn;
+  String get newPrivacy;
+
   // What a new version says about itself, once
   String newIn(String version);
   String get newAdverts;
@@ -610,8 +631,7 @@ class _English extends Strings {
   String get yourData => 'Your data';
   @override
   String get assistantConsent =>
-      'Nothing is sent until you see it and tap Send once. A category or a plan uses only what you '
-      'pick from a list. A screenshot or recording goes with every name and amount in it.';
+      'Nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. Sarvam may keep what it receives and use it to train its models.';
   @override
   String get assistantOff =>
       'Offline. This version has no gateway address, so it can’t contact Sarvam. Everything else '
@@ -666,7 +686,7 @@ class _English extends Strings {
       'Sarvam can read payment screenshots, write down what you say you spent, and suggest a category or ways to spend less. It’s optional, and you can change this any time in Settings.';
   @override
   String get aiPromise =>
-      'Whichever you choose, nothing is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A screenshot or recording goes with every name and amount in it. The text of payment alerts is never sent.';
+      'Whichever you choose, nothing from your ledger, files or voice is sent until you see it and tap Send once. A category or a plan uses only what you pick from a list. A question about your spending uses rounded shares. A screenshot or recording goes with every name and amount in it. Comparing payments or reading a list aloud sends names and amounts, which can come from payment alerts. The text of an alert is never sent. Sarvam may keep what it receives and use it to train its models.';
   @override
   String get trialTitle => 'Try it free';
   @override
@@ -691,7 +711,7 @@ class _English extends Strings {
       'This asks $host for a trial pass, once. Nothing about you, your phone or your ledger is sent, and Sarvam isn’t contacted.';
   @override
   String get trialLimits =>
-      'A request can count even if no answer comes back. The trial covers today and the next 30 calendar days in India. Our shared budget may run out sooner.';
+      'A request can count even if no answer comes back. The trial covers today and the next 30 calendar days in India. Our shared budget may run out sooner. In a trial, opening a page that can send something wakes our server, with nothing about you in that request.';
   @override
   String get trialGet => 'Get 10 free requests';
   @override
@@ -871,7 +891,8 @@ class _English extends Strings {
       'PaisaPilot can read payment alerts from the apps you choose and add them for you. '
       'Reading happens on this phone.';
   @override
-  String get alertsDecision => 'Nothing is read until you allow it in Android’s settings.';
+  String get alertsDecision =>
+      'Nothing is read until you agree here and allow it in Android’s settings.';
   @override
   String get setUpAlerts => 'Set up payment alerts';
   @override
@@ -1084,10 +1105,7 @@ class _English extends Strings {
   String get pause => 'Pause';
   @override
   String get broadAccess =>
-      'Android’s notification access is broad. It lets PaisaPilot see notifications from every '
-      'app on this phone. We check which app sent each one, and only read those from the apps '
-      'you choose. We keep the shop, amount, time and reference on this phone, and never save '
-      'the notification text to storage.';
+      'Android’s notification access is broad. It lets PaisaPilot see notifications from every app on this phone, even while it’s closed. We check which app sent each one, and only read those from the apps you choose. We keep the shop, amount, time and reference in your ledger on this phone. The notification text is never saved to storage or sent. If you ask Sarvam about your payments, those details can be sent, only after you see them and tap Send once.';
   @override
   String get openAccess => 'Open notification access settings';
   @override
@@ -1343,6 +1361,48 @@ class _English extends Strings {
       'The app now opens with its logo on the full screen for about a second. If animations are off on your phone, it opens straight away.';
   @override
   String get gotIt => 'Got it';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+  @override
+  String get inEnglish => 'This page is in English.';
+  @override
+  String get consentTitle => 'Let PaisaPilot read payment alerts?';
+  @override
+  List<String> get alertsDisclosure => const [
+    'PaisaPilot collects payment details from the notifications of the apps you turn on, so that it can add your payments for you. It does this even when the app is closed or not in use.',
+    'Android’s notification access is broad. It passes the notifications of every app on this phone to PaisaPilot. PaisaPilot first checks which app sent one, and ignores it unless you turned that app on.',
+    'It keeps the shop or person, amount, time, reference and payment app in your encrypted ledger on this phone. The text of a notification is never saved to storage or sent. While the app is closed, up to 50 alerts can wait in the phone’s memory for up to 24 hours.',
+    'Reading alerts shares nothing. If you turn on Sarvam and ask it about your payments, details that came from alerts, such as a name and an amount, can be sent to it. You see them first, and they go only when you tap Send once.',
+    'You can say no and add payments yourself. You can also turn this off at any time in Settings.',
+  ];
+  @override
+  String get agree => 'Agree and continue';
+  @override
+  String get privacyNewsTitle => 'How PaisaPilot uses your data';
+  @override
+  String get privacyNewsBody =>
+      'We’ve made this clearer. The update turned nothing on, and your ledger is as you left it.';
+  @override
+  String get privacyNewsSarvam =>
+      'Sarvam gets only what you see and send. We used to say it keeps files for 45 days. Its documents say it keeps data with no end date until the owner of the Sarvam account sets a period. Its privacy policy says it may train its models on what it receives unless the account opts out. For the free trial the account is ours, and we haven’t confirmed those two settings.';
+  @override
+  String get privacyNewsReadBack =>
+      'Having Sarvam read your list aloud is now off until you turn it on for a recording.';
+  @override
+  String get keepReading => 'Agree and keep reading alerts';
+  @override
+  String get turnAlertsOff => 'Turn alerts off';
+  @override
+  String get alertsOffNote =>
+      'Turning alerts off stops the reading at once and keeps your entries. To take back Android’s access too, open PaisaPilot’s Settings and tap “$changeAccess”.';
+  @override
+  String get alertsNowOff => 'Payment alerts are off.';
+  @override
+  String get alertsStillOn => 'We couldn’t confirm that alerts are off. Try again.';
+  @override
+  String get newPrivacy =>
+      'A privacy policy in Settings says what the app reads, keeps and sends. You can read it offline.';
   @override
   String get refundTitle => 'We couldn’t match this refund';
   @override
@@ -1600,8 +1660,7 @@ class _Hindi extends Strings {
   String get yourData => 'आपका डेटा';
   @override
   String get assistantConsent =>
-      'जब तक आप देखकर Send once न दबाएँ, कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है '
-      'जो आप सूची से चुनें। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है।';
+      'जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam को जो मिलता है, वह उसे रख सकता है और उससे अपने मॉडल को सिखा सकता है।';
   @override
   String get assistantOff =>
       'ऑफ़लाइन। इस संस्करण में गेटवे का पता नहीं है, इसलिए यह Sarvam से संपर्क नहीं कर सकता। बाकी सभी '
@@ -1695,7 +1754,7 @@ class _Hindi extends Strings {
       'Sarvam पेमेंट के स्क्रीनशॉट पढ़ सकता है, आपका बोला हुआ खर्च लिख सकता है और कैटेगरी या कम खर्च करने के तरीके सुझा सकता है। यह ज़रूरी नहीं है, और इसे सेटिंग में कभी भी बदल सकते हैं।';
   @override
   String get aiPromise =>
-      'कुछ भी चुनें, जब तक आप देखकर Send once न दबाएँ, कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट अलर्ट का टेक्स्ट कभी नहीं भेजा जाता।';
+      'कुछ भी चुनें, जब तक आप देखकर Send once न दबाएँ, आपके हिसाब, फ़ाइलों या आवाज़ में से कुछ नहीं भेजा जाता। कैटेगरी या योजना के लिए सिर्फ़ वही जाता है जो आप सूची से चुनें। खर्च के बारे में सवाल में सिर्फ़ मोटे तौर पर हिस्से जाते हैं। स्क्रीनशॉट या रिकॉर्डिंग अपने सभी नाम और रकम के साथ जाती है। पेमेंट की तुलना करने या सूची बोलकर सुनने पर नाम और रकम जाते हैं, जो पेमेंट अलर्ट से आए हो सकते हैं। अलर्ट का टेक्स्ट कभी नहीं भेजा जाता। Sarvam को जो मिलता है, वह उसे रख सकता है और उससे अपने मॉडल को सिखा सकता है।';
   @override
   String get trialTitle => 'मुफ़्त आज़माएँ';
   @override
@@ -1720,7 +1779,7 @@ class _Hindi extends Strings {
       'इससे $host से एक बार ट्रायल पास माँगा जाता है। आपके, आपके फ़ोन या आपके हिसाब के बारे में कुछ नहीं भेजा जाता, और Sarvam से संपर्क नहीं होता।';
   @override
   String get trialLimits =>
-      'जवाब न आए तब भी अनुरोध गिना जा सकता है। ट्रायल में भारतीय समय के अनुसार आज और अगले 30 दिन शामिल हैं। हमारा साझा बजट पहले भी खत्म हो सकता है।';
+      'जवाब न आए तब भी अनुरोध गिना जा सकता है। ट्रायल में भारतीय समय के अनुसार आज और अगले 30 दिन शामिल हैं। हमारा साझा बजट पहले भी खत्म हो सकता है। ट्रायल में कुछ भेज सकने वाला पेज खोलने पर ऐप हमारे सर्वर को जगाता है। उस अनुरोध में आपके बारे में कुछ नहीं होता।';
   @override
   String get trialGet => '10 मुफ़्त अनुरोध लें';
   @override
@@ -1899,7 +1958,8 @@ class _Hindi extends Strings {
       'PaisaPilot आपके चुने हुए ऐप के पेमेंट अलर्ट पढ़कर खर्च अपने आप जोड़ सकता है। पढ़ने का काम '
       'इसी फ़ोन पर होता है।';
   @override
-  String get alertsDecision => 'जब तक आप Android की Settings में अनुमति न दें, कुछ नहीं पढ़ा जाता।';
+  String get alertsDecision =>
+      'जब तक आप यहाँ सहमत न हों और Android की Settings में अनुमति न दें, कुछ नहीं पढ़ा जाता।';
   @override
   String get setUpAlerts => 'पेमेंट अलर्ट सेट करें';
   @override
@@ -2109,10 +2169,7 @@ class _Hindi extends Strings {
   String get pause => 'रोकें';
   @override
   String get broadAccess =>
-      'यह अनुमति देने पर PaisaPilot को आपके फ़ोन के सभी ऐप के '
-      'नोटिफ़िकेशन दिख सकते हैं। हम पहले देखते हैं कि नोटिफ़िकेशन किस ऐप का है और सिर्फ़ आपके चुने '
-      'हुए ऐप के नोटिफ़िकेशन पढ़ते हैं। दुकान, रकम, समय और रेफ़रेंस इसी फ़ोन पर रखते हैं, और '
-      'नोटिफ़िकेशन का टेक्स्ट कभी स्टोरेज में सेव नहीं करते।';
+      'यह अनुमति देने पर PaisaPilot को आपके फ़ोन के सभी ऐप के नोटिफ़िकेशन दिख सकते हैं, ऐप बंद होने पर भी। हम पहले देखते हैं कि नोटिफ़िकेशन किस ऐप का है और सिर्फ़ आपके चुने हुए ऐप के नोटिफ़िकेशन पढ़ते हैं। दुकान, रकम, समय और रेफ़रेंस इसी फ़ोन पर आपके हिसाब में रखते हैं। नोटिफ़िकेशन का टेक्स्ट कभी स्टोरेज में सेव नहीं होता, न भेजा जाता है। आप अपने पेमेंट के बारे में Sarvam से पूछें, तो ये जानकारियाँ भेजी जा सकती हैं, पर तभी जब आप उन्हें देखकर Send once दबाएँ।';
   @override
   String get openAccess => 'नोटिफ़िकेशन एक्सेस की सेटिंग खोलें';
   @override
@@ -2360,6 +2417,48 @@ class _Hindi extends Strings {
       'ऐप खुलते समय अब करीब एक सेकंड तक पूरी स्क्रीन पर उसका लोगो दिखता है। फ़ोन में एनिमेशन बंद हों, तो ऐप सीधे खुलता है।';
   @override
   String get gotIt => 'ठीक है';
+
+  @override
+  String get privacyPolicy => 'प्राइवेसी पॉलिसी';
+  @override
+  String get inEnglish => 'यह पेज अंग्रेज़ी में है।';
+  @override
+  String get consentTitle => 'PaisaPilot को पेमेंट अलर्ट पढ़ने दें?';
+  @override
+  List<String> get alertsDisclosure => const [
+    'आप जिन ऐप को चालू करते हैं, PaisaPilot उनके नोटिफ़िकेशन से पेमेंट की जानकारी इकट्ठा करता है, ताकि आपके पेमेंट अपने आप जुड़ सकें। ऐप बंद हो या इस्तेमाल में न हो, तब भी यह काम चलता है।',
+    'Android का नोटिफ़िकेशन एक्सेस बहुत व्यापक है। इससे इस फ़ोन के हर ऐप के नोटिफ़िकेशन PaisaPilot तक पहुँचते हैं। PaisaPilot पहले देखता है कि नोटिफ़िकेशन किस ऐप का है, और अगर आपने वह ऐप चालू नहीं किया है तो उसे छोड़ देता है।',
+    'यह दुकान या व्यक्ति, रकम, समय, रेफ़रेंस और पेमेंट ऐप को इसी फ़ोन पर आपके एन्क्रिप्टेड हिसाब में रखता है। नोटिफ़िकेशन का टेक्स्ट कभी स्टोरेज में सेव नहीं होता, न भेजा जाता है। ऐप बंद हो, तो ज़्यादा से ज़्यादा 50 अलर्ट 24 घंटे तक फ़ोन की मेमोरी में रुक सकते हैं।',
+    'अलर्ट पढ़ने से कुछ भी शेयर नहीं होता। अगर आप Sarvam चालू करके उससे अपने पेमेंट के बारे में पूछते हैं, तो अलर्ट से आई जानकारी, जैसे नाम और रकम, उसे भेजी जा सकती है। पहले वह आपको दिखती है, और तभी जाती है जब आप Send once दबाएँ।',
+    'आप मना करके पेमेंट खुद जोड़ सकते हैं। इसे सेटिंग में कभी भी बंद भी कर सकते हैं।',
+  ];
+  @override
+  String get agree => 'सहमत हूँ, आगे बढ़ें';
+  @override
+  String get privacyNewsTitle => 'PaisaPilot आपके डेटा का क्या करता है';
+  @override
+  String get privacyNewsBody =>
+      'हमने इसे और साफ़ लिखा है। अपडेट ने कुछ भी चालू नहीं किया, और आपका हिसाब वैसा ही है जैसा आपने छोड़ा था।';
+  @override
+  String get privacyNewsSarvam =>
+      'Sarvam को सिर्फ़ वही मिलता है जो आप देखकर भेजते हैं। पहले हम कहते थे कि वह फ़ाइलें 45 दिन रखता है। उसके दस्तावेज़ कहते हैं कि जब तक Sarvam अकाउंट का मालिक अवधि तय न करे, वह डेटा बिना अंतिम तारीख के रखता है। उसकी प्राइवेसी पॉलिसी कहती है कि अकाउंट मना न करे तो वह मिली हुई चीज़ों से अपने मॉडल को सिखा सकता है। मुफ़्त ट्रायल का अकाउंट हमारा है, और हमने अभी पक्का नहीं किया है कि उसमें ये दोनों बातें कैसे तय हैं।';
+  @override
+  String get privacyNewsReadBack =>
+      'Sarvam से अपनी सूची बोलकर सुनना अब बंद रहता है, जब तक आप किसी रिकॉर्डिंग के लिए उसे चालू न करें।';
+  @override
+  String get keepReading => 'सहमत हूँ, अलर्ट पढ़ते रहें';
+  @override
+  String get turnAlertsOff => 'अलर्ट बंद करें';
+  @override
+  String get alertsOffNote =>
+      'अलर्ट बंद करने पर पढ़ना तुरंत रुक जाता है और आपकी एंट्री बनी रहती हैं। Android का एक्सेस भी वापस लेने के लिए PaisaPilot की सेटिंग खोलें और “$changeAccess” दबाएँ।';
+  @override
+  String get alertsNowOff => 'पेमेंट अलर्ट बंद हैं।';
+  @override
+  String get alertsStillOn => 'हम पक्का नहीं कर पाए कि अलर्ट बंद हो गए हैं। फिर कोशिश करें।';
+  @override
+  String get newPrivacy =>
+      'सेटिंग में अब प्राइवेसी पॉलिसी है। उसमें लिखा है कि ऐप क्या पढ़ता, रखता और भेजता है। इसे इंटरनेट के बिना भी पढ़ सकते हैं।';
   @override
   String get refundTitle => 'इस रिफ़ंड की खरीदारी नहीं मिली';
   @override

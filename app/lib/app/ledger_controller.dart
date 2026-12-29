@@ -28,6 +28,7 @@ import '../domain/savings.dart' show refundedBy;
 import '../domain/setup.dart';
 import '../domain/strategy.dart';
 import '../domain/week_plan.dart';
+import '../privacy_policy.dart' show privacyVersion;
 
 /// Exactly what would be sent for one entry. Creating one sends nothing.
 final class HintPreview {
@@ -649,15 +650,22 @@ class LedgerController extends ChangeNotifier {
 
   /// Saves the goal, if there is one, in the same write that ends setup. [newsSeen] is the build
   /// a new ledger starts with, whose news isn't news to it.
-  Future<void> finishSetup({SavingsGoal? goal, int? newsSeen}) => _change(
+  Future<void> finishSetup({SavingsGoal? goal, int? newsSeen, int? privacySeen}) => _change(
     (d) => d.copyWith(
       setup: SetupStage.done,
       goal: goal == null ? null : () => goal,
       newsSeen: newsSeen,
+      privacySeen: privacySeen,
     ),
   );
 
   Future<void> readNews(int build) => _change((d) => d.copyWith(newsSeen: build));
+
+  Future<void> readPrivacy() => _change((d) => d.copyWith(privacySeen: privacyVersion));
+
+  /// The person has read what reading payment alerts means, and agreed. It turns on nothing.
+  Future<void> agreeToAlerts() =>
+      _change((d) => d.copyWith(privacySeen: privacyVersion, alertsAgreed: privacyVersion));
 
   /// Goes up each time the ledger is erased, so the app knows to start over.
   int get timesErased => _timesErased;

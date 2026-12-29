@@ -15,6 +15,8 @@ import 'package:paisapilot/domain/ledger.dart';
 import 'package:paisapilot/domain/media.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/app.dart';
+import 'package:paisapilot/ui/privacy.dart';
+import 'package:paisapilot/ui/strings.dart';
 
 import '../ai_doubles.dart';
 import '../connected.dart';
@@ -180,6 +182,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Read the list back to me'), findsOneWidget);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+        reason: 'it is a second request, so the person turns it on',
+      );
       expect(sentTo('/v1/dictate'), isEmpty);
     });
 
@@ -240,6 +247,25 @@ void main() {
       expect(sentTo('/v1/dictate'), hasLength(1));
     });
 
+    testWidgets('the sheet leads to the policy, and says in Hindi that it is in English', (
+      tester,
+    ) async {
+      await start(tester, language: AppLanguage.hindi);
+      await tap(tester, Strings.hindi.addVoice);
+      await tester.tap(find.text('Start recording'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.text('Stop'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.hindi.inEnglish), findsOneWidget);
+      await tester.ensureVisible(find.text('Privacy policy'));
+      await tap(tester, 'Privacy policy');
+      expect(find.byType(PrivacyScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Send once'), findsOneWidget, reason: 'nothing was answered');
+      expect(sentTo('/v1/dictate'), isEmpty);
+    });
+
     testWidgets('without the microphone the person can type', (tester) async {
       await start(tester);
       recorder.allowed = false;
@@ -265,11 +291,14 @@ void main() {
   });
 
   group('the list', () {
-    testWidgets('from open to saved in five taps, read back once in Hindi', (tester) async {
+    testWidgets('from open to saved, read back once in Hindi if that was turned on', (
+      tester,
+    ) async {
       await start(tester);
       answer();
       // Add by voice, Start recording, Stop.
       await record(tester);
+      await tap(tester, 'Read the list back to me');
       await tap(tester, 'Send once');
       const said = '3 kharche: Chai ₹20, Auto ₹60, Sabzi ₹140. Sahi hai?';
       expect(find.text(said), findsOneWidget);
@@ -287,11 +316,10 @@ void main() {
       expect(player.playing.value, isNull, reason: 'it stops talking when the list is confirmed');
     });
 
-    testWidgets('reading back can be turned off in the sheet', (tester) async {
+    testWidgets('is not sent to be read aloud unless the person turns that on', (tester) async {
       await start(tester);
       answer();
       await record(tester);
-      await tap(tester, 'Read the list back to me');
       await tap(tester, 'Send once');
       expect(sentTo('/v1/tts'), isEmpty);
       expect(find.textContaining('3 kharche:'), findsOneWidget);
@@ -301,6 +329,7 @@ void main() {
       await start(tester);
       answer();
       await record(tester);
+      await tap(tester, 'Read the list back to me');
       await tap(tester, 'Send once');
       player.stop();
       await tester.pump();
@@ -471,6 +500,8 @@ void main() {
     );
     await record(tester);
     expect(find.textContaining('not through PaisaPilot'), findsOneWidget);
+    expect(find.textContaining('settings of your Sarvam account'), findsOneWidget);
+    await tap(tester, 'Read the list back to me');
     await tap(tester, 'Send once');
     expect(internet.toGateway, isEmpty);
     expect(internet.toSarvam.map((r) => r.url.path), ['/v2/dictate', '/text-to-speech']);

@@ -83,6 +83,7 @@ void main() {
     expect(find.text(words.phone), findsOneWidget);
     await tapText(tester, s.setUpAlerts);
     await tap(tester, find.widgetWithText(SwitchListTile, 'Google Pay'));
+    await tapText(tester, s.agree);
     expect(phone.access, isFalse, reason: 'choosing an app gives no access');
     await tapText(tester, s.openAccess);
     expect(find.text(words.accessPretend), findsOneWidget);
@@ -391,6 +392,7 @@ void main() {
       await tapText(tester, s.getStarted);
       await tapText(tester, s.setUpAlerts);
       await tap(tester, find.widgetWithText(SwitchListTile, 'Paytm'));
+      await tapText(tester, s.agree);
       await tapText(tester, s.openAccess);
       await tapText(tester, words.backToApp);
       await skip(tester);

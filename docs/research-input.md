@@ -14,7 +14,7 @@ Primary sources checked on 24 Dec:
 - https://fold.money/faq and https://www.axio.co.in/faq — incumbent apps already track/categorise recurring payments. Avoid general tracker. Distinguish decisions based on actual receipts, comparable unit-price/tax/pack/quantity, specific household constraints, and evidence; no unsupported claims of uniqueness or real live price availability.
 
 - https://docs.sarvam.ai/doc-ai/extract/response-format — separate one Extract job per receipt; multiple inputs are merged and overlapping fields may be resolved from either. Retain source identity, page and bounding box. Review partial results.
-- https://docs.sarvam.ai/doc-ai/resources/data-retention — Sarvam Document AI's default upstream retention is 45 days for both documents and results. Public MVP synthetic-only; deleting local files does not guarantee provider deletion.
+- https://docs.sarvam.ai/doc-ai/resources/data-retention — Sarvam Document AI's default upstream retention was read as 45 days for both documents and results. On 29 December, https://docs.sarvam.ai/api/platform/data-retention said data is kept with no end date until an owner sets a period. Public MVP synthetic-only; deleting local files does not guarantee provider deletion.
 
 ## December 24 redesign research — capture to actionable savings
 

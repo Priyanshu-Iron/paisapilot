@@ -8,11 +8,13 @@ import '../discovery/upi_discovery.dart';
 import '../domain/goal.dart';
 import '../domain/money.dart';
 import '../domain/setup.dart';
+import '../privacy_policy.dart' show privacyVersion;
 import 'ai_choice.dart';
 import 'brand.dart';
 import 'capture_settings.dart';
 import 'goal.dart';
 import 'language_picker.dart';
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -113,7 +115,13 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
 
   Future<void> _finish([SavingsGoal? goal]) async {
     if (_busy) return;
-    if (await store(() => widget.controller.finishSetup(goal: goal, newsSeen: widget.newsBuild)) &&
+    if (await store(
+          () => widget.controller.finishSetup(
+            goal: goal,
+            newsSeen: widget.newsBuild,
+            privacySeen: privacyVersion,
+          ),
+        ) &&
         mounted &&
         widget.controller.generation == _session) {
       widget.onDone();
@@ -222,6 +230,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
       ),
       _Point(Icons.cloud_off, s.offlineTitle, s.offlineBody),
       _Point(Icons.assistant_outlined, s.approvalTitle, s.approvalBody),
+      PrivacyLink(s, color: Quiet.lime),
     ],
   );
 
@@ -252,6 +261,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
         ],
         children: [
           ...intro,
+          EnglishNote(s),
           CaptureSettings(
             capture: capture,
             controller: widget.controller,
@@ -282,6 +292,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
         ),
         ..._fallback(s),
         if (capture != null) ...[
+          EnglishNote(s),
           _WayCard(
             icon: Icons.notifications_none,
             title: s.alertsTitle,
@@ -311,6 +322,7 @@ class _SetupScreenState extends State<SetupScreen> with SavesChanges<SetupScreen
     ],
     children: [
       _TopBar(back: s.back, progress: _progress(s), onBack: _back),
+      EnglishNote(s),
       _Heading(s.aiTitle),
       const SizedBox(height: 8),
       Text(s.aiBody, style: Theme.of(context).textTheme.bodyLarge),

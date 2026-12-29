@@ -11,6 +11,7 @@ import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/discovery/upi_discovery.dart';
 import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/domain/setup.dart';
+import 'package:paisapilot/privacy_policy.dart' show privacyVersion;
 import 'package:paisapilot/ui/device_app.dart';
 import 'package:paisapilot/ui/strings.dart';
 import 'package:paisapilot/ui/whats_new.dart';
@@ -61,6 +62,8 @@ void main() {
     ],
     setup: SetupStage.done,
     language: language,
+    // The notice about privacy comes first, and has its own tests.
+    privacySeen: privacyVersion,
   ).toJson()..remove('news_seen');
 
   late LedgerController controller;
@@ -157,6 +160,10 @@ void main() {
   });
 
   testWidgets('says only what is new since the version that was read', (tester) async {
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 14}));
+    expect(find.text(s.newPrivacy), findsOneWidget);
+    expect(find.text(s.newOpening), findsNothing);
+
     await open(tester, TextStore({...oldLedger(), 'news_seen': 13}));
     expect(find.text(s.newOpening), findsOneWidget);
     expect(find.text(s.newAdverts), findsNothing);
@@ -164,7 +171,7 @@ void main() {
 
     // v0.5.1 had no such page, so v0.5.2 is new too.
     await open(tester, TextStore(oldLedger()));
-    for (final text in [s.newOpening, s.newAdverts, s.newDiscard]) {
+    for (final text in [s.newPrivacy, s.newOpening, s.newAdverts, s.newDiscard]) {
       expect(find.text(text), findsOneWidget);
     }
   });

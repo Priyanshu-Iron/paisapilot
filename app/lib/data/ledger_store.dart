@@ -29,6 +29,8 @@ class LedgerData {
     this.keepPlaces = const {},
     this.alsoIn = const {},
     this.newsSeen = 0,
+    this.privacySeen = 0,
+    this.alertsAgreed = 0,
   });
 
   factory LedgerData.fromJson(Map<String, dynamic> json) {
@@ -84,12 +86,13 @@ class LedgerData {
         },
         _ => const {},
       },
-      newsSeen: switch (json['news_seen']) {
-        final int build => build,
-        _ => 0,
-      },
+      newsSeen: _mark(json['news_seen']),
+      privacySeen: _mark(json['privacy_seen']),
+      alertsAgreed: _mark(json['alerts_agreed']),
     );
   }
+
+  static int _mark(Object? saved) => saved is int ? saved : 0;
 
   static String? _namedIn(String key) => switch (nameInNarration(key)) {
     null || unknownPayee => null,
@@ -150,6 +153,13 @@ class LedgerData {
   /// was any.
   final int newsSeen;
 
+  /// The [privacyVersion] this person was last told about, 0 for none.
+  final int privacySeen;
+
+  /// The [privacyVersion] in which they last agreed to have payment alerts read, 0 for none. It
+  /// turns nothing on by itself.
+  final int alertsAgreed;
+
   int get unreadAlerts => unreadDeliveries.length;
 
   /// Only a ledger nobody has used gets first-time setup. [paymentApps] doesn't count, because
@@ -183,6 +193,8 @@ class LedgerData {
     Set<String>? keepPlaces,
     Set<Category>? alsoIn,
     int? newsSeen,
+    int? privacySeen,
+    int? alertsAgreed,
   }) => LedgerData(
     entries: entries ?? this.entries,
     rules: rules ?? this.rules,
@@ -201,6 +213,8 @@ class LedgerData {
     keepPlaces: keepPlaces ?? this.keepPlaces,
     alsoIn: alsoIn ?? this.alsoIn,
     newsSeen: newsSeen ?? this.newsSeen,
+    privacySeen: privacySeen ?? this.privacySeen,
+    alertsAgreed: alertsAgreed ?? this.alertsAgreed,
   );
 
   Map<String, dynamic> toJson() => {
@@ -220,6 +234,8 @@ class LedgerData {
     'keep_places': keepPlaces.toList(),
     'look_in': [for (final c in alsoIn) c.name],
     if (newsSeen > 0) 'news_seen': newsSeen,
+    if (privacySeen > 0) 'privacy_seen': privacySeen,
+    if (alertsAgreed > 0) 'alerts_agreed': alertsAgreed,
   };
 }
 

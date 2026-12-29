@@ -1,6 +1,6 @@
 # PaisaPilot project page
 
-The static landing page is in `public/`. Its logo, favicon and fictional screenshots come from `docs/branding/mark.png`, `app/web/favicon.png` and `docs/design/app/`. The social preview combines those assets with the site illustration. `demo.mp4` is the demo video, and `demo.jpg` its first scene. The browser loads the video only when someone plays it. The landing page has no client-side JavaScript. The web demo has its own install manifest. The judges' page, `/live/`, is a second Flutter build that can reach our gateway.
+The static landing page is in `public/`. Its logo, favicon and fictional screenshots come from `docs/branding/mark.png`, `app/web/favicon.png` and `docs/design/app/`. The social preview combines those assets with the site illustration. `demo.mp4` is the demo video, and `demo.jpg` its first scene. The browser loads the video only when someone plays it. The landing page has no client-side JavaScript. `/privacy/` is written by `app/tool/privacy_page.dart` from the policy in the app, so change it there. The web demo has its own install manifest. The judges' page, `/live/`, is a second Flutter build that can reach our gateway.
 
 ## Local review
 
@@ -30,6 +30,6 @@ Open [the project page](http://127.0.0.1:8274/paisapilot/). For a landing-page-o
 
 The workflow checks and builds on feature-branch pushes; only `main` can deploy. The repository's Pages source must be GitHub Actions. The workflow does not enable Pages. Flutter builds from a temporary copy of the web inputs in ignored `site/build/` using the locked dependencies and local CanvasKit. The demo has no gateway address. `/live/` has one, `https://paisapilot-gateway.onrender.com`, and its page policy allows no other. `check.py` fails on any other address and on anything shaped like a key or access code. No API key is needed.
 
-Only the checked project directory is uploaded. The landing page is canonical and listed in the sitemap. The demo and `/live/` get a page-level noindex directive. The demo restricts connection and font requests to local resources. There is no host-wide robots file.
+Only the checked project directory is uploaded. The landing page and `/privacy/` are canonical and listed in the sitemap. The demo and `/live/` get a page-level noindex directive. The demo restricts connection and font requests to local resources. There is no host-wide robots file.
 
 The Android button and checksum link point to the v0.5.3 GitHub release. `check.py` requires both exact URLs and rejects any other outside link except the repository. It doesn't go online, so publish the release files before pushing the page to `main`. For a new version, update `RELEASE` and `DOWNLOADS` in `check.py` together with the links, version and file size in `public/index.html` and the main README.

@@ -12,7 +12,9 @@ import 'package:paisapilot/data/ledger_store.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/ui/brand.dart';
 import 'package:paisapilot/ui/device_app.dart';
+import 'package:paisapilot/ui/privacy.dart';
 import 'package:paisapilot/ui/setup_screen.dart';
+import 'package:paisapilot/ui/strings.dart';
 import 'package:paisapilot/ui/theme.dart';
 import 'package:paisapilot/ui/whats_new.dart';
 
@@ -199,8 +201,11 @@ void main() {
     expect(find.byType(SetupScreen), findsOneWidget);
   });
 
-  testWidgets('goes on to what’s new after an update', (tester) async {
+  testWidgets('goes on to the privacy notice and what’s new after an update', (tester) async {
     await start(tester, newsBuild: currentBuild);
+    await tester.pumpAndSettle();
+    expect(find.byType(PrivacyNewsScreen), findsOneWidget);
+    await tester.tap(find.text(Strings.english.gotIt));
     await tester.pumpAndSettle();
     expect(find.byType(WhatsNewScreen), findsOneWidget);
   });

@@ -44,7 +44,7 @@ Checked on 26 December against docs.sarvam.ai, the live model list and the pinne
 | Extract retries | Not mentioned | `Idempotency-Key` makes a repeat safe | Send one per approval |
 | Dictate numbers | Any Indian language | Digits outside Hindi are "best effort" and can be wrong | Always show the amounts for confirmation |
 | Dictate output language | Speaker's words | Without a named language, values come back in the speaker's script | Accept both scripts |
-| Document AI retention | Unknown | Three answers: 45 days by default, 8 days from the capabilities endpoint, and "indefinitely" until a workspace owner sets a period. No Document AI override yet | Say so in the README. Owner sets the period |
+| Document AI retention | Unknown | Three answers: 45 days by default, 8 days from the capabilities endpoint, and "indefinitely" until a workspace owner sets a period. No Document AI override yet | Say so in the README. Owner sets the period. Checked again on 29 December: Sarvam's data-retention page says kept with no end date until an owner sets a period, so the app no longer says 45 days |
 
 Not in the docs: how long an Extract job takes. The first live check measures it.
 

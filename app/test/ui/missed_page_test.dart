@@ -173,6 +173,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
+    await tap(tester, find.text('Read the list back to me'));
     await tap(tester, find.text('Send once'));
     expect(spoken.played, hasLength(1));
     await tap(tester, find.text('Confirm 2'));
@@ -302,7 +303,7 @@ void main() {
       expect(sent(), isEmpty, reason: 'Nothing goes before it is approved.');
       expect(find.text('{"sample":"receipt"}'), findsOneWidget, reason: 'All that would leave.');
       expect(find.textContaining('No code goes with it'), findsOneWidget);
-      expect(find.textContaining('45 days'), findsOneWidget);
+      expect(find.textContaining('with no end date, and may use it to train'), findsOneWidget);
       await tap(tester, find.text('Send once'));
 
       expect(sent(), ['/v1/samples/extract']);

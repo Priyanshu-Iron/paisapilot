@@ -44,7 +44,9 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 
 ## What may leave the phone
 
-Nothing leaves without a preview and a tap on **Send once**. There are three kinds of request.
+Nothing from the ledger, a file or a recording leaves without a preview and a tap on **Send once**. There are three kinds of request. In a trial, the app also contacts the gateway to start or check the trial and to wake it, with nothing about the person.
+
+The [privacy policy](https://priyanshu-iron.github.io/paisapilot/privacy/) is written for the people who use the app. It's in [`app/lib/privacy_policy.dart`](../app/lib/privacy_policy.dart), which the app shows offline. `dart run tool/privacy_page.dart` in `app/` writes the same words to the website, and a test fails if they differ. Raise `privacyVersion` there when the use of data changes. Everyone then sees a notice once, and anyone with payment alerts on is asked again.
 
 **Fixed choices.** For a category, the person selects one to five distinct purpose words from a [fixed list](../shared/purpose_hints.json). For a plan, they make three choices from another. The pickers always start empty. The HTTP client refuses invalid selections before making a request.
 
@@ -54,10 +56,10 @@ Nothing leaves without a preview and a tap on **Send once**. There are three kin
 
 | Request | What goes | What the sheet shows first |
 |---|---|---|
-| Read screenshots and PDF statements | The images or PDFs, with everything visible in them. A PDF that had a password goes unlocked. No file names and no password | Each thumbnail and its size, and that Sarvam keeps files it reads for 45 days by default |
+| Read screenshots and PDF statements | The images or PDFs, with everything visible in them. A PDF that had a password goes unlocked. No file names and no password | Each thumbnail and its size, that Sarvam may keep files with no end date, and that it may train on them |
 | Write down a recording | Up to 30 seconds of sound | Its length and size |
-| Read the list back | The list, with names and amounts | A switch on the recording's sheet |
-| Compare unclear pairs | Amount, direction, date, time, name and source of each record | The whole message |
+| Read the list back | The list, with names and amounts | A switch on the recording's sheet, off until the person turns it on |
+| Compare unclear pairs | Amount, direction, date, time, name and source of each record, including records that came from a payment alert | The whole message |
 
 | Never sent | Why it can't be |
 |---|---|

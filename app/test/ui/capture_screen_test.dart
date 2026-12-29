@@ -170,7 +170,7 @@ void main() {
       final sheet = find.byType(BottomSheet);
       expect(find.descendant(of: sheet, matching: find.byType(Image)), findsNWidgets(3));
       expect(find.descendant(of: sheet, matching: find.text('120 KB')), findsNWidgets(3));
-      expect(find.textContaining('45 days'), findsOneWidget);
+      expect(find.textContaining('with no end date, and may use it to train'), findsOneWidget);
       expect(uploads(), isEmpty);
     });
 

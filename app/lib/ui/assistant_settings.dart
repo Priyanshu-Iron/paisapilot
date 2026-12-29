@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
 import '../assistant/gateway.dart';
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -114,6 +115,7 @@ class _AssistantSettingsState extends State<AssistantSettings> {
           if (assistant != null) ...[
             const SizedBox(height: 8),
             Text(s.assistantConsent),
+            PrivacyLink(s),
             const SizedBox(height: 8),
             if (!connected && !leftover)
               FilledButton(
@@ -209,6 +211,7 @@ class _ConnectSheetState extends State<_ConnectSheet> {
         children: [
           Text(s.connect, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 6),
+          EnglishNote(s),
           Text(s.codeDetail(widget.controller.assistant!.host)),
           const SizedBox(height: 6),
           Text(kIsWeb ? s.codeKeptInPage : s.codeKeptOnDevice),

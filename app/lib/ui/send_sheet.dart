@@ -5,6 +5,7 @@ import '../demo/pretending.dart';
 import '../domain/ai_route.dart';
 import '../domain/media.dart';
 import '../domain/purpose_hints.dart';
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 
@@ -78,7 +79,7 @@ Future<List<String>?> choosePurpose(BuildContext context, PurposeHints hints) {
 
 /// Which way an approved message goes, and what goes with it.
 final class Journey {
-  const Journey._(this.via, this.note, [this.instructions]);
+  const Journey._(this.via, this.note, {this.kept = _ours, this.instructions});
 
   /// Through the gateway, with an access code.
   static const gateway = Journey._(
@@ -98,7 +99,10 @@ final class Journey {
       return Journey._(
         'straight from this phone, not through PaisaPilot,',
         'Your key goes with it, to Sarvam only. Sarvam charges your account.',
-        controller.ownKey!.prompts.instructions(path, body),
+        kept:
+            'How long Sarvam keeps it, and whether it trains its models on it, depends on the '
+            'settings of your Sarvam account. With no period set, it has no end date.',
+        instructions: controller.ownKey!.prompts.instructions(path, body),
       );
     }
     final assistant = controller.assistant!;
@@ -111,9 +115,16 @@ final class Journey {
     );
   }
 
+  /// What Sarvam's documents allow. How our own account there is set hasn't been confirmed.
+  static const _ours =
+      'Sarvam may keep what it receives with no end date, and may use it to train its models.';
+
   /// Fits after "It goes" and before "to Sarvam".
   final String via;
   final String note;
+
+  /// What becomes of it at Sarvam.
+  final String kept;
 
   /// The fixed text this phone adds for Sarvam. Null if the gateway adds it.
   final String? instructions;
@@ -180,9 +191,7 @@ Future<bool> confirmSendFiles(
         'aren’t sent.',
       ),
     ],
-    purpose:
-        'It goes ${journey.via} to Sarvam, which reads the payments and sends them back. Sarvam '
-        'keeps files it reads for 45 days by default.',
+    purpose: 'It goes ${journey.via} to Sarvam, which reads the payments and sends them back.',
     journey: journey,
   );
 }
@@ -196,7 +205,8 @@ Future<bool?> confirmSendRecording(
   required Journey journey,
   bool forBalance = false,
 }) async {
-  final readBack = ValueNotifier(!forBalance);
+  // A second request with its own data, so it is never on until the person turns it on.
+  final readBack = ValueNotifier(false);
   final approved = await _confirm(
     context,
     title: 'Send this recording?',
@@ -294,6 +304,7 @@ Future<bool> _confirm(
               Text(title, style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 6),
               // The rest of the sheet is in English only.
+              EnglishNote.over(context),
               DemoNote(Strings.english, (w) => w.sending, aboutSarvam: true),
               ...sent,
               const SizedBox(height: 14),
@@ -307,11 +318,11 @@ Future<bool> _confirm(
                   children: [_Sent(child: Text(text))],
                 ),
               Text(
-                '${journey.note} Sarvam may keep what it receives. It can’t be taken back after '
-                'sending.',
+                '${journey.note} ${journey.kept} It can’t be taken back after sending.',
                 style: const TextStyle(color: Quiet.muted),
               ),
-              const SizedBox(height: 18),
+              const PrivacyLink(Strings.english),
+              const SizedBox(height: 10),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 child: const Text('Send once'),

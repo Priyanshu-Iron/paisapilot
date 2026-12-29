@@ -317,6 +317,7 @@ void main() {
       expect(find.text('Continue with manual entry'), findsOneWidget);
 
       await tap(tester, appSwitch('PhonePe'));
+      await tapText(tester, english.agree);
       expect(android.chosen, {phonePe});
       expect(android.calls, isNot(contains('openAccessSettings')));
       await tap(tester, button);
@@ -330,6 +331,7 @@ void main() {
       await tapText(tester, 'Get started');
       await tapText(tester, 'Set up payment alerts');
       await tap(tester, appSwitch('PhonePe'));
+      await tapText(tester, english.agree);
       await tapText(tester, 'Open notification access settings');
       await returnFromAndroidSettings(tester, android);
 
@@ -348,6 +350,7 @@ void main() {
       await tapText(tester, 'Get started');
       await tapText(tester, 'Set up payment alerts');
       await tap(tester, appSwitch('PhonePe'));
+      await tapText(tester, english.agree);
       android
         ..access = true
         ..connected = true;
@@ -444,6 +447,7 @@ void main() {
       final store = PhoneStore();
       await reachApps(tester, store, android);
       await tap(tester, appSwitch('PhonePe'));
+      await tapText(tester, english.agree);
       await tap(tester, appSwitch('Kotak Bank'));
       expect(android.chosen, {phonePe});
       await tapText(tester, english.continueManually);
@@ -712,6 +716,7 @@ void main() {
       await tapText(tester, 'Get started');
       await tapText(tester, 'Set up payment alerts');
       await tap(tester, appSwitch('PhonePe'));
+      await tapText(tester, english.agree);
       android
         ..access = true
         ..connected = true;
@@ -837,6 +842,8 @@ void main() {
         } else {
           await tapText(tester, s.setUpAlerts);
           await tap(tester, appSwitch('PhonePe'));
+          await scrollThrough();
+          await tapText(tester, s.agree);
           await scrollThrough();
           await tapText(tester, s.continueManually);
         }

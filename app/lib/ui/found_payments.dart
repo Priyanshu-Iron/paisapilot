@@ -176,7 +176,9 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
       body: preview.body,
       purpose:
           'It goes ${Journey.now(_controller, '/v1/decide', preview.body).via} to Sarvam Prism, '
-          'which says how likely it is that $many is one payment.',
+          'which says how likely it is that $many is one payment. The name, amount, direction, '
+          'date, time and source of each are sent, including any that came from a payment alert. '
+          'The text of an alert isn’t.',
       journey: Journey.now(_controller, '/v1/decide', preview.body),
     );
     if (!approved || !mounted) return;

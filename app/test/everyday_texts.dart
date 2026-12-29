@@ -314,4 +314,6 @@ final everydayTexts = <(String, String Function(Strings), List<String>)>[
   ('amountHidden', (s) => s.amountHidden, const []),
   ('asideThisWeek', (s) => s.asideThisWeek('₹500'), const ['₹500']),
   ('widgetNoGoal', (s) => s.widgetNoGoal, const []),
+  ('inEnglish', (s) => s.inEnglish, const []),
+  ('newPrivacy', (s) => s.newPrivacy, const []),
 ];

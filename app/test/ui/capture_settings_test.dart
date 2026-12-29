@@ -185,6 +185,7 @@ void main() {
     expect(tester.widget<FilledButton>(button).onPressed, isNull, reason: 'no app is chosen');
 
     await tap(tester, appSwitch('PhonePe'));
+    await tap(tester, find.text(english.agree));
     expect(android.chosen, {phonePe});
     expect(android.calls, isNot(contains('openAccessSettings')));
     await tap(tester, button);
@@ -199,6 +200,7 @@ void main() {
     await openSettings(tester);
     expect(find.text(english.restrictedHint), findsNothing, reason: 'no app is chosen');
     await tap(tester, appSwitch('PhonePe'));
+    await tap(tester, find.text(english.agree));
     expect(find.text(english.restrictedHint), findsOneWidget);
     expect(english.restrictedHint, contains('only if you trust'));
     android
@@ -217,6 +219,7 @@ void main() {
     );
     await openSettings(tester);
     await tap(tester, find.text('Open notification access settings'));
+    await tap(tester, find.text(english.agree));
     expect(find.textContaining('Look for “notification access”'), findsOneWidget);
   });
 
@@ -264,6 +267,9 @@ void main() {
       await start(tester, android: android);
       await openSettings(tester);
       await tap(tester, appSwitch('Kotak811'));
+      // First what reading alerts means, then what this bank's alerts can hold.
+      expect(find.text(english.bankConsentAllow('Kotak811')), findsNothing);
+      await tap(tester, find.text(english.agree));
       await tap(tester, find.text(english.bankConsentAllow('Kotak811')));
       expect(android.chosen, {kotak811});
       expect(find.text(english.alertsOn('Kotak811')), findsOneWidget);
@@ -392,6 +398,7 @@ void main() {
       await openSettings(tester);
       await tap(tester, appSwitch('Kotak Bank'));
       await tap(tester, appSwitch('PhonePe'));
+      await tap(tester, find.text(english.agree));
       await tap(tester, appSwitch(english.assistant));
       await tap(tester, find.byTooltip('Back'));
       await addExpense(tester, at: 'Mobile Repair Shop', paidVia: 'Kotak Bank');
@@ -555,6 +562,7 @@ void main() {
     await tap(tester, find.text('Get started'));
     await tap(tester, find.text('Set up payment alerts'));
     await tap(tester, appSwitch('PhonePe'));
+    await tap(tester, find.text(english.agree));
     await android.deliver(paid, at: now);
     await tester.pumpAndSettle();
     expect(controller.data.entries.single.source, EntrySource.alert);

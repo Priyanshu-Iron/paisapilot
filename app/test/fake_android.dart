@@ -28,6 +28,7 @@ class FakeAndroid {
   var unsaved = false;
   var canForget = true;
   var statusAvailable = true;
+  var sourceFails = false;
   Future<void>? statusGate;
   Future<void>? sourceGate;
   Future<void>? forgetGate;
@@ -58,6 +59,7 @@ class FakeAndroid {
         return hasSettings;
       case 'setSource':
         await sourceGate;
+        if (sourceFails) throw PlatformException(code: 'unavailable');
         final change = call.arguments as Map<Object?, Object?>;
         final source = change['source']! as String;
         change['on'] == true ? chosen.add(source) : chosen.remove(source);

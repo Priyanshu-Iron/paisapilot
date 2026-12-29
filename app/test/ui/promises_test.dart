@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/ui/strings.dart';
 
@@ -15,6 +17,29 @@ void main() {
       }
     });
   }
+
+  test('the promise covers what alerts became, and what Sarvam may do with it', () {
+    for (final s in [Strings.english, Strings.hindi]) {
+      for (final text in [s.aiPromise, s.assistantConsent]) {
+        expect(
+          text,
+          contains(s == Strings.english ? 'come from payment alerts' : 'पेमेंट अलर्ट से आए'),
+        );
+        expect(text, contains(s == Strings.english ? 'train its models' : 'मॉडल को सिखा सकता है'));
+      }
+      expect(s.broadAccess, contains('Send once'));
+    }
+  });
+
+  test('nothing in the app claims a period that Sarvam doesn’t promise', () {
+    for (final file in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      if (!file.path.endsWith('.dart')) continue;
+      for (final line in file.readAsLinesSync().where((l) => l.contains(RegExp('45 (days|दिन)')))) {
+        // The one-time notice says that this was wrong.
+        expect(line, contains(RegExp('We used to say|पहले हम कहते थे')), reason: file.path);
+      }
+    }
+  });
 
   test('reading a bank app doesn’t promise that nothing can ever be sent', () {
     // A shop, amount and time go to Prism if the person asks it about two similar payments.

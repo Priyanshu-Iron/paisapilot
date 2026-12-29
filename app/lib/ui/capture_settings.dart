@@ -7,6 +7,8 @@ import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/entry.dart';
 import '../domain/payment_app.dart';
+import '../privacy_policy.dart' show privacyVersion;
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'upi_app_picker.dart';
@@ -15,8 +17,8 @@ import 'widgets.dart';
 /// Where a person picks their UPI apps, gives or removes access, and pauses. Android only.
 /// Setup and Settings both show this, so the explanation is always the same.
 ///
-/// No alert is read until they turn on an app that has a reader here and give access in Android's
-/// own settings. Picking only apps without a reader never leads to that access.
+/// No alert is read until they agree on [AlertsConsentScreen], turn on an app that has a reader
+/// here and give access in Android's own settings. Picking only apps without a reader never leads to that access.
 class CaptureSettings extends StatelessWidget {
   const CaptureSettings({
     required this.capture,
@@ -39,7 +41,26 @@ class CaptureSettings extends StatelessWidget {
     }
   }
 
+  /// Whether alerts may be read. Asks on a page of its own unless the person has agreed to what
+  /// that page says now. Turning off the last app takes the agreement back.
+  Future<bool> _agreed(BuildContext context, {bool withoutApps = false}) async {
+    if (controller.data.alertsAgreed >= privacyVersion && !withoutApps) return true;
+    final s = Strings.of(controller.data.language);
+    final session = controller.generation;
+    final agreed = await Navigator.of(context)
+        .push(MaterialPageRoute<bool>(builder: (_) => AlertsConsentScreen(s)));
+    if (agreed != true || controller.erasing || session != controller.generation) return false;
+    try {
+      await controller.agreeToAlerts();
+      return true;
+    } on Object {
+      if (context.mounted) showMessage(context, s.saveFailed);
+      return false;
+    }
+  }
+
   Future<void> _openAccess(BuildContext context, Strings s) async {
+    if (capture.status?.access != true && !await _agreed(context)) return;
     final opened = await capture.openAccessSettings();
     if (opened || !context.mounted) return;
     showMessage(context, s.accessHint);
@@ -99,6 +120,7 @@ class CaptureSettings extends StatelessWidget {
             sources: status?.chosen,
             installedSources: status?.installed ?? const {},
             saved: controller.data.paymentApps,
+            mayRead: () => _agreed(context, withoutApps: status?.chosen.isEmpty ?? true),
             onSource: (package, on) => capture.choose(package, on: on),
             onManual: (app, on) => _keepInPaidVia(context, app, on),
           ),
@@ -142,10 +164,13 @@ class CaptureSettings extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(s.pause),
             value: status.paused,
-            onChanged: capture.setPaused,
+            onChanged: (on) async {
+              if (on || await _agreed(context)) await capture.setPaused(on);
+            },
           ),
         const SizedBox(height: 12),
         Text(s.broadAccess),
+        PrivacyLink(s),
         const SizedBox(height: 12),
         if (status.access)
           TextButton(onPressed: () => _openAccess(context, s), child: Text(s.changeAccess))

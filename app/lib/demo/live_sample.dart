@@ -47,7 +47,7 @@ Future<bool> confirmSample(BuildContext context, Sample sample) => confirmSend(
   purpose: switch (sample) {
     SampleImage() =>
       'It goes ${Journey.openSample.via} to Sarvam Vision, which reads the payments and sends '
-          'them back. Sarvam keeps files it reads for 45 days by default.',
+          'them back.',
     SampleRecording() =>
       'It goes ${Journey.openSample.via} to Sarvam Dictate, which writes down what was said and '
           'makes a list. The list then goes the same way to Sarvam Bulbul, which reads it back.',

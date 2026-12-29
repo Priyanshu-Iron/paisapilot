@@ -13,6 +13,7 @@ import 'ai_choice.dart';
 import 'assistant_settings.dart';
 import 'capture_settings.dart';
 import 'language_picker.dart';
+import 'privacy.dart';
 import 'strings.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -107,6 +108,7 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              EnglishNote(s),
               if (capture case final capture?) ...[
                 DemoNote(s, (w) => w.phone),
                 CaptureSettings(capture: capture, controller: controller, discovery: discovery!),
@@ -135,6 +137,7 @@ class SettingsScreen extends StatelessWidget {
                       Text(capture == null ? s.iosBackup : s.androidBackup),
                     ],
                     const SizedBox(height: 8),
+                    PrivacyLink(s),
                     TextButton(
                       onPressed: () {
                         if (active()) eraseWithCapture(context, controller, capture, s);

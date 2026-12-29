@@ -23,7 +23,7 @@ The official event lists 30 December as the submission closing date. Our interna
 
 ## Rules for every day
 
-- **The ledger stays on the phone.** There is no central database. A screenshot or recording goes to Sarvam only after the person sees it and taps **Send once**.
+- **The ledger as a whole stays on the phone.** There is no central database. A screenshot, a recording, or details of a payment go to Sarvam only after the person sees them and taps **Send once**.
 - **Tests use made-up payments.** So do screenshots, recordings and the demo video.
 - **Our own checks send Sarvam made-up content only.** That includes images and recordings.
 - **Claims follow evidence.** A feature is called working only after it has been run, and the notes say where.

@@ -15,11 +15,13 @@ import '../demo/voice_demo.dart';
 import '../discovery/upi_discovery.dart';
 import '../domain/entry.dart' show Category;
 import '../domain/setup.dart';
+import '../privacy_policy.dart' show privacyVersion;
 import 'add_expense_sheet.dart';
 import 'capture_screen.dart';
 import 'entry_screen.dart';
 import 'message_screen.dart';
 import 'insights_screen.dart';
+import 'privacy.dart';
 import 'recap_screen.dart';
 import 'review_screen.dart';
 import 'save_screen.dart';
@@ -162,6 +164,45 @@ class _HomeState extends State<_Home> {
 
   void _putNewsAway() {
     if (!_newsAway) setState(() => _newsAway = true);
+  }
+
+  /// True for a ledger from before [privacyVersion], and while alerts are on without an agreement
+  /// to what it says. Reading goes on as it was agreed before, until the person answers.
+  bool get _hasPrivacyNews {
+    final data = widget.controller.data;
+    return !_newsAway &&
+        !_privacyAway &&
+        widget.newsBuild != null &&
+        data.setup == SetupStage.done &&
+        (data.privacySeen < privacyVersion || _readsAlerts && data.alertsAgreed < privacyVersion);
+  }
+
+  /// Answered, though the answer may not have been saved.
+  var _privacyAway = false;
+
+  bool get _readsAlerts => widget.capture?.status?.chosen.isNotEmpty ?? false;
+
+  Future<void> _answerPrivacy(Future<void> Function() save) async {
+    try {
+      await save();
+    } on Object {
+      // Nothing is lost. It is asked again the next time the app starts.
+    }
+    if (mounted) setState(() => _privacyAway = true);
+  }
+
+  /// False if Android didn't confirm it.
+  Future<bool> _turnAlertsOff() async {
+    final capture = widget.capture!;
+    for (final source in {...?capture.status?.chosen}) {
+      await capture.choose(source, on: false);
+    }
+    if (capture.status?.chosen.isEmpty != true) return false;
+    await _answerPrivacy(widget.controller.readPrivacy);
+    if (mounted) {
+      showMessage(context, Strings.of(widget.controller.data.language).alertsNowOff);
+    }
+    return true;
   }
 
   Future<void> _readNews() async {
@@ -329,9 +370,21 @@ class _HomeState extends State<_Home> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.controller,
+    listenable: Listenable.merge([widget.controller, widget.capture]),
     builder: (context, _) {
       final s = Strings.of(widget.controller.data.language);
+      if (_hasPrivacyNews) {
+        final capture = widget.capture;
+        return PrivacyNewsScreen(
+          strings: s,
+          alerts: _readsAlerts,
+          // Until Android answers, nobody knows which of the two questions to ask.
+          busy: capture != null && capture.busy,
+          onKeep: () => _answerPrivacy(widget.controller.agreeToAlerts),
+          onTurnOff: _turnAlertsOff,
+          onDone: () => _answerPrivacy(widget.controller.readPrivacy),
+        );
+      }
       if (_hasNews) {
         return WhatsNewScreen(
           strings: s,

@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 HOME = "https://priyanshu-iron.github.io/paisapilot/"
 DEMO = HOME + "demo/"
 LIVE = HOME + "live/"
+PRIVACY = HOME + "privacy/"
 GATEWAY = "https://paisapilot-gateway.onrender.com"
 # Only named in Flutter's own messages. The page's policy stops the app from reaching them.
 FLUTTER = {"https://" + host for host in (
@@ -64,7 +65,7 @@ def landing(root):
     canonical = [a["href"] for a in page.all("link") if a["rel"] == "canonical"]
     require(canonical == [HOME], "Incorrect canonical")
     sitemap = ET.parse(root / "sitemap.xml")
-    require([e.text for e in sitemap.findall(".//{*}loc")] == [HOME], "Check sitemap")
+    require([e.text for e in sitemap.findall(".//{*}loc")] == [HOME, PRIVACY], "Check sitemap")
     require(page.meta["og:image"] == HOME + "assets/social.png" and page.meta["og:image:alt"],
             "Check social preview and alt text")
     size = struct.unpack(">II", (root / "assets/social.png").read_bytes()[16:24])
@@ -77,10 +78,11 @@ def landing(root):
     require(len(set(ids)) == len(ids), "Duplicate id")
     links = [a["href"] for a in page.all("a")]
     require("demo/" in links and "live/" in links, "Demo or live link missing")
+    require(links.count("privacy/") >= 2, "The privacy policy needs a link in its section and the footer")
     for href in DOWNLOADS:
         require(href in links, f"Release link missing: {href}")
     for href in links + [a["href"] for a in page.all("use")]:
-        require(href in (REPO, *DOWNLOADS) or href in ("demo/", "live/")
+        require(href in (REPO, *DOWNLOADS) or href in ("demo/", "live/", "privacy/")
                 or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
     for img in page.all("img"):
         require("alt" in img and img.get("width") and img.get("height"), "Check image markup")
@@ -102,6 +104,33 @@ def landing(root):
         local(root, ref.strip("\"' "))
     ET.parse(root / "assets/scene.svg")
     print("Landing page, assets, links, social metadata and sitemap passed.")
+
+
+def privacy(root):
+    """The policy. A Flutter test checks that its words are the ones in the app."""
+    page = Page(root / "privacy")
+    require(page.all("html")[0].get("lang") and len(page.all("h1")) == 1, "Check headings and lang")
+    require([a["lang"] for a in page.all("article")] == ["en", "hi"], "Needs English and Hindi")
+    require(page.meta["description"] and page.meta["viewport"], "Missing metadata")
+    canonical = [a["href"] for a in page.all("link") if a["rel"] == "canonical"]
+    require(canonical == [PRIVACY], "Incorrect canonical")
+    require(not page.all("script") and not page.all("form") and not page.all("iframe"),
+            "The policy page only has words")
+    ids = [a["id"] for _, a in page.tags if "id" in a]
+    links = [a["href"] for a in page.all("a")]
+    for href in links:
+        require(href in ("../", REPO, REPO + "/issues", REPO + "/security",
+                         "https://www.sarvam.ai/privacy-policy")
+                or (href.startswith("#") and href[1:] in ids), f"Unexpected destination: {href}")
+    for tag, attrs in page.tags:
+        ref = attrs.get("src") or (tag == "link" and attrs["rel"] in ("icon", "stylesheet")
+                                   and attrs["href"])
+        if ref:
+            require(ref.startswith("../"), f"Not the site's own file: {ref}")
+            local(root, ref.removeprefix("../"))
+    require("45 days" not in page.source + (root / "index.html").read_text(encoding="utf-8"),
+            "Sarvam keeps data until the account's owner sets a period")
+    print("Privacy policy, its links and its files passed.")
 
 
 def home_link(root, page_url):
@@ -180,10 +209,12 @@ if __name__ == "__main__":
     if len(sys.argv) == 1:
         site = Path(__file__).resolve().parent
         landing(site / "public")
+        privacy(site / "public")
         home_link(site.parent / "app/web", DEMO)
     else:
         project = Path(sys.argv[1])
         landing(project)
+        privacy(project)
         for page, url, check in (("demo", DEMO, demo), ("live", LIVE, live)):
             check(project / page)
             home_link(project / page, url)

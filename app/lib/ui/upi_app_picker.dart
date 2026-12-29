@@ -51,6 +51,7 @@ class UpiAppPicker extends StatefulWidget {
     required this.onSource,
     required this.onManual,
     this.installedSources = const {},
+    this.mayRead,
     super.key,
   });
 
@@ -69,6 +70,9 @@ class UpiAppPicker extends StatefulWidget {
   /// Picked apps whose alerts can't be read.
   final List<PaymentApp> saved;
   final void Function(String package, bool on) onSource;
+
+  /// Asked before an app's alerts are turned on, and before anything a bank app asks by itself.
+  final Future<bool> Function()? mayRead;
   final void Function(PaymentApp app, bool on) onManual;
 
   @override
@@ -129,7 +133,11 @@ class _UpiAppPickerState extends State<UpiAppPicker> with LooksForUpiApps<UpiApp
   Future<void> _change(_Row row, bool on) async {
     final PaymentApp(:package, :name) = row.app;
     if (!row.readsAlerts) return widget.onManual(row.app, on);
-    if (on && AlertParser.bankApps.containsKey(package) && !await _allows(name)) return;
+    if (on) {
+      if (widget.mayRead case final mayRead? when !await mayRead()) return;
+      if (!mounted) return;
+      if (AlertParser.bankApps.containsKey(package) && !await _allows(name)) return;
+    }
     if (mounted) widget.onSource(package, on);
   }
 
