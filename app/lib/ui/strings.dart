@@ -1334,14 +1334,13 @@ class _English extends Strings {
   @override
   String newIn(String version) => 'New in v$version';
   @override
-  String get newAdverts =>
-      'PaisaPilot no longer mistakes adverts for vouchers and rewards for payments.';
+  String get newAdverts => 'Adverts for vouchers and rewards are no longer recorded as payments.';
   @override
   String get newDiscard =>
       'If an alert in Review was never a payment, open it and tap “$notTransaction”. You can undo it.';
   @override
   String get newOpening =>
-      'The app opens with a short animation, unless your phone is set to show fewer.';
+      'The app opens with a short animation, unless animations are off on your phone.';
   @override
   String get gotIt => 'Got it';
   @override
