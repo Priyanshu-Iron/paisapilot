@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
@@ -10,20 +12,16 @@ bool wantsLessMotion(BuildContext context) =>
 
 /// The PaisaPilot mark, drawn from the paths in docs/branding/paisapilot.svg.
 class BrandMark extends StatelessWidget {
-  const BrandMark({required this.size, this.swing, super.key});
+  const BrandMark({required this.size, super.key});
   final double size;
-
-  /// Takes the needle off its course and back, as it goes from 0 to 1.
-  final Animation<double>? swing;
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _MarkPainter(swing));
+      CustomPaint(size: Size.square(size), painter: const _MarkPainter());
 }
 
 class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.swing) : super(repaint: swing);
-  final Animation<double>? swing;
+  const _MarkPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -33,30 +31,36 @@ class _MarkPainter extends CustomPainter {
       Paint()..color = Quiet.teal,
     );
     _drawLines(canvas, from: 16);
-    if (swing case final swing?) _turn(canvas, -.9 * sin(pi * swing.value));
     _drawNeedle(canvas, behind: Quiet.teal);
   }
 
   @override
-  bool shouldRepaint(_MarkPainter oldDelegate) => oldDelegate.swing != swing;
+  bool shouldRepaint(_MarkPainter oldDelegate) => false;
 }
 
 /// The two ledger lines, on a 96 by 96 grid. They end at a slant, beside the needle.
 void _drawLines(Canvas canvas, {required double from}) {
-  final mint = Paint()..color = Quiet.mint;
-  canvas
-    ..drawPath(
-      Path()
-        ..moveTo(from, 20)
-        ..lineTo(53, 20)
-        ..quadraticBezierTo(60, 20, 65, 23)
-        ..lineTo(48, 32)
-        ..lineTo(from, 32)
-        ..close(),
-      mint,
-    )
-    ..drawPath(_shape([(from, 40), (35, 40), (29, 52), (from, 52)]), mint);
+  _drawTopLine(canvas, from: from);
+  _drawBottomLine(canvas, from: from);
 }
+
+void _drawTopLine(Canvas canvas, {required double from, double opacity = 1}) => canvas.drawPath(
+  Path()
+    ..moveTo(from, 20)
+    ..lineTo(53, 20)
+    ..quadraticBezierTo(60, 20, 65, 23)
+    ..lineTo(48, 32)
+    ..lineTo(from, 32)
+    ..close(),
+  _paint(Quiet.mint, opacity),
+);
+
+void _drawBottomLine(Canvas canvas, {required double from, double opacity = 1}) => canvas.drawPath(
+  _shape([(from, 40), (35, 40), (29, 52), (from, 52)]),
+  _paint(Quiet.mint, opacity),
+);
+
+Paint _paint(Color color, double opacity) => Paint()..color = color.withValues(alpha: opacity);
 
 /// Turns the needle about the middle of its cutout.
 void _turn(Canvas canvas, double by) => canvas
@@ -65,10 +69,10 @@ void _turn(Canvas canvas, double by) => canvas
   ..translate(-53, -51);
 
 /// The needle, its shaded side and the cutout, which shows what is [behind] it.
-void _drawNeedle(Canvas canvas, {required Color behind}) => canvas
-  ..drawPath(_shape(const [(24, 80), (44, 42), (82, 22), (62, 60)]), Paint()..color = Quiet.mint)
-  ..drawPath(_shape(const [(24, 80), (44, 42), (53, 51)]), Paint()..color = Quiet.bars[1])
-  ..drawPath(_shape(const [(44, 42), (62, 60), (50, 56)]), Paint()..color = behind);
+void _drawNeedle(Canvas canvas, {required Color behind, double opacity = 1}) => canvas
+  ..drawPath(_shape(const [(24, 80), (44, 42), (82, 22), (62, 60)]), _paint(Quiet.mint, opacity))
+  ..drawPath(_shape(const [(24, 80), (44, 42), (53, 51)]), _paint(Quiet.bars[1], opacity))
+  ..drawPath(_shape(const [(44, 42), (62, 60), (50, 56)]), _paint(behind, opacity));
 
 Path _shape(List<(double, double)> points) =>
     Path()..addPolygon([for (final (x, y) in points) Offset(x, y)], true);
@@ -144,73 +148,101 @@ class _HeroPainter extends CustomPainter {
   bool shouldRepaint(_HeroPainter oldDelegate) => oldDelegate.course != course;
 }
 
-/// Shown while the ledger opens, on the same background as the phone's launch screen. It stays
-/// only as long as opening takes. The language is inside the ledger, so this is in English.
+/// Shown while the ledger is being opened again or erased, and by a build without [LaunchScreen].
+/// It stays only as long as that takes. The language is inside the ledger, so this is in English.
 class OpeningScreen extends StatelessWidget {
   const OpeningScreen({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: _OpeningLayout(
-      mark: const BrandMark(size: _openingMark),
-      below: wantsLessMotion(context)
-          ? const Text('Opening your ledger')
-          : const SizedBox.square(
-              dimension: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                semanticsLabel: 'Opening your ledger',
-              ),
-            ),
-    ),
-  );
-}
-
-const _openingMark = 72.0;
-
-class _OpeningLayout extends StatelessWidget {
-  const _OpeningLayout({required this.mark, required this.below});
-  final Widget mark;
-  final Widget below;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            mark,
-            const SizedBox(height: 16),
-            Text('PaisaPilot', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 24),
-            below,
-          ],
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const BrandMark(size: 72),
+              const SizedBox(height: 16),
+              Text('PaisaPilot', style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 24),
+              if (wantsLessMotion(context))
+                const Text('Opening your ledger')
+              else
+                const SizedBox.square(
+                  dimension: 28,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    semanticsLabel: 'Opening your ledger',
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
 
-/// Takes the [OpeningScreen] away from the screen that is ready under it: the needle swings once
-/// while the page clears. The screen below can be used and read out from the first frame, so
-/// nothing waits for this. Flutter draws it at whatever rate the phone's display is running.
-class OpeningReveal extends StatefulWidget {
-  const OpeningReveal({required this.onDone, super.key});
+/// The phone's own icons at the top, for a dark page and for a light one.
+const lightIcons = SystemUiOverlayStyle(
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarContrastEnforced: false,
+);
+const darkIcons = SystemUiOverlayStyle(
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarContrastEnforced: true,
+);
+
+/// The whole screen for a second when the app starts: the ledger lines slide in, the needle swings
+/// onto its course, the name appears, and it all holds still before it fades into the app.
+///
+/// It begins as the plain teal that the phone's own launch screen shows, so the two look like one.
+/// The ledger opens meanwhile. If that takes longer, the finished logo waits for it. With motion
+/// reduced nothing moves and nothing waits. Flutter draws it at the rate the display is running.
+class LaunchScreen extends StatefulWidget {
+  const LaunchScreen({
+    required this.ready,
+    required this.onSettled,
+    required this.onDone,
+    super.key,
+  });
+
+  /// Whether there is something under it to show.
+  final bool ready;
+
+  /// The logo holds still from here on, so a slow frame can't be seen. The time to build the app.
+  final VoidCallback onSettled;
   final VoidCallback onDone;
 
+  static const _stay = Duration(milliseconds: 800);
+  static const _leave = Duration(milliseconds: 200);
+
+  /// How much of [_stay] the logo moves for.
+  static const _moving = .8;
+
+  /// How long the finished logo waits for the ledger before it says so.
+  static const _patience = Duration(milliseconds: 700);
+
+  @visibleForTesting
+  static double courseOf(Element launch) =>
+      ((launch as StatefulElement).state as _LaunchScreenState)._course.value;
+
   @override
-  State<OpeningReveal> createState() => _OpeningRevealState();
+  State<LaunchScreen> createState() => _LaunchScreenState();
 }
 
-class _OpeningRevealState extends State<OpeningReveal> with SingleTickerProviderStateMixin {
-  late final _course = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  );
-  late final _page = _part(0, .6, Curves.easeOut);
-  late final _mark = _part(.35, 1, Curves.easeIn);
-  late final _swing = _part(0, .9, Curves.easeInOut);
+class _LaunchScreenState extends State<LaunchScreen> with TickerProviderStateMixin {
+  late final _course = AnimationController(vsync: this, duration: LaunchScreen._stay);
+  late final _exit = AnimationController(vsync: this, duration: LaunchScreen._leave);
+  late final _grow = _part(0, LaunchScreen._moving, Curves.easeOutCubic);
+  late final _name = _part(.42, LaunchScreen._moving, Curves.easeOutCubic);
+  Timer? _patience;
+  var _settled = false;
+  var _still = false;
+  var _slow = false;
+  var _leaving = false;
 
   CurvedAnimation _part(double from, double to, Curve curve) => CurvedAnimation(
     parent: _course,
@@ -220,46 +252,181 @@ class _OpeningRevealState extends State<OpeningReveal> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    _course.forward().whenComplete(widget.onDone);
+    _course.addListener(() {
+      if (_course.value >= LaunchScreen._moving) _settle();
+    });
+    // From the first frame that is on the screen, not from while it is being made.
+    _afterFrame(() {
+      if (!_still) _course.forward().whenComplete(_rest);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_still || !wantsLessMotion(context)) return;
+    _still = _slow = true;
+    _afterFrame(_rest);
+  }
+
+  @override
+  void didUpdateWidget(LaunchScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.ready && !old.ready) _afterFrame(_leave);
+  }
+
+  void _afterFrame(VoidCallback then) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? then() : null);
+
+  void _settle() {
+    if (_settled) return;
+    _settled = true;
+    widget.onSettled();
+  }
+
+  /// The logo is finished.
+  void _rest() {
+    _settle();
+    if (widget.ready) return _leave();
+    _patience ??= Timer(LaunchScreen._patience, () => setState(() => _slow = true));
+  }
+
+  void _leave() {
+    if (_still) return widget.onDone();
+    if (_leaving || !_course.isCompleted) return;
+    _patience?.cancel();
+    setState(() => _leaving = true);
+    _exit.forward().whenComplete(widget.onDone);
   }
 
   @override
   void dispose() {
-    for (final part in [_page, _mark, _swing]) {
-      part.dispose();
-    }
+    _patience?.cancel();
+    _grow.dispose();
+    _name.dispose();
     _course.dispose();
+    _exit.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: Theme(
-        data: quietTheme(),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              FadeTransition(
-                opacity: ReverseAnimation(_page),
-                child: const ColoredBox(color: Quiet.canvas),
-              ),
-              FadeTransition(
-                opacity: ReverseAnimation(_mark),
-                child: _OpeningLayout(
-                  mark: ScaleTransition(
-                    scale: _mark.drive(Tween(begin: 1, end: 1.25)),
-                    child: BrandMark(size: _openingMark, swing: _swing),
+  Widget build(BuildContext context) {
+    final course = _still ? kAlwaysCompleteAnimation : _course;
+    final grow = _still ? kAlwaysCompleteAnimation : _grow;
+    final name = _still ? kAlwaysCompleteAnimation : _name;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The bar at the bottom keeps its own background off until the page has gone.
+      value: lightIcons.copyWith(statusBarIconBrightness: _leaving ? Brightness.dark : null),
+      // Until then the page stops every tap, because nobody can see what they would hit.
+      child: IgnorePointer(
+        ignoring: _leaving,
+        child: ExcludeSemantics(
+          excluding: widget.ready,
+          child: Theme(
+            data: quietTheme(),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: FadeTransition(
+                opacity: ReverseAnimation(_exit),
+                child: ColoredBox(
+                  color: Quiet.teal,
+                  child: SafeArea(
+                    child: LayoutBuilder(
+                      builder: (context, box) => Center(
+                        child: ScaleTransition(
+                          scale: _exit.drive(Tween(begin: 1, end: 1.06)),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // As much above the logo as the wait takes below it.
+                              const SizedBox(height: 52),
+                              ScaleTransition(
+                                scale: grow.drive(Tween(begin: .86, end: 1)),
+                                child: CustomPaint(
+                                  size: Size.square(min(200, box.maxHeight * .4)),
+                                  painter: _LaunchPainter(course),
+                                ),
+                              ),
+                              FadeTransition(
+                                opacity: name,
+                                child: SlideTransition(
+                                  position: name.drive(
+                                    Tween(begin: const Offset(0, .3), end: Offset.zero),
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'PaisaPilot',
+                                        style: Theme.of(context).textTheme.headlineMedium!
+                                            .copyWith(color: Colors.white, fontSize: 34),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              SizedBox(height: 28, child: _slow ? _wait() : null),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  below: const SizedBox.square(dimension: 28),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _wait() => _still
+      ? const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Opening your ledger', style: TextStyle(color: Quiet.mint)),
+        )
+      : const SizedBox.square(
+          dimension: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            color: Quiet.mint,
+            semanticsLabel: 'Opening your ledger',
+          ),
+        );
+}
+
+/// The mark without its square, which is as teal as the screen.
+class _LaunchPainter extends CustomPainter {
+  _LaunchPainter(this.course) : super(repaint: course);
+  final Animation<double> course;
+
+  static const _top = Interval(0, .45, curve: Curves.easeOutCubic);
+  static const _bottom = Interval(.1, .55, curve: Curves.easeOutCubic);
+  static const _appear = Interval(.05, .25);
+
+  /// Sets off gently, goes a little past its course and comes back.
+  static const _swing = Interval(.1, LaunchScreen._moving, curve: Cubic(.5, 0, .25, 1.3));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 96);
+    for (final (part, draw) in [(_top, _drawTopLine), (_bottom, _drawBottomLine)]) {
+      final there = part.transform(course.value);
+      canvas
+        ..save()
+        ..translate((there - 1) * 40, 0);
+      draw(canvas, from: 16, opacity: there);
+      canvas.restore();
+    }
+    final there = _appear.transform(course.value);
+    if (there == 0) return;
+    _turn(canvas, (1 - _swing.transform(course.value)) * -2.4);
+    _drawNeedle(canvas, behind: Quiet.teal, opacity: there);
+  }
+
+  @override
+  bool shouldRepaint(_LaunchPainter oldDelegate) => oldDelegate.course != course;
 }

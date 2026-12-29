@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:paisapilot/ui/brand.dart';
 import 'package:paisapilot/ui/strings.dart';
 
 /// The parts of a phone that the real entry point asks for: a private folder and secure storage.
@@ -64,7 +65,12 @@ class FakeDevice {
 
   /// [onAiPage] runs on the page that asks how to use Sarvam, if this build has one.
   Future<void> passSetup(WidgetTester tester, {Future<void> Function()? onAiPage}) async {
-    await settle(tester, until: () => find.text(_s.getStarted).evaluate().isNotEmpty);
+    await settle(
+      tester,
+      until: () =>
+          find.text(_s.getStarted).evaluate().isNotEmpty &&
+          find.byType(LaunchScreen).evaluate().isEmpty,
+    );
     await tap(tester, find.text(_s.getStarted));
     while (find.byTooltip(_s.settings).evaluate().isEmpty) {
       final next = [

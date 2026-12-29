@@ -49,9 +49,19 @@ The board shows two setup pages. The app has three, because the savings goal has
 | Locked, or can't be opened | The explanation and Try again. Never setup |
 | Erased, from Settings or from the locked screen | Welcome, with a note that everything was erased |
 
-While the ledger opens, show the mark and name on the canvas color for only as long as opening takes. The Android launch screen uses the same color and the app icon. The iOS one uses the color alone. With reduced motion on, show “Opening your ledger” instead of a spinner. This screen and the locked screen are always in English, because the language choice is inside the encrypted ledger.
+Each time the app starts, the logo fills the screen for a second, edge to edge on the brand's teal `#086052`:
 
-When the ledger is open, the first screen is there at once and can be used at once. The opening page clears over it in 420 ms: the needle swings off its course and back, and the mark grows a little as it fades. It takes no taps, isn't read out, and plays once each time the app starts, not when someone comes back to it. It doesn't play with motion reduced or before setup, which has its own opening. It is drawn at the rate the phone's display is running. The app doesn't ask the phone for another rate.
+| From | To | |
+| --- | --- | --- |
+| 0 ms | 640 ms | The two ledger lines slide in, the needle swings onto its course and the name rises into place |
+| 640 ms | 800 ms | It holds still. The app is built under it now, so a slow frame can't be seen |
+| 800 ms | 1000 ms | It fades into the first screen |
+
+The phone's own launch screen is the same plain teal, on Android and iPhone, so there is no flash and never a second logo. The time is counted from Flutter's first frame. The ledger opens meanwhile. If it isn't ready, the finished logo waits for it, with a small spinner after 700 ms more. Taps do nothing until the fade starts, because nobody can see what they would hit. A link, share or notification still leads where it should.
+
+It plays when the app starts, not when someone comes back to it. With motion reduced, the logo is still, says “Opening your ledger” and goes as soon as the ledger is open. It is drawn at the rate the phone's display is running, and the app doesn't ask for another. The browser demo leaves it out, because it starts over often.
+
+Erasing the ledger or trying again to open it shows the mark and name on the canvas colour, for only as long as that takes. That screen, the launch and the locked screen are always in English, because the language choice is inside the encrypted ledger.
 
 ## What's new
 

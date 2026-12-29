@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ledger_controller.dart';
@@ -37,6 +38,7 @@ class DeviceApp extends StatefulWidget {
     this.widgets,
     this.openings,
     this.newsBuild,
+    this.launch = false,
     super.key,
   }) : assert(capture == null || discovery != null),
        assert(recap != null || reminder == null && tile == null);
@@ -73,6 +75,9 @@ class DeviceApp extends StatefulWidget {
   /// The build whose news is shown once after an update. Null shows none.
   final int? newsBuild;
 
+  /// Whether to start with [LaunchScreen]. The browser demo starts over too often for that.
+  final bool launch;
+
   @override
   State<DeviceApp> createState() => _DeviceAppState();
 }
@@ -87,8 +92,9 @@ class _DeviceAppState extends State<DeviceApp> {
   bool _erasing = false;
   bool _opening = false;
 
-  /// Once, after the first opening since the app started.
-  var _revealing = false;
+  /// Until [LaunchScreen] has gone, once for as long as the app runs.
+  late var _launching = widget.launch;
+  var _settled = false;
   var _opened = false;
   AppLanguage _language = AppLanguage.english;
   late final AppLifecycleListener _lifecycle;
@@ -181,9 +187,8 @@ class _DeviceAppState extends State<DeviceApp> {
       _problem = problem;
       _ready = problem == null;
       _settingUp = unused && !inUse && controller.data.needsSetup;
-      // Setup has an opening of its own.
-      _revealing = !_opened && _ready && !_settingUp && !wantsLessMotion(context);
       _opened = true;
+      if (wantsLessMotion(context)) _launching = false;
     });
     if (!unused) await _startCapture();
     if (mounted &&
@@ -206,14 +211,25 @@ class _DeviceAppState extends State<DeviceApp> {
   }
 
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: Alignment.topLeft,
-    fit: StackFit.expand,
-    children: [
-      _app(context),
-      if (_revealing) OpeningReveal(onDone: () => setState(() => _revealing = false)),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final showing = !_launching || _settled && _opened;
+    return Stack(
+      alignment: Alignment.topLeft,
+      fit: StackFit.expand,
+      children: [
+        if (showing)
+          AnnotatedRegion<SystemUiOverlayStyle>(value: darkIcons, child: _app(context))
+        else
+          const SizedBox(),
+        if (_launching)
+          LaunchScreen(
+            ready: showing,
+            onSettled: () => setState(() => _settled = true),
+            onDone: () => setState(() => _launching = false),
+          ),
+      ],
+    );
+  }
 
   Widget _app(BuildContext context) {
     if (_ready && !_settingUp) {

@@ -93,6 +93,7 @@ Future<void> launch() async {
       widgets: Platform.isAndroid ? HomeWidgets(controller) : null,
       openings: Platform.isAndroid ? AppOpenings() : null,
       newsBuild: currentBuild,
+      launch: true,
     ),
   );
 }

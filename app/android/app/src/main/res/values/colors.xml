@@ -2,6 +2,8 @@
 <resources>
     <!-- Quiet.canvas in lib/ui/theme.dart, so the launch screen and the app share a background. -->
     <color name="canvas">#FAFAF6</color>
+    <!-- Quiet.teal, in the dark theme too. The first frame of LaunchScreen in lib/ui/brand.dart. -->
+    <color name="launch">#086052</color>
     <!-- Widgets and notifications, from Quiet too. They follow the phone's dark theme. -->
     <color name="teal">#086052</color>
     <color name="widget_surface">#FAFAF6</color>
