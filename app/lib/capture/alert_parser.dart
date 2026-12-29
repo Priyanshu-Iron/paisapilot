@@ -21,6 +21,16 @@ final _promotion = _re(
   r'|\bup ?to (?:₹|rs\.?|inr)|(?:₹|\brs\.?|\binr)\s*[\d,.]+ off\b',
 );
 
+/// Cashback that has reached the account is money in, and no longer an offer.
+final _cashback = _re(
+  r'\bcashback(?= (?:of (?:₹|rs\.?|inr)\s*[\d,.]+ )?(?:(?:has been|is|was) )?(?:credited|received) (?:to|in|into) '
+  r'(?:your )?(?:bank )?(?:a/c|ac|acct|account)\b)',
+);
+final _coaxing = _re(
+  r'\b(?:get|earn|win|enjoy|grab|avail|up ?to|when|if|once|after|within|every|next|soon)\b'
+  r'|\bt ?& ?cs?\b',
+);
+
 /// What a bank adds after a real debit. Its warning words describe no fraud, so they mustn't
 /// make [_notAPayment] refuse the payment before them.
 final _ifNotYou = _re(
@@ -99,6 +109,24 @@ final _taken = _re(r'\b(?:deducted|withdrawn|charged|executed|processed|settled)
 final _invitation = _re(
   r'\b(?:make|do|complete|every|each|next|first|earn|win|awaits?|unlock|claim)\b|\bt ?& ?cs?\b',
 );
+
+/// A voucher or reward that someone got. It isn't money, unless it went to a bank account.
+final _reward = () {
+  const gift =
+      r'(?:e-?)?(?:gift )?(?:vouchers?|gift cards?|rewards?(?: points?)?|scratch cards?)\b';
+  // "₹500 from Fern Gift Cards" and "₹500 for a voucher" are money.
+  const kind = r'(?:(?!(?:from|by|for|to|towards|at|on|and|via|cash)\b)[\p{L}&-]+ ){0,3}';
+  const banked =
+      r'(?![^.!?]{0,30}\b(?:to|in|into) (?:your )?'
+      r'(?:bank (?:a/c|account)|(?:a/c|ac|acct|account) (?:no\.? ?)?[x*]+\d))';
+  final amount = _amount.pattern;
+  return _re(
+    '\\b(?:received|won|earned|got) (?:(?:an?|your|the) )?(?:$amount )?$kind$gift'
+    '(?: (?:of|worth) $amount)?$banked'
+    '|(?:$amount $kind$gift|\\b$gift (?:of|worth) $amount) (?:(?:has|have) been |is |was )?'
+    '(?:credited|added|sent|received|issued|activated|unlocked)\\b$banked',
+  );
+}();
 final _return = _re(r'\b(?:repaid|repayment|paid back|sent back|returned|back to|p2p)\b');
 final _purchase = _re(r'\b(?:purchase|purchased|spent|merchant payment|payment to merchant)\b');
 // A bare personal name or an unreadable payee is insufficient evidence of a purchase.
@@ -306,7 +334,7 @@ class AlertParser {
   }) {
     if (!allowedSources.contains(source)) return const [];
     final text = parts.join(' ');
-    if (text.length > 600 || _refused(text) || _promotion.hasMatch(text)) return const [];
+    if (text.length > 600 || _refused(text) || _isPromotion(text)) return const [];
     final lines = parts.expand((p) => p.split('\n')).map((line) => line.trim()).toSet()
       ..removeAll({'', 'Payment', 'Payments', 'UPI', 'PhonePe', 'Payment successful'});
     if (lines.length != 2 || !lines.every(_reference.hasMatch)) return const [];
@@ -344,7 +372,7 @@ class AlertParser {
     List<String> parts = const [],
   }) {
     if (!allowedSources.contains(source)) return null;
-    if (text.length > 600 || _refused(text) || _promotion.hasMatch(text)) return null;
+    if (text.length > 600 || _refused(text) || _isPromotion(text)) return null;
     // The rules below only know English, so they could get a Hindi alert wrong.
     if (_hindiPayment.hasMatch(text)) return null;
 
@@ -437,7 +465,7 @@ class AlertParser {
   /// Whether text that [parse] couldn't read still seems to report a payment: it names an
   /// amount and says money moved, and it isn't a password, offer, request or future debit.
   bool looksLikePayment(String text) {
-    if (_refused(text) || _promotion.hasMatch(text) && !_moneyLeft.hasMatch(text)) return false;
+    if (_refused(text) || _isPromotion(text) && !_moneyLeft.hasMatch(text)) return false;
     final clean = _withoutPrivateParts(text);
     return _anyAmount.hasMatch(clean) &&
         [
@@ -465,6 +493,12 @@ class AlertParser {
     for (final found in _amount.allMatches(_withoutPrivateParts(text))) parseRupees(found[1]!),
   };
 
+  static bool _isPromotion(String text) => _promotion.hasMatch(
+    _coaxing.hasMatch(text)
+        ? text
+        : text.replaceAll(RegExp(r'\s+'), ' ').replaceAll(_cashback, ' '),
+  );
+
   static bool _refused(String text) =>
       _notAPayment.hasMatch(text.replaceAll(_ifNotYou, ' ')) || _hindiRefusal.hasMatch(text);
 
@@ -491,6 +525,7 @@ class AlertParser {
 
   static String _withoutPrivateParts(String text) => text
       .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(_reward, ' ')
       .replaceAll(_balance, ' ')
       .replaceAll(_address, ' ')
       .replaceAll(_account, ' ')

@@ -649,6 +649,50 @@ void main() {
         }
       });
 
+      test('and a voucher or reward isn’t money', () {
+        for (final (title, body) in [
+          ('You received a ₹500 gift voucher', ''),
+          ('You received', 'a ₹500 gift voucher'),
+          ('Your ₹500 voucher has been credited', 'T&C apply'),
+          ('Congratulations!', '₹500 shopping voucher credited to your account'),
+          ('Kotak811', 'A gift card worth ₹500 has been added for you'),
+          ('Kotak811', 'You have received a reward of ₹50'),
+          ('Kotak811', '₹50 reward credited'),
+          ('Kotak811', 'Get ₹50 cashback credited to your bank account'),
+          ('Kotak811', 'Up to ₹50 cashback credited to your bank account'),
+          ('Kotak811', '₹50 cashback will be credited to your bank account'),
+        ]) {
+          expect(bank(title, body), isNull, reason: '$title|$body');
+          expect(parser.looksLikePayment('$title $body'), isFalse, reason: '$title|$body');
+        }
+      });
+
+      test('unless it is money that reached the bank account', () {
+        for (final (text, paise) in [
+          ('₹50 cashback credited to your bank account', 5000),
+          ('Cashback of Rs 50 has been credited to your a/c XX1234. Ref no 512345678941', 5000),
+          ('Rs 50 cashback received in your a/c XX1234', 5000),
+          ('Rs 50 reward credited to your a/c XX1234', 5000),
+          ('₹500 voucher amount credited to your a/c XX1234', 50000),
+          ('You received ₹500 from FERN GIFT CARDS', 50000),
+          ('You received ₹500 from ASHA REED for a gift voucher', 50000),
+        ]) {
+          final e = bank('Kotak811', text)!;
+          expect(
+            (e.kind, e.direction),
+            (EntryKind.income, PaymentDirection.incoming),
+            reason: text,
+          );
+          expect((e.amountPaise, e.status), (paise, EntryStatus.settled), reason: text);
+        }
+      });
+
+      test('and a reward for a payment leaves the payment as it is', () {
+        final e = bank('Kotak811', 'Rs 640 spent at NEEM CAFE. You received a ₹500 gift voucher')!;
+        expect((e.amountPaise, e.merchant, e.kind), (64000, 'Neem Cafe', EntryKind.expense));
+        expect(e.conflicting, isFalse);
+      });
+
       test('and money in is money in', () {
         final e = bank('Kotak811', 'Rs 500 credited to your a/c XX1234 by ASHA REED')!;
         expect((e.kind, e.direction), (EntryKind.income, PaymentDirection.incoming));

@@ -105,6 +105,7 @@ Calculate with checked integer paise. Accept INR only, reject invalid or excessi
 | Unknown shop, settled expense | Count it once in Uncategorised and ask for a category. The person's choice wins, then a remembered shop, then the word list. |
 | Unclear type or status | Keep it out of the total and in Review until the person decides. |
 | Alert with no sign that money moved | Record nothing, and count nothing as missed. A word such as "transfer" isn't enough. It needs a completed movement, a stated outcome, a payment reference, or a payment named with its amount. |
+| Voucher or reward that someone got | Not money, so record nothing. Cashback or a reward that reached the bank account is money in. A voucher that was paid for is a payment. |
 | Alert in Review that never was a transaction | The person can choose **Not a transaction**, and undo it. The ledger leaves it out, and keeps it only so that the same alert isn't recorded again. If that alert later says something else, it comes back. Not offered once a payment is counted, confirmed or reported by a second source. |
 | Correction or Undo | Recompute everything at once. Undo restores the entry and any remembered shop. An assistant approval for that entry lapses. |
 

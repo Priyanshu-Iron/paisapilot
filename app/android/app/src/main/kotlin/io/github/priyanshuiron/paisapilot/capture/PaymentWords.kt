@@ -11,8 +11,10 @@ internal fun mayBePayment(text: String): Boolean {
     if (refused.containsMatchIn(text.replace(ifNotYou, " ")) || hindiRefusal.containsMatchIn(text)) {
         return false
     }
-    if (promotion.containsMatchIn(text) && !moneyLeft.containsMatchIn(text)) return false
-    val clean = text.replace(spaces, " ").replace(balance, " ").replace(address, " ").replace(account, " ")
+    val line = text.replace(spaces, " ")
+    val offers = if (coaxing.containsMatchIn(line)) line else line.replace(cashback, " ")
+    if (promotion.containsMatchIn(offers) && !moneyLeft.containsMatchIn(text)) return false
+    val clean = line.replace(reward, " ").replace(balance, " ").replace(address, " ").replace(account, " ")
     return anyAmount.containsMatchIn(clean) &&
         (outcome.containsMatchIn(clean) || hindiPayment.containsMatchIn(clean) || isNamed(clean))
 }
@@ -40,6 +42,16 @@ private val promotion = words(
         """|invest now|open now|limited period|can be credited|and win|stand a chance""" +
         """|credited (?:to your (?:bank )?account )?(?:instantly|in (?:minutes|seconds)|within))\b""" +
         """|\bup ?to (?:₹|rs\.?|inr)|(?:₹|\brs\.?|\binr)\s*[\d,.]+ off\b""",
+)
+
+/** Cashback that has reached the account is money in, and no longer an offer. */
+private val cashback = words(
+    """\bcashback(?= (?:of (?:₹|rs\.?|inr)\s*[\d,.]+ )?(?:(?:has been|is|was) )?(?:credited|received) (?:to|in|into) """ +
+        """(?:your )?(?:bank )?(?:a/c|ac|acct|account)\b)""",
+)
+private val coaxing = words(
+    """\b(?:get|earn|win|enjoy|grab|avail|up ?to|when|if|once|after|within|every|next|soon)\b""" +
+        """|\bt ?& ?cs?\b""",
 )
 
 /** What a bank adds after a real debit, such as "Not you? Report fraud". */
@@ -75,6 +87,21 @@ private const val NAMED = """(?:payment|transaction|transfer|repayment|purchase)
 private val described = words(
     """\b(?:(?:payment|transaction|repayment|purchase)(?: of| for)?|transfer of) $AMOUNT""" +
         """|$AMOUNT (?:\w+ )?$NAMED""",
+)
+
+private const val GIFT =
+    """(?:e-?)?(?:gift )?(?:vouchers?|gift cards?|rewards?(?: points?)?|scratch cards?)\b"""
+private const val KIND =
+    """(?:(?!(?:from|by|for|to|towards|at|on|and|via|cash)\b)[\p{L}&-]+ ){0,3}"""
+private const val NOT_BANKED = """(?![^.!?]{0,30}\b(?:to|in|into) (?:your )?""" +
+    """(?:bank (?:a/c|account)|(?:a/c|ac|acct|account) (?:no\.? ?)?[x*]+\d))"""
+
+/** A voucher or reward that someone got. It isn't money, unless it went to a bank account. */
+private val reward = words(
+    """\b(?:received|won|earned|got) (?:(?:an?|your|the) )?(?:$AMOUNT )?$KIND$GIFT""" +
+        """(?: (?:of|worth) $AMOUNT)?$NOT_BANKED""" +
+        """|(?:$AMOUNT $KIND$GIFT|\b$GIFT (?:of|worth) $AMOUNT) (?:(?:has|have) been |is |was )?""" +
+        """(?:credited|added|sent|received|issued|activated|unlocked)\b$NOT_BANKED""",
 )
 private val invitation = words(
     """\b(?:make|do|complete|every|each|next|first|earn|win|awaits?|unlock|claim)\b|\bt ?& ?cs?\b""",
