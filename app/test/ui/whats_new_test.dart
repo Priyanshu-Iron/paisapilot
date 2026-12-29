@@ -160,6 +160,11 @@ void main() {
   });
 
   testWidgets('says only what is new since the version that was read', (tester) async {
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 15}));
+    expect(find.text(s.newPlace), findsOneWidget);
+    expect(find.text(s.newFood), findsOneWidget, reason: 'an earlier total can change');
+    expect(find.text(s.newPrivacy), findsNothing);
+
     await open(tester, TextStore({...oldLedger(), 'news_seen': 14}));
     expect(find.text(s.newPrivacy), findsOneWidget);
     expect(find.text(s.newOpening), findsNothing);
@@ -171,7 +176,14 @@ void main() {
 
     // v0.5.1 had no such page, so v0.5.2 is new too.
     await open(tester, TextStore(oldLedger()));
-    for (final text in [s.newPrivacy, s.newOpening, s.newAdverts, s.newDiscard]) {
+    for (final text in [
+      s.newPlace,
+      s.newFood,
+      s.newPrivacy,
+      s.newOpening,
+      s.newAdverts,
+      s.newDiscard,
+    ]) {
       expect(find.text(text), findsOneWidget);
     }
   });

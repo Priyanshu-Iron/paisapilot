@@ -331,6 +331,12 @@ class Bengali extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version-এ নতুন';
   @override
+  String get newPlace =>
+      'যে পেমেন্ট নিজে থেকে পড়া হয়েছে, সেটি কোথায় খরচ করেছেন তা এখন লিখতে পারেন। না লিখলেও চলে। পরের বার একই নাম আবার দেখানো হয়।';
+  @override
+  String get newFood =>
+      'আরও খাবারের জায়গা এখন নিজে থেকেই ক্যাটাগরি পায়। কোনও দোকানের জন্য সব সময় একই ক্যাটাগরি বেছে থাকলে, তার ব্যাঙ্ক ডেবিট এখন না জিজ্ঞেস করেই যোগ হয়। তাই আগের মোট বাড়তে পারে।';
+  @override
   String get newAdverts =>
       'PaisaPilot এখন আর ভাউচার ও পুরস্কারের বিজ্ঞাপনকে পেমেন্ট বলে ভুল করে না।';
   @override

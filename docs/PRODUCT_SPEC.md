@@ -49,7 +49,7 @@ Android only, and off until the person turns it on. `AskWhatFor` in Dart decides
 
 ### Where it was spent
 
-Not released yet. A payment that was read, from an alert, message, screenshot or statement, can also be given the place it was spent at.
+Since v0.5.5. A payment that was read, from an alert, message, screenshot or statement, can also be given the place it was spent at.
 
 - **Optional.** The field is above the categories on the payment's own page. Without it, everything works as before.
 - **It can pick the category.** If the name has a remembered category or a word from the list, that category is selected. It still has to be saved, and never replaces one the person picked.

@@ -320,6 +320,12 @@ class Gujarati extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version માં નવું';
   @override
+  String get newPlace =>
+      'જે પેમેન્ટ આપમેળે વંચાયું હોય, તે ક્યાં ખર્ચ કર્યું તે હવે તમે લખી શકો છો. આ જરૂરી નથી, અને આગલી વખતે એ જ નામ ફરી બતાવાય છે.';
+  @override
+  String get newFood =>
+      'ખાવાની વધુ જગ્યાઓને હવે આપમેળે કેટેગરી મળે છે. કોઈ દુકાન માટે તમે હંમેશાં એક જ કેટેગરી પસંદ કરી હોય, તો તેના બૅંક ડેબિટ હવે પૂછ્યા વગર ઉમેરાય છે. તેથી જૂના સરવાળા વધી શકે છે.';
+  @override
   String get newAdverts => 'PaisaPilot હવે વાઉચર અને ઇનામની જાહેરાતોને પેમેન્ટ સમજતું નથી.';
   @override
   String get newDiscard =>

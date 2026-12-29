@@ -330,6 +330,12 @@ class Kannada extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version ನಲ್ಲಿ ಹೊಸದು';
   @override
+  String get newPlace =>
+      'ತಾನಾಗಿ ಓದಿದ ಪೇಮೆಂಟ್ ಅನ್ನು ಎಲ್ಲಿ ಖರ್ಚು ಮಾಡಿದಿರಿ ಎಂದು ಈಗ ಬರೆಯಬಹುದು. ಇದು ಕಡ್ಡಾಯವಲ್ಲ. ಮುಂದಿನ ಸಲ ಅದೇ ಹೆಸರನ್ನು ಮತ್ತೆ ತೋರಿಸುತ್ತದೆ.';
+  @override
+  String get newFood =>
+      'ಇನ್ನಷ್ಟು ಊಟದ ಜಾಗಗಳಿಗೆ ಈಗ ತಾನಾಗಿ ಕೆಟಗರಿ ಬರುತ್ತದೆ. ಒಂದು ಅಂಗಡಿಗೆ ಯಾವಾಗಲೂ ಒಂದೇ ಕೆಟಗರಿ ಆಯ್ಕೆ ಮಾಡಿದ್ದರೆ, ಅದರ ಬ್ಯಾಂಕ್ ಡೆಬಿಟ್‌ಗಳು ಈಗ ಕೇಳದೆಯೇ ಸೇರುತ್ತವೆ. ಹಾಗಾಗಿ ಹಿಂದಿನ ಮೊತ್ತಗಳು ಹೆಚ್ಚಾಗಬಹುದು.';
+  @override
   String get newAdverts =>
       'PaisaPilot ಈಗ ವೋಚರ್ ಮತ್ತು ಬಹುಮಾನಗಳ ಜಾಹೀರಾತುಗಳನ್ನು ಪಾವತಿ ಎಂದು ತಪ್ಪಾಗಿ ತಿಳಿಯುವುದಿಲ್ಲ.';
   @override

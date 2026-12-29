@@ -443,6 +443,8 @@ abstract class Strings {
 
   // What a new version says about itself, once
   String newIn(String version);
+  String get newPlace;
+  String get newFood;
   String get newAdverts;
   String get newDiscard;
   String get newOpening;
@@ -1354,6 +1356,12 @@ class _English extends Strings {
   String get notTransaction => 'Not a transaction';
   @override
   String newIn(String version) => 'New in v$version';
+  @override
+  String get newPlace =>
+      'You can now say where you spent a payment that was read for you. It’s optional, and the name is offered again next time.';
+  @override
+  String get newFood =>
+      'More food places get their category by themselves. If you always use a category for a shop, its bank debits now count without asking. Earlier totals can go up.';
   @override
   String get newAdverts => 'Adverts for vouchers and rewards are no longer recorded as payments.';
   @override
@@ -2413,6 +2421,12 @@ class _Hindi extends Strings {
   String get notTransaction => 'यह लेन-देन नहीं है';
   @override
   String newIn(String version) => 'v$version में नया';
+  @override
+  String get newPlace =>
+      'जो पेमेंट अपने-आप पढ़ा गया, उसमें अब आप लिख सकते हैं कि खर्च कहाँ किया। यह ज़रूरी नहीं है, और अगली बार वही नाम फिर सुझाया जाता है।';
+  @override
+  String get newFood =>
+      'खाने की और जगहों को अब अपने-आप कैटेगरी मिलती है। जिस दुकान के लिए आपने हमेशा एक ही कैटेगरी चुनी है, उसके बैंक डेबिट अब बिना पूछे जुड़ते हैं। इससे पुराने जोड़ बढ़ सकते हैं।';
   @override
   String get newAdverts => 'PaisaPilot अब वाउचर और इनाम के विज्ञापनों को पेमेंट नहीं समझता।';
   @override

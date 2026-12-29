@@ -311,6 +311,12 @@ class Punjabi extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version ਵਿੱਚ ਨਵਾਂ';
   @override
+  String get newPlace =>
+      'ਜਿਹੜਾ ਭੁਗਤਾਨ ਆਪਣੇ-ਆਪ ਪੜ੍ਹਿਆ ਗਿਆ, ਉਹ ਕਿੱਥੇ ਖਰਚ ਕੀਤਾ, ਇਹ ਹੁਣ ਤੁਸੀਂ ਲਿਖ ਸਕਦੇ ਹੋ। ਇਹ ਜ਼ਰੂਰੀ ਨਹੀਂ ਹੈ, ਅਤੇ ਅਗਲੀ ਵਾਰ ਉਹੀ ਨਾਮ ਫਿਰ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ।';
+  @override
+  String get newFood =>
+      'ਖਾਣ-ਪੀਣ ਦੀਆਂ ਹੋਰ ਥਾਵਾਂ ਨੂੰ ਹੁਣ ਆਪਣੇ-ਆਪ ਕੈਟੇਗਰੀ ਮਿਲਦੀ ਹੈ। ਜੇ ਤੁਸੀਂ ਕਿਸੇ ਦੁਕਾਨ ਲਈ ਹਮੇਸ਼ਾ ਇੱਕੋ ਕੈਟੇਗਰੀ ਚੁਣੀ ਹੈ, ਤਾਂ ਉਸ ਦੇ ਬੈਂਕ ਡੈਬਿਟ ਹੁਣ ਬਿਨਾਂ ਪੁੱਛੇ ਜੁੜਦੇ ਹਨ। ਇਸ ਨਾਲ ਪੁਰਾਣੇ ਜੋੜ ਵਧ ਸਕਦੇ ਹਨ।';
+  @override
   String get newAdverts => 'PaisaPilot ਹੁਣ ਵਾਊਚਰਾਂ ਅਤੇ ਇਨਾਮਾਂ ਦੇ ਇਸ਼ਤਿਹਾਰਾਂ ਨੂੰ ਭੁਗਤਾਨ ਨਹੀਂ ਸਮਝਦਾ।';
   @override
   String get newDiscard =>

@@ -322,6 +322,12 @@ class Marathi extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version मध्ये नवीन';
   @override
+  String get newPlace =>
+      'जे पेमेंट आपोआप वाचले गेले, ते कुठे खर्च केले हे आता तुम्ही लिहू शकता. हे आवश्यक नाही, आणि पुढच्या वेळी तेच नाव पुन्हा सुचवले जाते.';
+  @override
+  String get newFood =>
+      'खाण्याच्या आणखी ठिकाणांना आता आपोआप कॅटेगरी मिळते. एखाद्या दुकानासाठी तुम्ही नेहमी एकच कॅटेगरी निवडली असेल, तर त्याचे बँक डेबिट आता न विचारता जोडले जातात. त्यामुळे आधीची एकूण रक्कम वाढू शकते.';
+  @override
   String get newAdverts => 'PaisaPilot आता व्हाउचर आणि बक्षिसांच्या जाहिरातींना पेमेंट समजत नाही.';
   @override
   String get newDiscard =>

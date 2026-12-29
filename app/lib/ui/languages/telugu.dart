@@ -331,6 +331,12 @@ class Telugu extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version లో కొత్తవి';
   @override
+  String get newPlace =>
+      'దానంతటదే చదివిన పేమెంట్‌ను ఎక్కడ ఖర్చు చేశారో ఇప్పుడు రాయవచ్చు. ఇది తప్పనిసరి కాదు. తర్వాతిసారి అదే పేరు మళ్లీ కనిపిస్తుంది.';
+  @override
+  String get newFood =>
+      'మరిన్ని ఫుడ్ షాపులకు ఇప్పుడు దానంతటదే కేటగిరీ వస్తుంది. ఒక షాపుకు ఎప్పుడూ ఒకే కేటగిరీని ఎంచుకుని ఉంటే, దాని బ్యాంక్ డెబిట్‌లు ఇప్పుడు అడగకుండానే కలుస్తాయి. అందువల్ల పాత మొత్తాలు పెరగవచ్చు.';
+  @override
   String get newAdverts => 'PaisaPilot ఇప్పుడు వోచర్లు, బహుమతుల ప్రకటనలను చెల్లింపులుగా పొరబడదు.';
   @override
   String get newDiscard =>

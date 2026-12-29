@@ -333,6 +333,12 @@ class Odia extends SafetyInEnglish {
   @override
   String newIn(String version) => 'v$version ରେ ନୂଆ';
   @override
+  String get newPlace =>
+      'ଯେଉଁ ପେମେଣ୍ଟ ଆପେ ଆପେ ପଢ଼ାଯାଇଛି, ତାହା କେଉଁଠି ଖର୍ଚ୍ଚ କଲେ ଏବେ ଲେଖିପାରିବେ। ଏହା ଜରୁରୀ ନୁହେଁ। ପରଥର ସେହି ନାମ ପୁଣି ଦେଖାଯାଏ।';
+  @override
+  String get newFood =>
+      'ଅଧିକ ଖାଇବା ଜାଗାକୁ ଏବେ ଆପେ ଆପେ କ୍ୟାଟେଗୋରୀ ମିଳେ। କୌଣସି ଦୋକାନ ପାଇଁ ସବୁବେଳେ ଗୋଟିଏ କ୍ୟାଟେଗୋରୀ ବାଛିଥିଲେ, ତାହାର ବ୍ୟାଙ୍କ ଡେବିଟ୍ ଏବେ ନ ପଚାରି ଯୋଡ଼ାଯାଏ। ତେଣୁ ଆଗର ମୋଟ ବଢ଼ିପାରେ।';
+  @override
   String get newAdverts =>
       'PaisaPilot ଏବେ ଭାଉଚର ଓ ପୁରସ୍କାରର ବିଜ୍ଞାପନକୁ ପେମେଣ୍ଟ ବୋଲି ଭୁଲ ବୁଝେ ନାହିଁ।';
   @override
