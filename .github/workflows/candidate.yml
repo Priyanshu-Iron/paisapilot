@@ -126,7 +126,15 @@ jobs:
       - name: The encrypted ledger, before and after the app is stopped
         env:
           PLATFORM: android-x64
-        run: sh ../tool/device_test.sh
+        run: |
+          adb shell settings put global animator_duration_scale 1
+          sh ../tool/device_test.sh
+      - name: The same with animations off, as on a phone set to reduce motion
+        env:
+          PLATFORM: android-x64
+        run: |
+          adb shell settings put global animator_duration_scale 0
+          sh ../tool/device_test.sh
       - name: The same, installed over the last release's test
         run: sh ../tool/update_test.sh "$RUNNER_TEMP/old-qa.apk" build/app/outputs/flutter-apk/app-debug.apk
       - if: always()

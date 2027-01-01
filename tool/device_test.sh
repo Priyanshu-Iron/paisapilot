@@ -49,14 +49,14 @@ for run in first second; do
     log=$([ -z "$pid" ] || adb logcat -d -T "$start.000" --pid="$pid" -s flutter:V)
     case $log in *'All tests passed!'* | *'Some tests failed'*) break ;; esac
     tries=$((tries + 1))
-    if [ "$tries" -ge 45 ]; then break; fi
+    if [ "$tries" -ge 90 ]; then break; fi
     sleep 1
   done
   echo "== $run run"
   checked=$(echo "$log" | grep -c "CHECKED $run:" || true)
   case $checked$log in
     2*'All tests passed!'*) ;;
-    *) echo "The $run run didn't pass. Is the phone unlocked?" >&2; exit 1 ;;
+    *) echo "$log" | tail -80; echo "The $run run didn't pass. Is the phone unlocked?" >&2; exit 1 ;;
   esac
 done
 

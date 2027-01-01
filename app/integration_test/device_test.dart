@@ -49,6 +49,16 @@ void main() {
   /// Only a check that ran to its end says so. The script counts these.
   void done(String check) => debugPrint('CHECKED $check');
 
+  /// Waits for what comes only once the ledger has been opened or saved. Settling waits for
+  /// animations, and a phone with animations off has none to wait for.
+  Future<void> until(WidgetTester tester, Finder target, {int seconds = 10}) async {
+    final waited = Stopwatch()..start();
+    while (target.evaluate().isEmpty && waited.elapsed < Duration(seconds: seconds)) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.pumpAndSettle();
+  }
+
   // Verify the persisted evidence independently of the older canonical week.
   Future<void> checkPayments(LedgerData stored) async {
     final ledger = Ledger.resolve(
@@ -140,7 +150,7 @@ void main() {
   testWidgets('update: the app says once what is new and keeps every payment', (tester) async {
     if (!isUpdate) return;
     await device.launch();
-    await tester.pumpAndSettle();
+    await until(tester, find.text(s.newIn(currentVersion)));
     final controller = tester.widget<DeviceApp>(find.byType(DeviceApp)).controller;
     final before = jsonEncode([for (final e in controller.data.entries) e.toJson()]);
     expect(controller.data.entries, isNotEmpty);
@@ -150,12 +160,8 @@ void main() {
     await tester.ensureVisible(read);
     await tester.pumpAndSettle();
     await tester.tap(read);
-    // Settling waits for animations, not for the encrypted save.
     final home = find.byType(NavigationBar);
-    final waited = Stopwatch()..start();
-    while (home.evaluate().isEmpty && waited.elapsed < const Duration(seconds: 10)) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await until(tester, home);
     expect(home, findsOneWidget);
     expect(find.text(s.newIn(currentVersion)), findsNothing);
 
@@ -221,6 +227,7 @@ void main() {
     if (isFirst || isUpdate) return;
     Future<void> tap(String text) async {
       final target = find.text(text);
+      await until(tester, target, seconds: 3);
       if (target.evaluate().isEmpty) {
         await tester.scrollUntilVisible(target, 150, scrollable: find.byType(Scrollable).first);
       }
@@ -231,13 +238,15 @@ void main() {
     }
 
     await device.launch();
-    await tester.pumpAndSettle();
+    await until(tester, find.text(s.getStarted));
     await tap(s.getStarted);
     await tap(s.useManual);
+    await until(tester, find.widgetWithText(TextFormField, s.goalName));
     await tester.enterText(find.widgetWithText(TextFormField, s.goalName), 'Fern Fund');
     await tester.enterText(find.widgetWithText(TextFormField, s.goalAmount), '12000');
     await tap(s.saveGoal);
     await tap('Fern Fund');
+    await until(tester, find.widgetWithText(TextFormField, s.asideAmount));
     await tester.enterText(find.widgetWithText(TextFormField, s.asideAmount), '500');
     await tap(s.addAside);
     // Settling waits for animations, not for the encrypted save.
