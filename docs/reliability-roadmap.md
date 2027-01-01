@@ -51,7 +51,9 @@ The [Release candidate workflow](../.github/workflows/candidate.yml) ran on `ba4
 - **The release build.** In a copy signed with a key made for the run and thrown away, [`tool/release_apk_test.py`](../tool/release_apk_test.py) tapped through setup, added one made-up expense, stopped the app and found the expense again.
 - **The signed file.** [The Simulators workflow](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/53155472087) put the signed APK together again from the unsigned one and the signature, and got the published SHA-256. It installed the published v0.5.5 on a clean emulator, added one made-up expense, and installed the signed v0.6.0 over it. Android accepted the update. The expense was there, What's new came once, and nothing crashed.
 
-Still open, and not claimed anywhere: the released file on a phone, widgets on a real home screen, frame pacing on a real display, reduced motion outside the test app, and an import interrupted on a device. A real phone was connected to the maintainer's computer throughout and was never addressed. No owner device, real ledger, notification or SMS data was used.
+Still open, and not claimed anywhere: the released file on a phone, widgets on a real home screen, frame pacing on a real display, reduced motion outside the test app, and an import interrupted on a device. A real phone was connected to the maintainer's computer throughout and wasn't addressed during any of these checks. No owner device, real ledger, notification or SMS data was used in them.
+
+After publication, at the owner's request, the published APK was installed over the released v0.5.5 on the owner's Moto Edge 70 with Android 17. The file on the phone had the published SHA-256 before and after. Android accepted the update, reported version code 17 and kept the first install date. The app wasn't opened and its data wasn't read, so this isn't a test of the app on a phone.
 
 ## Signing continuity
 
