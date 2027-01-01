@@ -245,6 +245,8 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, s.goalName), 'Fern Fund');
     await tester.enterText(find.widgetWithText(TextFormField, s.goalAmount), '12000');
     await tap(s.saveGoal);
+    // The form has the goal's name too, until the goal is saved and setup closes.
+    await until(tester, find.byType(NavigationBar));
     await tap('Fern Fund');
     await until(tester, find.widgetWithText(TextFormField, s.asideAmount));
     await tester.enterText(find.widgetWithText(TextFormField, s.asideAmount), '500');
