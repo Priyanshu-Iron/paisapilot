@@ -105,6 +105,36 @@ void main() {
       ];
     }
 
+    test('a late alert invalidates a statement preview even while the writes are queued', () async {
+      final before = h.week.netPaise;
+      final snapshot = h.controller.ledger;
+      final found = await rows(debit);
+      final alert = h.capture(printAlert, id: 'slot', at: at);
+      final save = h.controller.addFound(found, comparedWith: snapshot);
+      await expectLater(save, throwsStateError);
+      await alert;
+      await h.controller.chooseCategory('slot', Category.other);
+      final retry = await rows(debit);
+      expect(retry.single.add, isFalse);
+      await h.controller.addFound(retry, comparedWith: h.controller.ledger);
+      await h.controller.load();
+      expect(h.controller.ledger['slot']!.category, Category.other);
+      expect(h.week.netPaise, before + 12000);
+      expect(h.controller.ledger.all.where((r) => r.entry.batch == 'test'), isEmpty);
+    });
+
+    test('card bill debits and payment acknowledgments in a statement are transfers', () async {
+      final before = h.week.netPaise;
+      final found = await rows(
+        '21/11/2026,CREDIT CARD BILL PAYMENT,500,,512345678902\n'
+        '22/11/2026,CARD REPAYMENT,,500,512345678903\n',
+      );
+      await h.controller.addFound(found);
+      expect(h.week.netPaise, before);
+      expect(found.map((r) => r.found.kind), everyElement(EntryKind.transfer));
+      expect(directionOf(found.last.found.toEntry('ack')), PaymentDirection.incoming);
+    });
+
     test('a debit and credit with one reference survive import and reimport', () async {
       final before = h.week.netPaise;
       for (var i = 0; i < 2; i++) {

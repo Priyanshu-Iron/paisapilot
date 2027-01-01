@@ -102,6 +102,22 @@ void main() {
     expect(phone.shows, 1);
   });
 
+  test('a Kotak811 merchant title and debit body need no question, even on replay', () async {
+    for (var copy = 0; copy < 2; copy++) {
+      await android.deliver(
+        'Amount debited from XX1234. Check out details.',
+        title: '₹20.00 paid to SAMPLE BIKE SERVICE CENTRE',
+        source: kotak811,
+        at: at,
+      );
+    }
+    await controller.load();
+    expect((total(), item().category, item().entry.actualApp), (2000, Category.travel, null));
+    expect(controller.ledger.needsReview, isEmpty);
+    expect(phone.shows, 0);
+    expect(controller.data.unreadAlerts, 0);
+  });
+
   test('a payment it could sort by itself is not asked about', () async {
     await android.deliver(
       '₹99.00 paid to NEEM CAFE via UPI. UPI Ref 512345678902.',
@@ -262,7 +278,7 @@ void main() {
       expect((item().review, total()), (ReviewReason.unclearType, 0));
     });
 
-    test('the payment app’s own alert about it is no second question', () async {
+    test('a matching app receipt resolves the bank question and cancels it', () async {
       await android.deliver(
         'Rs 99.00 debited from A/c XX1234. UPI Ref 512345678905.',
         id: 'n2',
@@ -278,9 +294,13 @@ void main() {
       );
       await pumpEventQueue();
       expect(item('n3').state, EntryState.merged);
-      expect(phone.shown.keys, ['n1', 'n2']);
+      expect(phone.shown.keys, ['n1']);
       expect(phone.shows, 2);
-      await phone.answer('n2', 'choose', 'food');
+      expect(item('n2').review, isNull);
+      expect(item('n2').categoryFrom, CategorySource.wordList);
+      expect(item('n2').entry.actualApp, 'PhonePe');
+      // A tap already on its way cannot replace the settled reading.
+      await phone.answer('n2', 'choose', 'shopping');
       expect(item('n2').category, Category.food);
       expect(total(), 9900, reason: 'one payment, counted once');
     });

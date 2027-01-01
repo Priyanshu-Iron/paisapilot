@@ -71,7 +71,8 @@ int unexplainedPaise({
   for (final r in ledger.all) {
     final e = r.entry;
     if (!e.at.isAfter(before.at) || e.at.isAfter(now.at) || !_surelyMoved(r)) continue;
-    if (e.paymentPlatform == PaymentPlatform.cash || e.paymentPlatform == PaymentPlatform.card) {
+    final via = e.userPaidVia?.platform ?? ledger.paidWith(r).paymentPlatform;
+    if (via == PaymentPlatform.cash || via == PaymentPlatform.card) {
       continue;
     }
     gap += switch (_directionOf(r)) {

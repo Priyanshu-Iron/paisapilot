@@ -122,6 +122,33 @@ void main() {
     expect(line('today', 'main')['text'], '₹1,000');
   });
 
+  test('refund-only day shows a negative net after opt-in and no payee', () async {
+    await begin(
+      LedgerData(
+        setup: SetupStage.done,
+        entries: [
+          for (final refund in [false, true])
+            Entry(
+              id: refund ? 'b' : 'a',
+              source: EntrySource.alert,
+              at: refund ? now : now.subtract(const Duration(days: 1)),
+              merchant: 'Sample Bike Service Centre',
+              amountPaise: 2000,
+              kind: refund ? EntryKind.refund : EntryKind.expense,
+              status: EntryStatus.settled,
+            ),
+        ],
+      ),
+    );
+    expect('$sent', isNot(contains('₹')));
+    await widgets.showAmounts(true);
+    expect(line('today', 'main')['text'], '−₹20');
+    expect(line('today', 'detail')['text'], 'Refunds');
+    expect('$sent', isNot(contains('Sample Bike')));
+    await widgets.showAmounts(false);
+    expect('${sent.last}', isNot(contains('₹')));
+  });
+
   test('money back is taken off', () async {
     final entries = [
       for (final (id, kind, way, paise) in [

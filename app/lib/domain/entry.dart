@@ -2,6 +2,25 @@ import 'candidate.dart';
 import 'narration.dart';
 
 const unknownPayee = 'Unknown payee';
+const cardBillPayee = 'Card bill payment';
+
+/// These placeholders say nothing about who received a payment.
+bool canRememberPayee(String name) {
+  final key = merchantKeyOf(name);
+  return key.isNotEmpty &&
+      key != merchantKeyOf(unknownPayee) &&
+      key != merchantKeyOf(cardBillPayee);
+}
+
+/// Bank reporters can coexist with evidence from a payment app.
+const bankReporters = {
+  'com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge': 'Kotak811',
+  'com.msf.kbank.mobile': 'Kotak Bank (Old)',
+  'com.sbi.lotusintouch': 'YONO SBI',
+  'com.hdfcbank.android.now': 'HDFC Bank App',
+  'com.csam.icici.bank.imobile': 'ICICI iMobile',
+  'com.axis.mobile': 'Axis Mobile',
+};
 
 enum Category {
   food('Food'),
@@ -51,6 +70,9 @@ enum PaymentPlatform {
   final String label;
 }
 
+/// The payment method can be known even when no app is known.
+enum PaymentInstrument { upi, card, cash, bankTransfer, other, unknown }
+
 /// What the person says a payment was made with. [app] is only for Other UPI.
 typedef PaidVia = ({PaymentPlatform platform, String? app});
 
@@ -91,6 +113,8 @@ typedef AsRead = ({int? paise, DateTime at, String payee});
 /// Which way the money went, as far as anyone has said.
 PaymentDirection directionOf(Entry e) => switch (e.userKind ?? e.kind) {
   EntryKind.income || EntryKind.refund => PaymentDirection.incoming,
+  EntryKind.transfer when e.userKind == null && e.direction == PaymentDirection.incoming =>
+    PaymentDirection.incoming,
   EntryKind.expense || EntryKind.transfer || EntryKind.topUp => PaymentDirection.outgoing,
   EntryKind.unknown => e.direction,
 };
@@ -112,6 +136,7 @@ class Entry {
     PaymentPlatform paymentPlatform = PaymentPlatform.unknown,
     String? paymentApp,
     this.alertSource,
+    this.upiReported = false,
     this.reference,
     this.direction = PaymentDirection.unknown,
     this.updatedAt,
@@ -156,6 +181,7 @@ class Entry {
     status: EntryStatus.values.byName(json['status'] as String),
     direction: _named(PaymentDirection.values, json['direction']) ?? PaymentDirection.unknown,
     alertSource: _package(json['alert_source']),
+    upiReported: json['upi_reported'] == true,
     reference: json['reference'] as String?,
     updatedAt: switch (json['updated_at']) {
       final String at => DateTime.parse(at).toUtc(),
@@ -222,6 +248,32 @@ class Entry {
   /// else, and for alerts recorded before this was kept. It says who reported the payment. For a bank that
   /// isn't how it was paid, so nothing may fill in [recordedPlatform] from it.
   final String? alertSource;
+
+  /// Explicit UPI wording in a bank alert. It never supplies an app name.
+  final bool upiReported;
+
+  PaymentInstrument get instrument => switch (paymentPlatform) {
+    PaymentPlatform.phonePe ||
+    PaymentPlatform.googlePay ||
+    PaymentPlatform.paytm ||
+    PaymentPlatform.bhim ||
+    PaymentPlatform.otherUpi => PaymentInstrument.upi,
+    PaymentPlatform.card => PaymentInstrument.card,
+    PaymentPlatform.cash => PaymentInstrument.cash,
+    PaymentPlatform.bankTransfer => PaymentInstrument.bankTransfer,
+    PaymentPlatform.other => PaymentInstrument.other,
+    PaymentPlatform.unknown =>
+      upiReported && userPaidVia == null ? PaymentInstrument.upi : PaymentInstrument.unknown,
+  };
+
+  String? get actualApp => switch (paymentPlatform) {
+    PaymentPlatform.phonePe ||
+    PaymentPlatform.googlePay ||
+    PaymentPlatform.paytm ||
+    PaymentPlatform.bhim => paymentPlatform.label,
+    PaymentPlatform.otherUpi => paymentApp,
+    _ => null,
+  };
 
   /// Payment reference, used on the phone to match updates to the same payment.
   final String? reference;
@@ -292,13 +344,19 @@ class Entry {
   String get paidVia => paymentApp ?? paymentPlatform.label;
 
   /// Whether a bank app reported this. The UPI apps always say which app paid, and a bank can't.
-  /// The ledger compares the two, so nothing that is learned later may fill in the app.
+  /// A combined record may also have evidence from the payment app. Older
+  /// records without the bank package rely on their original platform.
   bool get isBankAlert =>
-      source == EntrySource.alert && recordedPlatform == PaymentPlatform.unknown;
+      source == EntrySource.alert &&
+      (bankReporters.containsKey(alertSource) ||
+          recordedPlatform == PaymentPlatform.unknown ||
+          recordedPlatform == PaymentPlatform.card);
 
   /// [paymentPlatform] and [paymentApp] are what was recorded. They belong together, so a new
   /// platform replaces both. [merchant] and [paidVia] are what the person says instead.
   Entry withDecision({
+    String? reportedMerchant,
+    bool? upiReported,
     PaymentPlatform? paymentPlatform,
     String? paymentApp,
     Category? category,
@@ -323,6 +381,8 @@ class Entry {
     merchant ?? userMerchant,
     paidVia ?? userPaidVia,
     refundOf ?? this.refundOf,
+    reportedMerchant: reportedMerchant,
+    upiReported: upiReported,
     dismissed: dismissed,
   );
 
@@ -355,6 +415,7 @@ class Entry {
     kind: kind,
     status: status,
     alertSource: alertSource,
+    upiReported: upiReported,
     reference: reference,
     direction: direction,
     updatedAt: updatedAt,
@@ -382,7 +443,10 @@ class Entry {
     return Entry(
       id: id,
       source: source,
-      paymentPlatform: recordedPlatform == PaymentPlatform.unknown && !isBankAlert
+      paymentPlatform:
+          recordedPlatform == PaymentPlatform.unknown &&
+              (!isBankAlert ||
+                  other.platform == PaymentPlatform.card && !upiReported && !other.shaky)
           ? other.platform
           : recordedPlatform,
       paymentApp: recordedApp,
@@ -393,6 +457,7 @@ class Entry {
       kind: kind,
       status: status.isFinal || other.shaky ? status : other.status,
       alertSource: alertSource,
+      upiReported: upiReported,
       reference: reference ?? other.reference,
       direction: direction == PaymentDirection.unknown ? other.direction : direction,
       updatedAt: updatedAt,
@@ -455,6 +520,8 @@ class Entry {
     String? name,
     PaidVia? paidVia,
     String? refundOf, {
+    String? reportedMerchant,
+    bool? upiReported,
     bool? dismissed,
   }) => Entry(
     id: id,
@@ -462,12 +529,13 @@ class Entry {
     paymentPlatform: platform,
     paymentApp: app,
     at: at,
-    merchant: recordedMerchant,
+    merchant: reportedMerchant ?? recordedMerchant,
     amountPaise: recordedAmountPaise,
     userAmountPaise: confirmedAmount,
     kind: this.kind,
     status: this.status,
     alertSource: alertSource,
+    upiReported: upiReported ?? this.upiReported,
     reference: reference,
     direction: direction,
     updatedAt: updatedAt,
@@ -496,6 +564,7 @@ class Entry {
     'payment_platform': recordedPlatform.name,
     'payment_app': ?recordedApp,
     'alert_source': ?alertSource,
+    if (upiReported) 'upi_reported': true,
     'at': at.toUtc().toIso8601String(),
     'merchant': recordedMerchant,
     'amount_paise': recordedAmountPaise,

@@ -276,7 +276,9 @@ class _Header extends StatelessWidget {
           if (e.source == EntrySource.alert) ...[
             if (transactionType(item, s) case final label?) Text(label),
             if (e.paymentPlatform != PaymentPlatform.unknown)
-              Text(e.paymentApp ?? s.platform(e.paymentPlatform)),
+              Text(e.actualApp ?? s.platform(e.paymentPlatform))
+            else if (e.instrument == PaymentInstrument.upi)
+              const Text('UPI'),
             if (e.reference case final ref?) Text('${s.paymentRef} $ref'),
           ] else if (e.paymentPlatform != PaymentPlatform.unknown)
             Text(s.paidVia(e.paymentApp ?? s.platform(e.paymentPlatform))),
@@ -679,7 +681,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
         : controller.chooseCategory(
             id,
             choice,
-            remember: _remember && _payee != unknownPayee,
+            remember: _remember && canRememberPayee(_payee),
             name: name,
           ));
     if (!messenger.mounted) return;
@@ -752,7 +754,7 @@ class _CategoryChoiceState extends State<_CategoryChoice> {
           ],
         ),
         // Payments without a name have nothing in common.
-        if (payee != unknownPayee)
+        if (canRememberPayee(payee))
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,
             controlAffinity: ListTileControlAffinity.leading,

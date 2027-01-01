@@ -654,6 +654,45 @@ void main() {
       expect(controller.data.entries, hasLength(2));
     });
 
+    testWidgets('bounded recovery compares the whole statement and writes only the selected gaps', (
+      tester,
+    ) async {
+      await start(tester, on: false);
+      final file = raw(
+        utf8.encode(
+          'Date,Details,Ref No,Debit,Credit\n'
+          '27/12/2026,FUTURE CAFE,612345678900,25,\n'
+          '26/12/2026,NEEM CAFE,612345678901,20,\n'
+          '26/12/2026,NEEM CAFE,612345678902,,10\n'
+          '25/12/2026,CREDIT CARD BILL PAYMENT,612345678903,500,\n'
+          '25/12/2026,ASHA TEA,612345678906,150,\n'
+          '20/12/2026,SAMPLE GARAGE,612345678904,20,\n'
+          '19/12/2026,OLD CAFE,612345678905,50,\n',
+        ),
+      );
+      await share(tester, [file]);
+      await tap(tester, 'Last 30 days');
+      expect(find.textContaining('3 possibly missing'), findsOneWidget);
+      await tap(tester, 'Last 7 days');
+      expect(find.textContaining('2 possibly missing · 0 matched · 3 to check'), findsOneWidget);
+      expect(find.textContaining('Possible gaps'), findsOneWidget);
+      expect(controller.data.entries, isEmpty);
+      await tap(tester, 'Add 2');
+      expect(controller.data.entries, hasLength(2));
+      expect(controller.ledger.summary(Period.month(now)).netPaise, 4000);
+      await tap(tester, 'Undo');
+      expect(controller.data.entries, isEmpty);
+      await share(tester, [file]);
+      await tap(tester, 'Last 7 days');
+      await tap(tester, 'Add 2');
+      await share(tester, [file]);
+      await tap(tester, 'Last 7 days');
+      expect(find.textContaining('0 possibly missing · 2 matched · 3 to check'), findsOneWidget);
+      expect(find.textContaining('Already recorded · Statements 2'), findsOneWidget);
+      expect(controller.data.entries, hasLength(2));
+      expect(internet.sent, isEmpty);
+    });
+
     testWidgets('money back in it can be taken off what was spent', (tester) async {
       await start(tester, on: false);
       await share(tester, [

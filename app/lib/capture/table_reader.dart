@@ -9,6 +9,7 @@ import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
+import 'card_wording.dart';
 import 'day_reader.dart';
 import 'excel.dart';
 import 'extract_reader.dart';
@@ -355,6 +356,8 @@ class _Table {
       found.add(
         Candidate(
           amountPaise: money.paise,
+          // Only explicit repayments. A card purchase can be a debit too.
+          kind: explicitCardBill.hasMatch(text) ? EntryKind.transfer : null,
           direction: out != null
               ? PaymentDirection.outgoing
               : into != null

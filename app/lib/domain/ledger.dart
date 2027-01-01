@@ -1,5 +1,6 @@
 import 'calendar.dart';
 import 'entry.dart';
+import 'merchant.dart';
 import 'purpose_hints.dart';
 
 /// Two records of the same amount at the same place within this time may be one payment.
@@ -306,19 +307,32 @@ class _Resolver {
     }
     for (final records in groups.values) {
       final first = records.first;
-      final paid = records
-          .where(
-            (e) =>
-                e.recordedPlatform != PaymentPlatform.unknown &&
-                // See [Entry.isBankAlert].
-                (e.source == EntrySource.alert || !first.isBankAlert),
-          )
-          .firstOrNull;
+      final app = records.where((e) => e.source == EntrySource.alert && !e.isBankAlert).firstOrNull;
+      final paid =
+          app ??
+          records
+              .where(
+                (e) =>
+                    e.recordedPlatform != PaymentPlatform.unknown &&
+                    // See [Entry.isBankAlert].
+                    (e.source == EntrySource.alert ||
+                        e.recordedPlatform == PaymentPlatform.card ||
+                        !first.isBankAlert),
+              )
+              .firstOrNull;
       for (final extra in records.skip(1)) {
         _done[extra.id] = ResolvedEntry(extra, EntryState.merged, relatedId: first.id);
       }
+      final merchants = records.map((e) => e.recordedKey).toSet()
+        ..remove(merchantKeyOf(unknownPayee));
       // A decision belongs to the payment, whichever record it was made on.
+      // Fill a missing name only when all named copies agree. The source
+      // entries stay unchanged, so this does not manufacture a user correction.
       final entry = first.withDecision(
+        reportedMerchant: first.recordedMerchant == unknownPayee && merchants.length == 1
+            ? records.firstWhere((e) => e.recordedKey == merchants.single).recordedMerchant
+            : null,
+        upiReported: records.any((e) => e.upiReported),
         paymentPlatform: paid?.recordedPlatform,
         paymentApp: paid?.recordedApp,
         category: _firstSet(records, (e) => e.userCategory),
@@ -335,8 +349,6 @@ class _Resolver {
         for (final e in records)
           if (e.status.isFinal) e.status,
       };
-      final merchants = records.map((e) => e.recordedKey).toSet()
-        ..remove(merchantKeyOf(unknownPayee));
       final kinds = records.map((e) => e.kind).toSet()..remove(EntryKind.unknown);
       final directions = records.map((e) => e.direction).toSet()..remove(PaymentDirection.unknown);
       final amountsAgree = records.every((e) => e.recordedAmountPaise == first.recordedAmountPaise);
@@ -438,11 +450,19 @@ class _Resolver {
   /// A bank rarely says what a debit was for. If the person always uses a category for this payee,
   /// they have already said that it is a purchase.
   EntryKind _kindByRule(Entry entry, Set<PaymentDirection> directions) =>
-      directions.singleOrNull == PaymentDirection.outgoing && _ruleFor(entry) != null
+      directions.singleOrNull == PaymentDirection.outgoing &&
+          (_ruleFor(entry) != null ||
+              // Earlier versions kept the name and direction but missed these businesses.
+              entry.source == EntrySource.alert &&
+                  entry.status == EntryStatus.settled &&
+                  merchantCategory(entry.recordedMerchant) != null)
       ? EntryKind.expense
       : EntryKind.unknown;
 
-  Category? _ruleFor(Entry entry) => _rules[entry.merchantKey] ?? _rules[entry.recordedKey];
+  Category? _ruleFor(Entry entry) {
+    Category? rule(String key) => canRememberPayee(key) ? _rules[key] : null;
+    return rule(entry.merchantKey) ?? rule(entry.recordedKey);
+  }
 
   (Category?, CategorySource?) _categoryOf(Entry entry) {
     if (entry.userCategory case final chosen?) return (chosen, CategorySource.person);
@@ -474,6 +494,7 @@ class _Resolver {
       // The bank and the UPI app often name the same shop differently.
       if ((other.recordedKey == entry.recordedKey ||
               other.isBankAlert != entry.isBankAlert && _bothAlerts(other, entry) ||
+              _timedMessagePair(other, entry) ||
               entry.duplicateDecision == DuplicateDecision.duplicate) &&
           // One list or recap shows each payment once, so two there are two.
           (entry.batch == null || other.batch != entry.batch) &&
@@ -481,18 +502,39 @@ class _Resolver {
         earliest = other;
       }
     }
-    return earliest ?? alike.where((other) => _messageAndAlert(other, entry)).firstOrNull;
+    return earliest ?? alike.where((other) => _sameDayCopy(other, entry)).firstOrNull;
   }
 
-  /// A message mostly gives only a day, so an alert about the same amount at any time of it may be
-  /// that payment, whatever either calls the shop.
-  static bool _messageAndAlert(Entry a, Entry b) {
-    bool pair(Entry message, Entry alert) =>
+  // Banks and statements may abbreviate the shop differently. Without a
+  // common reference, ask about equal amounts within the window in either order.
+  static bool _timedMessagePair(Entry a, Entry b) {
+    bool pair(Entry message, Entry other) =>
         message.source.isMessage &&
+        message.timeKnown &&
+        (other.source == EntrySource.alert ||
+            other.source == EntrySource.statement ||
+            other.source.isMessage && other.timeKnown);
+    return pair(a, b) || pair(b, a);
+  }
+
+  /// Pasted messages and some statements give only a day. Noon is a
+  /// placeholder, so the ten-minute comparison alone could double-count.
+  static bool _sameDayCopy(Entry a, Entry b) {
+    bool pair(Entry message, Entry other) =>
+        message.source.isMessage &&
+        message.paymentPlatform != PaymentPlatform.cash &&
+        (other.source == EntrySource.alert && !message.timeKnown ||
+            other.source == EntrySource.statement && message.timeKnown && !other.timeKnown);
+    // A late alert must not add a second purchase just because an
+    // earlier import used noon for an unknown time. Different references
+    // still protect two purchases at the same place for the same price.
+    bool statement(Entry row, Entry alert) =>
+        row.source == EntrySource.statement &&
+        !row.timeKnown &&
         alert.source == EntrySource.alert &&
-        !message.timeKnown &&
-        message.paymentPlatform != PaymentPlatform.cash;
-    return (pair(a, b) || pair(b, a)) &&
+        row.recordedMerchant != unknownPayee &&
+        row.recordedKey == alert.recordedKey;
+    return (pair(a, b) || pair(b, a) || statement(a, b) || statement(b, a)) &&
         IstDay.of(a.at) == IstDay.of(b.at) &&
         sameReference(a.reference, b.reference) != false;
   }

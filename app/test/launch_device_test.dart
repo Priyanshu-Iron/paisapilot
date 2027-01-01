@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paisapilot/assistant/gateway.dart';
 import 'package:paisapilot/data/device_code_store.dart';
+import 'package:paisapilot/data/encrypted_ledger_store.dart';
+import 'package:paisapilot/data/ledger_store.dart';
+import 'package:paisapilot/domain/entry.dart';
 import 'package:paisapilot/launch.dart';
 import 'package:paisapilot/ui/device_app.dart';
 import 'package:paisapilot/main.dart' as app;
@@ -10,9 +13,46 @@ import 'package:paisapilot/ui/strings.dart';
 
 import 'ai_doubles.dart';
 import 'fake_device.dart';
+import 'shared.dart';
 
 void main() {
   const s = Strings.english;
+
+  testWidgets('cold start re-evaluates a legacy merchant without changing saved decisions', (
+    tester,
+  ) async {
+    final device = FakeDevice.install(tester);
+    await tester.runAsync(() async {
+      final vault = FakeKeyVault();
+      final store = EncryptedLedgerStore(
+        file: File('${device.folder.path}/ledger/ledger.db'),
+        vault: vault,
+      );
+      final legacy = Entry(
+        id: 'legacy',
+        at: DateTime.now().toUtc(),
+        source: EntrySource.alert,
+        merchant: 'Sample Bike Service Centre',
+        amountPaise: 2000,
+        direction: PaymentDirection.outgoing,
+        kind: EntryKind.unknown,
+        status: EntryStatus.settled,
+      );
+      final corrected = Entry.fromJson(legacy.toJson()..['id'] = 'personal')
+          .withDecision(kind: EntryKind.transfer);
+      await store.save(LedgerData(entries: [legacy, corrected]));
+      await store.close();
+      device.secrets['ledger_key_v1'] = vault.key!;
+    });
+    await tester.runAsync(app.main);
+    await FakeDevice.settle(tester);
+    final controller = tester.widget<DeviceApp>(find.byType(DeviceApp)).controller;
+    expect(controller.ledger['legacy']!.contributionPaise, 2000);
+    expect(controller.ledger['legacy']!.category, Category.travel);
+    expect(controller.ledger['personal']!.contributionPaise, 0);
+    expect(controller.ledger.needsReview, isEmpty);
+    expect(controller.data.entries.first.kind, EntryKind.unknown);
+  });
 
   testWidgets(
     'the phone starts offline with encrypted storage and erases both slots from an enabled build',

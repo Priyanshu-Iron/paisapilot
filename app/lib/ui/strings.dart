@@ -267,6 +267,16 @@ abstract class Strings {
   String get tileAdd;
   String get tileAdded;
   String get tileByHand;
+  String get findMissing;
+  String get fullStatement;
+  String recentDays(int days);
+  String get staleMatches;
+  String get checkStatementRow;
+  String get rowRepeated;
+  String recoveryCounts(int gaps, int same, int check, int skipped);
+  String get recordedSources;
+  String get possibleGaps;
+  String get recoveryHelp;
   String get coverageTitle;
   String get coverageNone;
   String get coverageHeld;
@@ -1041,6 +1051,28 @@ class _English extends Strings {
   String get tileAdded => 'The tile is in Quick Settings.';
   @override
   String get tileByHand => 'Pull down Quick Settings, choose Edit, and drag “Add by voice” in.';
+  @override
+  String get findMissing => 'Find missing payments';
+  @override
+  String get fullStatement => 'Full statement';
+  @override
+  String recentDays(int days) => 'Last $days days';
+  @override
+  String get staleMatches => 'The ledger changed. Check the refreshed matches before adding.';
+  @override
+  String get checkStatementRow => 'Check this row in Full statement.';
+  @override
+  String get rowRepeated => 'Repeated in this statement';
+  @override
+  String recoveryCounts(int gaps, int same, int check, int skipped) =>
+      '$gaps possibly missing · $same matched · $check to check · $skipped failed or pending';
+  @override
+  String get recordedSources => 'Already recorded';
+  @override
+  String get possibleGaps => 'Possible gaps';
+  @override
+  String get recoveryHelp =>
+      'Only new settled merchant debits can be added here. Check other rows in Full statement.';
   @override
   String get coverageTitle => 'Recorded today';
   @override
@@ -2117,6 +2149,28 @@ class _Hindi extends Strings {
   String get tileAdded => 'टाइल क्विक सेटिंग में है।';
   @override
   String get tileByHand => 'क्विक सेटिंग खोलें, एडिट चुनें और “Add by voice” को अंदर खींचें।';
+  @override
+  String get findMissing => 'छूटे हुए भुगतान ढूँढें';
+  @override
+  String get fullStatement => 'पूरा स्टेटमेंट';
+  @override
+  String recentDays(int days) => 'पिछले $days दिन';
+  @override
+  String get staleMatches => 'लेन-देन बदल गए हैं। जोड़ने से पहले मिलान फिर से देखें।';
+  @override
+  String get checkStatementRow => 'इसे पूरे स्टेटमेंट में जाँचें।';
+  @override
+  String get rowRepeated => 'इस स्टेटमेंट में दोबारा दर्ज है';
+  @override
+  String recoveryCounts(int gaps, int same, int check, int skipped) =>
+      '$gaps शायद छूटे · $same मिले · $check जाँचें · $skipped असफल या लंबित';
+  @override
+  String get recordedSources => 'पहले से दर्ज';
+  @override
+  String get possibleGaps => 'शायद छूट गए';
+  @override
+  String get recoveryHelp =>
+      'यहाँ सिर्फ़ दुकानों और सेवाओं के नए सफल भुगतान जोड़ सकते हैं। बाकी लेन-देन पूरे स्टेटमेंट में जाँचें।';
   @override
   String get coverageTitle => 'आज दर्ज हुआ';
   @override

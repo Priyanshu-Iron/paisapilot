@@ -3,6 +3,7 @@ import '../domain/candidate.dart';
 import '../domain/entry.dart';
 import '../domain/money.dart';
 import 'alert_parser.dart';
+import 'card_wording.dart';
 import 'day_reader.dart';
 
 /// A payment in a message that the person shared or pasted. The message itself isn't kept.
@@ -59,21 +60,6 @@ final _ownMoney = _re(
 );
 final _card = _re(r'\bcards?\b');
 
-/// Up to four words of a card's name. None of them leads to something else.
-const _whose =
-    r'(?:your |the )?(?:(?!(?:to|for|towards|at|on|from|using|with|by|via|through)\b)[\w&]+ ){0,4}';
-
-/// The rest of a sentence, but not the part that says whom to call about it.
-const _stretch =
-    r'(?:(?!\b(?:call|report|contact|block|manage|disputes?|number|back)\b)(?:[^.;!?\n]|\.(?=\d))){0,60}?';
-
-/// The card is what paid. A bank also names one in its warnings, and as what was paid.
-final _paidByCard = _re(
-  '\\b(?:spent|used|debited|charged|paid|payment|transaction|txn|purchase)\\b$_stretch'
-  '\\b(?:on|using|from|with|by|via|through) (?!the (?:back|number)\\b)${_whose}card\\b'
-  r'|\bcard (?:is |was |has been )?(?:spent|used|debited|charged)\b',
-);
-
 /// A sentence about an amount that says it wasn't charged.
 final _notCharged = _re(
   "(?:\\b(?:not|never|cannot|unable)\\b|n['’]t\\b"
@@ -112,16 +98,6 @@ final _isOperator = _re(
 /// The payee is only an address or a number, so it may be a person.
 final _someone = _re(r'\S@\S|\bto (?:(?:vpa|upi|mobile|number) )*[+x*]*\d');
 
-/// Paying a card's bill, or money put back on a card without saying why. What the card was used for
-/// is counted already, so this can't be spending, and it isn't income.
-final _cardBill = _re(
-  r'\bcredited (?:to|in|on) (?:your )?(?:[\w&]+ ){0,4}card\b'
-  r'|\bpayment\b.*\b(?:received|credited)\b.*\bcard\b|\breceived\b.*\bpayment\b.*\bcard\b'
-  r'|\bcard (?:bill|payment|dues)\b'
-  '|\\b(?:to|for|towards) ${_whose}cards?\\b'
-  r'(?=\s*(?:$|[.,;:!(]|(?:via|on|is|was|has|using|from|with|of|successful|successfully'
-  r'|a/c|ac|acct|account|services?|ltd|limited)\b))',
-);
 final _moved = _re(r'\b(?:credited|received|paid|debited|successful|successfully)\b');
 final _outcome = _re(
   r'\b(?:failed|failure|declined|unsuccessful|pending|cancell?ed|rejected|refund(?:ed)?|reversed'
@@ -230,7 +206,7 @@ MessageRead? readMessage(String text, {required DateTime now, required String ba
     paise: amounts.length == 1 ? amounts.single : null,
     payee: payee,
     direction: PaymentDirection.outgoing,
-    kind: payee == _billPayee ? EntryKind.unknown : EntryKind.expense,
+    kind: payee == cardBillPayee ? EntryKind.unknown : EntryKind.expense,
     status: EntryStatus.settled,
     proven: false,
     day: day,
@@ -250,7 +226,7 @@ MessageRead? readMessage(String text, {required DateTime now, required String ba
       .nonNulls
       .firstOrNull;
   final isCard = _card.hasMatch(said);
-  final cardBill = isCard && _cardBill.hasMatch(said) && !_backAgain.hasMatch(said);
+  final cardBill = isCard && isCardRepayment(said) && !_backAgain.hasMatch(said);
   final service = cardBill || (isRecharge || _bill.hasMatch(said)) && !_toMe.hasMatch(said);
   if (service && !owned) {
     final done = cardBill ? _moved : _done;
@@ -263,7 +239,7 @@ MessageRead? readMessage(String text, {required DateTime now, required String ba
     }
     return claimed(
       AlertParser.amountsIn(said),
-      payee: cardBill ? _billPayee : _payee(said, isRecharge: isRecharge),
+      payee: cardBill ? cardBillPayee : _payee(said, isRecharge: isRecharge),
       day: cardBill ? day : null,
     );
   }
@@ -291,7 +267,7 @@ MessageRead? readMessage(String text, {required DateTime now, required String ba
       read.direction == PaymentDirection.outgoing &&
       read.kind == EntryKind.unknown;
   // The parser takes a line break for a space, so a warning on its own line looks like one sentence.
-  final withCard = plain.split('\n').any(_paidByCard.hasMatch);
+  final withCard = plain.split('\n').any(paidByCard.hasMatch);
   // A payee that is a card is owed its bill.
   final toCard = cardBill || _card.hasMatch(read.merchant);
   // A denial, or an outcome after the warning, leaves it to the person.
@@ -312,7 +288,7 @@ MessageRead? readMessage(String text, {required DateTime now, required String ba
   return found(
     paise: read.amountPaise,
     payee: cardBill
-        ? _billPayee
+        ? cardBillPayee
         : forService && unnamed
         ? _payee(said, isRecharge: isRecharge)
         : read.merchant,
@@ -349,8 +325,6 @@ bool _isReceipt(String lines, String said) =>
         .split(_sentenceEnd)
         .map((line) => line.trim())
         .any((line) => _recharged.hasMatch(line) && !_condition.hasMatch(line));
-
-const _billPayee = 'Card bill payment';
 
 String _payee(String text, {required bool isRecharge}) {
   final operator = _operators[_operator.firstMatch(text)?[1]?.toLowerCase()];

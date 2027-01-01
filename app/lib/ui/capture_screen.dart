@@ -315,6 +315,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
     return FoundPayments(
       controller: _controller,
       candidates: payments,
+      statement: true,
       asksPaidVia: true,
       discovery: widget.discovery,
       ifLeft: 'You can choose the same file again later.',

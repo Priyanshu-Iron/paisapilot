@@ -408,8 +408,9 @@ class LedgerController extends ChangeNotifier {
   }
 
   /// The category to start from for a place called [name], or null.
-  Category? categoryOf(String name) =>
-      _data.rules[merchantKeyOf(name)] ?? hints.localCategory(name);
+  Category? categoryOf(String name) => !canRememberPayee(name)
+      ? null
+      : _data.rules[merchantKeyOf(name)] ?? hints.localCategory(name);
 
   /// Whether a category is all that is missing: money went out, and it went through.
   bool canSayWhatFor(String id) {
@@ -972,7 +973,11 @@ class LedgerController extends ChangeNotifier {
   /// Adds what the person chose to keep, in one go. Whatever is unclear waits in Review, and a
   /// payment already here learns where else it was seen. Preserve contradictory
   /// amounts as evidence under the same reference so the ledger holds the payment.
-  Future<void> addFound(List<FoundRow> rows) => _write(() {
+  Future<void> addFound(List<FoundRow> rows, {Ledger? comparedWith}) => _write(() {
+    // Check after queued alerts have finished and before creating any entries.
+    if (comparedWith != null && !identical(comparedWith, _ledger)) {
+      throw StateError('Compare with the updated ledger first');
+    }
     final ids = [for (final row in rows) row.add ? newId() : null];
     final added = <Entry>[];
     final seen = <String, Entry>{};
@@ -1162,7 +1167,8 @@ class LedgerController extends ChangeNotifier {
     final before = _data.entries.firstWhere((e) => e.id == id);
     // Later payments arrive with the recorded name, whatever the person calls this payee.
     final shown = edit(_ledger[id]?.entry ?? before);
-    final keys = {shown.merchantKey, if (shown.recordedMerchant != unknownPayee) shown.recordedKey};
+    final keys = {shown.merchantKey, shown.recordedKey}
+      ..removeWhere((key) => !canRememberPayee(key));
     final oldRules = {for (final key in keys) key: ?_data.rules[key]};
     LedgerData swap(LedgerData d, Entry Function(Entry) change, Map<String, Category> rules) =>
         d.copyWith(

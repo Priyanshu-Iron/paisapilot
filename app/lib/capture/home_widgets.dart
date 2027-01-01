@@ -133,7 +133,11 @@ class HomeWidgets extends ChangeNotifier {
       'title': s.today,
       'main': _line(formatPaise(paise), until: tomorrow, then: formatPaise(0)),
       'detail': _line(
-        count == 0 ? s.coverageNone : s.payments(count),
+        count > 0
+            ? s.payments(count)
+            : paise < 0
+            ? s.refunds
+            : s.coverageNone,
         until: tomorrow,
         then: s.coverageNone,
       ),

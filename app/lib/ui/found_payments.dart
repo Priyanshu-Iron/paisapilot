@@ -9,7 +9,9 @@ import '../discovery/upi_discovery.dart';
 import '../domain/calendar.dart';
 import '../domain/candidate.dart';
 import '../domain/entry.dart';
+import '../domain/ledger.dart';
 import '../domain/matching.dart';
+import '../domain/statement_recovery.dart';
 import '../domain/media.dart';
 import '../domain/money.dart';
 import 'paid_via_field.dart';
@@ -28,6 +30,7 @@ class FoundPayments extends StatefulWidget {
     this.files = const [],
     this.above,
     this.verb = 'Add',
+    this.statement = false,
     this.asksPaidVia = false,
     this.otherApp,
     this.discovery,
@@ -56,6 +59,7 @@ class FoundPayments extends StatefulWidget {
 
   /// Whether to ask how all of them were paid. [otherApp] and what the source says fill it in.
   final bool asksPaidVia;
+  final bool statement;
   final String? otherApp;
   final UpiDiscovery? discovery;
 
@@ -73,6 +77,15 @@ class FoundPayments extends StatefulWidget {
 class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPayments> {
   LedgerController get _controller => widget.controller;
   var _asking = false;
+  int? _days;
+  bool _stale = false;
+  void _changeWindow(int? days) => setState(() {
+    _days = days;
+    _stale = false;
+    _ticks.clear();
+    _asked.clear();
+    _problem = null;
+  });
   AiProblem? _problem;
   final _fixes = <int, ReadingFix>{};
 
@@ -236,8 +249,19 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
     _ => false,
   };
 
-  Future<void> _add(List<FoundRow> rows) async {
-    if (!await store(() => _controller.addFound(rows)) || !mounted) return;
+  Future<void> _add(List<FoundRow> rows, Ledger comparedWith) async {
+    _stale = false;
+    if (!await store(() => _controller.addFound(rows, comparedWith: comparedWith))) {
+      if (mounted && !identical(comparedWith, _controller.ledger)) {
+        setState(() {
+          _ticks.clear();
+          _asked.clear();
+          _stale = true;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
     final count = rows.where((r) => r.add).length;
     showUndo(
       context,
@@ -268,10 +292,26 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
 
   @override
   Widget build(BuildContext context) {
+    final strings = Strings.of(_controller.data.language);
+    final comparedWith = _controller.ledger;
     final found = _found;
+    final recovery = _days == null
+        ? null
+        : StatementRecovery(
+            found,
+            today: IstDay.of(_controller.clock()),
+            days: _days!,
+            rules: _controller.data.rules,
+          );
+    bool selected(int i, Candidate c, Match match) => recovery == null
+        ? _ticked(i, c, match)
+        : recovery.status[i] == RecoveryStatus.missing && (_ticks[i] ?? true);
     final rows = <FoundRow>[
       for (final (i, (c, match)) in found.indexed)
-        (found: _withPaidVia(c), match: match, add: _ticked(i, c, match)),
+        // Recovery is additions only. Even a skipped SamePayment would
+        // otherwise update the existing entry or stage a disputed amount.
+        if (recovery == null || selected(i, c, match))
+          (found: _withPaidVia(c), match: match, add: selected(i, c, match)),
     ];
     final chosen = rows.where((r) => r.add).length;
     final unclear = rows
@@ -289,7 +329,9 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
         )
         .length;
     final onlyKnown = chosen == 0 && rows.any((r) => r.match is SamePayment);
-    final pairs = widget.mayAskSarvam && _asked.isEmpty ? _controller.previewPairs(found) : null;
+    final pairs = recovery == null && widget.mayAskSarvam && _asked.isEmpty
+        ? _controller.previewPairs(found)
+        : null;
     return PopScope<Object?>(
       // With everything in the ledger already, there is nothing to lose.
       canPop:
@@ -297,6 +339,7 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
           unclear == 0 &&
           !_asking &&
           !saving &&
+          recovery == null &&
           rows.every((r) => r.match is SamePayment),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_asking && !saving) unawaited(_leave());
@@ -306,14 +349,17 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
           : guardSave(
               ActionPage(
                 action: [
-                  if (saveFailed) SaveFailed(Strings.of(_controller.data.language).saveFailed),
+                  if (_stale)
+                    SaveFailed(strings.staleMatches)
+                  else if (saveFailed)
+                    SaveFailed(Strings.of(_controller.data.language).saveFailed),
                   if (unclear > 0)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text('$unclear will wait in Review until you check it.'),
                     ),
                   FilledButton(
-                    onPressed: chosen == 0 && !onlyKnown ? null : () => _add(rows),
+                    onPressed: chosen == 0 && !onlyKnown ? null : () => _add(rows, comparedWith),
                     child: Text(onlyKnown ? 'Done' : '${widget.verb} $chosen'),
                   ),
                 ],
@@ -325,6 +371,26 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                   const SizedBox(height: 6),
                   const Text('Nothing is added until you say so. Tap a payment to change it.'),
                   const SizedBox(height: 12),
+                  if (widget.statement) ...[
+                    Text(strings.findMissing),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final days in <int?>[null, 7, 30])
+                          ChoiceChip(
+                            label: Text(
+                              days == null ? strings.fullStatement : strings.recentDays(days),
+                            ),
+                            selected: _days == days,
+                            onSelected: (on) {
+                              if (on) _changeWindow(days);
+                            },
+                          ),
+                      ],
+                    ),
+                    if (recovery != null) _RecoverySummary(recovery, strings),
+                    const SizedBox(height: 12),
+                  ],
                   if (widget.asksPaidVia) ...[
                     PaidViaField(
                       controller: _controller,
@@ -351,25 +417,70 @@ class _FoundPaymentsState extends State<FoundPayments> with SavesChanges<FoundPa
                       ),
                     ),
                   for (final (i, (c, match)) in found.indexed)
-                    _FoundRow(
-                      c,
-                      now: _controller.clock(),
-                      about: match is SamePayment && match.amountConflict(c)
-                          ? 'This reference also shows ${formatPaise(match.known.recordedAmountPaise)}. '
-                                'Choose the correct amount in Review.'
-                          : _about(match, asked: _asked.containsKey(i)),
-                      file: c.page < widget.files.length ? widget.files[c.page] : null,
-                      ticked: _ticked(i, c, match),
-                      onTick: widget.mustConfirm && !_confirmed.contains(i)
-                          ? (_) => _edit(i, c)
-                          : c.amountPaise == null
-                          ? null
-                          : (on) => setState(() => _ticks[i] = on),
-                      onEdit: () => _edit(i, c),
-                    ),
+                    if (recovery == null || recovery.status.containsKey(i))
+                      _FoundRow(
+                        c,
+                        now: _controller.clock(),
+                        about: recovery?.status[i] == RecoveryStatus.check
+                            ? strings.checkStatementRow
+                            : widget.statement && match is Repeat
+                            ? strings.rowRepeated
+                            : match is SamePayment && match.amountConflict(c)
+                            ? 'This reference also shows ${formatPaise(match.known.recordedAmountPaise)}. '
+                                  'Choose the correct amount in Review.'
+                            : _about(match, asked: _asked.containsKey(i)),
+                        file: c.page < widget.files.length ? widget.files[c.page] : null,
+                        ticked: selected(i, c, match),
+                        onTick: recovery != null && recovery.status[i] != RecoveryStatus.missing
+                            ? null
+                            : widget.mustConfirm && !_confirmed.contains(i)
+                            ? (_) => _edit(i, c)
+                            : c.amountPaise == null
+                            ? null
+                            : (on) => setState(() => _ticks[i] = on),
+                        onEdit: () => _edit(i, c),
+                      ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+class _RecoverySummary extends StatelessWidget {
+  const _RecoverySummary(this.preview, this.strings);
+  final StatementRecovery preview;
+  final Strings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = preview.count;
+    final dates = preview.byDay.keys.toList()..sort();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('${preview.first} – ${preview.last} IST'),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            strings.recoveryCounts(
+              count(RecoveryStatus.missing),
+              count(RecoveryStatus.matched),
+              count(RecoveryStatus.check),
+              count(RecoveryStatus.excluded),
+            ),
+          ),
+        ),
+        if (preview.sources.isNotEmpty)
+          Text(
+            '${strings.recordedSources} · ${preview.sources.entries.map((e) => "${strings.sourceName(e.key)} ${e.value}").join(" · ")}',
+          ),
+        if (dates.isNotEmpty)
+          Text(
+            '${strings.possibleGaps} · ${dates.map((d) => "${strings.shortDate(d)} (${preview.byDay[d]})").join(" · ")}',
+          ),
+        Text(strings.recoveryHelp),
+      ],
     );
   }
 }

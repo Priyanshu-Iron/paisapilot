@@ -9,6 +9,28 @@ abstract class SafetyInEnglish extends Strings {
   const SafetyInEnglish();
 
   @override
+  String get findMissing => Strings.english.findMissing;
+  @override
+  String get fullStatement => Strings.english.fullStatement;
+  @override
+  String recentDays(int days) => Strings.english.recentDays(days);
+  @override
+  String get staleMatches => Strings.english.staleMatches;
+  @override
+  String get checkStatementRow => Strings.english.checkStatementRow;
+  @override
+  String get rowRepeated => Strings.english.rowRepeated;
+  @override
+  String recoveryCounts(int gaps, int same, int check, int skipped) =>
+      Strings.english.recoveryCounts(gaps, same, check, skipped);
+  @override
+  String get recordedSources => Strings.english.recordedSources;
+  @override
+  String get possibleGaps => Strings.english.possibleGaps;
+  @override
+  String get recoveryHelp => Strings.english.recoveryHelp;
+
+  @override
   Strings get safety => Strings.english;
 
   @override

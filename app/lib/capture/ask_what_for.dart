@@ -163,7 +163,7 @@ class AskWhatFor extends ChangeNotifier {
         return byUse != 0 ? byUse : a.index.compareTo(b.index);
       });
     return {
-      ?_controller.data.rules[e.merchantKey],
+      if (canRememberPayee(e.merchant)) ?_controller.data.rules[e.merchantKey],
       ?_controller.hints.localCategory(e.merchant),
       ...rest,
     }.take(_fits).toList();
@@ -218,7 +218,7 @@ class AskWhatFor extends ChangeNotifier {
         if (item == null || !_controller.canSayWhatFor(id)) return _cancel(id);
         if (category == null) return _show(item, quiet: true, unsure: true);
         final learnable =
-            item.review == ReviewReason.uncategorised && item.entry.merchant != unknownPayee;
+            item.review == ReviewReason.uncategorised && canRememberPayee(item.entry.merchant);
         _undo[id] = await _controller.sayWhatFor(id, category);
         await _saved(id, category, learnable: learnable);
       case 'undo':

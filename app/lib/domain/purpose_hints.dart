@@ -1,4 +1,5 @@
 import 'entry.dart';
+import 'merchant.dart';
 
 /// Local classification and the independent, fixed catalog shown to the user.
 final class PurposeHints {
@@ -31,7 +32,7 @@ final class PurposeHints {
 
   /// The category every recognised word agrees on, or null.
   Category? localCategory(String merchant) {
-    final found = {for (final word in _words(merchant)) ?_rules[word]};
+    final found = {?merchantCategory(merchant), for (final word in _words(merchant)) ?_rules[word]};
     return found.length == 1 ? found.single : null;
   }
 
