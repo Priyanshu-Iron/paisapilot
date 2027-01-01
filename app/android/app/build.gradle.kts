@@ -18,6 +18,10 @@ val ownKey = defines["PAISAPILOT_BYOK"] == "true"
 // A separate app with its own storage, so a test on a phone can't touch the ledger in the real one.
 val deviceTest = defines["PAISAPILOT_DEVICE_TEST"] == "true"
 
+if (deviceTest && (gateway.isNotEmpty() || trial || ownKey)) {
+    throw GradleException("Isolated device tests use fictional providers only.")
+}
+
 android {
     namespace = "io.github.priyanshuiron.paisapilot"
     // The evening reminder's plugin needs 37, which is newer than Flutter's own default.
@@ -51,14 +55,17 @@ android {
     val reach = if (gateway.isNotEmpty() || ownKey) "online" else "offline"
     sourceSets.getByName("release").manifest.srcFile("src/$reach/AndroidManifest.xml")
 
+    if (deviceTest) {
+        sourceSets.getByName("debug").manifest.srcFile("src/qa/AndroidManifest.xml")
+    }
+
     buildTypes {
         debug {
             if (deviceTest) applicationIdSuffix = ".devicetest"
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Only a separately reviewed signing process may sign a production artifact.
+            signingConfig = null
         }
     }
 }
@@ -77,6 +84,9 @@ dependencies {
 // The app would leave the assistant out of such a release. Say so now instead.
 gradle.taskGraph.whenReady {
     val releasing = allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }
+    if (releasing && deviceTest) {
+        throw GradleException("Device tests require the isolated debug application ID.")
+    }
     if (releasing && gateway.isNotEmpty() && !Regex("https://[a-z0-9.-]+/?").matches(gateway)) {
         throw GradleException("PAISAPILOT_GATEWAY must be https with nothing after the host.")
     }

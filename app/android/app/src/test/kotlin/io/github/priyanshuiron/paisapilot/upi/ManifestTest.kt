@@ -54,6 +54,33 @@ class ManifestTest {
     )
 
     @Test
+    fun `isolated QA removes the real listener and accepts only a launcher intent`() {
+        val qa = read("qa")
+        val namespace = "io.github.priyanshuiron.paisapilot"
+        assertEquals(
+            mapOf("android:name" to "$namespace.capture.AlertListener", "tools:node" to "remove"),
+            qa.all("service").single().attributes(),
+        )
+        val activity = qa.all("activity").single()
+        assertEquals("$namespace.MainActivity", activity.getAttribute("android:name"))
+        assertEquals("replace", activity.getAttribute("tools:node"))
+        assertEquals("android.intent.action.MAIN", activity.all("action").single().getAttribute("android:name"))
+        assertEquals(
+            listOf(mapOf("android:name" to "android.permission.INTERNET")) +
+                forRecaps.map { mapOf("android:name" to it, "tools:node" to "remove") },
+            qa.all("uses-permission").map { it.attributes() },
+        )
+    }
+
+    @Test
+    fun `all app manifests stay free of SMS permissions and receivers`() {
+        for (variant in listOf("main", "debug", "profile", "qa", "online", "offline")) {
+            val names = read(variant).all("*").map { it.getAttribute("android:name") }
+            assertEquals(variant, emptyList<String>(), names.filter { it.contains("SMS", ignoreCase = true) })
+        }
+    }
+
+    @Test
     fun `it also refuses the permissions that plugins would add`() {
         val refused = read("offline")
         assertEquals(forRecaps.size, refused.all("*").size)

@@ -31,7 +31,7 @@ flutter run -d chrome --web-port 8080 --dart-define=PAISAPILOT_GATEWAY=http://lo
 
 ### On a phone
 
-`sh tool/device_test.sh` tests the encrypted ledger on a connected, unlocked Android phone. It uses a separate app, `io.github.priyanshuiron.paisapilot.devicetest`, with made-up payments, and removes it afterwards. Set `ANDROID_HOME` and `JAVA_HOME` first.
+`sh tool/device_test.sh` tests the encrypted ledger on a connected, unlocked Android phone. It checks the package and manifest before installing `io.github.priyanshuiron.paisapilot.devicetest` with made-up payments. It refuses a pre-existing QA installation and removes its own installation afterwards. Use a disposable emulator where possible. The debug QA overlay removes the real listener and share targets. Flutter retains its debug VM connection. Assistant settings are rejected. Set `ANDROID_HOME` and `JAVA_HOME` first.
 
 Without a phone, the [Simulators workflow](../.github/workflows/ios.yml) goes through Ask your money and a week on Save on an iPhone simulator and an Android emulator, with made-up payments and a stand-in for Sarvam. It also runs the ledger test on the emulator. Start it by hand on GitHub.
 
@@ -76,4 +76,4 @@ flutter build apk --release \
   --dart-define=PAISAPILOT_TRIAL=true --dart-define=PAISAPILOT_BYOK=true
 ```
 
-A local reproducible Flutter build uses the developer debug signing configuration; the published APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git; future release updates must use the same release key. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build; do not uninstall a debug app if you need its local ledger.
+On the reliability branch, release builds have no signing configuration. Debug signing is reserved for development. The published v0.5.5 APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git. Verify the [published signer and package](../docs/reliability-roadmap.md#signing-continuity) before any future update. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build. Keep any installation whose local ledger you still need.

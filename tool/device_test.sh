@@ -12,8 +12,6 @@ app=$real.devicetest
 apk=build/app/outputs/flutter-apk/app-debug.apk
 aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
 
-real_app() { adb shell dumpsys package "$real" | grep -E 'versionCode|firstInstallTime|lastUpdateTime' || true; }
-
 flutter build apk --debug --target-platform "${PLATFORM:-android-arm64}" \
   --target integration_test/device_test.dart --dart-define=PAISAPILOT_DEVICE_TEST=true
 
@@ -23,10 +21,23 @@ if [ "$built" != "$app" ]; then
   exit 1
 fi
 
-before=$(real_app)
-trap 'adb uninstall "$app" >/dev/null 2>&1 || true' EXIT
-adb uninstall "$app" >/dev/null 2>&1 || true
+manifest=$("$aapt" dump xmltree "$apk" AndroidManifest.xml)
+case "$manifest" in
+  *AlertListener*|*NotificationListenerService*|*BIND_NOTIFICATION_LISTENER*|*SMS*|*RECEIVE_MMS*|*WAP_PUSH*|*POST_NOTIFICATIONS*|*RECORD_AUDIO*|*android.intent.action.SEND*)
+    echo "Unsafe QA manifest. Refusing installation." >&2
+    exit 1 ;;
+  *android.intent.action.MAIN*) ;;
+  *) echo "Cannot verify the QA manifest." >&2; exit 1 ;;
+esac
+
+# Never replace an existing installation or remove its data.
+installed=$(adb shell pm list packages -u "$app")
+if [ -n "$installed" ]; then
+  echo "An existing QA package was found. Use a clean emulator." >&2
+  exit 1
+fi
 adb install "$apk"
+trap 'adb uninstall "$app" >/dev/null 2>&1 || true' EXIT
 
 for run in first second; do
   adb shell am force-stop "$app"
@@ -42,7 +53,6 @@ for run in first second; do
     sleep 1
   done
   echo "== $run run"
-  echo "$log" | sed 's/.*flutter *: //'
   checked=$(echo "$log" | grep -c "CHECKED $run:" || true)
   case $checked$log in
     2*'All tests passed!'*) ;;
@@ -50,8 +60,4 @@ for run in first second; do
   esac
 done
 
-if [ "$(real_app)" != "$before" ]; then
-  echo "The real PaisaPilot changed during the test." >&2
-  exit 1
-fi
-echo "Passed. The real PaisaPilot wasn't touched."
+echo "Passed both runs in the isolated QA package."
