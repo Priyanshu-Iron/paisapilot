@@ -9,45 +9,75 @@ that exact file on an emulator before anybody else gets it.
   apk_signature.py take UNSIGNED.apk SIGNED.apk SIGNATURE
   apk_signature.py give UNSIGNED.apk SIGNATURE OUT.apk
 
-The signature is everything the signing added: three small files in META-INF, a block before the
-list of files, and that list. `take` refuses if the signing changed anything else. `give` checks
-nothing, so compare the SHA-256 of OUT.apk with the signed file's. It has to be the same.
+The signature is everything the signing wrote: three small files in META-INF, a block before the
+list of files, that list, and the few bytes in front of each file that keep it in place. `take`
+refuses if the contents of any file changed. `give` checks nothing, so compare the SHA-256 of
+OUT.apk with the signed file's. It has to be the same.
 """
 
 import base64
-import difflib
 import gzip
 import json
+import struct
 import sys
 
-# Signing adds about 20 kB to an APK of ours. Much more means that it rewrote the files too.
+# Signing adds about 20 kB to an APK of ours, before compression. Much more means that it changed
+# the files themselves.
 MOST = 512 * 1024
 
 
+def files(apk: bytes) -> tuple[dict[str, tuple[int, int]], list[tuple[int, int]]]:
+    """Where each file's stored bytes are, by name, and the same places in the order they lie."""
+    end = apk.rfind(b"PK\x05\x06", max(0, len(apk) - 65557))
+    if end < 0:
+        sys.exit("Not a ZIP file.")
+    count, _, at = struct.unpack_from("<HII", apk, end + 10)
+    if at == 0xFFFFFFFF:
+        sys.exit("ZIP64 is not supported.")
+    found = {}
+    for _ in range(count):
+        if apk[at : at + 4] != b"PK\x01\x02":
+            sys.exit("The list of files is damaged.")
+        (size,) = struct.unpack_from("<I", apk, at + 20)
+        name_length, extra, comment = struct.unpack_from("<HHH", apk, at + 28)
+        (header,) = struct.unpack_from("<I", apk, at + 42)
+        name = apk[at + 46 : at + 46 + name_length].decode()
+        own_name, own_extra = struct.unpack_from("<HH", apk, header + 26)
+        found[name] = (header + 30 + own_name + own_extra, size)
+        at += 46 + name_length + extra + comment
+    return found, sorted(found.values())
+
+
 def take(unsigned: bytes, signed: bytes) -> bytes:
-    same = 0
-    limit = min(len(unsigned), len(signed))
-    step = 1 << 20
-    while same < limit and unsigned[same : same + step] == signed[same : same + step]:
-        same += step
-    same = min(same, limit)
-    while same < limit and unsigned[same] == signed[same]:
-        same += 1
-    old, new = unsigned[same:], signed[same:]
-    if len(new) > MOST or len(old) > MOST:
-        sys.exit(f"The files differ from byte {same} on, which is more than a signature.")
-    parts: list[list] = [["same", 0, same]]
+    before, _ = files(unsigned)
+    after, places = files(signed)
+    by_place = {place: name for name, place in after.items()}
+    parts: list[list] = []
+    new = bytearray()
+    added = 0
+
+    def flush() -> None:
+        nonlocal added
+        if new:
+            added += len(bytes(new).rstrip(b"\0"))
+            parts.append(["new", base64.b64encode(bytes(new)).decode()])
+            new.clear()
+
     at = 0
-    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
-    for block in matcher.get_matching_blocks():
-        if block.size < 32:
-            continue
-        if block.b > at:
-            parts.append(["new", base64.b64encode(new[at : block.b]).decode()])
-        parts.append(["same", same + block.a, block.size])
-        at = block.b + block.size
-    if at < len(new):
-        parts.append(["new", base64.b64encode(new[at:]).decode()])
+    for start, size in places:
+        # Signing may write each file's header again, to keep the file where Android wants it.
+        new += signed[at:start]
+        old = before.get(by_place[(start, size)])
+        if old and old[1] == size and unsigned[old[0] : old[0] + size] == signed[start : start + size]:
+            flush()
+            parts.append(["same", old[0], size])
+        else:
+            new += signed[start : start + size]
+        at = start + size
+    new += signed[at:]
+    flush()
+    if added > MOST:
+        sys.exit(f"Signing added {added} bytes, which is more than a signature.")
     return gzip.compress(json.dumps(parts).encode(), 9, mtime=0)
 
 
