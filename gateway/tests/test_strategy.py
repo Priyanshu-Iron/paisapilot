@@ -14,7 +14,7 @@ from paisapilot_gateway.app import create_app
 from paisapilot_gateway.sarvam import ClassifierError, SarvamClassifier
 from paisapilot_gateway.strategy import StrategyRequest, every_request, read_result
 
-from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
+from .conftest import CODE, FAKE_KEY, NOW, SHARED, access, bearer
 
 CONTRACT = json.loads((SHARED / "golden" / "strategy_contract.json").read_text())
 QUESTION = CONTRACT["question"]
@@ -146,7 +146,7 @@ def test_failures_are_not_retried(sarvam):
 
 
 def test_works_without_a_key_by_reporting_ai_disabled():
-    response = TestClient(create_app(None, access=access())).post(
+    response = TestClient(create_app(None, access=access(), clock=lambda: NOW)).post(
         "/v1/strategy", json=QUESTION, headers=bearer(CODE)
     )
     assert (response.status_code, response.json()) == (503, {"error": "ai_disabled"})

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from paisapilot_gateway.app import create_app
 
-from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
+from .conftest import CODE, FAKE_KEY, NOW, SHARED, access, bearer
 
 
 def invalid_requests() -> list:
@@ -75,7 +75,7 @@ def test_invalid_model_output_is_not_passed_on(client, sarvam):
 
 
 def test_works_without_a_key_by_reporting_ai_disabled():
-    client = TestClient(create_app(None, access=access()), headers=bearer(CODE))
+    client = TestClient(create_app(None, access=access(), clock=lambda: NOW), headers=bearer(CODE))
     assert client.get("/healthz").json() == {"status": "ok", "ai": "disabled"}
     response = client.post("/v1/classify", json={"hints": ["print"]})
     assert response.status_code == 503

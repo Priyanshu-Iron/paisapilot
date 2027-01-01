@@ -15,7 +15,7 @@ from paisapilot_gateway.insights import RULES, InsightRequest, read_result
 from paisapilot_gateway.sarvam import SarvamClassifier
 from paisapilot_gateway.strategy import codes
 
-from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
+from .conftest import CODE, FAKE_KEY, NOW, SHARED, access, bearer
 
 CONTRACT = json.loads((SHARED / "golden" / "insight_contract.json").read_text())
 QUESTION = CONTRACT["question"]
@@ -104,7 +104,7 @@ def test_asks_sarvam_105b_to_reason_with_only_the_approved_shares(sarvam):
 
 
 def test_works_without_a_key_by_reporting_ai_disabled():
-    response = TestClient(create_app(None, access=access())).post(
+    response = TestClient(create_app(None, access=access(), clock=lambda: NOW)).post(
         "/v1/insights", json=QUESTION, headers=bearer(CODE)
     )
     assert (response.status_code, response.json()) == (503, {"error": "ai_disabled"})

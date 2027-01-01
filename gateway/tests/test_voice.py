@@ -22,7 +22,7 @@ from paisapilot_gateway.voice import (
     read_transcript,
 )
 
-from .conftest import CODE, FAKE_KEY, SHARED, access, bearer
+from .conftest import CODE, FAKE_KEY, NOW, SHARED, access, bearer
 
 CONTRACT = json.loads((SHARED / "golden" / "voice_contract.json").read_text())
 MP3 = b"\xff\xf3\xc0\xc4" + bytes(60)
@@ -193,7 +193,7 @@ def test_network_failures_become_codes_and_are_not_retried(
 
 @pytest.mark.parametrize(("path", "body"), CALLS)
 def test_works_without_a_key_by_reporting_ai_disabled(path, body):
-    response = TestClient(create_app(None, access=access())).post(
+    response = TestClient(create_app(None, access=access(), clock=lambda: NOW)).post(
         f"/v1/voice/{path}", json=body, headers=bearer(CODE)
     )
     assert (response.status_code, response.json()) == (503, {"error": "ai_disabled"})
