@@ -6,8 +6,8 @@ import 'widgets.dart';
 
 /// The version in pubspec.yaml. A test keeps them the same, so that a new version can't come out
 /// without somebody looking at what [WhatsNewScreen] says about it.
-const currentVersion = '0.5.5';
-const currentBuild = 16;
+const currentVersion = '0.6.0';
+const currentBuild = 17;
 
 /// What changed since the version somebody last read about. It takes the place of the first screen after an update, until
 /// [onDone]. Nothing here is fetched.
@@ -48,9 +48,14 @@ class WhatsNewScreen extends StatelessWidget {
                 ),
               ),
               for (final (icon, text) in [
-                (Icons.storefront_outlined, s.newPlace),
-                (Icons.restaurant_outlined, s.newFood),
+                (Icons.store_outlined, s.newShops),
+                (Icons.replay_outlined, s.newRefunds),
+                (Icons.manage_search_outlined, s.newMissing),
                 // From earlier versions, for those who went past them.
+                if (since < 16) ...[
+                  (Icons.storefront_outlined, s.newPlace),
+                  (Icons.restaurant_outlined, s.newFood),
+                ],
                 if (since < 15) (Icons.privacy_tip_outlined, s.newPrivacy),
                 if (since < 14) (Icons.explore_outlined, s.newOpening),
                 if (alerts && since < 13) ...[

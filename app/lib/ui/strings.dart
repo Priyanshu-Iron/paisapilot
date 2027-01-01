@@ -453,6 +453,9 @@ abstract class Strings {
 
   // What a new version says about itself, once
   String newIn(String version);
+  String get newShops;
+  String get newRefunds;
+  String get newMissing;
   String get newPlace;
   String get newFood;
   String get newAdverts;
@@ -1388,6 +1391,15 @@ class _English extends Strings {
   String get notTransaction => 'Not a transaction';
   @override
   String newIn(String version) => 'New in v$version';
+  @override
+  String get newShops =>
+      'A bank debit to a clearly named business, such as a garage, pharmacy or grocery shop, now counts as spending without asking. A debit to a person’s name still asks. Earlier totals can go up.';
+  @override
+  String get newRefunds =>
+      'A refund is now matched to its purchase, and a payment that was reported twice counts once. A day with more refunded than spent shows a minus total. Earlier totals can go down.';
+  @override
+  String get newMissing =>
+      'After you open a bank statement, you can now look for payments from the last 7 or 30 days that your ledger doesn’t have. You choose what to add, and one undo takes it back.';
   @override
   String get newPlace =>
       'You can now say where you spent a payment that was read for you. It’s optional, and the name is offered again next time.';
@@ -2475,6 +2487,15 @@ class _Hindi extends Strings {
   String get notTransaction => 'यह लेन-देन नहीं है';
   @override
   String newIn(String version) => 'v$version में नया';
+  @override
+  String get newShops =>
+      'जिस बैंक डेबिट में किसी कारोबार का साफ़ नाम हो, जैसे गैराज, दवा की दुकान या किराना, वह अब बिना पूछे खर्च में जुड़ता है। किसी व्यक्ति के नाम वाला डेबिट अब भी पूछता है। इससे पुराने जोड़ बढ़ सकते हैं।';
+  @override
+  String get newRefunds =>
+      'रिफ़ंड अब अपनी खरीद से मिलाया जाता है, और दो बार बताया गया पेमेंट एक ही बार गिना जाता है। जिस दिन खर्च से ज़्यादा रिफ़ंड आया, उस दिन का जोड़ माइनस में दिखता है। इससे पुराने जोड़ घट सकते हैं।';
+  @override
+  String get newMissing =>
+      'बैंक स्टेटमेंट खोलने के बाद अब आप पिछले 7 या 30 दिनों के वे पेमेंट ढूँढ सकते हैं जो आपके हिसाब में नहीं हैं। क्या जोड़ना है, यह आप चुनते हैं, और जोड़ा हुआ एक बार में वापस हटा सकते हैं।';
   @override
   String get newPlace =>
       'जो पेमेंट अपने-आप पढ़ा गया, उसमें अब आप लिख सकते हैं कि खर्च कहाँ किया। यह ज़रूरी नहीं है, और अगली बार वही नाम फिर सुझाया जाता है।';

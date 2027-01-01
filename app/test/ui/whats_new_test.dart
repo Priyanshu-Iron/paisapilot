@@ -159,24 +159,38 @@ void main() {
     expect(news, findsNothing);
   });
 
+  // The page is a list that builds only what is near the screen, so these use a tall one.
+  const tall = Size(392, 2600);
+
   testWidgets('says only what is new since the version that was read', (tester) async {
-    await open(tester, TextStore({...oldLedger(), 'news_seen': 15}));
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 16}), size: tall);
+    expect(find.text(s.newShops), findsOneWidget, reason: 'an earlier total can change');
+    expect(find.text(s.newRefunds), findsOneWidget, reason: 'an earlier total can change');
+    expect(find.text(s.newMissing), findsOneWidget);
+    expect(find.text(s.newPlace), findsNothing);
+    expect(find.text(s.newFood), findsNothing);
+
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 15}), size: tall);
+    expect(find.text(s.newShops), findsOneWidget);
     expect(find.text(s.newPlace), findsOneWidget);
     expect(find.text(s.newFood), findsOneWidget, reason: 'an earlier total can change');
     expect(find.text(s.newPrivacy), findsNothing);
 
-    await open(tester, TextStore({...oldLedger(), 'news_seen': 14}));
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 14}), size: tall);
     expect(find.text(s.newPrivacy), findsOneWidget);
     expect(find.text(s.newOpening), findsNothing);
 
-    await open(tester, TextStore({...oldLedger(), 'news_seen': 13}));
+    await open(tester, TextStore({...oldLedger(), 'news_seen': 13}), size: tall);
     expect(find.text(s.newOpening), findsOneWidget);
     expect(find.text(s.newAdverts), findsNothing);
     expect(find.text(s.newDiscard), findsNothing);
 
     // v0.5.1 had no such page, so v0.5.2 is new too.
-    await open(tester, TextStore(oldLedger()));
+    await open(tester, TextStore(oldLedger()), size: tall);
     for (final text in [
+      s.newShops,
+      s.newRefunds,
+      s.newMissing,
       s.newPlace,
       s.newFood,
       s.newPrivacy,
@@ -258,7 +272,7 @@ void main() {
   });
 
   testWidgets('an iPhone, which has no alerts, isn’t told about them', (tester) async {
-    await open(tester, TextStore(oldLedger()), android: false);
+    await open(tester, TextStore(oldLedger()), android: false, size: tall);
     expect(news, findsOneWidget);
     expect(find.text(s.newDiscard), findsNothing);
     expect(find.text(s.newOpening), findsOneWidget);
@@ -278,6 +292,8 @@ void main() {
         done,
         100,
         scrollable: find.descendant(of: news, matching: find.byType(Scrollable)).first,
+        // Nine points at twice the text size are a long way down.
+        maxScrolls: 200,
       );
       await tester.ensureVisible(done);
       await tester.pumpAndSettle();

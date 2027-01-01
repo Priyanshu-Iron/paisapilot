@@ -1,5 +1,6 @@
 // Runs on a real phone, in a separate app. Start it with tool/device_test.sh, which runs it twice
-// with a stop in between.
+// with a stop in between. tool/update_test.sh installs it over the same test from an earlier
+// version instead, and it then checks the ledger which that one left behind.
 //
 // Never use `flutter test -d` or `flutter run` for this. They can uninstall the PaisaPilot that is
 // already on the phone, and its ledger goes with it.
@@ -21,6 +22,8 @@ import 'package:paisapilot/launch.dart' show bundledHints;
 import 'package:paisapilot/domain/goal.dart';
 import 'package:paisapilot/domain/setup.dart';
 import 'package:paisapilot/launch_device.dart' as device;
+import 'package:paisapilot/privacy_policy.dart';
+import 'package:paisapilot/ui/device_app.dart';
 import 'package:paisapilot/ui/strings.dart';
 import 'package:paisapilot/ui/whats_new.dart';
 import 'package:path/path.dart' as p;
@@ -36,6 +39,10 @@ void main() {
 
   /// Whether this run found no ledger. The run after it checks what this one left behind.
   late bool isFirst;
+
+  /// Whether the ledger is the one an earlier version's test saved, before this was installed
+  /// over it. That version had read about its own news only.
+  var isUpdate = false;
 
   EncryptedLedgerStore open() => EncryptedLedgerStore(file: file, vault: vault);
 
@@ -104,6 +111,61 @@ void main() {
       ),
     );
     expected = jsonEncode(data.toJson());
+    if (!isFirst) {
+      final store = open();
+      isUpdate = (await store.load()).newsSeen < currentBuild;
+      await store.close();
+    }
+  });
+
+  test('update: the earlier version’s ledger opens with everything in it', () async {
+    if (!isUpdate) return;
+    final store = open();
+    final old = await store.load();
+    // The earlier test saved the week and the goal, without the payments above.
+    final week = data.entries.where((e) => !e.id.startsWith('qa-'));
+    expect(old.entries, isNotEmpty);
+    expect(
+      jsonEncode([for (final e in old.entries) e.toJson()]),
+      jsonEncode([for (final e in week) e.toJson()]),
+    );
+    expect(jsonEncode(old.goal!.toJson()), jsonEncode(data.goal!.toJson()));
+    expect(old.setup, SetupStage.done);
+    // As for somebody who read the privacy notice in that version. It would come first.
+    await store.save(old.copyWith(privacySeen: privacyVersion));
+    await store.close();
+    done('update: the earlier ledger opened whole');
+  });
+
+  testWidgets('update: the app says once what is new and keeps every payment', (tester) async {
+    if (!isUpdate) return;
+    await device.launch();
+    await tester.pumpAndSettle();
+    final controller = tester.widget<DeviceApp>(find.byType(DeviceApp)).controller;
+    final before = jsonEncode([for (final e in controller.data.entries) e.toJson()]);
+    expect(controller.data.entries, isNotEmpty);
+    expect(find.text(s.newIn(currentVersion)), findsOneWidget);
+    expect(find.text(s.newShops), findsOneWidget);
+    final read = find.text(s.gotIt);
+    await tester.ensureVisible(read);
+    await tester.pumpAndSettle();
+    await tester.tap(read);
+    // Settling waits for animations, not for the encrypted save.
+    final home = find.byType(NavigationBar);
+    final waited = Stopwatch()..start();
+    while (home.evaluate().isEmpty && waited.elapsed < const Duration(seconds: 10)) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(home, findsOneWidget);
+    expect(find.text(s.newIn(currentVersion)), findsNothing);
+
+    final store = open();
+    final kept = await store.load();
+    await store.close();
+    expect(kept.newsSeen, currentBuild);
+    expect(jsonEncode([for (final e in kept.entries) e.toJson()]), before);
+    expect(kept.goal!.asidePaise, 50000);
+    done('update: news read once, ledger kept');
   });
 
   test('first run: saves a ledger that can’t be read as text', () async {
@@ -144,7 +206,7 @@ void main() {
   });
 
   test('second run: the ledger is as it was before the app was stopped', () async {
-    if (isFirst) return;
+    if (isFirst || isUpdate) return;
     final store = open();
     final restored = await store.load();
     expect(jsonEncode(restored.toJson()), expected);
@@ -156,7 +218,7 @@ void main() {
   });
 
   testWidgets('second run: the app sets a goal and counts what was put aside', (tester) async {
-    if (isFirst) return;
+    if (isFirst || isUpdate) return;
     Future<void> tap(String text) async {
       final target = find.text(text);
       if (target.evaluate().isEmpty) {

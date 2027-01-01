@@ -37,6 +37,16 @@ Without a phone, the [Simulators workflow](../.github/workflows/ios.yml) goes th
 
 **Don't use `flutter test -d` or `flutter run` on a phone that has the real PaisaPilot.** Flutter can uninstall it, and the ledger goes with it.
 
+### Before a release
+
+The [Release candidate workflow](../.github/workflows/candidate.yml) runs on a branch that is about to become a release. It holds no signing key.
+
+- **It builds** the separate test app and the release, unsigned, with the three settings below. [`tool/check_apk.py`](../tool/check_apk.py) compares what the release declares with the last published APK: the package, a later version code, and the same permissions, components and actions, with everything its dependencies add. Anything to do with text messages fails.
+- **The test app on an emulator.** `tool/device_test.sh` as above, then [`tool/update_test.sh`](../tool/update_test.sh), which installs this version's test over the last release's test and reads the ledger that one saved.
+- **The release on an emulator.** [`tool/release_apk_test.py`](../tool/release_apk_test.py) taps through setup, adds one made-up expense, stops the app and opens it again. Android installs no unsigned APK, so this uses a copy signed with a key that is made for the check and thrown away.
+
+The signed file is tried last. After signing, `tool/apk_signature.py take` writes out what the signing added. The Simulators workflow, started with that, puts the signed APK together again from the unsigned one, checks its SHA-256 and certificate, and installs it over the last published APK on an offline emulator. A signature is part of every published APK and is not a key.
+
 For a hosted demo, add `--no-web-resources-cdn` to `flutter build web` so that the page loads nothing from other sites.
 
 | Folder | What it does |

@@ -5,14 +5,33 @@ name: Simulators
 # The emulator also runs the encrypted-ledger test. None of these is a phone: this says nothing
 # about the Keychain, backups, files or payment alerts on one. Started by hand, because it takes a
 # while. Signs nothing, needs no Apple account and uses no secrets. It keeps the screenshots.
+#
+# Given a signature, it tries a signed release instead, before that is published: it puts the
+# signed APK together from the unsigned one that the Release candidate workflow built, and
+# installs it over the release before it on an offline emulator. The signing key stays with the
+# maintainer. See tool/apk_signature.py.
 on:
   workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: "To try a signed release: the number of the Release candidate run that built it"
+        required: false
+        type: string
+      signature:
+        description: "Its signature from tool/apk_signature.py take, in base64"
+        required: false
+        type: string
+      signed_sha256:
+        description: "SHA-256 of the signed APK"
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   ios:
+    if: ${{ inputs.signature == '' }}
     runs-on: macos-15
     timeout-minutes: 45
     defaults:
@@ -89,6 +108,7 @@ jobs:
           path: ${{ runner.temp }}/simulator*.png
 
   android:
+    if: ${{ inputs.signature == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     defaults:
@@ -160,4 +180,60 @@ jobs:
           name: emulator
           path: |
             ${{ runner.temp }}/emulator*.png
+            ${{ runner.temp }}/emulator.log
+
+  signed-update:
+    if: ${{ inputs.signature != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      PACKAGE: io.github.priyanshuiron.paisapilot
+      # The certificate of every public beta, as in each release's notes.
+      SIGNER: dbdf24c6b2f4fc6f9a4cf72b82da16c70847ddf3f0afd9d74da791e6cff341ad
+      OLD_APK: https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/paisapilot-v0.5.5.apk
+      OLD_SHA256: e237cbb159a238ffc996bc5b3406d78f68ee616a27f45a138cd53eb76b77a274
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Put the signed release together and check what it declares
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.candidate_run }}
+          SIGNATURE: ${{ inputs.signature }}
+          SIGNED_SHA256: ${{ inputs.signed_sha256 }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh run view "$RUN" --repo "$GITHUB_REPOSITORY" --json headSha,workflowName,conclusion
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name candidate --dir candidate
+          (cd candidate && sha256sum -c SHA256SUMS-unsigned)
+          printf '%s' "$SIGNATURE" | base64 -d > signature
+          python3 "$GITHUB_WORKSPACE/tool/apk_signature.py" give candidate/paisapilot-v*-unsigned.apk signature signed.apk
+          echo "$SIGNED_SHA256  signed.apk" | sha256sum -c -
+          curl -fsSL -o old.apk "$OLD_APK"
+          echo "$OLD_SHA256  old.apk" | sha256sum -c -
+          version=$(sed -n 's/^version: //p' "$GITHUB_WORKSPACE/app/pubspec.yaml")
+          python3 "$GITHUB_WORKSPACE/tool/check_apk.py" old.apk --package "$PACKAGE" --signer "$SIGNER"
+          python3 "$GITHUB_WORKSPACE/tool/check_apk.py" signed.apk --package "$PACKAGE" \
+            --version "$version" --same-as old.apk --signer "$SIGNER"
+      - name: Start an emulator
+        run: sh tool/ci_emulator.sh
+      - name: The release before it, then this file over it
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          python3 tool/release_apk_test.py --old "$RUNNER_TEMP/old.apk" --new "$RUNNER_TEMP/signed.apk" \
+            --shots "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: signed-update
+          path: |
+            ${{ runner.temp }}/shots
             ${{ runner.temp }}/emulator.log

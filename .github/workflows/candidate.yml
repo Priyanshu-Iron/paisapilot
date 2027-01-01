@@ -1,0 +1,181 @@
+name: Release candidate
+
+# Builds what a release is made from and checks it, on a branch that is about to become one.
+# Nothing here is a release: the APK it keeps is unsigned, and Android installs no unsigned APK.
+# The maintainer signs that file on their own computer. Uses no secrets, holds no signing key and
+# never calls Sarvam. The emulators are offline and get made-up payments only.
+# Actions and tools fetched from GitHub are pinned to the commit behind the named release.
+on:
+  push:
+    branches:
+      - "reliability/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PACKAGE: io.github.priyanshuiron.paisapilot
+  # The release before this one, to compare with and to update from.
+  OLD_TAG: v0.5.5
+  OLD_APK: https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/paisapilot-v0.5.5.apk
+  OLD_SHA256: e237cbb159a238ffc996bc5b3406d78f68ee616a27f45a138cd53eb76b77a274
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.50.4
+          FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Fetch the released APK to compare with
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          curl -fsSL -o "$RUNNER_TEMP/old.apk" "$OLD_APK"
+          echo "$OLD_SHA256  $RUNNER_TEMP/old.apk" | sha256sum -c -
+      - name: Build the separate test app
+        run: |
+          flutter build apk --debug --target-platform android-arm64 \
+            --target integration_test/device_test.dart --dart-define=PAISAPILOT_DEVICE_TEST=true
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/out/paisapilot-qa-arm64-debug.apk"
+          python3 ../tool/check_apk.py "$RUNNER_TEMP/out/paisapilot-qa-arm64-debug.apk" \
+            --package "$PACKAGE.devicetest" --qa
+      # With the three settings of every public beta. Gradle has no key to sign a release with.
+      - name: Build the unsigned release
+        run: |
+          flutter build apk --release \
+            --dart-define=PAISAPILOT_GATEWAY=https://paisapilot-gateway.onrender.com \
+            --dart-define=PAISAPILOT_TRIAL=true --dart-define=PAISAPILOT_BYOK=true
+          built=build/app/outputs/flutter-apk/app-release.apk
+          version=$(sed -n 's/^version: //p' pubspec.yaml)
+          out="$RUNNER_TEMP/out/paisapilot-v${version%%+*}-unsigned.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$tools/zipalign" -f -P 16 4 "$built" "$out"
+          "$tools/zipalign" -c -P 16 4 "$out"
+          python3 ../tool/check_apk.py "$out" --package "$PACKAGE" --version "$version" \
+            --same-as "$RUNNER_TEMP/old.apk" --unsigned
+          cp build/app/outputs/logs/manifest-merger-release-report.txt "$RUNNER_TEMP/out/" || true
+          (cd "$RUNNER_TEMP/out" && sha256sum ./*.apk | tee SHA256SUMS-unsigned)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/out
+          if-no-files-found: error
+
+  # The separate test app on an emulator: the encrypted ledger before and after a stop, with a
+  # purchase, its copy, its refund and a second purchase, and then over the last release's test.
+  test-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ env.OLD_TAG }}
+          path: old
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.50.4
+          FLUTTER_COMMIT: fd84ba6db81a704a5cc59ea539c3ecc244c930b3
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - run: flutter pub get --enforce-lockfile
+      - name: Build the last release's test app
+        working-directory: old/app
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --target-platform android-x64 \
+            --target integration_test/device_test.dart --dart-define=PAISAPILOT_DEVICE_TEST=true
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/old-qa.apk"
+      - name: Start an emulator
+        run: sh ../tool/ci_emulator.sh
+      - name: The encrypted ledger, before and after the app is stopped
+        env:
+          PLATFORM: android-x64
+        run: sh ../tool/device_test.sh
+      - name: The same, installed over the last release's test
+        run: sh ../tool/update_test.sh "$RUNNER_TEMP/old-qa.apk" build/app/outputs/flutter-apk/app-debug.apk
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-app
+          path: ${{ runner.temp }}/emulator.log
+
+  # The release itself can't be installed unsigned. This signs a copy with a key made here and
+  # thrown away, which shows that the release build starts and keeps what it is given. It says
+  # nothing about the real signature. The Simulators workflow tries the signed file.
+  release-starts:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Fetch the unsigned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name candidate --dir "$RUNNER_TEMP/candidate"
+      - name: Sign a copy with a key that is thrown away
+        run: |
+          cd "$RUNNER_TEMP"
+          (cd candidate && sha256sum -c SHA256SUMS-unsigned)
+          keytool -genkeypair -keystore throwaway.p12 -storetype PKCS12 -storepass android \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Thrown away after this check"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          cp candidate/paisapilot-v*-unsigned.apk copy.apk
+          "$tools/apksigner" sign --ks throwaway.p12 --ks-pass pass:android copy.apk
+      - name: Start an emulator
+        run: sh tool/ci_emulator.sh
+      - name: Set up, add an expense, stop and open again
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          python3 tool/release_apk_test.py --new "$RUNNER_TEMP/copy.apk" --shots "$RUNNER_TEMP/shots"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-starts
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/emulator.log
