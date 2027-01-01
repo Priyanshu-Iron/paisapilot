@@ -78,7 +78,7 @@ First-launch setup is in `lib/ui/setup_screen.dart`, and `lib/ui/device_app.dart
 
 ## Android beta signing
 
-The public [v0.5.5 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.5) is built with all three Sarvam settings, so it has internet permission and starts offline:
+The public [v0.6.0 beta](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.6.0) is built with all three Sarvam settings, so it has internet permission and starts offline:
 
 ```bash
 flutter build apk --release \
@@ -86,4 +86,4 @@ flutter build apk --release \
   --dart-define=PAISAPILOT_TRIAL=true --dart-define=PAISAPILOT_BYOK=true
 ```
 
-On the reliability branch, release builds have no signing configuration. Debug signing is reserved for development. The published v0.5.5 APK was separately signed with a dedicated release certificate using Android SDK `apksigner`, then verified with `apksigner verify`, `zipalign -c -P 16 4`, and SHA-256. Keep the maintainer release key and password outside Git. Verify the [published signer and package](../docs/reliability-roadmap.md#signing-continuity) before any future update. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build. Keep any installation whose local ledger you still need.
+Release builds have no signing configuration, so this produces an unsigned APK. Debug signing is reserved for development. The published v0.6.0 APK was built unsigned by the [Release candidate workflow](../.github/workflows/candidate.yml), then signed on the maintainer's computer with the dedicated release certificate using Android SDK `apksigner`, and verified with `apksigner verify`, `zipalign -c -P 16 4`, [`tool/check_apk.py`](../tool/check_apk.py) and SHA-256. Keep the maintainer release key and password outside Git. Verify the [published signer and package](../docs/reliability-roadmap.md#signing-continuity) before any future update. Never use the debug key for a public release. No app-store account is needed for this GitHub beta. The signed beta cannot update a debug build. Keep any installation whose local ledger you still need.

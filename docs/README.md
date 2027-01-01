@@ -27,7 +27,7 @@ The first test of the whole path is an unknown shop. A ₹120 payment to a print
 | `app/lib/data/` | Encrypted SQLite, device key | Encryption tested on a Mac, not yet on a phone |
 | `app/lib/assistant/` | Connection, preview, approval and answer checks | Tested against a stand-in. The strategy flow ran live from the browser demo and from the [phone app's code](../README.md#live-gateway-evidence-26-december-2026) on a computer. So did a [free trial and a person's own key](../README.md#live-trial-and-own-key-evidence-26-december-2026). The voice samples ran live from the browser demo |
 | `app/lib/ui/`, `app/lib/demo/` | Today, Transactions, Review, Insights, Save, sample week | Working in Chrome |
-| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 was tested on the same phone and v0.5.1 is installed there. A test build with the changes of [v0.5.5](../README.md#android-beta-v055) was tried there, but not the released file |
+| `app/android/` | Kotlin `NotificationListenerService` with an app allowlist | Listener built and tested with made-up alerts, not with real ones. The debug APK and v0.1.0 signed beta launched on Moto Edge 70. v0.4.4 was tested on the same phone and v0.5.1 is installed there. A test build with the changes of v0.5.5 was tried there, but not the released file. [v0.6.0](../README.md#android-beta-v060) hasn't been on a phone |
 | `app/ios/` | Manual entry and an import the person picks | Manual entry shared, import not started |
 | `gateway/` | FastAPI and Pydantic service holding the Sarvam key | Working. The four routes for screenshots and recordings passed [one live check](../gateway/README.md#run-it-on-your-own-computer) and went online on 26 December, where a real request hasn't been checked yet. [Live 105B check](../README.md#live-sarvam-evidence-25-december-2026) passed on 25 December with fictional words, and the [strategy](../README.md#live-strategy-evidence-26-december-2026) and [voice](../README.md#live-voice-evidence-26-december-2026) checks on 26 December. Access codes and the spending cap are checked locally. [Online for the beta's free trial](../README.md#live-public-gateway-evidence-26-december-2026) since 26 December |
 | `.github/workflows/` | Formatting, tests, web build, package audit, secret scan and commit check | Passing on `main` |
@@ -212,7 +212,18 @@ The beta is for made-up entries only. Alerts from real payment and bank apps hav
 - [x] More food places and well-known apps known by name, also in a bank debit
 - [x] Bank debits from a shop with an **Always** category count without asking
 - [x] CI passed with 1,851 Flutter, 779 gateway and 105 Kotlin tests
-- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v055)
+- [x] Android beta APK with the same settings and signing key. Replaced by v0.6.0
+- [ ] The released file on a phone
+
+### 1 Jan · Seventeenth release, v0.6.0
+
+- [x] A settled bank debit to a clearly named business counts in its category, also when the bank names no app
+- [x] One purchase counted once across an alert, a message and a statement, and a refund matched to its purchase, also the next day
+- [x] **Find missing payments** for the last 7 or 30 days of a CSV or Excel statement, with one undo
+- [x] CI passed with 1,892 Flutter, 779 gateway and 107 Kotlin tests
+- [x] [Built unsigned on GitHub](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/53154172641) and compared with v0.5.5: the same package, permissions and components. The test app ran on an emulator, and over v0.5.5's test
+- [x] [The signed file, installed over the released v0.5.5](https://github.com/Priyanshu-Iron/paisapilot/actions/runs/53155472087) on an offline emulator. It kept a made-up expense and said once what is new
+- [x] Android beta APK with the same settings and signing key. Download, requirements and warnings are in the [main README](../README.md#android-beta-v060)
 - [ ] The released file on a phone
 
 ### 26–29 Dec · What's next

@@ -2,7 +2,7 @@
 
 **Know where your money went. Decide what to save next.**
 
-**[Download the Android beta, v0.5.5](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/paisapilot-v0.5.5.apk)** (APK, 71.2 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/SHA256SUMS) · [Read this before installing](#android-beta-v055)
+**[Download the Android beta, v0.6.0](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/paisapilot-v0.6.0.apk)** (APK, 71.5 MB) · [SHA-256 checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/SHA256SUMS) · [Read this before installing](#android-beta-v060)
 
 [Watch the demo video](https://priyanshu-iron.github.io/paisapilot/assets/demo.mp4) · [Product website](https://priyanshu-iron.github.io/paisapilot/) · [Try the fictional-data web demo](https://priyanshu-iron.github.io/paisapilot/demo/) · [Wiki](https://github.com/Priyanshu-Iron/paisapilot/wiki) · [Roadmap](docs/ROADMAP.md) · [Website source and deployment](site/README.md)
 
@@ -16,7 +16,7 @@
 >
 > All visitors share ₹30 of live requests a day. If that's used up, **Saved example** shows a prepared answer and says so. With an access code you can also try your own made-up image or your voice, and have Prism compare two unclear payments.
 >
-> **Want the Android app?** Here are the [signed APK](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/paisapilot-v0.5.5.apk) and its [checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/SHA256SUMS). Google Play Protect may block it on some phones. If it does, leave Play Protect on and use the web pages here instead. [Why it can happen](#if-play-protect-blocks-it)
+> **Want the Android app?** Here are the [signed APK](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/paisapilot-v0.6.0.apk) and its [checksum](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/SHA256SUMS). Google Play Protect may block it on some phones. If it does, leave Play Protect on and use the web pages here instead. [Why it can happen](#if-play-protect-blocks-it)
 >
 > **Short on time?** [What's proven, and how](#whats-proven-and-how) is one table.
 >
@@ -44,7 +44,7 @@ These screens were drawn by a test, from the app, the browser demo and its made-
 
 | Claim | Evidence | What it doesn't show |
 | --- | --- | --- |
-| Totals are right after refunds, failures and duplicates | [2,735 tests](#current-progress), including a [worked sample week](shared/golden/canonical_week.json) checked to the paisa | Real payments. The test data is made up |
+| Totals are right after refunds, failures and duplicates | [2,778 tests](#current-progress), including a [worked sample week](shared/golden/canonical_week.json) checked to the paisa | Real payments. The test data is made up |
 | The ledger is encrypted and survives the app being stopped | [`tool/device_test.sh`](tool/device_test.sh) on a Moto Edge 70, in a separate test app | A phone restart |
 | It catches payments that alerts miss | [One live check of each Sarvam service](#live-missed-payment-evidence-26-december-2026), and [the flows on a phone](#on-a-real-phone-26-december-2026) with a stand-in for Sarvam | Real receipts, voices or bank wording |
 | Statements are read on the phone | [Made-up CSV and Excel files on a phone](#v041-on-a-real-phone-27-december-2026) | Any real bank's file |
@@ -194,7 +194,7 @@ The real Sarvam has [answered it once](#live-ask-your-money-evidence-28-december
   <img src="docs/design/app/ai-trial-over.png" width="240" alt="A plan from the last free request, followed by a message that the trial is over with buttons to use your own key or stay offline">
 </p>
 
-The phone app can ask during setup how you want to use Sarvam, and you can switch at any time in Settings. **The [v0.5.5 beta](#android-beta-v055) offers all three. On a phone, the trial has been tried with a stand-in for Sarvam, and a person's own key once with the real one.** These screens were drawn by a test, with a made-up server and key.
+The phone app can ask during setup how you want to use Sarvam, and you can switch at any time in Settings. **The [v0.6.0 beta](#android-beta-v060) offers all three. On a phone, the trial has been tried with a stand-in for Sarvam, and a person's own key once with the real one.** These screens were drawn by a test, with a made-up server and key.
 
 | | Try it free | Your own Sarvam key | Stay offline |
 | --- | --- | --- | --- |
@@ -249,19 +249,19 @@ These are live answers in the browser demo on 26 December, through a gateway on 
 
 <br clear="right">
 
-## Android beta, v0.5.5
+## Android beta, v0.6.0
 
 This is a test build. **Enter made-up expenses only, and don't turn on alerts for your real payments.**
 
 | | |
 | --- | --- |
-| Download | [`paisapilot-v0.5.5.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/paisapilot-v0.5.5.apk), 71.2 MB (67.9 MiB) |
+| Download | [`paisapilot-v0.6.0.apk`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/paisapilot-v0.6.0.apk), 71.5 MB (68.2 MiB) |
 | Needs | Android 7.0 (API 24) or later, on arm64-v8a, armeabi-v7a or x86_64 |
-| Version | 0.5.5, version code 16 |
-| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.5.5/SHA256SUMS) |
-| Notes | [What changed in v0.5.5](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.5.5) |
+| Version | 0.6.0, version code 17 |
+| Checksum | [`SHA256SUMS`](https://github.com/Priyanshu-Iron/paisapilot/releases/download/v0.6.0/SHA256SUMS) |
+| Notes | [What changed in v0.6.0](https://github.com/Priyanshu-Iron/paisapilot/releases/tag/v0.6.0) |
 
-To check the download, run `shasum -a 256 paisapilot-v0.5.5.apk` and compare the result with `SHA256SUMS`. It should be `e237cbb159a238ffc996bc5b3406d78f68ee616a27f45a138cd53eb76b77a274`.
+To check the download, run `shasum -a 256 paisapilot-v0.6.0.apk` and compare the result with `SHA256SUMS`. It should be `0eae76ae2c5f9ca504c992bfa6d594ff4559a218a0dc23a0e298461a1481c2fb`.
 
 ### If Play Protect blocks it
 
@@ -274,6 +274,7 @@ This is a developer beta that you install by hand, not a Play Store release. To 
 
 ### What to know about this version
 
+- **New in v0.6.0:** a bank debit to a clearly named business, such as a garage, a pharmacy or a grocery shop, counts as spending in its category without asking, also when the bank names no app. A debit to a person's name still asks. A payment that an alert, a message and a statement all report counts once, and a refund is matched to its purchase, so a day can end below zero. After opening a CSV or Excel statement, **Find missing payments** compares the last 7 or 30 days with your ledger and lets you add what it doesn't have. This also applies to what is already in your ledger, so earlier totals can go up or down.
 - **New in v0.5.5:** a payment that was read for you can also be given the place where you spent it. It's optional. The name is offered again for the same payee, and search finds it. More food places and well-known apps get a category by their name, and a bank debit to a clear food place counts as a purchase. If you always use a category for a shop, its bank debits now count without asking, so earlier totals can go up.
 - **New in v0.5.4:** a [privacy policy](https://priyanshu-iron.github.io/paisapilot/privacy/) that you can also read offline in Settings, and a full page that asks before any payment alert is read. If alerts were already on when you update, they keep being read until you answer a one-time notice or turn them off in Settings. Having Sarvam read a list aloud now starts off.
 - **New in v0.5.3:** when the app starts, its logo comes together on the full screen for about a second, then fades into your ledger. It doesn't play when you come back to the app. If animations are off on your phone, there is no wait.
@@ -287,15 +288,15 @@ This is a developer beta that you install by hand, not a Play Store release. To 
 - **New in v0.4.2:** [nine more Indian languages](#languages) for the everyday screens, and Hindi for the rest of them. A date typed into the calendar is now read day first.
 - **New in v0.4.1:** [statements from PDF, CSV or Excel files](#add-a-statement), also with a password, editing any entry, an Insights tab and a welcome page. **Ask Sarvam** now fills in a likely category, where v0.4.0 often seemed to do nothing.
 - **It finds payments that no alert caught,** from [screenshots, your voice or typing](#find-the-payments-no-alert-caught), and reads alerts from six bank apps.
-- **What was run on a phone.** Two test builds, one of v0.5.4 and one with the changes of v0.5.5, were tried on a Moto Edge 70 with Android 17 on 29 December, with made-up payments and without internet or microphone access. Shared messages, duplicates, refunds, categories, filters, links, goals and the opening animation worked there. Real alerts, widgets and a restart of the phone weren't tried. The released files of v0.5.2 to v0.5.5 haven't been run on a phone. v0.5.1 was installed on the Moto, where an old voucher advert still waited in Review. v0.5.2 fixes that, but v0.5.1 wasn't tested further there. On an Android emulator, v0.5.5 was installed over the released v0.5.4, offline and with made-up payments, and kept every entry. The total rose by one bank debit from a shop with an **Always** category, as described above. Before that, v0.5.4 was installed over the released v0.5.3 and the released v0.5.3 was installed over the released v0.5.2, offline and with made-up payments, and kept the total, the goal and every entry. Before that, the released v0.5.2 was installed over the released v0.5.1, offline and with made-up payments, and kept the same. Before that, the released v0.5.1 was installed over the released v0.5.0, offline and with made-up payments, and kept the same. Before that, v0.5.0 was installed over the released v0.4.5, offline and with made-up payments, and kept the total, the goal and a saved cap. On 28 December the released v0.4.4 was installed over v0.4.3 on a Moto Edge 70 with Android 17. It opened with its ledger, kept its alert access and didn't crash. Its refund fixes weren't tried there. The encrypted ledger and goal checks passed on the same phone, in a separate test app. v0.4.3 was installed over v0.4.2 there before that. Goal progress and the encrypted ledger were tried there in a separate test app, but the other new screens and the languages weren't. Before that, a signed build of v0.4.1 was installed over v0.4.0 on the same phone, then the released APK over that. Its new features were [tried there](#v041-on-a-real-phone-27-december-2026) with made-up statements. Screenshots, voice, bank alerts and the reminder were tried on that phone [in a test build](#on-a-real-phone-26-december-2026) of v0.4.0, with a stand-in for Sarvam.
+- **What was run on a phone.** Two test builds, one of v0.5.4 and one with the changes of v0.5.5, were tried on a Moto Edge 70 with Android 17 on 29 December, with made-up payments and without internet or microphone access. Shared messages, duplicates, refunds, categories, filters, links, goals and the opening animation worked there. Real alerts, widgets and a restart of the phone weren't tried. The released files of v0.5.2 to v0.6.0 haven't been run on a phone, and no test build of v0.6.0 has been either. v0.5.1 was installed on the Moto, where an old voucher advert still waited in Review. v0.5.2 fixes that, but v0.5.1 wasn't tested further there. On an Android emulator, the released v0.6.0 was installed over the released v0.5.5, offline, and kept the one made-up expense it was given. Before that, v0.5.5 was installed over the released v0.5.4, offline and with made-up payments, and kept every entry. The total rose by one bank debit from a shop with an **Always** category, as described above. Before that, v0.5.4 was installed over the released v0.5.3 and the released v0.5.3 was installed over the released v0.5.2, offline and with made-up payments, and kept the total, the goal and every entry. Before that, the released v0.5.2 was installed over the released v0.5.1, offline and with made-up payments, and kept the same. Before that, the released v0.5.1 was installed over the released v0.5.0, offline and with made-up payments, and kept the same. Before that, v0.5.0 was installed over the released v0.4.5, offline and with made-up payments, and kept the total, the goal and a saved cap. On 28 December the released v0.4.4 was installed over v0.4.3 on a Moto Edge 70 with Android 17. It opened with its ledger, kept its alert access and didn't crash. Its refund fixes weren't tried there. The encrypted ledger and goal checks passed on the same phone, in a separate test app. v0.4.3 was installed over v0.4.2 there before that. Goal progress and the encrypted ledger were tried there in a separate test app, but the other new screens and the languages weren't. Before that, a signed build of v0.4.1 was installed over v0.4.0 on the same phone, then the released APK over that. Its new features were [tried there](#v041-on-a-real-phone-27-december-2026) with made-up statements. Screenshots, voice, bank alerts and the reminder were tried on that phone [in a test build](#on-a-real-phone-26-december-2026) of v0.4.0, with a stand-in for Sarvam.
 - **Sarvam is optional, and off until you choose it.** Pick [a free trial, your own Sarvam key or offline](#three-ways-to-use-it) during setup. If you already have a ledger, setup doesn't appear, so look in Settings.
 - **A trial can read screenshots and recordings too.** Our server was updated for this on 26 December 2026. It answers and refuses requests without a pass, but we haven't checked a real screenshot or recording through it yet. Your own key doesn't use our server.
-- **Permissions.** It can ask for the microphone when you first record, and for notifications if you turn on the evening reminder or **Ask about new payments**. v0.5.5 asks for nothing that v0.5.4 didn't. It also starts after a reboot, only to set that reminder again. You can refuse all of them.
+- **Permissions.** It can ask for the microphone when you first record, and for notifications if you turn on the evening reminder or **Ask about new payments**. v0.6.0 asks for nothing that v0.5.5 didn't. It also starts after a reboot, only to set that reminder again. You can refuse all of them.
 - **It has internet permission.** The app is built to contact two addresses only: PaisaPilot's gateway for the trial, and `api.sarvam.ai` for your own key. It contacts neither while you stay offline. Your ledger file is never sent.
 - **Nothing secret is inside.** The APK holds the gateway's address, and no key, trial pass or access code.
 - **A review before v0.4.0 found nine important problems, all fixed.** A few small ones remain. Five of the nine could count a payment twice or lose one when a screenshot met records from both a bank and a payment app. An entry from a screenshot, statement or recording can now also be changed to a transfer, or removed.
 - **A review before v0.4.1 found ten ways a statement could be read or counted wrongly, all fixed before release.** One example: a loan number that stands on every instalment could have turned them into one payment.
-- **Update by installing over any earlier version.** All sixteen have the same signing key. Don't uninstall first, because that deletes your ledger. A plan saved in v0.1.0 shows no estimate until you confirm its visits.
+- **Update by installing over any earlier version.** All seventeen have the same signing key. Don't uninstall first, because that deletes your ledger. A plan saved in v0.1.0 shows no estimate until you confirm its visits.
 - **It can't update a debug build.** The APK is signed with a separate release key, so Android will refuse to install it over a debug build of PaisaPilot. Uninstalling an app risks losing the ledger stored in it.
 
 ## Current progress
@@ -326,10 +327,11 @@ Working now:
 - [x] Fourteenth, v0.5.3, which opens with the logo on the full screen for about a second. Built and checked the same way on 29 December. Not run on a phone
 - [x] Fifteenth, v0.5.4, with a privacy policy and a full page before payment alerts are read. Built and checked the same way on 29 December. Not run on a phone
 - [x] Sixteenth, v0.5.5, which can note where a payment was spent and knows more food places by name. Built and checked the same way on 29 December. A test build with the same changes was tried on the Moto
+- [x] Seventeenth, v0.6.0, which counts bank debits to clear businesses, counts a payment once, matches refunds and finds payments missing from a statement. Built unsigned on GitHub from a green commit and signed with the same key on 1 January 2027. Downloaded again from GitHub and checked against v0.5.5's certificate. Not run on a phone
 - [x] A public gateway on free hosting, with a trial count that [survived a restart](#live-public-gateway-evidence-26-december-2026)
 - [x] CI and the combined website and demo check pass on `main`
 
-Implemented and verified by 2,735 tests (1,851 Flutter, 779 gateway and 105 Kotlin). The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
+Implemented and verified by 2,778 tests (1,892 Flutter, 779 gateway and 107 Kotlin). The app builds for iPhone and opens on a simulator, but it has never run on an iPhone.
 
 - [x] Opt-in Sarvam connection for the phone app, and a gateway with access codes, rate limits and a spending cap that survives a restart. [Checked live](#live-gateway-evidence-26-december-2026) on a computer, not on a phone
 - [x] A choice of free trial, your own Sarvam key or offline, in setup and Settings. [Each way checked live](#live-trial-and-own-key-evidence-26-december-2026) once on a computer, not on a phone
@@ -550,7 +552,8 @@ On the same Moto Edge 70, with Sarvam off and made-up files put there from a com
 - The phone app with the real Sarvam, apart from one category request with a person's own key on 27 December. The other phone tests used a stand-in.
 - A screenshot or recording read through our public server, from the app or the judges' page. The live checks of those services ran on a computer.
 - Real statements, receipts and histories, real voices, accents and noise. We don't know how each bank lays out its files.
-- The released files of v0.4.5, v0.5.0 and v0.5.2 to v0.5.5 on a phone. v0.5.1 was installed on one without a full test. The updates to v0.5.0, v0.5.1, v0.5.2, v0.5.3, v0.5.4 and v0.5.5 were tried on an emulator.
+- The released files of v0.4.5, v0.5.0 and v0.5.2 to v0.6.0 on a phone. v0.5.1 was installed on one without a full test. The updates to v0.5.0, v0.5.1, v0.5.2, v0.5.3, v0.5.4, v0.5.5 and v0.6.0 were tried on an emulator.
+- **Find missing payments** with a real statement, and the new rules for bank debits, copies and refunds with real alerts. Everything they were tested with is made up.
 - The opening animation on a phone that chooses 120 Hz by itself. The Moto ran it at 90 frames a second with two or three brief hitches, and at 120 only when set to that.
 - The question about a new payment and the widgets on a phone. Other makers' home screens and battery savers may treat them differently.
 - A real recharge, card or bank SMS. The wordings it reads are made up from common patterns.
