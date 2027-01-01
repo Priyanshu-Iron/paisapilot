@@ -5,8 +5,9 @@
 #   sh tool/update_test.sh OLD.apk NEW.apk
 #
 # Both are builds of integration_test/device_test.dart with PAISAPILOT_DEVICE_TEST=true, signed
-# with the same debug key. An earlier version's test app still has the alert listener, so this
-# runs only on an emulator, never on a phone. Needs ANDROID_HOME and adb on PATH.
+# with the same key, or Android refuses the second. An earlier version's test app still has the
+# alert listener, so this runs only on an emulator, never on a phone. Needs ANDROID_HOME and adb
+# on PATH.
 set -eu
 
 old=$1

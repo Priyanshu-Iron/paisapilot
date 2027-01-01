@@ -135,8 +135,20 @@ jobs:
         run: |
           adb shell settings put global animator_duration_scale 0
           sh ../tool/device_test.sh
+      # Android updates an app only if both files have the same signer. The two builds above don't
+      # always get the same debug key, so both are signed again with one made here and thrown away.
       - name: The same, installed over the last release's test
-        run: sh ../tool/update_test.sh "$RUNNER_TEMP/old-qa.apk" build/app/outputs/flutter-apk/app-debug.apk
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/new-qa.apk"
+          cd "$RUNNER_TEMP"
+          keytool -genkeypair -keystore throwaway.p12 -storetype PKCS12 -storepass android \
+            -alias throwaway -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Thrown away after this check"
+          for apk in old-qa new-qa; do
+            "$tools/apksigner" verify --print-certs "$apk.apk" | grep 'SHA-256' || true
+            "$tools/apksigner" sign --ks throwaway.p12 --ks-pass pass:android --out "$apk-signed.apk" "$apk.apk"
+          done
+          sh "$GITHUB_WORKSPACE/tool/update_test.sh" old-qa-signed.apk new-qa-signed.apk
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
